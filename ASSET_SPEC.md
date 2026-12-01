@@ -65,20 +65,20 @@
 
 | 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
 |---|---|---|---|---|
-| `icon.skill.p_n` | `assets/external/icons/skill_p_n.png` | 강자의 본능 (일반) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | 현재: 24×24 임시 아이콘. (24×24) |
-| `icon.skill.p_t` | `assets/external/icons/skill_p_t.png` | 강자의 본능 (해방) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | 현재: 24×24 임시 아이콘. (24×24) |
-| `icon.skill.q_n` | `assets/external/icons/skill_q_n.png` | 파쇄권 (일반) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | 현재: 24×24 임시 아이콘. (24×24) |
-| `icon.skill.q_t` | `assets/external/icons/skill_q_t.png` | 파쇄권 (해방) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | 현재: 24×24 임시 아이콘. (24×24) |
-| `icon.skill.w_n` | `assets/external/icons/skill_w_n.png` | 귀신보 (일반) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | 현재: 24×24 임시 아이콘. (24×24) |
-| `icon.skill.w_t` | `assets/external/icons/skill_w_t.png` | 귀신보 (해방) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | 현재: 24×24 임시 아이콘. (24×24) |
-| `icon.skill.e_n` | `assets/external/icons/skill_e_n.png` | 절대적인 위압 (일반) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | 현재: 24×24 임시 아이콘. (24×24) |
-| `icon.skill.e_t` | `assets/external/icons/skill_e_t.png` | 절대적인 위압 (해방) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | 현재: 24×24 임시 아이콘. (24×24) |
-| `icon.skill.r_n` | `assets/external/icons/skill_r_n.png` | 귀신의 해방 (일반) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | 현재: 24×24 임시 아이콘. (24×24) |
-| `icon.skill.r_t` | `assets/external/icons/skill_r_t.png` | 귀신의 해방 (해방) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | 현재: 24×24 임시 아이콘. (24×24) |
-| `icon.skill.thousand_q` | `assets/external/icons/skill_thousand_q.png` | 백렬권 (천수나한 파쇄권) 변형 스킬 아이콘 48×48. | 단일 이미지 | 현재: 기본 스킬 해방 아이콘으로 대체. |
-| `icon.skill.moment_q` | `assets/external/icons/skill_moment_q.png` | 찰나 처형 (찰나의 악귀 파쇄권) 변형 스킬 아이콘 48×48. | 단일 이미지 | 현재: 기본 스킬 해방 아이콘으로 대체. |
-| `icon.skill.cleave_q` | `assets/external/icons/skill_cleave_q.png` | 붕천 파쇄권 변형 스킬 아이콘 48×48. | 단일 이미지 | 현재: 기본 스킬 해방 아이콘으로 대체. |
-| `icon.skill.eternal_r` | `assets/external/icons/skill_eternal_r.png` | 영겁의 해방 변형 스킬 아이콘 48×48. | 단일 이미지 | 현재: 기본 스킬 해방 아이콘으로 대체. |
+| `icon.skill.p_n` | `assets/external/icons/skill_p_n.png` | 강자의 본능 (일반) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.skill.p_t` | `assets/external/icons/skill_p_t.png` | 강자의 본능 (해방) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.skill.q_n` | `assets/external/icons/skill_q_n.png` | 파쇄권 (일반) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.skill.q_t` | `assets/external/icons/skill_q_t.png` | 파쇄권 (해방) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.skill.w_n` | `assets/external/icons/skill_w_n.png` | 귀신보 (일반) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.skill.w_t` | `assets/external/icons/skill_w_t.png` | 귀신보 (해방) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.skill.e_n` | `assets/external/icons/skill_e_n.png` | 절대적인 위압 (일반) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.skill.e_t` | `assets/external/icons/skill_e_t.png` | 절대적인 위압 (해방) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.skill.r_n` | `assets/external/icons/skill_r_n.png` | 귀신의 해방 (일반) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.skill.r_t` | `assets/external/icons/skill_r_t.png` | 귀신의 해방 (해방) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.skill.thousand_q` | `assets/external/icons/skill_thousand_q.png` | 백렬권 (천수나한 파쇄권) 변형 스킬 아이콘 48×48. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.skill.moment_q` | `assets/external/icons/skill_moment_q.png` | 찰나 처형 (찰나의 악귀 파쇄권) 변형 스킬 아이콘 48×48. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.skill.cleave_q` | `assets/external/icons/skill_cleave_q.png` | 붕천 파쇄권 변형 스킬 아이콘 48×48. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.skill.eternal_r` | `assets/external/icons/skill_eternal_r.png` | 영겁의 해방 변형 스킬 아이콘 48×48. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
 
 ## 장비 아이콘
 
