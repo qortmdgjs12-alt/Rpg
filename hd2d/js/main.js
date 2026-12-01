@@ -15,6 +15,7 @@ import { Engine, PRESETS, summarize } from './engine.js';
 import { FX } from './fx.js';
 import { View, CAMERA_PITCHES, HANMA_CANDIDATE_SHEETS, hanmaCandidateAvailable } from './view.js';
 import { UI } from './ui.js';
+import { loadUIArt } from './ui-art.js';
 import { Audio } from './audio.js';
 import { U } from './shaders.js';
 import { jobView } from './job-views.js';
@@ -35,7 +36,7 @@ const App = {
     if (await staleBuild()) return;
     const tag = document.getElementById('buildTag'); if (tag) tag.textContent = 'v' + (window.HD2D_BUILD || '?');
     const bar = document.getElementById('loadBar');
-    const environment = loadEnvironment();
+    const environment = Promise.all([loadEnvironment(), loadUIArt()]);
     await ASSETS.load(p => { bar.style.width = (p * 64).toFixed(0) + '%'; }, { version: window.HD2D_BUILD });
     await environment;
     this.environment = environmentStatus;
@@ -219,6 +220,9 @@ const App = {
   press(k, point) {
     if (this.busy) return;
     if (this.ui.dlg) { if (k === 'I' || k === 'A') this.ui.dlgNext(); return; }
+    if ('AQWER'.includes(k) && this.sim.S.map?.safe && !this.sim.S.paused && !this.sim.H.dead) {
+      return this.ui.toast('마을과 실내는 안전 지역이라 공격할 수 없어요. 동쪽 문을 지나 옛 신전 폐허로 가세요.');
+    }
     if (k === 'P') return this.sim.usePotion();
     this.sim.press(k, point);
   },

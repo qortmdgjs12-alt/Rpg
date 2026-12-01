@@ -1,6 +1,7 @@
 /* Character and service ledgers. Transactions run through the existing inventory and quest APIs. */
 /* global DATA, ASSETS, ITEM_RULES, JOBS */
 import { skillDisplay, AWAKEN_COMBAT } from './skill-display.js';
+import { jobArt, paintJobImage, paintMenu } from './ui-art.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const number = value => Number(value).toLocaleString('ko-KR', { maximumFractionDigits: 1 });
@@ -10,8 +11,10 @@ const icon = key => {
 };
 const itemIcon = it => icon(it.legend ? 'icon.legend.' + it.legend : 'icon.equip.' + DATA.bases[it.base].icon);
 const itemName = it => esc(it.name) + (it.plus > 0 ? ' +' + it.plus : '');
+const MENU_ICONS = { bag: 'bag', equipment: 'equipment', forge: 'forge', shop: 'shop', skills: 'skills', journal: 'quest', quest: 'quest' };
+const FORGE_ICONS = { enhance: 'forge', craft: 'craft', dismantle: 'salvage' };
 const button = (name, action, id = '', disabled = false) =>
-  `<button class="btn" data-act="${action}" data-id="${esc(id)}" ${disabled ? 'disabled' : ''}>${esc(name)}</button>`;
+  `<button class="btn" data-act="${action}" ${FORGE_ICONS[action] ? 'data-art-menu="' + FORGE_ICONS[action] + '"' : ''} data-id="${esc(id)}" ${disabled ? 'disabled' : ''}>${esc(name)}</button>`;
 const itemLabel = it => `<span class="itemName" style="--rarity:${DATA.rarity[it.rar].col};color:var(--rarity)">${itemIcon(it)}${itemName(it)}</span>`;
 const rows = list => list.length ? list.join('') : '<p class="sectionNote">표시할 항목이 없어요.</p>';
 const row = (content, actions = '') => `<div class="itemRow"><div>${content}</div>${actions ? '<div class="itemActions">' + actions + '</div>' : ''}</div>`;
@@ -41,7 +44,7 @@ function equipment(ui, bag, inv, c, fighting) {
   const slots = DATA.slots.map(s => {
     const it = inv.byUid(c.eq[s]);
     return it
-      ? `<button class="slot" style="--rarity:${DATA.rarity[it.rar].col}" aria-pressed="${it === selected}" data-act="inspect" data-id="${it.uid}">${itemIcon(it)}<span><small>${DATA.slotName[s]}</small>${itemName(it)}</span></button>`
+      ? `<button class="slot" style="--rarity:${DATA.rarity[it.rar].col}" aria-pressed="${it === selected}" title="${esc(DATA.slotName[s] + ' · ' + it.name)}" aria-label="${esc(DATA.slotName[s] + ' · ' + it.name)}" data-act="inspect" data-id="${it.uid}">${itemIcon(it)}<span><small>${DATA.slotName[s]}</small>${itemName(it)}</span></button>`
       : `<div class="slot"><span><small>${DATA.slotName[s]}</small>빈 슬롯</span></div>`;
   }).join('');
   const list = carried.map(it =>
@@ -53,7 +56,8 @@ function equipment(ui, bag, inv, c, fighting) {
     return `<tr><td>${esc(DATA.statName[k] || k)}</td><td>${number(slot ? a : b)}</td><td>${number(a)}</td><td class="${change > 0 ? 'up' : change < 0 ? 'down' : ''}">${change > 0 ? '+' : ''}${number(change)}</td></tr>`;
   }).join('') : '';
   return `${statsStrip(ui.app.sim.STATS, ui.job.resource)}<div class="ledger">
-    <section><h3>착용 장비</h3>${slots}</section>
+    <section><h3>착용 장비</h3>${jobArt(ui.job.id) && !isBag ?
+      `<div class="equipmentDoll"><img class="equipmentArt" alt="${esc(ui.job.name)} 전신 원화">${slots}</div>` : slots}</section>
     <section><h3>보유 장비 <small>${bag.length}/60</small></h3>${rows(list)}</section>
     <section class="itemDetail"><h3>장비 상세</h3>
     ${selected ? `${itemLabel(selected)}
@@ -73,7 +77,9 @@ export function renderProgress(ui) {
   const { app } = ui, { inv, quest, character: c, definitions } = app.progress;
   const body = document.getElementById('progressBody');
   const scroll = body.closest('.card'), oldTop = scroll.scrollTop;
-  document.getElementById('progressTitle').textContent = { bag: '가방', equipment: '장비', forge: '대장간', shop: '상점', journal: '퀘스트 기록', quest: '의뢰', skills: '스킬과 능력치' }[type];
+  const title = document.getElementById('progressTitle');
+  title.dataset.artMenu = MENU_ICONS[type];
+  title.textContent = { bag: '가방', equipment: '장비', forge: '대장간', shop: '상점', journal: '퀘스트 기록', quest: '의뢰', skills: '스킬과 능력치' }[type];
   const bag = inv.sorted(c.inv);
   const fighting = app.progress.inCombat();
   const materials = Object.entries(c.mats).filter(([, n]) => n > 0)
@@ -97,7 +103,7 @@ export function renderProgress(ui) {
         return row(itemLabel(it) + `<small>${price} · 성공 ${Math.round(cost.rate * 100)}%</small>`, button('강화', 'enhance', it.uid, it.plus >= 15));
       });
       return `<nav class="skillMode" aria-label="대장간 작업">${Object.entries(modes).map(([id, name]) =>
-        `<button class="btn" aria-pressed="${mode === id}" data-act="forge-mode" data-id="${id}">${name}</button>`).join('')}</nav>${rows(list)}`;
+        `<button class="btn" aria-pressed="${mode === id}" data-act="forge-mode" data-art-menu="${FORGE_ICONS[id]}" data-id="${id}">${name}</button>`).join('')}</nav>${rows(list)}`;
     },
     shop: () => {
       const stock = DATA.shops[options.shop] || [];
@@ -130,7 +136,7 @@ export function renderProgress(ui) {
         const hotkey = { A: '1', Q: '2', W: '3', E: '4', R: '5', P: '패시브' }[key];
         const data = skillDisplay(app.sim, c, key, awake);
         const desc = skill.desc.replace('키보드 Q는', '키보드 2는');
-        return row(`<div class="skillRowTitle">${icon(ui.skillIcon(key, awake))}<b>${hotkey} · ${esc(skill.name)}</b>
+        return row(`<div class="skillRowTitle"><img class="itemIcon" data-skill-art="${key}" alt=""><b>${hotkey} · ${esc(skill.name)}</b>
           <em>${key === 'P' ? '' : c.lv < level ? '잠김 · Lv.' + level : 'Lv.' + level + ' 해금'}</em></div>
           <small>${esc(desc)}</small><small>${data.damage ? '기본 피해 ' + data.damage : '직접 피해 없음'}${data.cooldown ? ' · 재사용 ' + number(data.cooldown) + '초' : ''}${skill.cost ? ' · ' + ui.job.resource + ' ' + skill.cost : ''}</small>
           ${data.detail ? '<small>' + esc(data.detail) + '</small>' : ''}`);
@@ -145,6 +151,10 @@ export function renderProgress(ui) {
   };
   body.innerHTML = (['bag', 'equipment', 'forge', 'shop'].includes(type) ?
     `<div class="progressWallet"><b>${number(c.gold)} G</b><div>${materials}</div></div>` : '') + contents[type]();
+  const art = body.querySelector('.equipmentArt');
+  if (art) paintJobImage(art, ui.job, 'art', app.sim.H.T);
+  for (const img of body.querySelectorAll('[data-skill-art]')) ui.paintSkill(img, img.dataset.skillArt, panel.awake ?? app.sim.H.T);
+  paintMenu(body.parentElement);
   scroll.scrollTop = oldTop;
 
   body.onclick = ev => {

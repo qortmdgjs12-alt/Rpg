@@ -9,6 +9,7 @@ import { toW, toL, PX } from './maps.js';
 import { jobView } from './job-views.js';
 import { jobInfo, JOB_IDS } from './sim.js';
 import { CAMERA_PITCHES, heroFrame } from './view.js';
+import { jobArt, paintBackdrop, paintImage, paintJobImage, paintMenu, paintSkill } from './ui-art.js';
 import { renderProgress } from './progress-ui.js';
 import { visibleAwake } from './berserker.js';
 
@@ -38,17 +39,20 @@ export class UI {
     this.hint = document.createElement('div'); this.hint.className = 'lb hint'; this.layer.appendChild(this.hint); this.hint.hidden = true;
     const fine = matchMedia('(pointer: fine)'); const pc = () => document.body.classList.toggle('pc', fine.matches || !('ontouchstart' in window));
     pc(); fine.addEventListener && fine.addEventListener('change', pc);
+    paintMenu(this.stage);
     this.watchViewport();
   }
   get job() { return this.app.sim.job; }
   get pickerOpen() { return !$("picker").hidden; }
   /** 직업에 맞춰 초상·이름·자원·아이콘 갱신 (본편 manifest 키 규칙: icon.skill.<job>.<k>_<n|t>) */
   icons() {
-    const J = this.job, V = jobView(J.id), T = this.app.sim.H && this.app.sim.H.T;
-    const set = (sel, key) => { const el = document.querySelector(sel); if (el) el.src = ASSETS.url(key); };
-    for (const k of ['A', 'Q', 'W', 'E', 'R']) set(`#b${k} img`, V.icon(k, T));
-    set('#bP img', 'icon.mat.potion');
-    $('por').src = ASSETS.url(J.portraits ? J.portraits[T ? 1 : 0] : 'portrait.hero_n');
+    const J = this.job, T = this.app.sim.H && this.app.sim.H.T;
+    for (const k of ['A', 'Q', 'W', 'E', 'R']) this.paintSkill(document.querySelector(`#b${k} img`), k, T);
+    paintImage($('bP').querySelector('img'), ASSETS.url('icon.mat.potion'));
+    paintJobImage($('por'), J, 'portraits', T);
+    const art = jobArt(J.id);
+    if (art) this.stage.style.setProperty('--job-accent', art.accent);
+    else this.stage.style.removeProperty('--job-accent');
     $('heroName').textContent = J.name;
     $('resName').textContent = J.resource || '투기';
     for (const id of JOB_IDS) document.body.classList.toggle('job-' + id, id === J.id);
@@ -102,6 +106,7 @@ export class UI {
     this.stage.classList.toggle('hud-compact', W - (sa.l + sa.r) / s < 875);
     this.stage.classList.toggle('picker-wide', iw - sa.l - sa.r >= 1050);
     document.body.classList.toggle('port', !land);
+    if (this.pickState && this.pickerOpen) paintBackdrop($('pickBackdrop'), this.pickState.id);
     if (changed && this.app.onResize) this.app.onResize(W, H, s, land);
   }
 
@@ -206,10 +211,13 @@ export class UI {
     st.addEventListener('touchcancel', clearPinch, { passive: true });
   }
 
-  skillIcon(key, awake = this.app.sim.H.T) { return jobView(this.job.id).icon(key, awake); }
+  paintSkill(img, key, awake = this.app.sim.H.T, id = this.job.id) {
+    paintSkill(img, id, key, awake, jobView(id).icon(key, awake));
+  }
   toggleAim() {
     const { S, H } = this.app.sim;
-    if (S.map.safe || S.paused || H.dead || H.cd.Q || H.tg < this.job.skills.Q.cost) return;
+    if (S.map.safe) { this.app.press('Q'); return; }
+    if (S.paused || H.dead || H.cd.Q || H.tg < this.job.skills.Q.cost) return;
     if (this.aiming) return this.cancelAim();
     this.aiming = true; $('aimHint').hidden = false; $('gl').classList.add('aiming');
   }
@@ -283,33 +291,53 @@ export class UI {
   renderPicker(restoreFocus) {
     const A = this.app, { id, awake, key } = this.pickState;
     const j = jobInfo(id), slot = A.lab ? null : A.inspectSlot(id), V = jobView(id);
-    const face = ASSETS.url(j.portraits[Number(awake)]);
+    const art = jobArt(id);
+    const shell = $('picker').querySelector('.pickerShell');
+    shell.classList.toggle('withJobArt', !!art);
+    paintBackdrop($('pickBackdrop'), id);
+    if (art) shell.style.setProperty('--picker-accent', art.accent);
+    else shell.style.removeProperty('--picker-accent');
+    const identity = `<h3>${PICK_NAMES[id]}</h3><div class="epithet">${esc(j.name === PICK_NAMES[id] ? j.role : j.name + ' · ' + j.role)} / ${esc(j.epithet)}</div>`;
     const stats = j.base(1), quest = slot?.track && A.progress.definitions[slot.track];
     const progress = slot ? `Lv.${slot.lv} · ${(slot.boss?.fenriKills || 0) ? '펜리 ' + slot.boss.fenriKills + '회 토벌' : quest?.title || '완료한 의뢰 ' + Object.values(slot.quests).filter(q => q.st === 'done').length + '개'}` : 'Lv.1 · 새 캐릭터';
     const detail = $('pickBody').querySelector('.pickDetail')?.scrollTop || 0;
     $('pickBody').innerHTML = `<div class="pickLayout" data-house="${id}">
-      <div class="pickExhibit"><img class="pickFace" alt="" src="${esc(face)}"><img class="pickFull" alt="${esc(j.name)} 전신 원화" src="${esc(ASSETS.url(j.art))}"></div>
+      ${art ? `<aside class="pickIdentity scroll"><div class="pickPortrait"><img alt="${esc(j.name)} 초상화"></div>
+        ${identity}<div class="pickWeapon"><span>무기</span><b>${esc(DATA.bases[j.weapon].name)}</b></div>
+        <p class="pickProgress">${esc(progress)}</p></aside>` : ''}
+      <div class="pickExhibit">${art ? '' : '<img class="pickFace" alt="">'}<img class="pickFull" alt="${esc(j.name)} 전신 원화"></div>
       <section class="pickDetail scroll" aria-label="선택 직업 정보">
-        <h3>${PICK_NAMES[id]}</h3><div class="epithet">${esc(j.name === PICK_NAMES[id] ? j.role : j.name + ' · ' + j.role)} / ${esc(j.epithet)}</div>
+        ${art ? '<h4>직업 설명</h4>' : identity}
         <p>${FIGHT_STYLE[id]}</p>
         <div class="pickTraits" aria-label="1레벨 기본 능력치"><div>체력<b>${stats.hp}</b></div><div>공격력<b>${stats.atk}</b></div><div>방어력<b>${stats.def}</b></div></div>
-        <div class="pickSkills" aria-label="전투 스킬">${['A','Q','W','E','R'].map(k => `<button data-skill="${k}" aria-label="${esc(j.skills[k].name)}" aria-pressed="${key === k}"><img src="${esc(ASSETS.url(V.icon(k, awake)))}" alt=""></button>`).join('')}</div>
+        ${art ? '<h4>주요 스킬</h4>' : ''}
+        <div class="pickSkills" aria-label="전투 스킬">${['A','Q','W','E','R'].map(k => `<button data-skill="${k}" aria-label="${esc(j.skills[k].name)}" aria-pressed="${key === k}"><img alt=""></button>`).join('')}</div>
         <div class="pickSkillName">${esc(j.skills[key].name)} · Lv.${j.unlock[key] || 1}</div>
-        <div class="pickForms"><button class="btn" data-form="0" aria-pressed="${!awake}">일반</button><button class="btn" data-form="1" aria-pressed="${awake}">${V.awakeWord}</button><canvas id="pickSprite" width="96" height="96" aria-label="${awake ? V.awakeWord : '일반'} 전신 도트 미리보기"></canvas></div>
-        <p class="pickProgress">${esc(progress)}</p>
+        ${art ? '<h4>외형 미리보기</h4>' : ''}
+        <div class="pickForms">${[false, true].map(form => `<button class="btn" data-form="${Number(form)}" aria-pressed="${awake === form}">
+          <canvas ${awake === form ? 'id="pickSprite"' : ''} data-preview="${Number(form)}" width="96" height="96" aria-hidden="true"></canvas>
+          <span>${form ? V.awakeWord : '일반'}</span></button>`).join('')}</div>
+        ${art ? '' : `<p class="pickProgress">${esc(progress)}</p>`}
       </section>
       <div class="pickFooter">
         <nav class="pickTabs" aria-label="직업">${JOB_IDS.map(k => {
-          const info = jobInfo(k);
-          return `<button data-j="${k}" data-house="${k}" aria-pressed="${id === k}"><img src="${esc(ASSETS.url(info.portraits[0]))}" alt=""><span>${PICK_NAMES[k]}</span></button>`;
+          return `<button data-j="${k}" data-house="${k}" aria-pressed="${id === k}"><img alt=""><span>${PICK_NAMES[k]}</span></button>`;
         }).join('')}</nav>
         <div class="pickActions"><button class="btn ${slot ? '' : 'gold'}" data-launch="new" ${slot ? 'disabled' : ''}>게임 시작</button><button class="btn ${slot ? 'gold' : ''}" data-launch="resume" ${slot ? '' : 'disabled'}>이어하기</button></div>
       </div></div>`;
+    const body = $('pickBody');
+    paintJobImage(body.querySelector('.pickPortrait img, .pickFace'), j, 'portraits', awake);
+    paintJobImage(body.querySelector('.pickFull'), j, 'art', awake);
+    for (const btn of body.querySelectorAll('[data-skill]')) this.paintSkill(btn.querySelector('img'), btn.dataset.skill, awake, id);
+    for (const btn of body.querySelectorAll('[data-j]')) paintJobImage(btn.querySelector('img'), jobInfo(btn.dataset.j), 'portraits');
     const configuredHanma = id === 'hanma' && A.save.settings.hanmaLook === 'candidate';
     const preview = configuredHanma && !A.hanmaAssetsReady && ASSETS.get('hd2d.gwiwang.preview').img;
-    const p = preview ? { img: preview, sx: 0, sy: awake ? 96 : 0, sw: 96, sh: 96 }
-      : heroFrame({ dir: 'd', T: awake, t2: 0, st: 'idle' }, id, configuredHanma && A.hanmaAssetsReady);
-    if (p) $('pickSprite').getContext('2d').drawImage(p.img, p.sx, p.sy, p.sw, p.sh, 0, 0, 96, 96);
+    for (const canvas of body.querySelectorAll('[data-preview]')) {
+      const T = canvas.dataset.preview === '1';
+      const p = preview ? { img: preview, sx: 0, sy: T ? 96 : 0, sw: 96, sh: 96 }
+        : heroFrame({ dir: 'd', T, t2: 0, st: 'idle' }, id, configuredHanma && A.hanmaAssetsReady);
+      if (p) canvas.getContext('2d').drawImage(p.img, p.sx, p.sy, p.sw, p.sh, 0, 0, 96, 96);
+    }
     if (restoreFocus) $('pickBody').querySelector('.pickDetail').scrollTop = detail;
     $('pickBody').querySelectorAll('[data-j],[data-form],[data-skill]').forEach(btn => btn.onclick = () => {
       const { j: next, form, skill } = btn.dataset;
@@ -429,7 +457,11 @@ export class UI {
   toast(t, ms = 1800) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(this._tt); this._tt = setTimeout(() => el.classList.remove('on'), ms); }
   banner(title, sub, kind = '') { $('banner').dataset.kind = kind; $('bnTitle').textContent = title; $('bnSub').textContent = sub || ''; const b = $('banner'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
   bossBar(m) { this.boss = m; $('bossBar').classList.toggle('on', !!m); }
-  mapName(M) { $('mapName').textContent = M.name; $('mapSub').textContent = M.sub; document.body.classList.toggle('safe', !!M.safe); }
+  mapName(M) {
+    $('mapName').textContent = M.name; $('mapSub').textContent = M.sub;
+    $('safeCombatHint').hidden = !M.safe;
+    document.body.classList.toggle('safe', !!M.safe);
+  }
   clearWorldLabels() { this.comboHits = 0; this.comboUntil = 0; for (const l of this.labels) l.e.remove(); this.labels = []; for (const b of this.bars.values()) b.remove(); this.bars.clear(); }
 
   // ---------------------------------------------------------------- 대화
