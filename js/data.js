@@ -102,6 +102,8 @@ DATA.mats = {
   ess: { name: '심연의 정수', short: '정수', col: '#b07ae0', desc: '희귀 이상 장비를 분해하거나 강한 적에게서 얻습니다.' },
   fang: { name: '펜리의 송곳니', short: '송곳니', col: '#f0e0b0', desc: '늑대왕 펜리의 전용 재료. 전설 장비 제작에 쓰입니다.' },
   potion: { name: '회복 물약', short: '물약', col: '#e05050', desc: '체력을 40% 회복합니다. (재사용 3초)' , use: true },
+  largePotion: { name: '대형 체력 물약', short: '대형', col: '#ee755a', desc: '체력을 최대 체력의 80%만큼 회복합니다. 일반 물약과 재사용 대기시간을 공유합니다.', use: true },
+  upgradeStone: { name: '강화석', short: '강화', col: '#e1bb76', desc: '장비 강화에 철 조각이 부족할 때 부족한 수만큼 대신 사용합니다.' },
   elixir: { name: '해방의 영약', short: '영약', col: '#ff8a3a', desc: '투기를 60 회복합니다.', use: true },
 };
 

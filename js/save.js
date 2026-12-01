@@ -12,8 +12,8 @@ const SAVE = (() => {
     const g = {
       v: VERSION, created: Date.now(), ts: 0, lv: 1, exp: 0, gold: 30, hp: null, tg: 0, map: 'town', x: 184, y: 262,
       inv: [], mats: { potion: 3 }, eq: {}, presets: [{ name: '프리셋 1', eq: null }, { name: '프리셋 2', eq: null }, { name: '프리셋 3', eq: null }],
-      uid: 0, quests: {}, track: null, chests: {}, nodes: {}, kills: {}, boss: {}, flags: {}, stats: { kills: 0, deaths: 0 }, playTime: 0,
-      settings: { dmgNum: 1, shake: 1, fx: 2, uiScale: 1, ambient: 1, lowFx: 0 },
+      uid: 0, coupon: null, quests: {}, track: null, chests: {}, nodes: {}, kills: {}, boss: {}, flags: {}, stats: { kills: 0, deaths: 0 }, playTime: 0,
+      settings: { dmgNum: 1, shake: 1, fx: 2, uiScale: 1, ambient: 1, showTitle: 1, lowFx: 0 },
     };
     return g;
   }
@@ -31,10 +31,51 @@ const SAVE = (() => {
     if (!dev) { const old = store.get(OLD); if (old) { try { const g = migrate(JSON.parse(old)); if (g) return g; } catch (e) {} } }
     return null;
   }
+  const slotKey = () => dev ? DEVKEY : KEY;
+  function readSlot(key) {
+    try { return JSON.parse(store.get(key)); } catch (e) { return null; }
+  }
+  function sameCoupon(stored, g) {
+    return stored?.coupon?.redeemedAt === g.coupon?.redeemedAt && stored?.coupon?.box === g.coupon?.box;
+  }
+  function persist(key, g) {
+    g.ts = Date.now(); g.v = VERSION; if (key === DEVKEY) g.dev = true;
+    return store.set(key, JSON.stringify(g));
+  }
   function write(reason) {
-    const g = GAME.snapshot(); g.ts = Date.now(); g.v = VERSION; if (dev) g.dev = true;
-    const ok = store.set(dev ? DEVKEY : KEY, JSON.stringify(g));
-    return ok;
+    const key = slotKey(), g = GAME.snapshot(), stored = readSlot(key);
+    // A stale tab must not overwrite a newly redeemed coupon or opened box.
+    if (stored?.created === g.created && !sameCoupon(stored, g)) return false;
+    return persist(key, g);
+  }
+  async function commitCoupon(update) {
+    const key = slotKey(), live = GAME.G;
+    const commit = () => {
+      const g = GAME.snapshot(), stored = readSlot(key);
+      if (live !== g || key !== slotKey() || (stored && (stored.created !== g.created || !sameCoupon(stored, g)))) {
+        return '다른 화면에서 저장이 변경됐어요. 새로고침한 뒤 다시 시도해 주세요.';
+      }
+      const next = { ...g, inv: [...g.inv], mats: { ...g.mats } };
+      const previousUid = g.uid;
+      let error;
+      try {
+        error = update(next);
+        next.uid = g.uid;
+      } finally {
+        g.uid = previousUid;
+      }
+      if (error) return error;
+      if (!persist(key, next)) return '보상을 저장하지 못했어요. 저장 공간을 확인한 뒤 다시 시도해 주세요.';
+      Object.assign(g, next);
+      lastAuto = Date.now();
+      UI.dirty();
+      return null;
+    };
+    try {
+      return navigator.locks ? await navigator.locks.request(key + '.coupon', commit) : commit();
+    } catch (e) {
+      return '쿠폰 보상을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+    }
   }
   function auto(reason) { const now = Date.now(); if (reason === 'tick' && now - lastAuto < 30000) return; lastAuto = now; if (write(reason)) UI.saved && UI.saved(reason); }
   function exportJson() { const g = GAME.snapshot(); return JSON.stringify({ ...g, exportedAt: new Date().toISOString(), game: '픽셀 대륙 RPG' }, null, 1); }
@@ -46,5 +87,5 @@ const SAVE = (() => {
   }
   function wipe() { store.del(dev ? DEVKEY : KEY); }
   function setDev(v) { dev = v; } const isDev = () => dev;
-  return { fresh, load, write, auto, exportJson, importJson, wipe, setDev, isDev, KEY, DEVKEY, hasSave: () => !!store.get(KEY) || !!store.get(OLD), hasOld: () => !store.get(KEY) && !!store.get(OLD) };
+  return { fresh, load, write, auto, commitCoupon, exportJson, importJson, wipe, setDev, isDev, KEY, DEVKEY, hasSave: () => !!store.get(KEY) || !!store.get(OLD), hasOld: () => !store.get(KEY) && !!store.get(OLD) };
 })();
