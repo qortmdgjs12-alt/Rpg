@@ -1,0 +1,275 @@
+/* =========================================================
+   전투 이펙트 (3D) — sim 이벤트를 받아 입자·충격파·파편·데칼·경고를 그린다.
+   히트스톱·진동은 sim 이 결정하고, 여기서는 표현만 한다.
+   ========================================================= */
+import * as THREE from 'three';
+import { PX, ZK, toW } from './maps.js';
+import * as TX from './textures.js';
+import { teleMaterial } from './shaders.js';
+
+const rnd = (a, b) => a + Math.random() * (b - a);
+const C = s => new THREE.Color(s);
+
+/** CPU 입자 묶음 (Points, 가변 크기·색·알파) */
+class Particles {
+  constructor(cap, blending, tex) {
+    this.cap = cap; this.n = 0; this.p = [];
+    const g = new THREE.BufferGeometry();
+    this.pos = new Float32Array(cap * 3); this.col = new Float32Array(cap * 4); this.size = new Float32Array(cap);
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('color4', new THREE.BufferAttribute(this.col, 4).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('psize', new THREE.BufferAttribute(this.size, 1).setUsage(THREE.DynamicDrawUsage));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
+    this.mat = new THREE.ShaderMaterial({
+      uniforms: { map: { value: tex }, uPR: { value: 1 } },
+      vertexShader: `attribute vec4 color4; attribute float psize; uniform float uPR; varying vec4 vC; void main(){ vC = color4; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = psize * uPR * (300. / -mv.z); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform sampler2D map; varying vec4 vC; void main(){ vec4 t = texture2D(map, gl_PointCoord); float a = t.a * vC.a; if (a < .01) discard; gl_FragColor = vec4(vC.rgb * ${blending === THREE.AdditiveBlending ? 'a' : '1.'}, a); }`,
+      transparent: true, depthWrite: false, blending,
+    });
+    this.obj = new THREE.Points(g, this.mat); this.obj.frustumCulled = false; this.obj.renderOrder = 9; this.g = g;
+  }
+  add(o) { if (this.p.length >= this.cap) this.p.shift(); o.t = 0; this.p.push(o); }
+  update(dt) {
+    const P = this.p; let k = 0;
+    for (let i = 0; i < P.length; i++) {
+      const o = P[i]; o.t += dt; if (o.t >= o.life) continue;
+      o.vy -= (o.g || 0) * dt; if (o.drag) { const d = Math.pow(o.drag, dt * 60); o.vx *= d; o.vy *= d; o.vz *= d; }
+      o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt;
+      if (o.floor != null && o.y < o.floor) { o.y = o.floor; o.vy *= -.3; o.vx *= .5; o.vz *= .5; }
+      P[k++] = o;
+    }
+    P.length = k;
+    for (let i = 0; i < k; i++) {
+      const o = P[i], f = o.t / o.life, c = o.c0 && o.c1 ? o.c0.clone().lerp(o.c1, f) : o.c0;
+      this.pos[i * 3] = o.x; this.pos[i * 3 + 1] = o.y; this.pos[i * 3 + 2] = o.z;
+      this.col[i * 4] = c.r * (o.hdr || 1); this.col[i * 4 + 1] = c.g * (o.hdr || 1); this.col[i * 4 + 2] = c.b * (o.hdr || 1); this.col[i * 4 + 3] = (o.a ?? 1) * (o.fadeIn ? Math.min(1, f * 6) : 1) * (1 - Math.pow(f, o.fade || 2));
+      this.size[i] = o.s * (1 - f * (o.shrink ?? .5));
+    }
+    this.g.setDrawRange(0, k);
+    for (const a of ['position', 'color4', 'psize']) this.g.attributes[a].needsUpdate = true;
+  }
+}
+
+export class FX {
+  constructor(engine) {
+    this.engine = engine; this.root = new THREE.Group(); this.items = []; this.teles = new Map();
+    this.add = new Particles(1400, THREE.AdditiveBlending, TX.softDot());
+    this.norm = new Particles(700, THREE.NormalBlending, TX.softDot());
+    this.root.add(this.add.obj, this.norm.obj); this.add.obj.layers.set(1); this.norm.obj.layers.set(1);
+    // 파편 (실제 3D 돌조각, 그림자 투사)
+    this.rockMat = new THREE.MeshStandardMaterial({ color: 0x6a6a78, roughness: .9, flatShading: true });
+    this.rockMatT = new THREE.MeshStandardMaterial({ color: 0x5a2a24, roughness: .8, flatShading: true, emissive: 0xff4a1a, emissiveIntensity: .35 });
+    this.debris = []; this.debrisMesh = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.1, 0), this.rockMat, 160);
+    this.debrisMesh.castShadow = true; this.debrisMesh.count = 0; this.debrisMesh.frustumCulled = false; this.root.add(this.debrisMesh);
+    this.debrisMeshT = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.1, 0), this.rockMatT, 100);
+    this.debrisMeshT.castShadow = true; this.debrisMeshT.count = 0; this.debrisMeshT.frustumCulled = false; this.root.add(this.debrisMeshT);
+    // 공유 도형
+    this.ringGeo = new THREE.RingGeometry(.86, 1, 56).rotateX(-Math.PI / 2);
+    this.discGeo = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
+    this.planeGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    this.spikeGeo = new THREE.ConeGeometry(1, 1, 5); this.spikeGeo.translate(0, .5, 0);
+    this.domeGeo = new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+    this.burstTex = this.makeBurst(); this.fangTex = this.makeFang();
+    this.heroLightPulse = 0; this.flash = 0;
+    this.particleScale = 1;
+  }
+  setScene(W) { this.W = W; W.scene.add(this.root); this.clear(); }
+  clear() {
+    for (const it of this.items) it.obj.removeFromParent(); this.items = [];
+    for (const [, v] of this.teles) v.removeFromParent(); this.teles.clear();
+    this.add.p.length = 0; this.norm.p.length = 0; this.debris = [];
+  }
+  wpos(x, y, h = 0) { const [X, Z] = toW(x, y); return new THREE.Vector3(X, (this.W ? this.W.map.heightAt(X, Z) : 0) + h * PX, Z); }
+  pc(n) { return Math.max(1, Math.round(n * this.particleScale)); }
+
+  makeBurst() {
+    const N = 128, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
+    const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.18, 'rgba(255,255,255,.9)'); g.addColorStop(.4, 'rgba(255,255,255,.15)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, N, N); x.fillStyle = '#fff';
+    for (let i = 0; i < 8; i++) { x.save(); x.translate(64, 64); x.rotate(i / 8 * Math.PI * 2 + .2); x.beginPath(); x.moveTo(0, -3); x.lineTo(i % 2 ? 62 : 38, 0); x.lineTo(0, 3); x.fill(); x.restore(); }
+    return new THREE.CanvasTexture(c);
+  }
+  makeFang() {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#fff';
+    for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(10 + i * 24, 4); x.lineTo(22 + i * 24, 4); x.lineTo(16 + i * 24, 28); x.fill(); x.beginPath(); x.moveTo(10 + i * 24, 60); x.lineTo(22 + i * 24, 60); x.lineTo(16 + i * 24, 36); x.fill(); }
+    return new THREE.CanvasTexture(c);
+  }
+  item(obj, life, update, opts = {}) { this.root.add(obj); const it = { obj, life, t: opts.delay ? -opts.delay : 0, update }; this.items.push(it); if (opts.delay) obj.visible = false; return it; }
+  ring(p, r0, r1, cols, life = .45, opts = {}) {
+    const m = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: C(cols[0]), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    m.position.copy(p); m.position.y += .05; m.renderOrder = 8; const CC = cols.map(C);
+    const thick = opts.thick || 1;
+    return this.item(m, life, (k) => { const r = r0 + (r1 - r0) * (1 - Math.pow(1 - k, 2.2)); m.scale.set(r, 1, r); m.material.color.copy(CC[Math.min(CC.length - 1, (k * CC.length) | 0)]).multiplyScalar((opts.hdr || 2.2) * (1 - k)); m.material.opacity = 1 - k; m.scale.y = thick; }, opts);
+  }
+  sprite(p, tex, size, color, life, opts = {}) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: C(color).multiplyScalar(opts.hdr || 2.5), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, rotation: opts.rot || Math.random() * 6 }));
+    s.position.copy(p); s.renderOrder = 12; s.scale.set(size, size, 1);
+    return this.item(s, life, k => { const z = size * (opts.grow ? 1 + k * opts.grow : 1 - k * .4); s.scale.set(z * (opts.sx || 1), z, 1); s.material.opacity = 1 - k * k; }, opts);
+  }
+  decal(p, size, tex, life, opts = {}) {
+    const m = new THREE.Mesh(this.planeGeo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 1, blending: opts.add ? THREE.AdditiveBlending : THREE.NormalBlending, color: opts.color ? C(opts.color).multiplyScalar(opts.hdr || 1) : 0xffffff, polygonOffset: true, polygonOffsetFactor: -3 }));
+    m.position.copy(p); m.position.y += .02 + Math.random() * .005; m.rotation.y = Math.random() * 6; m.scale.set(size, 1, size * .9); m.renderOrder = 3;
+    return this.item(m, life, k => { m.material.opacity = (opts.alpha ?? 1) * (k < .7 ? 1 : 1 - (k - .7) / .3) * (opts.pulse ? .6 + .4 * Math.sin(k * 40) : 1); });
+  }
+  sparks(p, dx, dz, n, cols, speed = 6, opts = {}) {
+    const base = Math.atan2(dz, dx); const CC = cols.map(C);
+    for (let i = 0; i < this.pc(n); i++) {
+      const a = base + rnd(-1.1, 1.1), s = rnd(.5, 1) * speed, up = rnd(.5, 4);
+      this.add.add({ x: p.x, y: p.y, z: p.z, vx: Math.cos(a) * s, vy: up, vz: Math.sin(a) * s * .8, g: 14, life: rnd(.15, .4), s: rnd(.12, .3) * (opts.big || 1), c0: CC[i % CC.length], c1: CC[CC.length - 1], hdr: 3, drag: .9 });
+    }
+  }
+  dust(p, n, opts = {}) {
+    for (let i = 0; i < this.pc(n); i++) this.norm.add({ x: p.x + rnd(-.3, .3), y: p.y + .1, z: p.z + rnd(-.2, .2), vx: rnd(-1.4, 1.4), vy: rnd(.2, 1), vz: rnd(-.8, .8), g: -.4, life: rnd(.5, 1.1), s: rnd(.6, 1.2) * (opts.big || 1), c0: C(opts.col || '#8a8278'), a: .55, drag: .93, shrink: -.8, fade: 1.5 });
+  }
+  debrisBurst(p, n, T, power = 1) {
+    for (let i = 0; i < this.pc(n); i++) this.debris.push({ x: p.x + rnd(-.15, .15), y: p.y + .1, z: p.z + rnd(-.15, .15), vx: rnd(-2, 2) * power, vy: rnd(3, 6.5) * power, vz: rnd(-1.5, 1.5) * power, rx: rnd(0, 6), ry: rnd(0, 6), vr: rnd(-12, 12), s: rnd(.6, 1.8), t: 0, life: rnd(.9, 1.6), floor: p.y, T });
+  }
+  /** 검붉은 투기 오라 (해방 중 매 프레임) */
+  aura(p, dt, intensity = 1) {
+    const n = Math.random() < dt * 60 * .9 * this.particleScale ? 2 : 0;
+    for (let i = 0; i < n; i++) {
+      const a = rnd(0, 6.28), r = rnd(.15, .55);
+      this.add.add({ x: p.x + Math.cos(a) * r, y: p.y + rnd(0, 1.6), z: p.z + Math.sin(a) * r * .6, vx: rnd(-.2, .2), vy: rnd(.8, 2.2), vz: rnd(-.2, .2), g: -1, life: rnd(.4, .9), s: rnd(.25, .5) * intensity, c0: C(['#ffd27a', '#ff6a2a', '#c02a1a'][i % 3]), c1: C('#3a0606'), hdr: 2.4, fadeIn: true });
+      this.norm.add({ x: p.x + Math.cos(a) * r * .8, y: p.y + rnd(.1, 1.2), z: p.z + Math.sin(a) * r * .5, vx: rnd(-.3, .3), vy: rnd(.6, 1.6), vz: rnd(-.2, .2), g: -.5, life: rnd(.5, 1), s: rnd(.5, .9), c0: C('#2a0406'), c1: C('#000000'), a: .55, shrink: -.6, fadeIn: true });
+    }
+  }
+
+  // ---------------------------------------------------------- sim 이벤트
+  onEvent(e, view) {
+    switch (e.type) {
+      case 'fx': return this.onFx(e.fx);
+      case 'hit': {
+        const p = this.wpos(e.x, e.y, e.h); const [dX, dZ] = [e.dx, e.dy * ZK];
+        const cols = e.T ? ['#fff0c0', '#ff7a2a', '#c02a1a'] : ['#ffffff', '#ffd27a', '#c08a44'];
+        this.sparks(p, dX, dZ, 8 + e.power * 5 + (e.crit ? 12 : 0), cols, e.crit ? 8 : 6);
+        this.sprite(p, this.burstTex, (e.crit ? 1.5 : 1.0) * (e.boss ? 1.4 : 1), e.T ? '#ffb060' : '#ffffff', e.crit ? .16 : .11);
+        if (e.power >= 2) this.ring(this.wpos(e.x, e.y), .2, e.crit ? 1.6 : 1.1, e.T ? ['#ffd27a', '#ff5a2a', '#7a0c10'] : ['#ffffff', '#d8d0bc', '#6a6e78'], .3);
+        this.dust(this.wpos(e.x, e.y), e.power + 2);
+        this.flash = Math.max(this.flash, e.crit ? .12 : .05);
+        return;
+      }
+      case 'fist': {
+        const p = this.wpos(e.x, e.y, 30); const T = e.T;
+        this.sprite(p, this.burstTex, e.heavy ? 1.3 : .8, T ? '#ff9a4a' : '#efe7d2', .12, { sx: 1.3 });
+        if (e.heavy) { this.ring(this.wpos(e.x, e.y), .2, 1.4, T ? ['#ffd27a', '#e0402a', '#5a0a0a'] : ['#ffffff', '#c7c0ad', '#4a4d56'], .3); this.dust(this.wpos(e.x, e.y), 3); }
+        if (T) for (let i = 0; i < this.pc(6); i++) this.norm.add({ x: p.x, y: p.y, z: p.z, vx: rnd(-1, 1), vy: rnd(.3, 1.2), vz: rnd(-1, 1), life: .5, s: .5, c0: C('#3a0606'), a: .6, shrink: -.5 });
+        return;
+      }
+      case 'colBurst': {
+        const p = this.wpos(e.x, e.y);
+        this.decal(p, e.T ? 1.4 : 1.1, TX.crack(), 2.2, { alpha: .9 });
+        if (e.T) this.decal(p, 1.4, TX.crackGlow(), 1.4, { add: true, color: '#ff5a2a', hdr: 2.5 });
+        this.debrisBurst(p, e.T ? 8 : 6, e.T); this.dust(p, 4);
+        return;
+      }
+      case 'crack': {
+        const p = this.wpos(e.x, e.y);
+        this.decal(p, 3.6, TX.crack(), 2.6, { alpha: 1 });
+        this.decal(p, 3.6, TX.crackGlow(), 2.0, { add: true, color: '#ff4a1a', hdr: 3, pulse: true });
+        this.debrisBurst(p, 16, true, 1.3);
+        return;
+      }
+      case 'awakeBurst': {
+        const p = this.wpos(e.x, e.y);
+        for (let i = 0; i < this.pc(70); i++) { const a = rnd(0, 6.28), s = rnd(1, 4); this.add.add({ x: p.x + rnd(-.25, .25), y: p.y + rnd(0, 1), z: p.z + rnd(-.2, .2), vx: Math.cos(a) * s * .6, vy: rnd(2, 7), vz: Math.sin(a) * s * .4, g: 2, life: rnd(.5, 1.2), s: rnd(.2, .45), c0: C(['#ffd27a', '#ff7a2a', '#c02a1a', '#5a0a0a'][i % 4]), c1: C('#2a0404'), hdr: 3 }); }
+        for (let i = 0; i < this.pc(26); i++) { const a = rnd(0, 6.28); this.norm.add({ x: p.x, y: p.y + .2, z: p.z, vx: Math.cos(a) * rnd(2, 5), vy: rnd(.2, 1.4), vz: Math.sin(a) * rnd(1.5, 3.5), life: rnd(.6, 1.1), s: rnd(1, 1.8), c0: C('#1a0204'), a: .7, drag: .92, shrink: -1 }); }
+        // 검붉은 기둥
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(.5, .9, 6, 16, 1, true), new THREE.MeshBasicMaterial({ color: C('#ff3a1a').multiplyScalar(2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, map: TX.radial('rgba(255,255,255,1)', 'rgba(255,255,255,0)', 64) }));
+        col.position.copy(p); col.position.y += 3; col.renderOrder = 11;
+        this.item(col, .6, k => { col.scale.set(1 + k * 1.6, 1 - k * .3, 1 + k * 1.6); col.material.opacity = (1 - k) * .9; });
+        this.heroLightPulse = 1;
+        return;
+      }
+      case 'dust': return this.dust(this.wpos(e.x, e.y), (e.p || 1) * 2 + 2, { big: e.p >= 3 ? 1.5 : 1 });
+      case 'bite': {
+        const p = this.wpos(e.x, e.y, 22);
+        this.sprite(p, this.fangTex, 1.2, '#efe7d2', .2, { rot: 0, grow: .3 }); this.sparks(p, 0, 1, 8, ['#ffffff', '#c02a1a'], 4);
+        return;
+      }
+      case 'roar': {
+        const p = this.wpos(e.x, e.y);
+        this.ring(p, .5, 3.4, ['#efe7d2', '#8a7a66', '#3a3028'], .6, { hdr: 1.5 }); this.ring(p, .3, 2.4, ['#ffffff', '#6a5a48'], .45, { delay: .08, hdr: 1.2 });
+        this.dust(p, 18, { big: 1.8, col: '#6a6058' });
+        return;
+      }
+      case 'tele': {
+        const t = e.tele, mat = teleMaterial(t.shape === 'rect' ? '#ff4a2a' : '#ff3a2a');
+        let m;
+        if (t.shape === 'circle') { m = new THREE.Mesh(this.planeGeo, mat); const r = t.r * PX * 1.02; m.scale.set(r * 2, 1, r * 2); m.position.copy(this.wpos(t.x, t.y)); }
+        else {
+          mat.uniforms.uRect.value = 1; m = new THREE.Mesh(this.planeGeo, mat);
+          const dx = Math.cos(t.ang), dz = Math.sin(t.ang) * .944, a = Math.atan2(dz, dx), L = t.len * PX * Math.hypot(dx, dz), w = t.w * PX * 1.1;
+          const g = new THREE.Group(); g.position.copy(this.wpos(t.x, t.y)); g.rotation.y = -a; m.position.set(L / 2, 0, 0); m.scale.set(L, 1, w); g.add(m); m.renderOrder = 4; g.renderOrder = 4;
+          this.root.add(g); this.teles.set(t, g); g.userData.mat = mat; return;
+        }
+        m.position.y += .03; m.renderOrder = 4; m.userData.mat = mat; this.root.add(m); this.teles.set(t, m);
+        return;
+      }
+      case 'heal': { const p = this.wpos(e.x, e.y); for (let i = 0; i < this.pc(20); i++) this.add.add({ x: p.x + rnd(-.4, .4), y: p.y + rnd(0, 1.5), z: p.z + rnd(-.2, .2), vx: 0, vy: rnd(.6, 1.6), vz: 0, life: .8, s: .25, c0: C('#9ae08a'), c1: C('#2a6a2a'), hdr: 2 }); return; }
+      case 'kill': return;
+      case 'bossSpawn': { const p = this.wpos(e.x, e.y); this.ring(p, .5, 4.5, ['#ff5a3a', '#7a1010', '#200404'], .9, { hdr: 2 }); this.dust(p, 30, { big: 2, col: '#4a3a44' }); this.debrisBurst(p, 20, true, 1.4); return; }
+      case 'dispel': return;
+    }
+  }
+  onFx(o) {
+    if (o.k === 'ring') { const p = this.wpos(o.x, o.y); this.ring(p, o.r0 * PX, o.r1 * PX, o.col, o.life, { delay: Math.max(0, -o.t), hdr: 2.6 }); }
+    else if (o.k === 'press') {
+      const p = this.wpos(o.x, o.y);
+      const dome = new THREE.Mesh(this.domeGeo, new THREE.MeshBasicMaterial({ color: C('#3a0a2a'), transparent: true, opacity: .5, depthWrite: false, side: THREE.DoubleSide }));
+      dome.position.copy(p); dome.renderOrder = 10;
+      this.item(dome, o.life, k => { const r = .3 + k * 80 * PX; dome.scale.set(r, r * .55, r); dome.material.opacity = .45 * (1 - k); });
+      this.ring(p, .3, 80 * PX, ['#c080ff', '#5a0a10', '#07060a'], o.life, { hdr: 2 });
+      this.ring(p, .2, 60 * PX, ['#ffffff', '#5a3a6a'], .5, { delay: .05, hdr: 1.5 });
+      this.decal(p, 4.5, TX.crack(), 1.6, { alpha: .6 });
+      this.dust(p, 14, { big: 1.5, col: '#3a3040' });
+    } else if (o.k === 'shatter') {
+      const p = this.wpos(o.x, o.y, 30);
+      for (let i = 0; i < this.pc(16); i++) { const a = i / 16 * 6.28; this.add.add({ x: p.x, y: p.y, z: p.z, vx: Math.cos(a) * 3, vy: rnd(-1, 2), vz: Math.sin(a) * 2, g: 4, life: .6, s: .22, c0: C(i % 2 ? '#ff7a2a' : '#e0e0e8'), hdr: 2.5 }); }
+    } else if (o.k === 'steam') {
+      const p = this.wpos(o.x, o.y, 30);
+      for (let i = 0; i < this.pc(14); i++) this.norm.add({ x: p.x + rnd(-.3, .3), y: p.y, z: p.z, vx: rnd(-.6, .6), vy: rnd(.6, 1.4), vz: rnd(-.3, .3), life: .8, s: .9, c0: C('#6a6e78'), a: .5, shrink: -1 });
+    } else if (o.k === 'runeflash') { this.flash = Math.max(this.flash, .5); }
+    else if (o.k === 'col') {
+      const T = o.T, p = this.wpos(o.x, o.y), H0 = (T ? 24 : 19) * (1 + o.i * .1) * PX * 1.55;
+      const g = new THREE.Group(); g.position.copy(p);
+      const mat = T ? this.rockMatT : this.rockMat;
+      for (const [dx, hm, w] of [[-6, .55, 3], [-2, .85, 4], [3, 1, 4], [7, .6, 3], [0, .4, 2]]) {
+        const s = new THREE.Mesh(this.spikeGeo, mat); s.castShadow = true;
+        s.position.set(dx * o.f * PX * 1.2, 0, rnd(-.12, .12)); s.userData.h = H0 * hm; s.userData.w = w * PX * 1.6; s.rotation.set(rnd(-.25, .25), rnd(0, 6), rnd(-.25, .25)); g.add(s);
+      }
+      this.item(g, o.life, k => {
+        const hk = k < .2 ? k / .2 : Math.max(0, 1 - (k - .2) / .8 * 1.15);
+        for (const s of g.children) s.scale.set(s.userData.w, Math.max(.001, s.userData.h * hk), s.userData.w);
+      }, { delay: Math.max(0, -o.t) });
+      this.ring(p, .1, .9, T ? ['#ffb060', '#ff5a2a', '#3a0a0a'] : ['#e6dfcc', '#8a8470'], .35, { delay: Math.max(0, -o.t), hdr: 1.6 });
+    }
+  }
+  update(dt, sim) {
+    for (const it of this.items) {
+      it.t += dt; if (it.t < 0) continue; it.obj.visible = true;
+      const k = Math.min(1, it.t / it.life); it.update(k);
+    }
+    this.items = this.items.filter(it => { if (it.t >= it.life) { it.obj.removeFromParent(); disposeObj(it.obj); return false; } return true; });
+    // 텔레그래프 진행도
+    for (const [t, m] of this.teles) {
+      const mat = m.userData.mat || (m.children[0] && m.children[0].material);
+      if (mat) mat.uniforms.uP.value = Math.min(1, t.t / t.dur);
+      if (t.t >= t.dur + .1 || !sim.S.teles.includes(t)) { m.removeFromParent(); disposeObj(m); this.teles.delete(t); }
+    }
+    this.add.update(dt); this.norm.update(dt);
+    // 파편
+    const D = this.debris, o = new THREE.Object3D(); let a = 0, b = 0;
+    for (const d of D) {
+      d.t += dt; d.vy -= 18 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; d.rx += d.vr * dt;
+      if (d.y < d.floor + .05) { d.y = d.floor + .05; d.vy *= -.35; d.vx *= .6; d.vz *= .6; d.vr *= .6; }
+      const f = d.t / d.life, s = d.s * (f > .75 ? 1 - (f - .75) / .25 : 1);
+      o.position.set(d.x, d.y, d.z); o.rotation.set(d.rx, d.ry, d.rx * .7); o.scale.setScalar(Math.max(.001, s)); o.updateMatrix();
+      if (d.T) { if (b < 100) this.debrisMeshT.setMatrixAt(b++, o.matrix); } else if (a < 160) this.debrisMesh.setMatrixAt(a++, o.matrix);
+    }
+    this.debris = D.filter(d => d.t < d.life);
+    this.debrisMesh.count = a; this.debrisMeshT.count = b;
+    this.debrisMesh.instanceMatrix.needsUpdate = true; this.debrisMeshT.instanceMatrix.needsUpdate = true;
+    this.flash = Math.max(0, this.flash - dt * 3); this.heroLightPulse = Math.max(0, this.heroLightPulse - dt * 1.5);
+  }
+}
+function disposeObj(o) { o.traverse(c => { if (c.material && !c.material.userData.shared && c.material !== undefined) { if (c.material.dispose && c.material.type !== 'MeshStandardMaterial') c.material.dispose(); } }); }
