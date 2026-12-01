@@ -13,7 +13,7 @@ import { BUILDERS, animateWorld } from './world.js';
 import { loadEnvironment, setSurfaceQuality, environmentStatus } from './environment.js';
 import { Engine, PRESETS, summarize } from './engine.js';
 import { FX } from './fx.js';
-import { View, CAMERA_PITCHES } from './view.js';
+import { View, CAMERA_PITCHES, HANMA_CANDIDATE_SHEETS, hanmaCandidateAvailable } from './view.js';
 import { UI } from './ui.js';
 import { Audio } from './audio.js';
 import { U } from './shaders.js';
@@ -44,7 +44,7 @@ const App = {
     const preferences = current || legacy || {};
     this.save = {
       job: preferences.job || null, bench: preferences.bench || [],
-      settings: { preset: guessPreset(), fps: true, auto: false, sfx: true, ...preferences.settings },
+      settings: { preset: guessPreset(), fps: true, auto: false, sfx: true, hanmaLook: 'legacy', ...preferences.settings },
     };
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.save.settings.shake ??= !reduceMotion;
@@ -76,6 +76,9 @@ const App = {
     setSurfaceQuality(q);
     this.engine.apply(q, []);
     this.fx.particleScale = this.engine.q.particles;
+    if (this.save.job === 'hanma' && this.save.settings.hanmaLook === 'candidate') {
+      await this.setHanmaLook('candidate', false);
+    }
     this.toggleFps(this.save.settings.fps);
     // 로딩 화면에서 세 지역을 만들고 한 번씩 진입해 셰이더를 컴파일하고, 캐릭터·보스 시트와 이펙트 텍스처를 GPU 에 미리 올린다.
     // → 첫 지역 이동(약 1.2초 정지)·첫 각성(시트 교체) 때의 순간 프레임 저하 제거
@@ -130,6 +133,35 @@ const App = {
     if (c.map !== map || !Number.isFinite(p?.x) || !Number.isFinite(p?.y)) return null;
     return [...toW(p.x, p.y), ['d', 'u', 'l', 'r'].includes(p.dir) ? p.dir : 'u'];
   },
+  async setHanmaLook(look, notify = true) {
+    const s = this.save.settings;
+    s.hanmaLook = look;
+    if (look === 'candidate' && !this.hanmaAssetsReady) {
+      this.loadingHanma ??= this.loadHanmaSheets().finally(() => { this.loadingHanma = null; });
+      const ready = await this.loadingHanma;
+      if (s.hanmaLook !== look) return; // The player picked another appearance while the images loaded.
+      if (!ready) {
+        s.hanmaLook = 'legacy';
+        if (notify) this.ui.toast('신규 귀왕 외형을 불러오지 못해 기존 외형을 사용합니다.');
+      }
+    }
+    this.view.hanmaCandidate = s.hanmaLook === 'candidate';
+    this.persist();
+  },
+  async loadHanmaSheets() {
+    const r = this.engine.renderer;
+    if (r.capabilities.maxTextureSize < 2592) return false;
+    try {
+      await ASSETS.loadDeferred('gwiwang');
+      if (!hanmaCandidateAvailable(r.capabilities.maxTextureSize)) return false;
+      for (const k of HANMA_CANDIDATE_SHEETS) r.initTexture(baseTexture(ASSETS.get(k).img));
+      this.hanmaAssetsReady = true;
+      return true;
+    } catch (e) {
+      console.warn('HD-2D 귀왕 외형 로딩 실패', e);
+      return false;
+    }
+  },
   preloadTextures() {
     const r = this.engine.renderer, keys = ['hero', 'hero_t', 'hero.ironblood', 'hero.ironblood_t', 'hero.arca', 'hero.arca_t', 'hero.heukyeong', 'hero.heukyeong_t', 'boss.fenri', 'boss.fenri_enrage', 'wolf'];
     for (const k of keys) { const o = ASSETS.get(k); if (o && o.img) try { r.initTexture(baseTexture(o.img)); } catch (e) { /* 무시 */ } }
@@ -177,6 +209,9 @@ const App = {
     const map = this.progress.character.map;
     const start = Object.hasOwn(MAPS, map) ? map : 'town';
     await this.go(start, this.savedPosition(start));
+    if (id === 'hanma' && this.save.settings.hanmaLook === 'candidate' && !this.hanmaAssetsReady) {
+      await this.setHanmaLook('candidate');
+    }
     this.ui.toast(`${this.sim.job.name} — ${this.sim.job.role}`);
   },
   press(k, point) {

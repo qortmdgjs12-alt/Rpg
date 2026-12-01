@@ -16,12 +16,25 @@ export const CAMERA_PITCHES = [33, 40, 50];
 const { HERO_HURT_TIME } = HERO_CONST;
 const RAGE_TINT = new THREE.Color(1.4, .6, .5), HEAT_TINT = new THREE.Color(1.15, .95, .8), EMBER_A = new THREE.Color('#ff5a2a'), EMBER_B = new THREE.Color('#3a0606');
 
+const HANMA_BASE = ['hd2d.gwiwang.base_candidate', 'hd2d.gwiwang.base_candidate_t'];
+const HANMA_MOTION = ['hd2d.gwiwang.motion', 'hd2d.gwiwang.motion_t'];
+export const HANMA_CANDIDATE_SHEETS = [...HANMA_BASE, ...HANMA_MOTION];
+export function hanmaCandidateAvailable(maxTextureSize) {
+  return maxTextureSize >= 2592 && HANMA_CANDIDATE_SHEETS.every((key, i) => {
+    const { src, img, grid } = ASSETS.get(key);
+    const height = i < 2 ? 1248 : 2592;
+    return src === 'file' && img?.naturalWidth === 576 && img.naturalHeight === height &&
+      grid?.frame?.[0] === 96 && grid.frame[1] === 96 && grid.pivot?.[0] === 48 && grid.pivot[1] === 90 &&
+      Object.keys(grid.anims || {}).length === (i < 2 ? 13 : 27);
+  });
+}
+
 /** 직업별 프레임 공급자. 철혈·아르카는 본편 IRON_ART / ARCA_ART 를 그대로 호출한다 */
-export function heroFrame(H, jobId = 'hanma') {
+export function heroFrame(H, jobId = 'hanma', candidate = false) {
   if (jobId === 'ironblood') return ironFrame(H);
   if (jobId === 'arca') return arcaFrame(H);
   if (jobId === 'heukyeong') return shadowFrame(H);
-  return hanmaFrame(H);
+  return hanmaFrame(H, candidate);
 }
 /** 본편 heroFrame() 철혈 분기 이식 — 대검 타격 프레임(정면 4번째, 후면·측면 3번째 칸) */
 function ironFrame(H) {
@@ -113,21 +126,17 @@ function motionColumn(H, a) {
   }
 }
 
-function hanmaFrame(H) {
+function hanmaFrame(H, candidate = false) {
   const awake = visibleAwake(H);
-  const sheet = awake && ASSETS.get('hero_t').src === 'file' ? 'hero_t' : 'hero';
+  const phase = Number(awake);
+  const sheet = candidate ? HANMA_BASE[phase] : awake && ASSETS.get('hero_t').src === 'file' ? 'hero_t' : 'hero';
   const frame = (animation, time, index) => ASSETS.frame(sheet, animation, time, { index });
   const dir = H.dir === 'u' ? 'u' : H.dir === 'd' ? 'd' : 's';
   if (H.dead) return frame('death', H.dead);
   const a = H.action, key = a?.key;
-  if (a) {
-    const motion = awake ? 'hd2d.gwiwang.motion_t' : 'hd2d.gwiwang.motion';
+  if (a && candidate) {
     const clip = (key === 'A' ? 'a' + H.combo : key === 'W' ? 'w' + (a.motionStage + 1) : key.toLowerCase()) + '_' + dir;
-    const asset = ASSETS.get(motion);
-    if (asset.img?.width === 576 && asset.img.height === 2592 && asset.grid?.anims[clip]) {
-      const index = motionColumn(H, a);
-      return ASSETS.frame(motion, clip, 0, { index });
-    }
+    return ASSETS.frame(HANMA_MOTION[phase], clip, 0, { index: motionColumn(H, a) });
   }
   if (key === 'A') {
     const hits = COMBO[H.combo - 1].hits;
@@ -221,8 +230,8 @@ export class View {
     // ---------- 영웅
     const hp = this.wpos(H.x, H.y); this.hero.root.position.copy(hp);
     this.jobId = sim.job.id;
-    this.hero.scale = this.jobId === 'hanma' ? 1.2 : 1;
-    const f = heroFrame(H, this.jobId); this.hero.setFrame(f, H.dir === 'l');
+    this.hero.scale = this.jobId === 'hanma' && !this.hanmaCandidate ? 1.2 : 1;
+    const f = heroFrame(H, this.jobId, this.hanmaCandidate); this.hero.setFrame(f, H.dir === 'l');
     if (!this.fx.reduced && H.hurt > 0 && ((S.tGame * 30) | 0) % 2) this.hero.flash = .016;
     const a = H.action;
     let lift = 0, lean = 0, stretch = 1;
@@ -304,7 +313,7 @@ export class View {
     g.m.removeFromParent(); g.m.material.map.dispose(); g.m.material.dispose();
   }
   ghost(H, at) {
-    const f = heroFrame(H, this.jobId); if (!f || this.ghosts.length >= 8) return;
+    const f = heroFrame(H, this.jobId, this.hanmaCandidate); if (!f || this.ghosts.length >= 8) return;
     const tex = baseTexture(f.img).clone(); const iw = f.img.width, ih = f.img.height;
     tex.repeat.set(f.sw / iw, f.sh / ih); tex.offset.set(f.sx / iw, 1 - (f.sy + f.sh) / ih);
     const JV = jobView(this.jobId); const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(...(H.T ? JV.ghost : JV.ghostN)), transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, alphaTest: .3, side: THREE.DoubleSide });

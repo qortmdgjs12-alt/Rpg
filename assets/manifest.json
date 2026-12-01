@@ -1159,7 +1159,11 @@
   },
   "hd2d.gwiwang.preview": {"file": "hd2d/gwiwang/gwiwang_turnaround_96.png"},
   "hd2d.gwiwang.cutin": {"file": "hd2d/gwiwang/ultimate_cutin_reference.png"},
+  "hd2d.gwiwang.base_candidate": {"file": "external/gwiwang_v421_base.png", "grid": "hero", "deferred": "gwiwang"},
+  "hd2d.gwiwang.base_candidate_t": {"file": "external/gwiwang_v421_base_awaken.png", "grid": "hero", "deferred": "gwiwang"},
   "hd2d.gwiwang.motion": {
+    "file": "external/gwiwang_v42_combat.png",
+    "deferred": "gwiwang",
     "grid": { "frame": [96, 96], "pivot": [48, 90], "anims": {
      "a1_d": {"row": 0, "frames": 6, "fps": 1, "loop": false},
      "a1_u": {"row": 1, "frames": 6, "fps": 1, "loop": false},
@@ -1190,6 +1194,6 @@
      "r_s": {"row": 26, "frames": 6, "fps": 1, "loop": false}
     } }
    },
-  "hd2d.gwiwang.motion_t": {"grid": "hd2d.gwiwang.motion"}
+  "hd2d.gwiwang.motion_t": {"file": "external/gwiwang_v42_combat_awaken.png", "grid": "hd2d.gwiwang.motion", "deferred": "gwiwang"}
  }
 }
