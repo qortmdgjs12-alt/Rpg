@@ -4,6 +4,7 @@
    ========================================================= */
 const GAME = (() => {
   const LW = 234, LH = 506, DT = 1 / 60;
+  const IRON_SLASH_HIT = [.12, .17], IRON_BLADE_RELEASE = .2;
   const BASIC_HIT_TIME = .06, COLLAPSE_HIT_TIME = .12, HERO_HURT_TIME = .25;
   let cv, ctx;
   let G = null;                  // 저장 데이터
@@ -268,18 +269,24 @@ const GAME = (() => {
     if (isIron()) return 6 * (flags.holy_sword ? flags.holy_sword_s ? .45 : .6 : 1);
     return 5 * (flags.eternal ? .6 : 1) * (flags.eternal_s ? .5 : 1) * (flags.moment ? 1.8 : 1);
   }
+  function ironWeaponColor() {
+    return DATA.legend[job.builds.find(id => LEG[id])]?.col;
+  }
+  const ironSlashColor = () => ironWeaponColor() || (H.T ? '#ffdd83' : '#b9e2e8');
   function toggleR(force) {
     if (H.T) { H.T = false; addFx({ k: 'steam', x: H.x, y: H.y, t: 0, life: .6 }); UI.awake(false); return; }
     if (force) return;
     if (H.tg < job.awakenMin) { UI.toast(`${job.resource} 부족 (${job.awakenMin} 이상 필요)`); return; }
     H.T = true; H.tAwake = 0;
     if (V2()) {
+      const glow = isIron() ? ['#fff1b6', '#e9b652', '#95703b'] : ['#ffd27a', '#e0402a', '#7a0c10'];
+      const trail = isIron() ? ['#fff6d9', '#f1cf79', '#a67d35'] : ['#ff9a5a', '#a01a14', '#3a0608'];
       slowT = .35; dark = .85; hitstop = Math.max(hitstop, 4); shakeAdd(7);
-      addFx({ k: 'ring', x: H.x, y: H.y, t: 0, life: .45, r0: 6, r1: 90, col: ['#ffd27a', '#e0402a', '#7a0c10'] });
-      addFx({ k: 'ring', x: H.x, y: H.y, t: -.08, life: .5, r0: 4, r1: 60, col: ['#ff9a5a', '#a01a14', '#3a0608'] });
+      addFx({ k: 'ring', x: H.x, y: H.y, t: 0, life: .45, r0: 6, r1: 90, col: glow });
+      addFx({ k: 'ring', x: H.x, y: H.y, t: -.08, life: .5, r0: 4, r1: 60, col: trail });
       addFx({ k: 'runeflash', t: 0, life: .16 });
-      crackBurst(H.x, H.y, 11, 30, '#140404', '#ff6a2a'); R.decals.push({ crater: 1, x: H.x, y: H.y, r: 16, t: 0, life: 2.4, T: 1, pts: [] });
-      for (let i = 0; i < 46; i++) { const a = rnd(0, 6.28), s = rnd(30, 110); R.parts.push({ x: H.x + rnd(-8, 8), y: H.y - rnd(0, 30), vx: Math.cos(a) * s * .6, vy: -rnd(30, 120), g: -40, life: rnd(.4, 1), t: 0, col: ['#ffd27a', '#ff7a2a', '#c02a1a', '#5a0a0a'], sz: Math.random() < .3 ? 2 : 1 }); }
+      crackBurst(H.x, H.y, 11, 30, '#140404', isIron() ? '#e8b656' : '#ff6a2a'); R.decals.push({ crater: 1, x: H.x, y: H.y, r: 16, t: 0, life: 2.4, T: 1, pts: [] });
+      for (let i = 0; i < 46; i++) { const a = rnd(0, 6.28), s = rnd(30, 110); R.parts.push({ x: H.x + rnd(-8, 8), y: H.y - rnd(0, 30), vx: Math.cos(a) * s * .6, vy: -rnd(30, 120), g: -40, life: rnd(.4, 1), t: 0, col: isIron() ? trail : ['#ffd27a', '#ff7a2a', '#c02a1a', '#5a0a0a'], sz: Math.random() < .3 ? 2 : 1 }); }
       for (const m of R.mons) { if (m.dead) continue; const d = Math.hypot(m.x - H.x, m.y - H.y); if (d < 70 && !m.boss) { m.vx += (m.x - H.x) / d * 140; m.vy += (m.y - H.y) / d * 90; m.stun = Math.max(m.stun, .5); } }
     }
     UI.awake(true);
@@ -415,7 +422,7 @@ const GAME = (() => {
     for (const turn of angles) {
       const dx = Math.cos(heading + turn), dy = Math.sin(heading + turn);
       R.waves.push({ x: H.x + x * 12, y: H.y + y * 12, vx: dx * speed, vy: dy * speed,
-        t: 0, life: reach / speed, blade: true, w: angles.length > 1 ? 16 : 23, mult, once, execute, col: H.T ? '#ffe08b' : '#b9e2e8' });
+        t: 0, life: reach / speed, blade: true, w: angles.length > 1 ? 16 : 23, mult, once, execute, col: ironSlashColor(), holy: H.T });
     }
   }
   function palmWave() {
@@ -441,7 +448,7 @@ const GAME = (() => {
       if (isIron() && LEG.holy_sword && !H.dead) {
         G.hp = Math.min(H.max, G.hp + H.max * (LEG.holy_sword_s ? .02 : .012) * dt);
       }
-      if (Math.random() < .6) R.parts.push({ x: H.x + rnd(-16, 16), y: H.y - rnd(4, 50), vx: rnd(-6, 6), vy: -rnd(18, 45), g: -10, life: rnd(.4, .9), t: 0, col: ['#ffd27a', '#ff7a2a', '#a01a10', '#3a0606'], sz: 1 });
+      if (Math.random() < .6) R.parts.push({ x: H.x + rnd(-16, 16), y: H.y - rnd(4, 50), vx: rnd(-6, 6), vy: -rnd(18, 45), g: -10, life: rnd(.4, .9), t: 0, col: isIron() ? ['#fff3bb', '#f1c66c', '#c99e48'] : ['#ffd27a', '#ff7a2a', '#a01a10', '#3a0606'], sz: 1 });
       if (H.tg <= 0) { H.tg = 0; toggleR(); UI.toast(isIron() ? '전의가 바닥나 각성이 풀렸어요' : '투기가 바닥나 해방이 풀렸어요'); }
     }
     if (H.dead) { H.dead += dt; return updateMons(dt); }
@@ -459,14 +466,15 @@ const GAME = (() => {
     } else if (H.st === 'atk') {
       const sp = 1 + (s.aspd + H.stack * 5) / 100; H.t += dt * sp; H.vx *= .7; H.vy *= .7;
       const heavy = H.combo === 3, A = job.skills.A;
-      const hitTime = iron ? (heavy ? .17 : .12) : BASIC_HIT_TIME;
+      const hitTime = iron ? IRON_SLASH_HIT[Number(heavy)] : BASIC_HIT_TIME;
       if (!H.hitDone && H.t >= hitTime) {
         H.hitDone = true; const [fx, fy] = DIRV[H.dir]; H.vx = fx * (heavy ? 50 : 25); H.vy = fy * (heavy ? 40 : 20);
         const reach = iron ? 49 : (H.T ? 46 : 40), width = iron ? (heavy ? 33 : 26) : 15;
         hitArc(reach, width, heavy ? 2 : 1, heavy ? A.heavy : A.mult, heavy ? 95 : 55, null, { basic: true });
         if (LEG.cleave && heavy) shockLine(H.x + fx * 20, H.y + fy * 16, 1);
         if (iron) {
-          addFx({ k: 'ring', x: H.x + fx * 25, y: H.y + fy * 19, t: 0, life: .16, r0: 9, r1: heavy ? 34 : 23, col: ['#fff0c0', '#b4d3d8', '#627781'] });
+          addFx({ k: 'ironSlash', x: H.x + fx * 13, y: H.y - 16 + fy * 13, angle: Math.atan2(fy, fx),
+            t: 0, life: .22, reach: reach - 13, width, col: ironSlashColor(), holy: H.T });
           if (heavy && LEG.sword_judgment && LEG.sword_judgment_s) ironBlade(.85, 48, [-.35, 0, .35]);
         } else fistFx();
       }
@@ -477,7 +485,7 @@ const GAME = (() => {
       H.t += dt; H.vx *= .6; H.vy *= .6;
       const [fx, fy] = DIRV[H.dir], gm = job.scaleSkill('Q', G.lv);
       if (iron) {
-        if (!H.hitDone && H.t >= .2) {
+        if (!H.hitDone && H.t >= IRON_BLADE_RELEASE) {
           H.hitDone = true;
           let angles = [0];
           if (LEG.sword_judgment) angles = LEG.sword_judgment_s ? [-.62, -.31, 0, .31, .62] : [-.4, 0, .4];
@@ -808,7 +816,7 @@ const GAME = (() => {
     const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d');
     x.drawImage(img, 0, 0);
     if (col === 'white') { x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); }
-    else if (col.startsWith('ghost')) { x.globalCompositeOperation = 'source-in'; x.fillStyle = col === 'ghostT' ? '#b02018' : '#8a8c94'; x.fillRect(0, 0, c.width, c.height); }
+    else if (col.startsWith('ghost')) { x.globalCompositeOperation = 'source-in'; x.fillStyle = col === 'ghostGold' ? '#e3b550' : col === 'ghostT' ? '#b02018' : '#8a8c94'; x.fillRect(0, 0, c.width, c.height); }
     else { x.globalCompositeOperation = 'multiply'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(img, 0, 0); }
     variants.set(col, c);
     return c;
@@ -861,17 +869,35 @@ const GAME = (() => {
   function heroFrame(preview = false) {
     if (isIron()) {
       const dir = preview || H.dir === 'd' ? 'd' : H.dir === 'u' ? 'u' : 's';
-      const color = job.builds.find(id => LEG[id]);
-      const frame = (name, time, column) => IRON_ART.frame(name, time, !preview && H.T, DATA.legend[color]?.col, column);
+      const frame = (name, time, column) => IRON_ART.frame(name, time, !preview && H.T, ironWeaponColor(), column);
       if (preview) return frame('idle_d', 0);
       if (H.dead) return frame('death', H.dead, Math.min(5, Math.floor(H.dead * 8)));
-      if (H.hurt > 0) return frame('hurt', HERO_HURT_TIME - H.hurt, H.hurt > .15 ? 0 : 1);
       if (H.st === 'atk') {
-        const hit = H.combo === 3 ? .17 : .12;
-        return frame('atk_' + dir, 0, H.t < hit / 2 ? 0 : H.t < hit ? 1 : H.t < hit + .12 ? 2 : 3);
+        const hit = IRON_SLASH_HIT[Number(H.combo === 3)];
+        // Front extends the blade on column 3; rear/side extend on column 2.
+        let column = H.t < hit / 2 ? 0 : 1;
+        if (dir === 'd' && H.t >= hit * .78) column = 2;
+        if (H.hitDone) column = dir === 'd' || H.t >= hit + .12 ? 3 : 2;
+        return frame('atk_' + dir, 0, column);
       }
-      if (H.st === 'q' || H.st === 'e' || H.st === 'mine') return frame('skill', 0, Math.min(4, Math.floor(H.t * 11)));
-      if (H.st === 'dash') return frame('dash', 0, Math.min(2, Math.floor(H.t * 14)));
+      if (H.st === 'q') {
+        const released = H.hitDone;
+        if (dir !== 's') {
+          const column = released ? (dir === 'd' || H.t >= .32 ? 3 : 2) : H.t < .10 ? 0 : 1;
+          return frame('atk_' + dir, 0, column);
+        }
+        // Skill column 3 contains an embedded slash cut through the silhouette.
+        // Use a clean recovery pose while the existing world-space blade finishes.
+        if (H.t >= .31) return frame('skill', 0, 4);
+        return frame('skill', 0, released ? 2 : H.t < .1 ? 0 : 1);
+      }
+      if (H.st === 'dash') {
+        const column = Math.min(2, Math.floor(H.t * 14));
+        return dir === 's' ? frame('dash', 0, column) : frame('walk_' + dir, 0, column * 2);
+      }
+      if (H.hurt > 0) return frame('hurt', HERO_HURT_TIME - H.hurt, H.hurt > .15 ? 0 : 1);
+      if (H.st === 'mine') return frame('skill', 0, H.t < .18 ? 0 : 1);
+      if (H.st === 'e') return dir === 's' ? frame('skill', 0, 0) : frame('idle_' + dir, 0);
       return frame((H.st === 'walk' ? 'walk_' : 'idle_') + dir, H.t2);
     }
     const normal = ASSETS.get('hero').src === 'file';
@@ -993,7 +1019,7 @@ const GAME = (() => {
     pell(H.x, H.y, 17 * heroScale, 4 * heroScale, '#000', .45);
     if (H.T) pell(H.x, H.y, 22 * heroScale, 6 * heroScale, isIron() ? '#987448' : '#5a0a0a', .35 + Math.sin(tGame * 14) * .08);
     if (H.guard > 0) ring(H.x, H.y, 19 * heroScale, H.parry > 0 ? '#ffe6a0' : '#8ab5b8', 1, .5, 2);
-    for (const g of R.ghosts) drawFrame(g.fr, g.x, g.y, g.flip, heroScale, heroScale, .45 * (1 - g.t / .22), tinted(g.fr.img, g.awakened ? 'ghostT' : 'ghostN'));
+    for (const g of R.ghosts) drawFrame(g.fr, g.x, g.y, g.flip, heroScale, heroScale, .45 * (1 - g.t / .22), tinted(g.fr.img, g.awakened ? (isIron() ? 'ghostGold' : 'ghostT') : 'ghostN'));
     for (const e of ents) {
       if (e.p) {
         const [sx, sy, width, height, x] = e.p;
@@ -1012,7 +1038,17 @@ const GAME = (() => {
       drawMon(e.m);
     }
     // waves
-    for (const w of R.waves) { const k = w.t / w.life; ctx.globalAlpha = 1 - k; ring(w.x, w.y, w.w * (.6 + k * .4), w.col, 2, .5); ring(w.x, w.y, w.w * .5, w.palm ? '#ffffff' : '#8a7a66', 1, .5); ctx.globalAlpha = 1; for (let i = 0; i < 3; i++) R.parts.push({ x: w.x + rnd(-w.w, w.w) * .5, y: w.y + rnd(-3, 3), vx: 0, vy: -20, g: 0, life: .2, t: 0, col: [w.col], sz: 1 }); }
+    for (const w of R.waves) {
+      if (w.blade) drawIronArc(w.x, w.y - 8, Math.atan2(w.vy, w.vx), 8, w.w * .73, w.col, 1 - w.t / w.life, w.holy);
+      else {
+        const k = w.t / w.life;
+        ctx.globalAlpha = 1 - k;
+        ring(w.x, w.y, w.w * (.6 + k * .4), w.col, 2, .5);
+        ring(w.x, w.y, w.w * .5, w.palm ? '#ffffff' : '#8a7a66', 1, .5);
+        ctx.globalAlpha = 1;
+        for (let i = 0; i < 3; i++) R.parts.push({ x: w.x + rnd(-w.w, w.w) * .5, y: w.y + rnd(-3, 3), vx: 0, vy: -20, g: 0, life: .2, t: 0, col: [w.col], sz: 1 });
+      }
+    }
     drawFx();
     for (const p of R.parts) { const c = p.col[Math.min(p.col.length - 1, (p.t / p.life * p.col.length) | 0)]; ctx.fillStyle = c; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.sz, p.sz); }
     // lights
@@ -1047,6 +1083,15 @@ const GAME = (() => {
       const k = Math.min(1, H.dead / .6);
       drawFrame(f, H.x, H.y, false, 1, 1 - .5 * k, 1 - k * .5, tinted(f.img, '#704040'));
       return;
+    }
+    if (isIron() && H.T && !H.dead && !st().lowFx) {
+      const y = H.y - 29 * scale;
+      const r = 52 * scale;
+      const halo = ctx.createRadialGradient(H.x, y, 5 * scale, H.x, y, r);
+      halo.addColorStop(0, `rgba(246,194,78,${.20 + Math.sin(tGame * 7) * .045})`);
+      halo.addColorStop(1, 'rgba(246,194,78,0)');
+      ctx.fillStyle = halo;
+      ctx.fillRect(H.x - r, y - r, r * 2, r * 2);
     }
     const flash = H.hurt > 0 && ((tGame * 30) | 0) % 2;
     drawFrame(f, H.x, H.y + offsetY, flip, scale, scale, 1, flash ? tinted(f.img, 'white') : undefined);
@@ -1111,9 +1156,34 @@ const GAME = (() => {
     ctx.fillStyle = '#07060a'; ctx.fillRect(d.x - 3, d.y - 3 + bob, 7, 7); ctx.fillStyle = col; ctx.fillRect(d.x - 2, d.y - 2 + bob, 5, 5);
     if (d.kind === 'item' && d.val.rar >= 3) { for (let i = 0; i < 4; i++) { const t = (tGame * 2 + i * .25) % 1; ctx.fillStyle = col; ctx.fillRect(d.x - 3 + i * 2, d.y - 4 - t * 16, 1, 3); } }
   }
+  function drawIronArc(x, y, angle, reach, width, color, alpha, holy) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, reach, width, 0, -Math.PI * .40, Math.PI * .40);
+    if (!st().lowFx) {
+      ctx.globalAlpha = alpha * (holy ? .48 : .30);
+      ctx.lineWidth = holy ? 9 : 6;
+      ctx.strokeStyle = holy ? '#f6bd52' : color;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = alpha * .88;
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+    ctx.globalAlpha = alpha * .53;
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#fff6d6';
+    ctx.stroke();
+    ctx.restore();
+  }
   function drawFx() {
     for (const o of R.fx) { if (o.t < 0) continue; const k = o.t / o.life;
       if (o.k === 'ring') { const r = o.r0 + (o.r1 - o.r0) * (1 - Math.pow(1 - k, 2.2)); ring(o.x, o.y, r, o.col[Math.min(2, (k * 3) | 0)], k < .4 ? 2 : 1); ring(o.x, o.y, r * .82, o.col[2], 1, .62, 3); }
+      else if (o.k === 'ironSlash') drawIronArc(o.x, o.y, o.angle, o.reach * (.78 + k * .22), o.width,
+        o.col, 1 - k, o.holy);
       else if (o.k === 'burst') { const r = o.r * (1 - k * .4); ctx.fillStyle = o.T ? '#ffd27a' : '#ffffff'; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + .2, L = i % 2 ? r : r * .5; for (let j = 1; j < L; j++) ctx.fillRect(Math.round(o.x + Math.cos(a) * j), Math.round(o.y + Math.sin(a) * j), 1, 1); } ctx.fillRect(o.x - 1, o.y - 1, 3, 3); }
       else if (o.k === 'fist') { const r = 4 + k * 9; ring(o.x, o.y, r, o.T ? '#ffb060' : '#efe7d2', k < .4 ? 2 : 1, o.dir === 'u' || o.dir === 'd' ? .55 : 1); ctx.fillStyle = o.T ? '#ff7a2a' : '#d8d0bc'; for (let i = 0; i < 4; i++) ctx.fillRect(o.x - 6 + i * 4, o.y + (o.dir === 'u' ? 6 : -6) + k * (o.dir === 'u' ? 10 : -10), 1, 3); }
       else if (o.k === 'slash') { ctx.fillStyle = '#ffd27a'; for (let j = -10; j < 10; j++) ctx.fillRect(Math.round(o.x + j), Math.round(o.y + j * (o.i % 2 ? .6 : -.6)), 2, 1); ctx.globalAlpha = 1 - k; ring(o.x, o.y, 6 + k * 10, '#ff5a2a', 1, .8); ctx.globalAlpha = 1; }

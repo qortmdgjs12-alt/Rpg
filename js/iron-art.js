@@ -1,13 +1,63 @@
 'use strict';
-/* 임시 중갑 스프라이트. 외부 시트를 제공하면 같은 발 기준점과 애니메이션 행을 사용한다. */
+/* 철혈 시트의 무기 색상과 잘린 이펙트를 합성하며, 파일이 없으면 중갑 임시 스프라이트를 사용한다. */
 const IRON_ART = (() => {
   const cache = new Map();
+  // Artwork masks in local 96×96 frame coordinates. Only the visible weapon is recolored.
+  const weapons = {
+    '6:1': [[12,56],[41,24],[51,22],[49,35],[22,59]],
+    '6:2': [[11,23],[41,22],[47,29],[42,37],[12,33]],
+    '6:3': [[53,57],[87,63],[88,76],[61,73],[54,68]],
+    '7:1': [[61,47],[86,52],[87,66],[64,59]],
+    '7:2': [[63,44],[87,35],[89,48],[66,57]],
+    '8:2': [[61,57],[94,57],[94,68],[61,68]],
+    '9:0': [[54,68],[87,79],[88,89],[67,85],[53,75]],
+    '9:1': [[62,58],[88,45],[90,55],[64,72]],
+    '9:2': [[60,64],[84,53],[87,61],[64,73]],
+  };
+  // The shallow slash is rendered in world space. These masks remove the cut-off
+  // embedded tails without repainting the armor or modifying the supplied sheets.
+  const clipped = {
+    '7:3': [[66,70],[87,70],[87,86],[71,86],[69,80]],
+    '8:3': [[65,31],[96,31],[96,79],[66,79],[61,69],[64,57]],
+    '9:2': [[68,31],[96,31],[96,60],[82,56],[74,59],[75,49]],
+    '9:4': [[65,72],[81,67],[83,92],[71,93],[65,84]],
+  };
+  function polygon(ctx, points) {
+    ctx.beginPath();
+    points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath();
+    ctx.fill();
+  }
+  function finishExternal(f, color) {
+    const cell = f.sy / f.sh + ':' + f.sx / f.sw;
+    const cut = clipped[cell], blade = color && weapons[cell];
+    if (!cut && !blade) return f;
+    const key = [f.img.src, cell, color].join(':');
+    if (cache.has(key)) return cache.get(key);
+    const img = document.createElement('canvas');
+    img.width = f.sw; img.height = f.sh;
+    const ctx = img.getContext('2d');
+    ctx.drawImage(f.img, f.sx, f.sy, f.sw, f.sh, 0, 0, f.sw, f.sh);
+    if (cut) {
+      ctx.globalCompositeOperation = 'destination-out';
+      polygon(ctx, cut);
+    }
+    if (blade) {
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.globalAlpha = .74;
+      ctx.fillStyle = color;
+      polygon(ctx, blade);
+    }
+    const result = { ...f, img, sx: 0, sy: 0 };
+    cache.set(key, result);
+    return result;
+  }
   function frame(animation, time, awakened, color, index) {
     const sheet = 'hero.ironblood' + (awakened ? '_t' : '');
-    const asset = ASSETS.get(sheet);
-    if (asset.src === 'file') return ASSETS.frame(sheet, animation, time, { index });
-    const normal = ASSETS.get('hero.ironblood');
-    if (normal.src === 'file') return ASSETS.frame('hero.ironblood', animation, time, { index });
+    const external = ASSETS.get(sheet).src === 'file' ? sheet : 'hero.ironblood';
+    if (ASSETS.get(external).src === 'file') {
+      return finishExternal(ASSETS.frame(external, animation, time, { index }), color);
+    }
 
     const grid = ASSETS.get('hero').e.grid;
     const row = grid.anims[animation];
