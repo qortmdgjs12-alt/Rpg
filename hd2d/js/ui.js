@@ -5,11 +5,11 @@
    ========================================================= */
 /* global ASSETS, DATA, JOBS, COMBAT_CORE */
 import * as THREE from 'three';
-import { toW, PX } from './maps.js';
+import { toW, toL, PX } from './maps.js';
 import { jobView } from './job-views.js';
 import { jobInfo, JOB_IDS } from './sim.js';
 import { CAMERA_PITCHES } from './view.js';
-import { HANMA_BUILDS } from './berserker.js';
+import { renderProgress } from './progress-ui.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,6 +24,7 @@ export const PORTRAIT = { w: 390, h: 844 }, LAND_H = 430;
 export class UI {
   constructor(app) {
     this.app = app; this.labels = []; this.bars = new Map(); this.v = new THREE.Vector3();
+    this.lootLabels = []; this.aimRay = new THREE.Raycaster();
     this.stage = $('stage'); this.layer = $('labels'); this.W = 390; this.H = 844;
     this.title = document.createElement('div'); this.title.className = 'lb earned-title hero-title'; this.title.textContent = '한림고등학교최고아웃풋'; this.layer.appendChild(this.title);
     this.hint = document.createElement('div'); this.hint.className = 'lb hint'; this.layer.appendChild(this.hint); this.hint.hidden = true;
@@ -119,7 +120,8 @@ export class UI {
         e.preventDefault(); this.app.audio.unlock();
         pointer = e.pointerId; b.setPointerCapture(pointer); b.classList.add('p');
         if (k === 'A') { touchAttack = pointer; updateHold(); }
-        this.app.press(k);
+        if (k === 'Q' && this.job.id === 'arca') this.toggleAim();
+        else this.app.press(k);
       });
       const release = e => {
         if (e.pointerId !== pointer) return;
@@ -128,15 +130,22 @@ export class UI {
       };
       for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(name, release);
     };
-    btn('bA', 'A'); btn('bQ', 'Q'); btn('bW', 'W'); btn('bE', 'E'); btn('bR', 'R'); btn('bD', 'D'); btn('bP', 'P'); btn('bI', 'I');
+    btn('bA', 'A'); btn('bQ', 'Q'); btn('bW', 'W'); btn('bE', 'E'); btn('bR', 'R'); btn('bD', 'D'); btn('bP', 'P');
+    $('bI').onclick = () => { this.app.audio.unlock(); this.app.press('I'); };
     addEventListener('keydown', e => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
       this.app.audio.unlock();
       const mk = CODE[e.code]; if (mk) IN.keys[mk] = 1;
       if (this.dlg) { if (['Enter', 'Space', 'KeyF', 'KeyZ', 'Digit1', 'Escape'].includes(e.code)) { e.preventDefault(); this.dlgNext(); } return; }
-      if (e.key === 'Escape') { this.closeSettings(); this.closePicker(); return; }
+      if (e.key === 'Escape') {
+        this.cancelAim(); this.closeProgress(); this.closeSettings(); this.closePicker(); return;
+      }
       if (e.key === 'F2' || e.key === '`') { this.app.toggleFps(); return; }
-      if (!$('settings').hidden || !$('picker').hidden) return;
+      if (!$('settings').hidden || !$('picker').hidden || this.progressPanel) return;
+      if (e.code === 'KeyB' || e.code === 'KeyJ' || e.code === 'KeyK') {
+        e.preventDefault(); this.openProgress({ KeyB: 'bag', KeyJ: 'journal', KeyK: 'skills' }[e.code]); return;
+      }
+      if (this.aiming) this.cancelAim();
       const m = KEYMAP[e.code];
       if (m && !e.repeat) { this.app.press(m); if (m === 'A') { attackKeys.add(e.code); updateHold(); } }
       if (m || mk || e.code === 'Space') e.preventDefault();
@@ -154,6 +163,18 @@ export class UI {
       st.addEventListener(name, e => e.preventDefault(), { passive: false });
     }
     $('bSet').onclick = () => this.openSettings();
+    $('bBag').onclick = () => this.openProgress('bag');
+    $('bJournal').onclick = () => this.openProgress('journal');
+    $('bSkills').onclick = () => this.openProgress('skills');
+    $('progressClose').onclick = () => this.closeProgress();
+    const gl = $('gl');
+    let aimPointer = null;
+    gl.addEventListener('pointerdown', e => { if (this.aiming && e.isPrimary) aimPointer = e.pointerId; });
+    gl.addEventListener('pointercancel', () => { aimPointer = null; });
+    gl.addEventListener('pointerup', e => {
+      if (this.aiming && e.pointerId === aimPointer) this.castAim(e);
+      aimPointer = null;
+    });
     $('fpsBox').onclick = () => this.openSettings();
     $('porBtn').onclick = () => this.openPicker();
     // 시야 줌: PC 휠 · 모바일 핀치(게임 화면 위 두 손가락, 조이스틱·버튼 제외) · ＋/－ 버튼
@@ -162,26 +183,76 @@ export class UI {
     $('zIn').onclick = () => A.setZoom(A.view.userZoom - .1); $('zOut').onclick = () => A.setZoom(A.view.userZoom + .1);
     let pinch = null;
     const onGame = t => { const el = document.elementFromPoint(t.clientX, t.clientY); return el && (el.id === 'gl' || el.id === 'labels' || el.id === 'hud' || el.closest('#labels')); };
-    st.addEventListener('touchstart', e => { if (e.touches.length === 2 && onGame(e.touches[0]) && onGame(e.touches[1])) { const [a, b] = e.touches; pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: A.view.userZoom }; } }, { passive: true });
+    st.addEventListener('touchstart', e => { if (e.touches.length === 2 && onGame(e.touches[0]) && onGame(e.touches[1])) { this.cancelAim(); const [a, b] = e.touches; pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: A.view.userZoom }; } }, { passive: true });
     st.addEventListener('touchmove', e => { if (!pinch || e.touches.length !== 2) return; const [a, b] = e.touches, d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); A.setZoom(pinch.z * pinch.d / Math.max(20, d)); e.preventDefault(); }, { passive: false });
     const clearPinch = e => { if (e.touches.length < 2) pinch = null; };
     st.addEventListener('touchend', clearPinch, { passive: true });
     st.addEventListener('touchcancel', clearPinch, { passive: true });
   }
 
+  skillIcon(key) { return jobView(this.job.id).icon(key, this.app.sim.H.T); }
+  toggleAim() {
+    const { S, H } = this.app.sim;
+    if (S.map.safe || S.paused || H.dead || H.cd.Q || H.tg < this.job.skills.Q.cost) return;
+    if (this.aiming) return this.cancelAim();
+    this.aiming = true; $('aimHint').hidden = false; $('gl').classList.add('aiming');
+  }
+  cancelAim() { this.aiming = false; $('aimHint').hidden = true; $('gl').classList.remove('aiming'); }
+  castAim(e) {
+    const r = $('gl').getBoundingClientRect(), cam = this.app.engine.camera;
+    this.aimRay.setFromCamera({ x: (e.clientX - r.left) / r.width * 2 - 1, y: 1 - (e.clientY - r.top) / r.height * 2 }, cam);
+    const { origin, direction } = this.aimRay.ray;
+    this.cancelAim();
+    if (direction.y >= -.001) return;
+    const map = this.app.sim.S.map;
+    let height = 0, x, z;
+    for (let i = 0; i < 3; i++) {
+      const d = (height - origin.y) / direction.y;
+      x = origin.x + direction.x * d; z = origin.z + direction.z * d;
+      height = map.heightAt(x, z);
+    }
+    const [lx, ly] = toL(x, z); this.app.press('Q', { x: lx, y: ly });
+  }
+  openProgress(type, options = {}) {
+    if (this.app.busy || !this.app.sim.H || this.app.sim.H.dead) return;
+    this.cancelAim();
+    this.progressPanel = { type, options };
+    this.app.sim.S.paused = true;
+    $('progressPanel').hidden = false; renderProgress(this);
+  }
+  closeProgress() {
+    if (!this.progressPanel) return;
+    this.progressPanel = null; $('progressPanel').hidden = true;
+    if (!this.dlg && $('settings').hidden && $('picker').hidden) this.app.sim.S.paused = false;
+  }
+  refreshProgress() {
+    const P = this.app.progress, sim = this.app.sim;
+    if (!P || !sim.S.map) return;
+    const q = P.quest.tracked(), c = P.character;
+    const hint = q ? q.offer ? `${DATA.npcs[q.q.giver].name} · ${q.q.title}` : `${q.q.title} · ${P.quest.objective(q.q, q.s)}` : '';
+    $('questLine').textContent = hint;
+    $('walletLine').textContent = `${c.gold.toLocaleString('ko-KR')} G · 물약 ${c.mats.potion || 0} · EXP ${c.exp}/${DATA.expNeed(c.lv)}`;
+    for (const l of this.lootLabels) l.el.remove();
+    this.lootLabels = c.loot.filter(d => d.map === sim.S.map.id).slice(-24).map(d => {
+      const el = document.createElement('div'); el.className = 'lb lootLabel';
+      el.textContent = d.item.name; el.style.color = DATA.rarity[d.item.rar].col;
+      this.layer.appendChild(el); return { d, el };
+    });
+  }
+
   // ---------------------------------------------------------------- 캐릭터 선택
   openPicker(first) {
-    const A = this.app, cur = A.sim.job.id; A.sim.S.paused = true;
+    const A = this.app, cur = A.sim.job.id; this.cancelAim(); A.sim.S.paused = true;
     $('pickBody').innerHTML = JOB_IDS.map(id => {
-      const j = jobInfo(id), tag = j.hd2d === 'ready' ? '' : j.hd2d === 'experimental' ? '<i class="tag exp">실험</i>' : '<i class="tag wip">준비 중</i>';
+      const j = jobInfo(id), slot = A.inspectSlot(id);
       const art = j.art ? ASSETS.url(j.art) : '';
-      return `<button class="pick ${id === cur ? 'on' : ''}" data-j="${id}" ${j.playableHere ? '' : 'disabled'}>${tag}${art ? `<img src="${art}" alt="">` : '<div style="height:96px;background:#0c0d11"></div>'}<b>${esc(j.name)}</b><small>${esc(j.role || '')}${j.epithet ? ' · ' + esc(j.epithet) : ''}</small><small>${j.skills ? esc(['Q', 'W', 'E', 'R'].map(k => j.skills[k].name).join(' · ')) : '본편 준비 중 — 확장 슬롯만 연결됨'}</small></button>`;
+      return `<button class="pick ${id === cur ? 'on' : ''}" data-j="${id}" ${j.playableHere ? '' : 'disabled'}>${art ? `<img src="${art}" alt="">` : '<div style="height:96px;background:#0c0d11"></div>'}<b>${esc(j.name)}</b><small>${esc(j.role || '')}${j.epithet ? ' · ' + esc(j.epithet) : ''}</small><small>${slot ? 'Lv.' + slot.lv + ' · 이어하기' : 'Lv.1 · 새 모험'}</small></button>`;
     }).join('');
     $('picker').hidden = false;
-    $('pickBody').querySelectorAll('[data-j]').forEach(b => b.onclick = () => { A.setJob(b.dataset.j); this.closePicker(); });
+    $('pickBody').querySelectorAll('[data-j]').forEach(b => b.onclick = () => A.setJob(b.dataset.j));
     if (first) this.toast('캐릭터를 고르세요 · 언제든 왼쪽 위 초상을 눌러 바꿀 수 있어요', 2600);
   }
-  closePicker() { if ($('picker').hidden) return; $('picker').hidden = true; if (!this.dlg && $('settings').hidden) this.app.sim.S.paused = false; }
+  closePicker() { if ($('picker').hidden || this.app.pendingSelection) return; $('picker').hidden = true; if (!this.dlg && !this.progressPanel && $('settings').hidden) this.app.sim.S.paused = false; }
 
   // ---------------------------------------------------------------- 프레임마다
   project(world, out) {
@@ -196,6 +267,7 @@ export class UI {
     const J = sim.job;
     $('drainTxt').textContent = H.T ? `▼ ${jobView(J.id).awakeWord} 중 · ${J.resource} −${Math.round(sim.awakenDrain() * 10) / 10}/s ` : '';
     $('stateTxt').textContent = J.id === 'ironblood' && H.guard > 0 ? (H.parry > 0 ? '정밀 방어' : '절대방벽') : J.id === 'arca' && H.stack && H.stackT > 0 ? `마력 공명 ×${H.stack}` : J.id === 'hanma' && H.stack > 0 ? (H.stack >= 6 ? '강타 충격파 준비' : `지상 최강의 생물 ×${H.stack}/6`) : '';
+    if (J.id === 'heukyeong') $('stateTxt').textContent = H.stealth > 0 ? `은신 ${H.stealth.toFixed(1)}초` : '';
     document.body.classList.toggle('drain', H.T); document.body.classList.toggle('low', H.hp / H.max < .25 && !H.dead);
     $('lvT').textContent = 'Lv.' + S.lv;
     const cdBtn = (k, id) => { const b = $(id), c = H.cd[k], tot = Math.max(.01, J.skills[k].cd * COMBAT_CORE.cdMul(J.id, H, k, {}, typeof ARCA_COMBAT !== 'undefined' && ARCA_COMBAT.cooldown)); b.classList.toggle('oncd', c > 0); if (c > 0) { b.querySelector('.cd').textContent = Math.ceil(c); b.querySelector('.cd').style.setProperty('--p', (c / tot * 100).toFixed(0) + '%'); } if (b._was && c <= 0) { b.classList.remove('ready'); void b.offsetWidth; b.classList.add('ready'); } b._was = c > 0; };
@@ -206,10 +278,17 @@ export class UI {
     $('rTxt').textContent = H.T ? 'ON' : H.action?.key === 'R' ? '강림' : ult ? Math.ceil(H.ultCd) + '초' : 'OFF';
     for (const [k, id] of [['A', 'bA'], ['Q', 'bQ'], ['W', 'bW'], ['E', 'bE'], ['R', 'bR']]) {
       const sk = J.skills[k], lack = k === 'R' ? (!H.T && (ult || H.tg < (J.awakenMin || 0) || (J.id === 'hanma' && S.lv < J.unlock.R))) : (sk && sk.cost ? H.tg < sk.cost : false);
-      $(id).classList.toggle('off', safe || lack);
+      const locked = S.lv < (J.unlock[k] || 1);
+      $(id).classList.toggle('off', safe || lack || locked);
+      $(id).classList.toggle('locked', locked);
     }
     // 영웅 칭호 (머리 위 금색)
-    const hp = this.lpos(H.x, H.y, 92, {}); this.title.style.left = hp.x + 'px'; this.title.style.top = hp.y + 'px'; this.title.hidden = !hp.vis || H.dead > 0;
+    const hp = this.lpos(H.x, H.y, 92, {}); this.title.style.left = hp.x + 'px'; this.title.style.top = hp.y + 'px'; this.title.hidden = !this.app.lab || !hp.vis || H.dead > 0;
+    for (const { d, el } of this.lootLabels) {
+      const p = this.lpos(d.x, d.y, 8, {});
+      el.hidden = !p.vis;
+      el.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-100%)`;
+    }
     // 상호작용 힌트
     const it = this.app.near; $('bI').classList.toggle('on', !!it);
     if (it) {
@@ -230,6 +309,7 @@ export class UI {
       if (m.boss || m.dead || !(m.hp < m.max || m.aggro)) continue; seen.add(m);
       let b = this.bars.get(m); if (!b) { b = document.createElement('div'); b.className = 'mbar'; b.innerHTML = '<i></i>'; this.layer.appendChild(b); this.bars.set(m, b); }
       const p = this.lpos(m.x, m.y, 46 * m.scale, {}); b.style.transform = `translate(${p.x - 18}px,${p.y}px)`; b.firstChild.style.width = (100 * m.hp / m.max) + '%'; b.classList.toggle('rage', m.rage);
+      if (m.mark) b.dataset.mark = '◆'.repeat(m.mark); else delete b.dataset.mark;
     }
     for (const [m, b] of this.bars) if (!seen.has(m)) { b.remove(); this.bars.delete(m); }
     if (this.boss) { $('bossF').style.width = Math.max(0, 100 * this.boss.hp / this.boss.max) + '%'; $('bossBb').classList.toggle('rage', this.boss.rage); }
@@ -269,7 +349,7 @@ export class UI {
   // ---------------------------------------------------------------- 설정·성능
   openSettings() {
     const A = this.app, q = A.engine.q, s = A.save.settings;
-    const el = $('settings'); el.hidden = false; A.sim.S.paused = true;
+    const el = $('settings'); this.cancelAim(); el.hidden = false; A.sim.S.paused = true;
     const sel = (id, opts, v) => `<select id="${id}">${opts.map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
     const B = A.save.bench || [];
     $('setBody').innerHTML = `
@@ -277,33 +357,31 @@ export class UI {
       <div class="srow"><span>해상도 <b id="resV">${Math.round(q.res * 100)}%</b> <i class="muted">(${A.engine.pixelRatio.toFixed(2)}x)</i></span><input id="sRes" type="range" min="35" max="100" step="5" value="${Math.round(q.res * 100)}"></div>
       <div class="srow"><span>시야 <b id="zoomV">${A.view.userZoom.toFixed(2)}×</b></span><div class="seg">${[['1.3', '근거리'], ['1.7', '기본'], ['2.0', '원거리']].map(([v, l]) => `<button data-z="${v}" class="${Math.abs(A.view.userZoom - +v) < .02 ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div class="srow"><span>카메라 각도</span><div class="seg">${CAMERA_PITCHES.map(v => `<button data-pitch="${v}" class="${A.view.userPitch === v ? 'on' : ''}">${v}°</button>`).join('')}</div></div>
-      ${this.job.id === 'hanma' ? `<label class="srow"><span>귀왕 전설 세트 · 데모</span>${sel('sBuild', [['', '미착용'], ...HANMA_BUILDS.map(k => [k, DATA.builds[k].name])], s.hanmaBuild || '')}</label>` : ''}
       <div class="srow"><span>그림자 품질</span>${sel('sSh', [['off', '끄기'], ['low', '낮음 512'], ['mid', '중간 1024'], ['high', '높음 2048']], q.shadow)}</div>
       <div class="srow"><span>수면 반사</span>${sel('sRef', [['off', '끄기'], ['half', '절반'], ['full', '전체']], q.reflect)}</div>
       <div class="srow chk"><label><input type="checkbox" id="sPost" ${q.post ? 'checked' : ''}> 후처리</label><label><input type="checkbox" id="sBloom" ${q.bloom ? 'checked' : ''}> 빛 번짐</label><label><input type="checkbox" id="sDof" ${q.dof ? 'checked' : ''}> 심도</label></div>
       <div class="srow chk"><label><input type="checkbox" id="sFps" ${s.fps ? 'checked' : ''}> FPS 표시</label><label><input type="checkbox" id="sAuto" ${s.auto ? 'checked' : ''}> 자동 품질</label><label><input type="checkbox" id="sSfx" ${s.sfx ? 'checked' : ''}> 효과음</label></div>
       <div class="srow"><button class="btn gold" id="sBench">성능 측정 (15초)</button><button class="btn" id="sClose">닫기</button></div>
       <div class="bench scroll">${B.length ? B.slice(-6).reverse().map(b => `<div><b>${esc(b.map)} · ${esc(b.label)}</b> ${b.w}×${b.h}@${b.pr}x — 평균 <b>${b.avgFps.toFixed(1)}</b> FPS · 1% ${b.low1Fps.toFixed(1)} · p95 ${b.p95Ms.toFixed(1)}ms · 30미만 ${(b.under30 * 100).toFixed(0)}%<br><i class="muted">${esc(b.gpu || '')} · ${esc(b.at)}</i></div>`).join('') : '<i class="muted">측정 기록 없음</i>'}</div>
-      <div class="srow dev"><span class="muted">테스트</span><button class="btn" data-go="town">마을</button><button class="btn" data-go="smithy">대장간</button><button class="btn" data-go="ruins">폐허</button><button class="btn" id="sBoss">펜리 소환</button><button class="btn" id="sTg">자원 100</button><button class="btn" id="sJob">캐릭터</button></div>
-      <div class="xs muted" style="margin-top:6px">데모 저장 키 <code>hd2dDemo.v1</code> — 본편 <code>pxrpg3.save</code>/<code>pxrpg3.dev</code> 와 분리. <a href="./" style="color:#e8d49a">본편으로 ▸</a></div>`;
+      ${A.lab ? `<div class="srow dev"><span class="muted">테스트</span><button class="btn" data-go="town">마을</button><button class="btn" data-go="smithy">대장간</button><button class="btn" data-go="ruins">폐허</button><button class="btn" id="sBoss">펜리 소환</button><button class="btn" id="sTg">자원 100</button><button class="btn" id="sJob">캐릭터</button></div>` : ''}
+      <div class="xs muted" style="margin-top:6px">직업별 저장 <code>hd2dDemo.v4.*</code> — 본편 <code>pxrpg3.save</code>/<code>pxrpg3.dev</code> 와 분리. <a href="./" style="color:#e8d49a">본편으로 ▸</a></div>`;
     const upd = () => A.applyQuality({ res: +$('sRes').value / 100, shadow: $('sSh').value, reflect: $('sRef').value, post: $('sPost').checked, bloom: $('sBloom').checked, dof: $('sDof').checked }, 'custom');
     el.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { A.setPreset(b.dataset.q); this.openSettings(); });
     $('sRes').oninput = () => { $('resV').textContent = $('sRes').value + '%'; }; $('sRes').onchange = upd;
     ['sSh', 'sRef', 'sPost', 'sBloom', 'sDof'].forEach(id => $(id).onchange = upd);
     el.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { A.setZoom(+b.dataset.z); this.openSettings(); });
     el.querySelectorAll('[data-pitch]').forEach(b => b.onclick = () => { A.setPitch(+b.dataset.pitch); this.openSettings(); });
-    if ($('sBuild')) $('sBuild').onchange = () => A.setHanmaBuild($('sBuild').value);
     $('sFps').onchange = () => { s.fps = $('sFps').checked; A.persist(); A.toggleFps(s.fps); };
     $('sAuto').onchange = () => { s.auto = $('sAuto').checked; A.persist(); };
     $('sSfx').onchange = () => { s.sfx = $('sSfx').checked; A.persist(); };
     $('sBench').onclick = () => { this.closeSettings(); A.bench(15); };
     $('sClose').onclick = () => this.closeSettings();
     el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { this.closeSettings(); A.go(b.dataset.go); });
-    $('sJob').onclick = () => { this.closeSettings(); this.openPicker(); };
-    $('sBoss').onclick = () => { this.closeSettings(); A.go('ruins').then(() => { A.sim.S.mons.forEach(m => { m.hp = 0; m.dead = 2.3; }); A.sim.dev.boss(); }); };
-    $('sTg').onclick = () => { A.sim.dev.tg(); this.toast(A.sim.job.resource + ' 100'); };
+    if ($('sJob')) $('sJob').onclick = () => { this.closeSettings(); this.openPicker(); };
+    if ($('sBoss')) $('sBoss').onclick = () => { this.closeSettings(); A.go('ruins').then(() => { A.sim.S.mons.forEach(m => { m.hp = 0; m.dead = 2.3; }); A.sim.dev.boss(); }); };
+    if ($('sTg')) $('sTg').onclick = () => { A.sim.dev.tg(); this.toast(A.sim.job.resource + ' 100'); };
   }
-  closeSettings() { $('settings').hidden = true; if (!this.dlg && $('picker').hidden) this.app.sim.S.paused = false; }
+  closeSettings() { $('settings').hidden = true; if (!this.dlg && !this.progressPanel && $('picker').hidden) this.app.sim.S.paused = false; }
   fps(st, eng) {
     if (!st) return; const q = eng.q, r = eng.renderer.info.render;
     $('fpsBox').innerHTML = `<b class="${st.avgFps < 30 ? 'bad' : st.avgFps < 50 ? 'mid' : 'ok'}">${st.avgFps.toFixed(0)}</b> FPS · 1% ${st.low1Fps.toFixed(0)} · ${st.avgMs.toFixed(1)}ms<br>DC ${r.calls} · ${(r.triangles / 1000).toFixed(0)}k tri · ${esc(this.app.save.settings.preset === 'custom' ? '사용자' : q.label)} ${eng.pixelRatio.toFixed(2)}x`;

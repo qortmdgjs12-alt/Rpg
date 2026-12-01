@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta http-equiv="Cache-Control" content="no-cache">
-<script>window.HD2D_BUILD = "3.1.0";</script>
+<script>window.HD2D_BUILD = "4.0.0";</script>
 <title>Chronicles of the Abyss — HD-2D 기술 데모</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -167,25 +167,44 @@ input[type=range]{width:150px;accent-color:#c9a253}
 .job-arca.awake #bA,.job-arca.awake .sk{border-color:#8a62ca}
 .job-ironblood.awake #edge{box-shadow:inset 0 0 60px 8px rgba(200,160,60,.35)}
 .job-arca.awake #edge{box-shadow:inset 0 0 60px 8px rgba(110,60,190,.45)}
+#progressHud{z-index:2;left:calc(12px + var(--sl));top:calc(146px + var(--st));font-size:11px;max-width:270px;color:#d6cab1}
+.land #progressHud{top:calc(102px + var(--st))}
+#progressHud nav{display:flex;gap:4px;margin-top:4px}#progressHud .btn{height:28px;padding:0 9px}
+#questLine{color:#edcf85;min-height:16px;margin-top:2px}
+#aimHint{position:absolute;bottom:22%;left:50%;transform:translateX(-50%);color:#ead7ff;background:#160f24;padding:7px 9px;white-space:nowrap}
+#gl.aiming{cursor:crosshair}.progressHead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.progressWallet{margin:10px 0 6px;color:#ebd294}.progressWallet div{display:flex;gap:8px;flex-wrap:wrap}
+.progressColumns{display:grid;gap:18px}.land .progressColumns{grid-template-columns:repeat(2,minmax(0,1fr))}
+.progressColumns h3,#progressBody h3{margin:9px 0 5px;color:#efe7d2;font-size:14px}
+.itemRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #343239;font-size:12px}
+.itemRow small{display:block;color:#aea795;margin-top:3px}.itemActions{display:flex;gap:4px}
+.itemActions .btn{height:28px;padding:0 7px;white-space:nowrap}.btn:disabled{opacity:.45}
+.itemIcon{width:24px;height:24px;vertical-align:middle;margin-right:4px;image-rendering:pixelated}
+.mbar[data-mark]::after{content:attr(data-mark);color:#b6baff;font-size:8px;position:absolute;top:-11px;left:0}
+.lootLabel{font-size:11px;background:#0b0c14c9;max-width:120px;overflow:hidden;text-overflow:ellipsis;padding:2px 4px}
+.job-heukyeong #tgf{background:linear-gradient(90deg,#293751,#9bb3e5)}
 </style>
 <script type="importmap">
 { "imports": {
   "three": "./hd2d/vendor/three/three.module.min.js",
   "three/addons/": "./hd2d/vendor/three/addons/",
-  "./hd2d/js/main.js": "./hd2d/js/main.js?v=3.1.0",
-  "./hd2d/js/berserker.js": "./hd2d/js/berserker.js?v=3.1.0",
-  "./hd2d/js/sim.js": "./hd2d/js/sim.js?v=3.1.0",
-  "./hd2d/js/maps.js": "./hd2d/js/maps.js?v=3.1.0",
-  "./hd2d/js/world.js": "./hd2d/js/world.js?v=3.1.0",
-  "./hd2d/js/engine.js": "./hd2d/js/engine.js?v=3.1.0",
-  "./hd2d/js/fx.js": "./hd2d/js/fx.js?v=3.1.0",
-  "./hd2d/js/view.js": "./hd2d/js/view.js?v=3.1.0",
-  "./hd2d/js/ui.js": "./hd2d/js/ui.js?v=3.1.0",
-  "./hd2d/js/audio.js": "./hd2d/js/audio.js?v=3.1.0",
-  "./hd2d/js/shaders.js": "./hd2d/js/shaders.js?v=3.1.0",
-  "./hd2d/js/sprites.js": "./hd2d/js/sprites.js?v=3.1.0",
-  "./hd2d/js/textures.js": "./hd2d/js/textures.js?v=3.1.0",
-  "./hd2d/js/job-views.js": "./hd2d/js/job-views.js?v=3.1.0"
+  "./hd2d/js/main.js": "./hd2d/js/main.js?v=4.0.0",
+  "./hd2d/js/progression.js": "./hd2d/js/progression.js?v=4.0.0",
+  "./hd2d/js/progress-ui.js": "./hd2d/js/progress-ui.js?v=4.0.0",
+  "./hd2d/js/shadow.js": "./hd2d/js/shadow.js?v=4.0.0",
+  "./hd2d/js/berserker.js": "./hd2d/js/berserker.js?v=4.0.0",
+  "./hd2d/js/sim.js": "./hd2d/js/sim.js?v=4.0.0",
+  "./hd2d/js/maps.js": "./hd2d/js/maps.js?v=4.0.0",
+  "./hd2d/js/world.js": "./hd2d/js/world.js?v=4.0.0",
+  "./hd2d/js/engine.js": "./hd2d/js/engine.js?v=4.0.0",
+  "./hd2d/js/fx.js": "./hd2d/js/fx.js?v=4.0.0",
+  "./hd2d/js/view.js": "./hd2d/js/view.js?v=4.0.0",
+  "./hd2d/js/ui.js": "./hd2d/js/ui.js?v=4.0.0",
+  "./hd2d/js/audio.js": "./hd2d/js/audio.js?v=4.0.0",
+  "./hd2d/js/shaders.js": "./hd2d/js/shaders.js?v=4.0.0",
+  "./hd2d/js/sprites.js": "./hd2d/js/sprites.js?v=4.0.0",
+  "./hd2d/js/textures.js": "./hd2d/js/textures.js?v=4.0.0",
+  "./hd2d/js/job-views.js": "./hd2d/js/job-views.js?v=4.0.0"
 } }
 </script>
 </head>
@@ -197,7 +216,7 @@ input[type=range]{width:150px;accent-color:#c9a253}
 <div id="banner" class="banner sh" style="top:300px"><div id="bnSub" style="font-size:12px;letter-spacing:4px;color:#c7c0ad"></div><div id="bnTitle" style="font-family:'Gowun Batang',serif;font-size:28px;font-weight:700;color:#efe7d2"></div></div>
 <div id="hud">
   <div class="abs" style="left:0;top:0;right:0;height:170px;background:linear-gradient(rgba(6,6,10,.55),transparent)"></div>
-  <div id="demoTag">HD-2D TECH DEMO <span id="buildTag"></span></div>
+  <div id="demoTag">HD-2D RPG <span id="buildTag"></span></div>
   <div id="status" class="abs" style="left:12px;top:54px;display:flex;gap:8px;align-items:flex-start">
     <div id="porBtn" class="notch hit" title="캐릭터 선택" style="position:relative;width:56px;height:56px;background:#5a5e66;cursor:pointer;pointer-events:auto"><div class="notch" style="position:absolute;inset:1px;background:#14161c"><img id="por" alt="" style="position:absolute;left:1px;top:1px;width:53px;height:53px;image-rendering:auto"></div></div>
     <div style="display:flex;flex-direction:column;gap:3px;width:172px">
@@ -208,6 +227,11 @@ input[type=range]{width:150px;accent-color:#c9a253}
       <div class="sh xs" style="height:13px"><span id="drainTxt"></span><span id="stateTxt" style="color:#bfe0ea"></span></div>
     </div>
   </div>
+  <div id="progressHud" class="abs sh">
+    <div id="walletLine"></div><div id="questLine"></div>
+    <nav aria-label="캐릭터 메뉴"><button class="btn" id="bBag">가방</button><button class="btn" id="bJournal">퀘스트</button><button class="btn" id="bSkills">스킬</button></nav>
+  </div>
+  <div role="status" id="aimHint" hidden>바닥을 터치해 중력 붕괴 조준</div>
   <div id="fpsBox" hidden></div>
   <div id="zoomBox"><button id="zIn" aria-label="가까이">＋</button><button id="zOut" aria-label="멀리">－</button></div>
   <button id="bSet" aria-label="설정"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d8d0bc" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -230,21 +254,28 @@ input[type=range]{width:150px;accent-color:#c9a253}
   </div>
 </div>
 <div id="dlg" hidden><img id="dlgPor" class="por" alt=""><div class="box" onclick="window.HD2D&&HD2D.ui.dlgNext()"><span id="dlgName" class="nm"></span><span id="dlgSub" class="sub"></span><div id="dlgTxt" class="tx"></div><div id="dlgCh"></div><div id="dlgMore" class="more"></div></div></div>
-<div id="picker" class="panel" hidden><div class="card wide"><h2>캐릭터 선택</h2><div id="pickBody" class="picks"></div><div class="xs muted" style="margin-top:8px">데모 전용 선택 — 본편 캐릭터 슬롯(pxrpg3.*)과 무관합니다.</div></div></div>
+<div id="picker" class="panel" hidden><div class="card wide"><h2>캐릭터 선택</h2><div id="pickBody" class="picks"></div><div class="xs muted" style="margin-top:8px">HD-2D 캐릭터 슬롯 — 본편 캐릭터 슬롯(pxrpg3.*)과 무관합니다.</div></div></div>
+<div id="progressPanel" class="panel" hidden><div class="card wide">
+  <header class="progressHead"><h2 id="progressTitle"></h2><button class="btn" id="progressClose">닫기</button></header>
+  <div id="progressBody"></div>
+</div></div>
 <div id="settings" class="panel" hidden><div class="card"><h2>그래픽 · 성능</h2><div id="setBody"></div></div></div>
 <div id="death" hidden><div>쓰러졌다</div><button class="btn gold" id="deathBtn" style="width:200px">다시 일어서기</button></div>
 <div id="toast"></div>
 <div id="fade"></div>
 <div id="load"><div>HD-2D 데모 불러오는 중…</div><div style="width:200px;height:3px;background:#1a1b22"><i id="loadBar" style="display:block;height:3px;width:0;background:#c9a253"></i></div></div>
 </div></div>
-<script src="js/data.js?v=3.1.0"></script>
-<script src="js/arca-data.js?v=3.1.0"></script>
-<script src="js/jobs.js?v=3.1.0"></script>
-<script src="js/assets.js?v=3.1.0"></script>
-<script src="js/shared/combat-core.js?v=3.1.0"></script>
-<script src="js/iron-art.js?v=3.1.0"></script>
-<script src="js/arca-combat.js?v=3.1.0"></script>
-<script src="js/arca-art.js?v=3.1.0"></script>
+<script src="js/data.js?v=4.0.0"></script>
+<script src="js/arca-data.js?v=4.0.0"></script>
+<script src="js/jobs.js?v=4.0.0"></script>
+<script src="js/assets.js?v=4.0.0"></script>
+<script src="js/shared/combat-core.js?v=4.0.0"></script>
+<script src="js/inv.js?v=4.0.0"></script>
+<script src="js/quest.js?v=4.0.0"></script>
+<script src="js/shared/item-rules.js?v=4.0.0"></script>
+<script src="js/iron-art.js?v=4.0.0"></script>
+<script src="js/arca-combat.js?v=4.0.0"></script>
+<script src="js/arca-art.js?v=4.0.0"></script>
 <script type="module">import './hd2d/js/main.js';</script>
 </body>
 </html>

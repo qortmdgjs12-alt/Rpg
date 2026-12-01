@@ -1,8 +1,7 @@
 'use strict';
 /* 퀘스트 진행 — 상태: G.quests[id] = {st:'active'|'done', n, times} */
-const QUEST = (() => {
-  const G = () => GAME.G;
-  const Q = DATA.quests;
+function createQuests(api, Q = DATA.quests) {
+  const G = () => api.game().G;
   function state(id) { return G().quests[id] || null; }
   function prevMain(id) { return Object.keys(Q).find(k => Q[k].next === id); }
   /** can be offered now? */
@@ -22,41 +21,42 @@ const QUEST = (() => {
     return null;
   }
   function accept(id) {
+    if (api.requireAvailable && (!Q[id] || !available(id))) return false;
     G().quests[id] = { st: 'active', n: 0, times: (state(id) && state(id).times) || 0 };
     const q = Q[id];
     if (q.type === 'collect') progressCollect(id);
     if (q.type === 'talk' && q.npc === 'smith' && false) {}
-    UI.toast(`퀘스트 수락: ${q.title}`); G().track = id; SAVE.auto('quest'); UI.dirty();
+    api.ui.toast(`퀘스트 수락: ${q.title}`); G().track = id; api.save('quest'); api.ui.dirty();
   }
   function progressCollect(id) { const q = Q[id], s = state(id); if (s && s.st === 'active') s.n = Math.min(q.need, G().mats[q.mat] || 0); }
   function complete(id) {
     const q = Q[id], s = state(id); if (!s || s.st !== 'active') return false;
-    if (q.reward.item && !INV.hasSpace()) { UI.toast('장비 보상을 받으려면 가방을 한 칸 비워 주세요.'); return false; }
+    if (q.reward.item && !api.hasSpace()) { api.ui.toast('장비 보상을 받으려면 가방을 한 칸 비워 주세요.'); return false; }
     if (q.type === 'collect') { progressCollect(id); if (s.n < q.need) return false; G().mats[q.mat] -= q.need; }
     if (s.n < q.need) return false;
     s.st = 'done'; s.times = (s.times || 0) + 1;
     const r = q.reward, g = G();
     if (r.gold) g.gold += r.gold;
     if (r.mats) for (const [k, n] of Object.entries(r.mats)) g.mats[k] = (g.mats[k] || 0) + n;
-    if (r.item) { const it = GAME.makeItem(r.item); g.inv.push(it); UI.toast(`보상: ${it.name}`); }
+    if (r.item) { const it = api.game().makeItem(r.item); g.inv.push(it); api.ui.toast(`보상: ${it.name}`); }
     const exp = (r.exp || 0) + (r.expLv ? r.expLv * g.lv : 0);
-    UI.questDone(q, exp, r);
-    if (exp) GAME.gainExp(exp);
+    api.ui.questDone(q, exp, r);
+    if (exp) api.game().gainExp(exp);
     if (g.track === id) g.track = q.next || null;
     if (q.repeat) { /* 반복 퀘스트는 다시 수락 가능 */ }
-    SAVE.auto('quest'); UI.dirty();
+    api.save('quest'); api.ui.dirty();
     return true;
   }
   function on(ev, arg) {
     const g = G(); let changed = false;
     for (const [id, s] of Object.entries(g.quests)) {
-      if (s.st !== 'active') continue; const q = Q[id];
-      if (ev === 'kill' && q.type === 'kill' && (q.mon === arg || q.mon === '*')) { s.n = Math.min(q.need, s.n + 1); changed = true; if (s.n >= q.need) UI.toast(`「${q.title}」 완료 — ${DATA.npcs[q.giver].name}에게 보고하세요`); }
+      const q = Q[id]; if (s.st !== 'active' || !q) continue;
+      if (ev === 'kill' && q.type === 'kill' && (q.mon === arg || q.mon === '*')) { s.n = Math.min(q.need, s.n + 1); changed = true; if (s.n >= q.need) api.ui.toast(`「${q.title}」 완료 — ${DATA.npcs[q.giver].name}에게 보고하세요`); }
       if (ev === 'talk' && q.type === 'talk' && q.npc === arg) { s.n = q.need; changed = true; }
-      if (ev === 'enhance' && q.type === 'enhance') { s.n = q.need; changed = true; UI.toast(`「${q.title}」 완료 — ${DATA.npcs[q.giver].name}에게 보고하세요`); }
+      if (ev === 'enhance' && q.type === 'enhance') { s.n = q.need; changed = true; api.ui.toast(`「${q.title}」 완료 — ${DATA.npcs[q.giver].name}에게 보고하세요`); }
       if (ev === 'dispel' && q.type === 'dispel') { s.n = Math.min(q.need, s.n + 1); changed = true; }
     }
-    if (changed) UI.dirty();
+    if (changed) api.ui.dirty();
   }
   /** quests relevant to an npc: [{id, kind:'turnin'|'offer'|'active'}] */
   function forNpc(npc) {
@@ -85,9 +85,15 @@ const QUEST = (() => {
     if (q.type === 'kill') return `${q.mon === '*' ? '몬스터' : DATA.mons[q.mon].name} 처치 ${n} / ${q.need}`;
     if (q.type === 'talk') return `${DATA.npcs[q.npc].name}와 대화`;
     if (q.type === 'enhance') return '장비 1회 강화';
-    if (q.type === 'dispel') return `${{ ironblood: '반격으로', arca: '시간 왜곡으로' }[JOBS.of(G()).id] || '위압으로'} 광폭 해제 ${n} / ${q.need}`;
+    if (q.type === 'dispel') return `${{ ironblood: '반격으로', arca: '시간 왜곡으로' }[api.jobs.of(G()).id] || '위압으로'} 광폭 해제 ${n} / ${q.need}`;
     if (q.type === 'collect') return `${DATA.mats[q.mat].name} ${n} / ${q.need}`;
     return '';
   }
   return { available, accept, complete, on, forNpc, tracked, npcMark, objective, state, lockedReason };
-})();
+}
+
+const QUEST = createQuests({
+  game: () => GAME, jobs: JOBS, hasSpace: () => INV.hasSpace(),
+  ui: { dirty: () => UI.dirty(), toast: text => UI.toast(text), questDone: (...args) => UI.questDone(...args) },
+  save: reason => SAVE.auto(reason),
+});

@@ -23,11 +23,10 @@ export const JOB_VIEW = {
     icon: (k, T) => `icon.skill.arca.${k.toLowerCase()}_${T ? 't' : 'n'}`,
     bar: ['#3a1a6a', '#b38bf1'], awakeWord: '초월', edge: [.22, .08, .38],
   },
-  // 흑영: 본편 카탈로그에 준비 중으로 등록됨. 시트·스킬이 들어오면 이 항목과 sim 분기를 채운다.
   heukyeong: {
     aura: ['#c0c8d8', '#4a5a7a', '#0a0e18'], smoke: '#05070c', light: 0x6a7aa0, ghost: [.4, .5, .9], ghostN: [.4, .5, .9],
     sil: '#8a9ab8', crack: '#4a5a7a', column: '#4a5a7a', hit: { n: ['#ffffff', '#a0b0d0', '#2a3450'], t: ['#ffffff', '#c0c8e8', '#4a5a7a'] },
-    icon: () => 'icon.equip.weapon', bar: ['#1a2030', '#6a7aa0'], awakeWord: '각성', edge: [.06, .08, .16],
+    icon: (k, T) => `icon.skill.heukyeong.${k.toLowerCase()}_${T ? 't' : 'n'}`, bar: ['#1a2030', '#6a7aa0'], awakeWord: '각성', edge: [.06, .08, .16],
   },
 };
 export const jobView = id => JOB_VIEW[id] || JOB_VIEW.hanma;

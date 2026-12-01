@@ -9,6 +9,7 @@ import { pixelPerson } from './textures.js';
 import { HERO_CONST } from './sim.js';
 import { jobView } from './job-views.js';
 import { COMBO, TIMING } from './berserker.js';
+import { SHADOW_TIMES } from './shadow.js';
 
 export const CAMERA_PITCHES = [33, 40, 50];
 
@@ -19,6 +20,7 @@ const RAGE_TINT = new THREE.Color(1.4, .6, .5), HEAT_TINT = new THREE.Color(1.15
 export function heroFrame(H, jobId = 'hanma') {
   if (jobId === 'ironblood') return ironFrame(H);
   if (jobId === 'arca') return arcaFrame(H);
+  if (jobId === 'heukyeong') return shadowFrame(H);
   return hanmaFrame(H);
 }
 /** 본편 heroFrame() 철혈 분기 이식 — 대검 타격 프레임(정면 4번째, 후면·측면 3번째 칸) */
@@ -53,6 +55,21 @@ function arcaFrame(H) {
   if (H.st === 'atk') return frame('atk_' + dir, 0, H.hitDone ? H.t > .24 ? 3 : 2 : H.t > .055 ? 1 : 0);
   if (H.st === 'q' || H.st === 'e') return frame('skill', 0, Math.min(4, Math.floor(H.t * 12)));
   if (H.st === 'dash' || H.st === 'blink') return frame('dash', 0, Math.min(2, Math.floor(H.t * 18)));
+  if (H.hurt > 0) return frame('hurt', 0, H.hurt > .15 ? 0 : 1);
+  return frame((H.st === 'walk' ? 'walk_' : 'idle_') + dir, H.t2);
+}
+function shadowFrame(H) {
+  const sheet = H.T ? 'hero.heukyeong_t' : 'hero.heukyeong';
+  const dir = H.dir === 'u' ? 'u' : H.dir === 'd' ? 'd' : 's';
+  const frame = (name, t, index) => ASSETS.frame(sheet, name, t, { index });
+  if (H.dead) return frame('death', H.dead);
+  if (H.st === 'dash' || H.st === 'shadowDash') return frame('dash', 0, Math.min(2, Math.floor(H.t * 15)));
+  const a = H.shadowAction;
+  if (a?.key === 'A' || a?.key === 'Q') {
+    const impacts = SHADOW_TIMES[a.key];
+    const column = impacts.slice(0, 3).filter(t => H.t >= t).length;
+    return a.key === 'A' || dir !== 's' ? frame('atk_' + dir, 0, column) : frame('skill', 0, column);
+  }
   if (H.hurt > 0) return frame('hurt', 0, H.hurt > .15 ? 0 : 1);
   return frame((H.st === 'walk' ? 'walk_' : 'idle_') + dir, H.t2);
 }
@@ -163,6 +180,7 @@ export class View {
     this.heroLift = lift;
     this.hero.tiltG.position.y = lift;
     this.hero.tiltG.rotation.z = lean;
+    this.hero.setOpacity(H.stealth > 0 ? .45 : 1);
     this.hero.update(dt);
     // 해방 시 붉은 광원 + 오라
     const awake = H.T ? 1 : 0;
@@ -209,13 +227,18 @@ export class View {
   removeGhost(g) {
     g.m.removeFromParent(); g.m.material.map.dispose(); g.m.material.dispose();
   }
-  ghost(H) {
+  ghost(H, at) {
     const f = heroFrame(H, this.jobId); if (!f || this.ghosts.length >= 8) return;
     const tex = baseTexture(f.img).clone(); const iw = f.img.width, ih = f.img.height;
     tex.repeat.set(f.sw / iw, f.sh / ih); tex.offset.set(f.sx / iw, 1 - (f.sy + f.sh) / ih);
     const JV = jobView(this.jobId); const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(...(H.T ? JV.ghost : JV.ghostN)), transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, alphaTest: .3, side: THREE.DoubleSide });
     const m = new THREE.Mesh(this.hero.mesh.geometry, mat);
-    m.matrixAutoUpdate = false; this.hero.mesh.updateWorldMatrix(true, false); m.matrix.copy(this.hero.mesh.matrixWorld); m.renderOrder = 15;
+    m.matrixAutoUpdate = false; this.hero.mesh.updateWorldMatrix(true, false); m.matrix.copy(this.hero.mesh.matrixWorld);
+    if (at) {
+      const offset = this.wpos(at.x, at.y).sub(this.hero.root.position);
+      m.matrix.elements[12] += offset.x; m.matrix.elements[13] += offset.y; m.matrix.elements[14] += offset.z;
+    }
+    m.renderOrder = 15;
     this.W.scene.add(m); this.ghosts.push({ m, t: 0 });
   }
   updateNpc(n, a, S, dt, t) {

@@ -252,6 +252,20 @@ export class FX {
         if (e.key === 'R') this.decal(this.wpos(e.tx, e.ty), 2.8, TX.crackGlow(), .7, { add: true, color: '#821b18', alpha: .42, pulse: true });
         return;
       }
+      case 'shadowFx': {
+        const p = this.wpos(e.x, e.y), r = e.radius * PX;
+        const colors = ['#c8cffd', '#6e75b8', '#242644'];
+        if (e.kind === 'smoke') this.dust(p, 12, { col: '#4f4863' });
+        else if (e.kind === 'domain') {
+          this.decal(p, r * 2, TX.softDot(), 3, { color: '#211633', alpha: .88, pulse: true });
+          this.ring(p, r * .6, r, colors, .58, { hdr: 1.3 });
+        } else {
+          this.ring(p, .08, r, colors, e.kind === 'awakening' ? .6 : .27, { hdr: 1.25 });
+          if (e.kind === 'clone') this.dust(p, 4, { col: '#504763' });
+          else this.sparks(p.clone().add(new THREE.Vector3(0, .42, 0)), 0, 1, 5, colors, 3);
+        }
+        return;
+      }
       case 'berserkImpact': return this.physicalImpact(e);
       case 'fist': {
         const p = this.wpos(e.x, e.y, e.combo === 1 ? 19 : e.combo === 2 ? 33 : 30); const T = e.T;
