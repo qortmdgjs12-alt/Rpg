@@ -136,7 +136,7 @@ input[type=range]{width:150px;accent-color:#c9a253}
 #porBtn:hover{filter:brightness(1.2)}
 /* 가로 모드 (모바일 가로·PC 16:9) */
 .land #status{top:calc(10px + var(--st))!important;left:calc(12px + var(--sl))!important}
-.land #demoTag{top:auto;bottom:8px;left:50%;transform:translateX(-50%)}
+.land #demoTag{top:auto;bottom:calc(6px + var(--sb));left:50%;transform:translateX(-50%) scale(.85);opacity:.75}   /* iOS 홈 인디케이터 위로 */
 .land #bSet{top:calc(10px + var(--st));right:calc(12px + var(--sr))}
 .land #fpsBox{top:calc(54px + var(--st));right:calc(12px + var(--sr))}
 .land #mapBox{top:calc(14px + var(--st));right:calc(62px + var(--sr))}
