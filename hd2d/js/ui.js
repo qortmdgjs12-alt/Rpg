@@ -8,6 +8,8 @@ import * as THREE from 'three';
 import { toW, PX } from './maps.js';
 import { jobView } from './job-views.js';
 import { jobInfo, JOB_IDS } from './sim.js';
+import { CAMERA_PITCHES } from './view.js';
+import { HANMA_BUILDS } from './berserker.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -100,13 +102,32 @@ export class UI {
     z.addEventListener('pointerdown', e => {
       const r = $('joy').getBoundingClientRect(), sr = st.getBoundingClientRect(), s = sr.width / this.W;
       J = [(r.left + r.width / 2 - sr.left) / s, (r.top + r.height / 2 - sr.top) / s];
+      if (joyId !== null) return;
       joyId = e.pointerId; z.setPointerCapture(e.pointerId); moveJoy(local(e)); this.app.audio.unlock();
     });
     z.addEventListener('pointermove', e => { if (e.pointerId === joyId) moveJoy(local(e)); });
     const end = e => { if (e.pointerId === joyId) { joyId = null; IN.jx = IN.jy = 0; $('knob').style.transform = ''; } };
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => z.addEventListener(t, end));
-    const btn = (id, k) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); this.app.audio.unlock(); b.classList.add('p'); if (k === 'A') IN.hold = true; this.app.press(k); });
-      ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, () => { b.classList.remove('p'); if (k === 'A') IN.hold = false; })); };
+    const attackKeys = new Set();
+    let touchAttack = null;
+    const updateHold = () => { IN.hold = touchAttack !== null || attackKeys.size > 0; };
+    const btn = (id, k) => {
+      const b = $(id);
+      let pointer = null;
+      b.addEventListener('pointerdown', e => {
+        if (e.button !== 0 || pointer !== null) return;
+        e.preventDefault(); this.app.audio.unlock();
+        pointer = e.pointerId; b.setPointerCapture(pointer); b.classList.add('p');
+        if (k === 'A') { touchAttack = pointer; updateHold(); }
+        this.app.press(k);
+      });
+      const release = e => {
+        if (e.pointerId !== pointer) return;
+        pointer = null; b.classList.remove('p');
+        if (k === 'A') { touchAttack = null; updateHold(); }
+      };
+      for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(name, release);
+    };
     btn('bA', 'A'); btn('bQ', 'Q'); btn('bW', 'W'); btn('bE', 'E'); btn('bR', 'R'); btn('bD', 'D'); btn('bP', 'P'); btn('bI', 'I');
     addEventListener('keydown', e => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
@@ -117,13 +138,21 @@ export class UI {
       if (e.key === 'F2' || e.key === '`') { this.app.toggleFps(); return; }
       if (!$('settings').hidden || !$('picker').hidden) return;
       const m = KEYMAP[e.code];
-      if (m && !e.repeat) { this.app.press(m); if (m === 'A') IN.hold = true; }
+      if (m && !e.repeat) { this.app.press(m); if (m === 'A') { attackKeys.add(e.code); updateHold(); } }
       if (m || mk || e.code === 'Space') e.preventDefault();
     });
-    addEventListener('keyup', e => { const mk = CODE[e.code]; if (mk) IN.keys[mk] = 0; if (KEYMAP[e.code] === 'A') IN.hold = false; });
-    addEventListener('blur', () => { IN.keys = {}; IN.hold = false; IN.jx = IN.jy = 0; });
+    addEventListener('keyup', e => { const mk = CODE[e.code]; if (mk) IN.keys[mk] = 0; if (attackKeys.delete(e.code)) updateHold(); });
+    addEventListener('blur', () => {
+      if (joyId !== null && z.hasPointerCapture(joyId)) z.releasePointerCapture(joyId);
+      joyId = null; $('knob').style.transform = '';
+      attackKeys.clear(); touchAttack = null; updateHold(); IN.keys = {}; IN.jx = IN.jy = 0;
+    });
     document.addEventListener('touchmove', e => { if (!e.target.closest('.scroll,.card')) e.preventDefault(); }, { passive: false });
     addEventListener('contextmenu', e => e.preventDefault());
+    // WebKit의 브라우저 제스처를 막고, 아래의 두 손가락 카메라 제스처는 그대로 받는다.
+    for (const name of ['dblclick', 'gesturestart', 'gesturechange']) {
+      st.addEventListener(name, e => e.preventDefault(), { passive: false });
+    }
     $('bSet').onclick = () => this.openSettings();
     $('fpsBox').onclick = () => this.openSettings();
     $('porBtn').onclick = () => this.openPicker();
@@ -135,7 +164,9 @@ export class UI {
     const onGame = t => { const el = document.elementFromPoint(t.clientX, t.clientY); return el && (el.id === 'gl' || el.id === 'labels' || el.id === 'hud' || el.closest('#labels')); };
     st.addEventListener('touchstart', e => { if (e.touches.length === 2 && onGame(e.touches[0]) && onGame(e.touches[1])) { const [a, b] = e.touches; pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: A.view.userZoom }; } }, { passive: true });
     st.addEventListener('touchmove', e => { if (!pinch || e.touches.length !== 2) return; const [a, b] = e.touches, d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); A.setZoom(pinch.z * pinch.d / Math.max(20, d)); e.preventDefault(); }, { passive: false });
-    st.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = null; }, { passive: true });
+    const clearPinch = e => { if (e.touches.length < 2) pinch = null; };
+    st.addEventListener('touchend', clearPinch, { passive: true });
+    st.addEventListener('touchcancel', clearPinch, { passive: true });
   }
 
   // ---------------------------------------------------------------- 캐릭터 선택
@@ -163,16 +194,18 @@ export class UI {
     $('hpf').style.width = (100 * H.hp / H.max).toFixed(1) + '%'; $('hpT').textContent = `${Math.ceil(H.hp)}/${H.max}`;
     $('tgf').style.width = H.tg.toFixed(1) + '%'; $('tgT').textContent = Math.floor(H.tg);
     const J = sim.job;
-    $('drainTxt').textContent = H.T ? `▼ ${jobView(J.id).awakeWord} 중 · ${J.resource} −${COMBAT_CORE.awakenDrain(J.id, {}, typeof ARCA_COMBAT !== 'undefined' && ARCA_COMBAT.drain).toFixed(0)}/s ` : '';
-    $('stateTxt').textContent = J.id === 'ironblood' && H.guard > 0 ? (H.parry > 0 ? '정밀 방어' : '절대방벽') : J.id === 'arca' && H.stack && H.stackT > 0 ? `마력 공명 ×${H.stack}` : '';
+    $('drainTxt').textContent = H.T ? `▼ ${jobView(J.id).awakeWord} 중 · ${J.resource} −${Math.round(sim.awakenDrain() * 10) / 10}/s ` : '';
+    $('stateTxt').textContent = J.id === 'ironblood' && H.guard > 0 ? (H.parry > 0 ? '정밀 방어' : '절대방벽') : J.id === 'arca' && H.stack && H.stackT > 0 ? `마력 공명 ×${H.stack}` : J.id === 'hanma' && H.stack > 0 ? (H.stack >= 6 ? '강타 충격파 준비' : `지상 최강의 생물 ×${H.stack}/6`) : '';
     document.body.classList.toggle('drain', H.T); document.body.classList.toggle('low', H.hp / H.max < .25 && !H.dead);
     $('lvT').textContent = 'Lv.' + S.lv;
     const cdBtn = (k, id) => { const b = $(id), c = H.cd[k], tot = Math.max(.01, J.skills[k].cd * COMBAT_CORE.cdMul(J.id, H, k, {}, typeof ARCA_COMBAT !== 'undefined' && ARCA_COMBAT.cooldown)); b.classList.toggle('oncd', c > 0); if (c > 0) { b.querySelector('.cd').textContent = Math.ceil(c); b.querySelector('.cd').style.setProperty('--p', (c / tot * 100).toFixed(0) + '%'); } if (b._was && c <= 0) { b.classList.remove('ready'); void b.offsetWidth; b.classList.add('ready'); } b._was = c > 0; };
     cdBtn('Q', 'bQ'); cdBtn('W', 'bW'); cdBtn('E', 'bE');
     // 비활성: 안전 지역 · 쓰러짐 · 자원 부족(각성 최소치, 아르카 주문 비용)
     const safe = !!S.map.safe || H.dead > 0;
+    const ult = J.id === 'hanma' && !H.T && H.ultCd > 0;
+    $('rTxt').textContent = H.T ? 'ON' : H.action?.key === 'R' ? '강림' : ult ? Math.ceil(H.ultCd) + '초' : 'OFF';
     for (const [k, id] of [['A', 'bA'], ['Q', 'bQ'], ['W', 'bW'], ['E', 'bE'], ['R', 'bR']]) {
-      const sk = J.skills[k], lack = k === 'R' ? (!H.T && H.tg < (J.awakenMin || 0)) : (sk && sk.cost ? H.tg < sk.cost : false);
+      const sk = J.skills[k], lack = k === 'R' ? (!H.T && (ult || H.tg < (J.awakenMin || 0) || (J.id === 'hanma' && S.lv < J.unlock.R))) : (sk && sk.cost ? H.tg < sk.cost : false);
       $(id).classList.toggle('off', safe || lack);
     }
     // 영웅 칭호 (머리 위 금색)
@@ -243,6 +276,8 @@ export class UI {
       <div class="srow"><span>그래픽 품질</span><div class="seg">${['low', 'mid', 'high'].map(k => `<button data-q="${k}" class="${s.preset === k ? 'on' : ''}">${{ low: '저사양', mid: '중간', high: '고품질' }[k]}</button>`).join('')}</div></div>
       <div class="srow"><span>해상도 <b id="resV">${Math.round(q.res * 100)}%</b> <i class="muted">(${A.engine.pixelRatio.toFixed(2)}x)</i></span><input id="sRes" type="range" min="35" max="100" step="5" value="${Math.round(q.res * 100)}"></div>
       <div class="srow"><span>시야 <b id="zoomV">${A.view.userZoom.toFixed(2)}×</b></span><div class="seg">${[['1.3', '근거리'], ['1.7', '기본'], ['2.0', '원거리']].map(([v, l]) => `<button data-z="${v}" class="${Math.abs(A.view.userZoom - +v) < .02 ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+      <div class="srow"><span>카메라 각도</span><div class="seg">${CAMERA_PITCHES.map(v => `<button data-pitch="${v}" class="${A.view.userPitch === v ? 'on' : ''}">${v}°</button>`).join('')}</div></div>
+      ${this.job.id === 'hanma' ? `<label class="srow"><span>귀왕 전설 세트 · 데모</span>${sel('sBuild', [['', '미착용'], ...HANMA_BUILDS.map(k => [k, DATA.builds[k].name])], s.hanmaBuild || '')}</label>` : ''}
       <div class="srow"><span>그림자 품질</span>${sel('sSh', [['off', '끄기'], ['low', '낮음 512'], ['mid', '중간 1024'], ['high', '높음 2048']], q.shadow)}</div>
       <div class="srow"><span>수면 반사</span>${sel('sRef', [['off', '끄기'], ['half', '절반'], ['full', '전체']], q.reflect)}</div>
       <div class="srow chk"><label><input type="checkbox" id="sPost" ${q.post ? 'checked' : ''}> 후처리</label><label><input type="checkbox" id="sBloom" ${q.bloom ? 'checked' : ''}> 빛 번짐</label><label><input type="checkbox" id="sDof" ${q.dof ? 'checked' : ''}> 심도</label></div>
@@ -256,6 +291,8 @@ export class UI {
     $('sRes').oninput = () => { $('resV').textContent = $('sRes').value + '%'; }; $('sRes').onchange = upd;
     ['sSh', 'sRef', 'sPost', 'sBloom', 'sDof'].forEach(id => $(id).onchange = upd);
     el.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { A.setZoom(+b.dataset.z); this.openSettings(); });
+    el.querySelectorAll('[data-pitch]').forEach(b => b.onclick = () => { A.setPitch(+b.dataset.pitch); this.openSettings(); });
+    if ($('sBuild')) $('sBuild').onchange = () => A.setHanmaBuild($('sBuild').value);
     $('sFps').onchange = () => { s.fps = $('sFps').checked; A.persist(); A.toggleFps(s.fps); };
     $('sAuto').onchange = () => { s.auto = $('sAuto').checked; A.persist(); };
     $('sSfx').onchange = () => { s.sfx = $('sSfx').checked; A.persist(); };

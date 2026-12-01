@@ -8,8 +8,11 @@ import { SpriteActor, baseTexture } from './sprites.js';
 import { pixelPerson } from './textures.js';
 import { HERO_CONST } from './sim.js';
 import { jobView } from './job-views.js';
+import { COMBO, TIMING } from './berserker.js';
 
-const { BASIC_HIT_TIME, COLLAPSE_HIT_TIME, HERO_HURT_TIME } = HERO_CONST;
+export const CAMERA_PITCHES = [33, 40, 50];
+
+const { HERO_HURT_TIME } = HERO_CONST;
 const RAGE_TINT = new THREE.Color(1.4, .6, .5), HEAT_TINT = new THREE.Color(1.15, .95, .8), EMBER_A = new THREE.Color('#ff5a2a'), EMBER_B = new THREE.Color('#3a0606');
 
 /** 직업별 프레임 공급자. 철혈·아르카는 본편 IRON_ART / ARCA_ART 를 그대로 호출한다 */
@@ -59,15 +62,22 @@ function hanmaFrame(H) {
   const frame = (animation, time, index) => ASSETS.frame(sheet, animation, time, { index });
   const dir = H.dir === 'u' ? 'u' : H.dir === 'd' ? 'd' : 's';
   if (H.dead) return frame('death', H.dead);
-  if (H.hurt > 0) return frame('hurt', HERO_HURT_TIME - H.hurt);
-  if (H.st === 'atk') { const column = H.t < BASIC_HIT_TIME / 2 ? 0 : H.t < BASIC_HIT_TIME ? 1 : H.t < .18 ? 2 : 3; return frame('atk_' + dir, 0, column); }
-  if (H.st === 'q' || H.st === 'e') {
-    const duration = H.st === 'e' ? .35 : .42;
-    let progress = H.t / duration * 5;
-    if (H.st === 'q') progress = H.t < COLLAPSE_HIT_TIME ? H.t / COLLAPSE_HIT_TIME * 3 : 3 + (H.t - COLLAPSE_HIT_TIME) / (duration - COLLAPSE_HIT_TIME) * 2;
-    return frame('skill', 0, Math.floor(progress));
+  const key = H.action?.key;
+  if (key === 'A') {
+    const hit = COMBO[H.combo - 1].hit;
+    const column = H.t < hit * .55 ? 0 : H.t < hit ? 1 : H.t < hit + .1 ? 2 : 3;
+    return frame('atk_' + dir, 0, column);
   }
-  if (H.st === 'dash') return frame('dash', 0, Math.floor(H.t / (H.skillDash ? .2 : .16) * 3));
+  if (key === 'Q' || key === 'E' || key === 'R') {
+    const [hit, end] = TIMING[key];
+    const column = H.t < hit ? Math.floor(H.t / hit * 3) : Math.min(4, 3 + Math.floor((H.t - hit) / (end - hit) * 2));
+    return dir === 's' || key === 'R' ? frame('skill', 0, column) : frame('atk_' + dir, 0, Math.min(3, column));
+  }
+  if (key === 'W') {
+    return H.t < TIMING.W[0] ? frame('atk_' + dir, 0, 0) : frame('dash', 0, Math.min(2, Math.floor((H.t - TIMING.W[0]) * 14)));
+  }
+  if (H.hurt > 0) return frame('hurt', HERO_HURT_TIME - H.hurt);
+  if (H.st === 'dash') return frame('dash', 0, Math.floor(H.t / .16 * 3));
   if (H.st === 'walk') return frame('walk_' + dir, H.t2);
   return frame('idle_' + dir, H.t2);
 }
@@ -101,14 +111,14 @@ export class View {
     this.engine = engine; this.fx = fx; this.actors = new Map(); this.camPos = new THREE.Vector3(); this.camLook = new THREE.Vector3(); this.first = true;
     this.heroLight = new THREE.PointLight(0xff3a1a, 0, 6, 2); this.heroLight.userData.always = true;
     this.fillLight = new THREE.PointLight(0xe6ddd0, 1.0, 4.5, 2); this.fillLight.userData.always = true;   // 캐릭터 가독성용 보조광
-    this.ghosts = []; this.userZoom = 1.7; this.bossZoom = .18; this.zoom = 0;
+    this.ghosts = []; this.userZoom = 1.7; this.bossZoom = .18; this.zoom = 0; this.userPitch = 33; this.pitch = 33;
   }
   setWorld(W, sim) {
     for (const a of this.actors.values()) a.dispose(); this.actors.clear();
-    for (const g of this.ghosts) g.m.removeFromParent(); this.ghosts = [];
+    for (const g of this.ghosts) this.removeGhost(g); this.ghosts = [];
     this.W = W; W.scene.add(this.heroLight, this.fillLight);
     const hero = ASSETS.get('hero');
-    this.hero = new SpriteActor(hero.img, { silhouette: '#e8b860', blob: .42 }); W.scene.add(this.hero.root);
+    this.hero = new SpriteActor(hero.img, { silhouette: '#e8b860', readable: true, blob: .42 }); W.scene.add(this.hero.root);
     this.hammer = this.makeHammer();
     this.first = true;
     this.npcActors = new Map();
@@ -138,6 +148,21 @@ export class View {
     this.jobId = sim.job.id;
     const f = heroFrame(H, this.jobId); this.hero.setFrame(f, H.dir === 'l');
     if (H.hurt > 0 && ((S.tGame * 30) | 0) % 2) this.hero.flash = .016;
+    const a = H.action;
+    let lift = 0, lean = 0;
+    if (a?.key === 'R') {
+      const p = Math.max(0, Math.min(1, (H.t - .14) / (TIMING.R[0] - .14)));
+      lift = 5.6 * Math.sin(Math.PI * Math.pow(p, .7));
+      lean = (1 - p) * a.dx * -.18;
+    } else if (a?.key === 'W') lean = a.dx * (H.t < TIMING.W[0] ? .13 : -.25);
+    else if (a?.key === 'A') {
+      const hit = COMBO[H.combo - 1].hit;
+      const recoil = [.12, .21, .17][H.combo - 1];
+      lean = a.dx * (H.hitDone ? -recoil : .06) * Math.min(1, H.t / hit);
+    }
+    this.heroLift = lift;
+    this.hero.tiltG.position.y = lift;
+    this.hero.tiltG.rotation.z = lean;
     this.hero.update(dt);
     // 해방 시 붉은 광원 + 오라
     const awake = H.T ? 1 : 0;
@@ -179,10 +204,13 @@ export class View {
     for (const [n, a] of this.npcActors) this.updateNpc(n, a, S, dt, t);
     // ---------- 잔상
     for (const g of this.ghosts) { g.t += dt; g.m.material.opacity = .55 * (1 - g.t / .25); }
-    this.ghosts = this.ghosts.filter(g => { if (g.t >= .25) { g.m.removeFromParent(); g.m.material.map.dispose(); g.m.material.dispose(); return false; } return true; });
+    this.ghosts = this.ghosts.filter(g => { if (g.t >= .25) { this.removeGhost(g); return false; } return true; });
+  }
+  removeGhost(g) {
+    g.m.removeFromParent(); g.m.material.map.dispose(); g.m.material.dispose();
   }
   ghost(H) {
-    const f = heroFrame(H, this.jobId); if (!f) return;
+    const f = heroFrame(H, this.jobId); if (!f || this.ghosts.length >= 8) return;
     const tex = baseTexture(f.img).clone(); const iw = f.img.width, ih = f.img.height;
     tex.repeat.set(f.sw / iw, f.sh / ih); tex.offset.set(f.sx / iw, 1 - (f.sy + f.sh) / ih);
     const JV = jobView(this.jobId); const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(...(H.T ? JV.ghost : JV.ghostN)), transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, alphaTest: .3, side: THREE.DoubleSide });
@@ -238,6 +266,10 @@ export class View {
   /** 카메라: 쿼터뷰 추적 + 맵 경계 + 진동 */
   updateCamera(sim, dt, shakeOn = true) {
     const W = this.W, c = W.map.cam, cam = this.engine.camera, H = sim.H, S = sim.S;
+    const a = H.action?.key === 'R' ? H.action : null;
+    const ease = 1 - Math.pow(.001, dt);
+    this.pitch = this.first ? this.userPitch : THREE.MathUtils.lerp(this.pitch, this.userPitch, ease);
+    const pitch = this.pitch * Math.PI / 180;
     if (cam.fov !== c.fov) { cam.fov = c.fov; cam.updateProjectionMatrix(); }
     const hp = this.wpos(H.x, H.y);
     // 세로: 가로 시야 폭 c.width 보장. 가로(16:9 이상): 16:9 기준 폭 c.wide 로 거리를 정하고, 더 넓은 화면은 그만큼 더 보여 준다.
@@ -246,23 +278,30 @@ export class View {
     // v3 시야 배율: 사용자 설정(근 1.3 · 기본 1.7 · 원 2.0, 휠·핀치) × 보스전 자동 줌아웃. 캐릭터·판정 크기는 그대로, 카메라 거리만 바뀐다
     const baseW = 2 * base * th * cam.aspect, cap = c.maxView ? Math.max(1, c.maxView / baseW) : 9;
     const boss = S.boss && !S.boss.dead ? this.bossZoom : 0;
-    const want = Math.min(cap, this.userZoom * (1 + boss));
+    const cinematic = a ? H.hitDone ? 1 + .12 * (1 - Math.min(1, (H.t - TIMING.R[0]) / .32)) : .91 : 1;
+    const want = Math.min(cap, this.userZoom * (1 + boss) * cinematic);
     this.zoom = this.zoom ? this.zoom + (want - this.zoom) * (1 - Math.pow(.04, dt)) : want;
     const dist = base * this.zoom;
     let tx, tz;
-    const hw = dist * th * cam.aspect * .92, hz = dist * th / Math.sin(c.pitch * Math.PI / 180) * .55;
+    const hw = dist * th * cam.aspect * .92, hz = dist * th / Math.sin(pitch) * .55;
     const clampTo = (v, a, h) => { const lo = a[0] + h, hi = a[1] - h; return lo > hi ? (a[0] + a[1]) / 2 : Math.max(lo, Math.min(hi, v)); };
     tx = c.area ? clampTo(hp.x, c.area, hw) : Math.max(c.minX, Math.min(c.maxX, hp.x));
     tz = c.areaZ ? clampTo(hp.z, c.areaZ, hz) : Math.max(c.minZ, Math.min(c.maxZ, hp.z));
     if (W.scene.fog && W.fogBase) W.scene.fog.density = W.fogBase / Math.pow(this.zoom, .8);   // 멀어진 카메라만큼 안개를 옅게
     const target = new THREE.Vector3(tx, hp.y * .6 + .9, tz + .6);
-    const pitch = c.pitch * Math.PI / 180, yaw = (c.yaw || 0) * Math.PI / 180;
+    if (a && !H.hitDone) {
+      const landing = this.wpos(a.tx, a.ty);
+      target.x = THREE.MathUtils.lerp(tx, landing.x, .34);
+      target.z = THREE.MathUtils.lerp(tz, landing.z + .6, .34);
+      target.y += this.heroLift * .55;
+    }
+    const yaw = (c.yaw || 0) * Math.PI / 180;
     const off = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist);
     if (this.first) { this.camLook.copy(target); this.first = false; }
-    this.camLook.lerp(target, 1 - Math.pow(.001, dt));
+    this.camLook.lerp(target, a ? 1 - Math.pow(.000002, dt) : ease);
     cam.position.copy(this.camLook).add(off);
     if (shakeOn && S.shake > 0) { const k = S.shake * .045; cam.position.x += (Math.random() - .5) * k; cam.position.y += (Math.random() - .5) * k * .7; }
-    cam.lookAt(this.camLook);
+    cam.lookAt(this.camLook); cam.updateMatrixWorld();
     // 그림자 카메라를 주인공 주변에 맞춤 (텍셀 단위 스냅으로 떨림 방지)
     if (W.moon && W.moon.isDirectionalLight) {
       const L = W.moon, half = Math.max(19, Math.ceil(dist * th * cam.aspect * 1.25)), sc = L.shadow.camera;

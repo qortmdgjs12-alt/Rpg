@@ -162,15 +162,17 @@ export class FX {
   syncDynamic(sim, view) {
     const S = sim.S, live = new Set();
     for (const w of S.waves) {
-      if (!w.blade) continue; live.add(w);
+      if (!w.blade && !w.physical) continue; live.add(w);
+      const col = w.physical ? (w.awaken ? '#e94227' : '#a88e79') : w.col;
       let m = this.blades.get(w);
       if (!m) {
         const g = new THREE.RingGeometry(.35, .62, 20, 1, -1.1, 2.2); g.rotateX(-Math.PI / 2);
-        m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: C(w.col).multiplyScalar(3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+        m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: C(col).multiplyScalar(w.physical ? 1.6 : 3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
         m.renderOrder = 13; m.scale.setScalar(w.w / 23 * 1.6); this.root.add(m); this.blades.set(w, m);
       }
-      m.position.copy(this.wpos(w.x, w.y, 20)); m.rotation.y = -Math.atan2(w.vy * ZK, w.vx); m.material.opacity = 1 - Math.pow(w.t / w.life, 2);
-      if (Math.random() < .7) this.add.add({ x: m.position.x, y: m.position.y, z: m.position.z, vx: 0, vy: .5, vz: 0, life: .3, s: .25, c0: CP(w.col), hdr: 2.5 });
+      m.position.copy(this.wpos(w.x, w.y, w.physical ? 5 : 20)); m.rotation.y = -Math.atan2(w.vy * ZK, w.vx); m.material.opacity = 1 - Math.pow(w.t / w.life, 2);
+      if (w.physical && Math.random() < .4 * this.particleScale) this.dust(m.position, 2);
+      else if (!w.physical && Math.random() < .7) this.add.add({ x: m.position.x, y: m.position.y, z: m.position.z, vx: 0, vy: .5, vz: 0, life: .3, s: .25, c0: CP(col), hdr: 2.5 });
     }
     for (const [w, m] of this.blades) if (!live.has(w)) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); this.blades.delete(w); }
     // 절대방벽 돔: 영웅을 따라다님
@@ -212,6 +214,8 @@ export class FX {
   prewarm(W, renderer, camera, x, y) {
     const ev = [
       { type: 'hit', x, y, h: 20, dx: 1, dy: 0, power: 3, crit: true, T: true }, { type: 'fist', x, y, heavy: true, T: true }, { type: 'colBurst', x, y, T: true, i: 0 },
+      { type: 'berserkImpact', x, y, radius: 108, kind: 'meteor', T: true },
+      { type: 'berserkWindup', x, y, tx: x + 20, ty: y, key: 'R', T: true },
       { type: 'crack', x, y, job: 'hanma' }, { type: 'awakeBurst', x, y, job: 'hanma' }, { type: 'bite', x, y }, { type: 'roar', x, y }, { type: 'parry', x, y },
       { type: 'ironSlash', x, y, angle: 0, reach: 36, width: 26, heavy: true }, { type: 'heal', x, y }, { type: 'bossSpawn', x, y },
       { type: 'tele', tele: { shape: 'circle', x, y, r: 30, t: 0, dur: 1 } }, { type: 'tele', tele: { shape: 'rect', x, y, ang: 0, len: 100, w: 30, t: 0, dur: 1 } },
@@ -241,8 +245,16 @@ export class FX {
         this.flash = Math.max(this.flash, e.crit ? .12 : .05);
         return;
       }
+      case 'berserkWindup': {
+        const p = this.wpos(e.x, e.y);
+        this.dust(p, e.key === 'R' ? 14 : 6, { col: '#453533' });
+        this.ring(p, .12, e.key === 'R' ? 1.65 : .9, ['#b38f72', '#42201c'], .28, { hdr: 1.25 });
+        if (e.key === 'R') this.decal(this.wpos(e.tx, e.ty), 2.8, TX.crackGlow(), .7, { add: true, color: '#821b18', alpha: .42, pulse: true });
+        return;
+      }
+      case 'berserkImpact': return this.physicalImpact(e);
       case 'fist': {
-        const p = this.wpos(e.x, e.y, 30); const T = e.T;
+        const p = this.wpos(e.x, e.y, e.combo === 1 ? 19 : e.combo === 2 ? 33 : 30); const T = e.T;
         this.sprite(p, this.burstTex, e.heavy ? 1.3 : .8, T ? '#ff9a4a' : '#efe7d2', .12, { sx: 1.3 });
         if (e.heavy) { this.ring(this.wpos(e.x, e.y), .2, 1.4, T ? ['#ffd27a', '#e0402a', '#5a0a0a'] : ['#ffffff', '#c7c0ad', '#4a4d56'], .3); this.dust(this.wpos(e.x, e.y), 3); }
         if (T) for (let i = 0; i < this.pc(6); i++) this.norm.add({ x: p.x, y: p.y, z: p.z, vx: rnd(-1, 1), vy: rnd(.3, 1.2), vz: rnd(-1, 1), life: .5, s: .5, c0: CP('#3a0606'), a: .6, shrink: -.5 });
@@ -253,6 +265,7 @@ export class FX {
         this.decal(p, e.T ? 1.4 : 1.1, TX.crack(), 2.2, { alpha: .9 });
         if (e.T) this.decal(p, 1.4, TX.crackGlow(), 1.4, { add: true, color: '#ff5a2a', hdr: 2.5 });
         this.debrisBurst(p, e.T ? 8 : 6, e.T); this.dust(p, 4);
+        this.onFx({ k: 'col', x: e.x, y: e.y, t: 0, life: .45, T: e.T, i: Math.min(e.i, 5), f: 1 });
         return;
       }
       case 'crack': {
@@ -307,6 +320,39 @@ export class FX {
       case 'dispel': return;
     }
   }
+  physicalImpact(e) {
+    const p = this.wpos(e.x, e.y), r = e.radius * PX;
+    const colors = e.T ? ['#fba666', '#9c251c', '#2c0b0b'] : ['#e4c7a4', '#9b795f', '#4c342a'];
+    const meteor = e.kind === 'meteor', stomp = e.kind === 'stomp';
+    this.ring(p, .16, r, colors, meteor ? .73 : .34, { hdr: 1.6 });
+    this.dust(p, meteor ? 36 : stomp ? 20 : 11, { big: meteor ? 2.8 : 1.3, col: '#675249' });
+    this.debrisBurst(p, meteor ? 27 : stomp ? 16 : 8, e.T, meteor ? 1.8 : 1.05);
+    this.decal(p, r * 1.65, TX.crack(), meteor ? 4 : 1.8, { alpha: 1 });
+    if (e.T) this.decal(p, r * 1.65, TX.crackGlow(), 1.35, { add: true, color: '#b72c23', hdr: 2.1, pulse: meteor });
+    if (!meteor) return;
+    // 충돌 표면은 그대로 유지하고 바닥의 어두운 분화구와 갈라진 테두리만 그린다.
+    this.decal(p, r * 1.36, TX.softDot(), 4, { color: '#170c0e', alpha: .9 });
+    this.ring(p, r * .23, r * 1.32, colors, .54, { delay: .075, hdr: 1.25 });
+    this.ring(p, r * .33, r * .88, ['#835546', '#3b2420'], .8, { hdr: 1 });
+    this.flash = Math.max(this.flash, .35);
+    this.heroLightPulse = 1;
+    const vertices = [];
+    const bolts = this.pc(6);
+    for (let i = 0; i < bolts; i++) {
+      const a = i * Math.PI * 2 / bolts + rnd(-.1, .1);
+      let last = [0, .22, 0];
+      for (let j = 1; j <= 5; j++) {
+        const d = j / 5 * r * .85;
+        const next = [Math.cos(a) * d + rnd(-.37, .37), rnd(.16, .8), Math.sin(a) * d + rnd(-.37, .37)];
+        vertices.push(...last, ...next); last = next;
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    const boltsMesh = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: C('#e92e21').multiplyScalar(2.1), transparent: true, depthWrite: false }));
+    boltsMesh.position.copy(p);
+    this.item(boltsMesh, .36, k => { boltsMesh.material.opacity = (1 - k) * (.5 + .5 * Math.cos(k * 23) ** 2); });
+  }
   onFx(o) {
     if (o.k === 'ring') { const p = this.wpos(o.x, o.y); this.ring(p, o.r0 * PX, o.r1 * PX, o.col, o.life, { delay: Math.max(0, -o.t), hdr: 2.6 }); }
     else if (o.k === 'press') {
@@ -329,7 +375,8 @@ export class FX {
       const T = o.T, p = this.wpos(o.x, o.y), H0 = (T ? 24 : 19) * (1 + o.i * .1) * PX * 1.55;
       const g = new THREE.Group(); g.position.copy(p);
       const mat = T ? this.rockMatT : this.rockMat;
-      for (const [dx, hm, w] of [[-6, .55, 3], [-2, .85, 4], [3, 1, 4], [7, .6, 3], [0, .4, 2]]) {
+      const shards = [[3, 1, 4], [-2, .85, 4], [-6, .55, 3], [7, .6, 3], [0, .4, 2]];
+      for (const [dx, hm, w] of shards.slice(0, this.pc(5))) {
         const s = new THREE.Mesh(this.spikeGeo, mat); s.castShadow = true;
         s.position.set(dx * o.f * PX * 1.2, 0, rnd(-.12, .12)); s.userData.h = H0 * hm; s.userData.w = w * PX * 1.6; s.rotation.set(rnd(-.25, .25), rnd(0, 6), rnd(-.25, .25)); g.add(s);
       }
@@ -368,4 +415,4 @@ export class FX {
     this.flash = Math.max(0, this.flash - dt * 3); this.heroLightPulse = Math.max(0, this.heroLightPulse - dt * 1.5);
   }
 }
-function disposeObj(o) { o.traverse(c => { if (c.material && !c.material.userData.shared && c.material !== undefined) { if (c.material.dispose && c.material.type !== 'MeshStandardMaterial') c.material.dispose(); } }); }
+function disposeObj(o) { o.traverse(c => { if (c.material && !c.material.userData.shared && c.material !== undefined) { if (c.material.dispose && c.material.type !== 'MeshStandardMaterial') c.material.dispose(); } if (c.isLineSegments) c.geometry.dispose(); }); }
