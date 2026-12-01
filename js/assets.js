@@ -11,19 +11,33 @@ const ASSETS = (() => {
   const loadImg = p => cache[p] || (cache[p] = new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = p; }));
   const loadJson = (p, force) => fetch(p, force ? { cache: 'no-store' } : undefined).then(r => r.ok ? r.json() : null).catch(() => null);
 
+  let assetVersion;
+  async function loadEntry(k) {
+    const e = M.images[k], url = path => assetUrl(path, assetVersion);
+    let img = null, src = null;
+    if (e.file && M.probeExternal !== false) {
+      const path = url(e.file);
+      img = await loadImg(path);
+      if (img) src = 'file';
+      else if (e.deferred) delete cache[path]; // Allow a retry after a temporary failure.
+    }
+    if (!img && e.temp) { img = await loadImg(url(e.temp)); if (img) src = 'temp'; }
+    let atlas = null;
+    if (src === 'temp' && e.atlas) atlas = ATLAS[url(e.atlas)] || (ATLAS[url(e.atlas)] = await loadJson(url(e.atlas)));
+    IMG[k] = { img, src: src || 'fallback', rect: src === 'temp' ? e.rect : null, atlas, grid: src === 'file' ? resolveGrid(e.grid) : null, e };
+  }
+  async function loadDeferred(group) {
+    const keys = Object.keys(M.images).filter(k => M.images[k].deferred === group && IMG[k]?.src !== 'file');
+    await Promise.all(keys.map(loadEntry));
+  }
   async function load(onProgress, { version } = {}) {
-    const url = path => assetUrl(path, version);
-    M = await loadJson(url('manifest.json'), !!version);
+    assetVersion = version;
+    M = await loadJson(assetUrl('manifest.json', version), !!version);
     if (!M) throw new Error('manifest.json 을 불러오지 못했습니다');
-    const keys = Object.keys(M.images); let done = 0;
+    const keys = Object.keys(M.images).filter(k => !M.images[k].deferred);
+    let done = 0;
     await Promise.all(keys.map(async k => {
-      const e = M.images[k];
-      let img = null, src = null;
-      if (e.file && M.probeExternal !== false) { img = await loadImg(url(e.file)); if (img) src = 'file'; }
-      if (!img && e.temp) { img = await loadImg(url(e.temp)); if (img) src = 'temp'; }
-      let atlas = null;
-      if (src === 'temp' && e.atlas) atlas = ATLAS[url(e.atlas)] || (ATLAS[url(e.atlas)] = await loadJson(url(e.atlas)));
-      IMG[k] = { img, src: src || 'fallback', rect: src === 'temp' ? e.rect : null, atlas, grid: src === 'file' ? resolveGrid(e.grid) : null, e };
+      await loadEntry(k);
       done++; onProgress && onProgress(done / keys.length);
     }));
     // fallbacks that need other images
@@ -85,5 +99,5 @@ const ASSETS = (() => {
     return (urls[k] = c.toDataURL());
   }
   function report() { return Object.entries(IMG).map(([k, o]) => ({ key: k, src: o.src })); }
-  return { load, get, frame, url, isTemp, report };
+  return { load, loadDeferred, get, frame, url, isTemp, report };
 })();
