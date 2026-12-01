@@ -45,11 +45,11 @@
 
 | 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
 |---|---|---|---|---|
-| `npc.chief` | `assets/external/npc_chief.png` | 촌장 에드릭 대화용 상반신 초상. 240×300 권장(세로), 투명 PNG 또는 배경 포함. | 단일 이미지 | 현재: 그림 없음 → 이름 카드 표시. |
-| `npc.smith` | `assets/external/npc_smith.png` | 대장장이 바르크 대화용 상반신 초상. 240×300 권장(세로), 투명 PNG 또는 배경 포함. | 단일 이미지 | 현재: 기존 ZIP의 mon_full.png 재사용. (285×360) |
-| `npc.shop` | `assets/external/npc_shop.png` | 잡화상 리네 대화용 상반신 초상. 240×300 권장(세로), 투명 PNG 또는 배경 포함. | 단일 이미지 | 현재: 흑영 직업 초상(임시) 재사용. (48×48) |
-| `npc.alch` | `assets/external/npc_alch.png` | 연금술사 세라 대화용 상반신 초상. 240×300 권장(세로), 투명 PNG 또는 배경 포함. | 단일 이미지 | 현재: 아르카 직업 초상(임시) 재사용. (48×48) |
-| `npc.guild` | `assets/external/npc_guild.png` | 길드 교관 하론 대화용 상반신 초상. 240×300 권장(세로), 투명 PNG 또는 배경 포함. | 단일 이미지 | 현재: 철혈 직업 초상(임시) 재사용. (48×48) |
+| `npc.chief` | `assets/external/npc_chief.png` | 촌장 에드릭 대화용 상반신 초상. 240×300 권장(세로), 투명 PNG 또는 배경 포함. | 단일 이미지 | 외부 전용 원화 적용 (240×300). |
+| `npc.smith` | `assets/external/npc_smith.png` | 대장장이 바르크 대화용 상반신 초상. 240×300 권장(세로), 투명 PNG 또는 배경 포함. | 단일 이미지 | 외부 전용 원화 적용 (240×300). |
+| `npc.shop` | `assets/external/npc_shop.png` | 잡화상 리네 대화용 상반신 초상. 240×300 권장(세로), 투명 PNG 또는 배경 포함. | 단일 이미지 | 외부 전용 원화 적용 (240×300). |
+| `npc.alch` | `assets/external/npc_alch.png` | 연금술사 세라 대화용 상반신 초상. 240×300 권장(세로), 투명 PNG 또는 배경 포함. | 단일 이미지 | 외부 전용 원화 적용 (240×300). |
+| `npc.guild` | `assets/external/npc_guild.png` | 길드 교관 하론 대화용 상반신 초상. 240×300 권장(세로), 투명 PNG 또는 배경 포함. | 단일 이미지 | 외부 전용 원화 적용 (240×300). |
 
 ## 실내
 
@@ -60,7 +60,7 @@
 | `scene.shop` | `assets/external/interior_shop.png` | 잡화점 실내 맵 원본. 704×528, 4:3 비율. | 단일 이미지 | 외부 실내 맵 적용. |
 | `scene.alch` | `assets/external/interior_alch.png` | 연금술 공방 실내 맵 원본. 704×528, 4:3 비율. | 단일 이미지 | 외부 실내 맵 적용. |
 | `scene.guild` | `assets/external/interior_guild.png` | 모험가 길드 실내 맵 원본. 704×528, 4:3 비율. | 단일 이미지 | 외부 실내 맵 적용. |
-| `npc.sprite.<id>` | `assets/external/npc_<id>_sprite.png` | 실내 NPC 전신 투명 PNG. 68×84 권장, 발은 하단 중앙. ID는 chief, smith, shop, alch, guild. | 1장 | 없으면 임시 실루엣 표시. |
+| `npc.sprite.<id>` | `assets/external/npc_<id>_sprite.png` | 실내 NPC 전신 투명 PNG. 68×84 권장, 발 기준점은 manifest의 pivot([x,y])으로 지정. ID는 chief, smith, shop, alch, guild. | 1장 | 외부 전신 스프라이트 5종 적용 (68×84). 없으면 임시 실루엣 표시. |
 | `scene.title` | `assets/scenes/intro.jpg` | 타이틀 배경 941×1672 (기존 ZIP). | 단일 이미지 | 기존 에셋. |
 
 실내 맵의 배치와 충돌 좌표는 `js/interiors.js`에서 원본의 절반 크기(352×264)를 기준으로 지정한다.

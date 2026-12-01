@@ -18,6 +18,9 @@ const UI = (() => {
   // ---------------- HUD ----------------
   const POS = { A: [306, 688], Q: [206, 688], W: [229, 624], E: [289, 590], R: [358, 600], D: [258, 752], P: [196, 758], I: [232, 540], J: [86, 676] };
   function layout() {
+    $('heroName').textContent = DATA.heroDisplay.name;
+    $('heroEpithet').textContent = DATA.heroDisplay.epithet;
+    $('por').alt = DATA.heroDisplay.name;
     const place = (el, [x, y], w, h) => { el.style.left = (x - w / 2) + 'px'; el.style.top = (y - h / 2) + 'px'; };
     place($('bA'), POS.A, 84, 84); place($('bQ'), POS.Q, 56, 56); place($('bW'), POS.W, 56, 56); place($('bE'), POS.E, 56, 56);
     place($('bR'), POS.R, 64, 64); place($('rPill'), [POS.R[0] - 2, POS.R[1] + 43], 52, 18); place($('lockTag'), [32, 32], 40, 30);
@@ -192,11 +195,13 @@ const UI = (() => {
 
   // ---------------- 캐릭터 · 장비창 ----------------
   function openChar() {
-    const d = open(head('귀왕', `격투가 · Lv.${G().lv}`, [['eq', '장비'], ['st', '능력치']], 'eq') + `<div class="pbody" id="cb"></div>`);
+    const { name, epithet } = DATA.heroDisplay;
+    const subtitle = () => `${epithet} · 격투가 · Lv.${G().lv}`;
+    const d = open(head(name, subtitle(), [['eq', '장비'], ['st', '능력치']], 'eq') + `<div class="pbody" id="cb"></div>`);
     let tab = 'eq', sel = null;
     const draw = () => {
       const g = G(), s = GAME.STATS, b = GAME.buildInfo(), L = GAME.legendFlags();
-      d.querySelector('.sub').textContent = `격투가 · Lv.${g.lv}`;
+      d.querySelector('.sub').textContent = subtitle();
       const slotBtn = (s, x, y) => { const it = g.eq[s] && INV.byUid(g.eq[s]); return `<div style="position:absolute;left:${x}px;top:${y}px">${itemTile(it, { label: DATA.slotName[s], attr: `data-slot="${s}"` })}</div>`; };
       const left = ['weapon', 'head', 'top', 'bottom', 'gloves'].map((k, i) => slotBtn(k, 12, 8 + i * 58)).join('');
       const right = ['shoes', 'neck', 'ring1', 'ring2'].map((k, i) => slotBtn(k, 326, 8 + i * 58)).join('');
@@ -204,12 +209,12 @@ const UI = (() => {
       const sets = b ? `${(L[b.id] ? 1 : 0) + (L[b.id + '_s'] ? 1 : 0)}/2` : '';
       const html = tab === 'eq' ? `
         <div style="position:relative;height:300px;background:radial-gradient(ellipse at 50% 55%,${b ? b.col + '55' : '#3a1012'} 0%,#1e0a0c 40%,transparent 72%)">
-          <img src="${ASSETS.url('art.gwiwang')}" alt="귀왕 원화" style="position:absolute;left:76px;top:0;width:238px;height:296px;object-fit:cover;object-position:50% 0;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)">
+          <img src="${ASSETS.url('art.gwiwang')}" alt="${esc(name)} 원화" style="position:absolute;left:76px;top:0;width:238px;height:296px;object-fit:cover;object-position:50% 0;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)">
           ${left}${right}
           <div style="position:absolute;left:236px;top:206px;width:84px;height:92px;background:#0c0d11;border:1px solid ${b ? b.col : '#3a3d46'};display:flex;flex-direction:column;align-items:center"><canvas id="mini" width="80" height="80" class="px" style="width:80px;height:80px"></canvas><div class="xs" style="color:#e8d49a;margin-top:-6px">인게임 외형</div></div>
         </div>
         <div style="padding:8px 14px;display:flex;flex-direction:column;gap:8px">
-          <div class="row"><span style="width:8px;height:8px;background:${b ? b.col : '#5a5e66'};transform:rotate(45deg)"></span><b style="font-size:14px">${b ? esc(b.name) : '기본 귀왕'}</b><span class="sm" style="color:#d08a5a">${b ? esc(b.tag) + (b.partial ? ' (핵심 무기 없음)' : '') : '전설 장비 없음'}</span>${b ? `<span class="sm muted" style="margin-left:auto">세트 <b style="color:${b.full ? '#9bd07a' : '#e8d49a'}">${sets}</b>${b.full ? ' 완성' : ''}</span>` : ''}</div>
+          <div class="row"><span style="width:8px;height:8px;background:${b ? b.col : '#5a5e66'};transform:rotate(45deg)"></span><b style="font-size:14px">${b ? esc(b.name) : '기본 외형'}</b><span class="sm" style="color:#d08a5a">${b ? esc(b.tag) + (b.partial ? ' (핵심 무기 없음)' : '') : '전설 장비 없음'}</span>${b ? `<span class="sm muted" style="margin-left:auto">세트 <b style="color:${b.full ? '#9bd07a' : '#e8d49a'}">${sets}</b>${b.full ? ' 완성' : ''}</span>` : ''}</div>
           ${b ? `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${metrics}</div>` : `<div class="sm muted">전설 장비를 장착하면 스킬의 작동 방식이 바뀌고 빌드가 생깁니다. 펜리의 송곳니로 대장간에서 제작하거나 펜리·상자에서 얻을 수 있어요.</div>`}
           <div class="row" style="gap:6px">${g.presets.map((p, i) => `<div style="flex:1;border:1px solid #2a2c34;padding:4px;display:flex;flex-direction:column;gap:3px"><div class="xs" style="color:#c7c0ad">${esc(p.name)} ${p.eq ? '' : '<span class="muted">(비어 있음)</span>'}</div><div class="row" style="gap:3px"><button class="btn" style="height:28px;font-size:11px;flex:1;padding:0" data-a="pl" data-i="${i}" ${p.eq ? '' : 'disabled'}>장착</button><button class="btn" style="height:28px;font-size:11px;flex:1;padding:0" data-a="ps" data-i="${i}">저장</button></div></div>`).join('')}</div>
           <div class="row"><b style="font-size:13px">가방</b><span class="xs muted">${g.inv.length}/60 · ${fmt(g.gold)}G</span><button class="chip" style="margin-left:auto" data-a="sort">정렬</button></div>
@@ -370,11 +375,12 @@ const UI = (() => {
   // ---------------- 건물 실내 · NPC ----------------
   function openBuilding(id) {
     const N = DATA.npcs[id];
+    const portrait = ASSETS.get(N.portrait);
     const d = open(`<div style="position:absolute;inset:0;background:#08080b"></div>
       <div style="position:absolute;left:0;right:0;top:0;height:470px;background:url(${ASSETS.url('scene.' + id)}) center/cover no-repeat;image-rendering:pixelated"></div>
       <div style="position:absolute;left:0;right:0;top:0;height:470px;background:linear-gradient(rgba(0,0,0,.35),transparent 30%,transparent 60%,#0c0d11)"></div>
       <div class="phead" style="position:relative;border:0"><button class="x" data-a="close" aria-label="나가기" style="background:rgba(10,10,14,.7)">${BACK}</button><div class="sh"><h2>${esc(N.bld)}</h2><div class="sub" style="color:#e6dfcc">마을 · 안전 지역</div></div></div>
-      <img src="${ASSETS.url(N.portrait)}" alt="${esc(N.name)}" class="${ASSETS.get(N.portrait).src === 'fallback' ? '' : 'px'}" style="position:absolute;left:14px;top:300px;width:${ASSETS.get(N.portrait).src === 'fallback' ? 140 : 150}px;height:auto;max-height:200px;object-fit:contain;filter:drop-shadow(0 4px 8px #000)">
+      <img class="npc-portrait" src="${ASSETS.url(N.portrait)}" alt="${esc(N.name)}" style="position:absolute;left:14px;top:220px;width:${portrait.src === 'file' ? 180 : 150}px;height:auto;max-height:225px;object-fit:contain;filter:drop-shadow(0 4px 8px #000)">
       <div class="dlg" id="dlg"></div>`, 'panel');
     let view = 'root', qid = null;
     const draw = () => {
