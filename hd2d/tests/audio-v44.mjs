@@ -45,7 +45,7 @@ await withBrowser(async ({ send, run, errors, ws }) => {
     localStorage.setItem('pxrpg3.save','unchanged');
   })()`});
   await send('Page.navigate',{url:origin+'/hd2d/?q=low'});
-  const ready = '!!window.HD2D && !HD2D.busy && HD2D.ui.pickerOpen && window.HD2D_BUILD==="4.4.0"';
+  const ready = '!!window.HD2D && !HD2D.busy && HD2D.ui.pickerOpen && window.HD2D_BUILD==="4.4.1"';
   await check(ready);
   assert(await run("HD2D.audio.track==='title' && !HD2D.audio.music"));
   assert.equal(requested.size,0);

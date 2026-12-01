@@ -6,7 +6,7 @@
 /* global ASSETS, DATA */
 import * as THREE from 'three';
 import { ULT_CUTIN, ULT_REVEAL, visibleAwake } from './berserker.js';
-import { createSim, jobInfo } from './sim.js';
+import { createSim, jobInfo, JOB_IDS } from './sim.js';
 import { PROFILE_KEY, LEGACY_KEY, createProgression, freshCharacter } from './progression.js';
 import { MAPS, toL, toW } from './maps.js';
 import { BUILDERS, animateWorld } from './world.js';
@@ -17,6 +17,7 @@ import { View, CAMERA_PITCHES, HANMA_CANDIDATE_SHEETS, hanmaCandidateAvailable }
 import { UI } from './ui.js';
 import { loadUIArt } from './ui-art.js';
 import { Audio } from './audio.js';
+import { openIntro } from './intro.js';
 import { U } from './shaders.js';
 import { jobView } from './job-views.js';
 import { baseTexture } from './sprites.js';
@@ -105,7 +106,11 @@ const App = {
       console.warn('HD-2D character asset fallback:', missingSheets);
       this.ui.toast('일부 전투 스프라이트를 불러오지 못했어요.', 3500);
     }
-    if (askJob) this.ui.openPicker();
+    if (askJob && !JOB_IDS.some(id => this.inspectSlot(id))) {
+      this.opening = true;
+      document.getElementById('hud').inert = true;
+      openIntro(this.audio, () => { this.opening = false; this.ui.openPicker(); });
+    } else if (askJob) this.ui.openPicker();
     if (this.lab && params.get('bench')) setTimeout(() => this.bench(+params.get('bench') || 15), 1500);
     window.HD2D = this;
   },
@@ -198,6 +203,7 @@ const App = {
     if (!first) this.ui.banner(M.name, M.sub);
   },
   updateMusic() {
+    if (this.opening) return;
     if (this.ui.pickerOpen || this.pendingSelection) return this.audio.selectMusic('title');
     const { S, H } = this.sim;
     const map = S.map?.id;
@@ -227,7 +233,7 @@ const App = {
     this.ui.toast(`${this.sim.job.name} — ${this.sim.job.role}`);
   },
   press(k, point) {
-    if (this.busy) return;
+    if (this.busy || this.opening) return;
     if (this.ui.dlg) { if (k === 'I' || k === 'A') this.ui.dlgNext(); return; }
     if ('AQWER'.includes(k) && this.sim.S.map?.safe && !this.sim.S.paused && !this.sim.H.dead) {
       return this.ui.toast('마을과 실내는 안전 지역이라 공격할 수 없어요. 동쪽 문을 지나 옛 신전 폐허로 가세요.');
@@ -343,7 +349,7 @@ const App = {
   frame(now) {
     requestAnimationFrame(t => this.frame(t));
     const el = Math.min(.1, (now - this.last) / 1000), ms = now - this.last; this.last = now;
-    if (!this.sim.H || this.ui.pickerOpen) return;
+    if (!this.sim.H || this.opening || this.ui.pickerOpen) return;
     if (this.autopilot) this.autopilot(el);
     this.sim.S.settings.shake = this.save.settings.shake;
     this.fx.reduced = this.save.settings.reduceFlash;

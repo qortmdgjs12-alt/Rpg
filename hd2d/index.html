@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta http-equiv="Cache-Control" content="no-cache">
-<script>window.HD2D_BUILD = "4.4.0";</script>
+<script>window.HD2D_BUILD = "4.4.1";</script>
 <title>Chronicles of the Abyss — HD-2D 기술 데모</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -183,33 +183,47 @@ input[type=range]{width:150px;accent-color:#c9a253}
 .mbar[data-mark]::after{content:attr(data-mark);color:#b6baff;font-size:8px;position:absolute;top:-11px;left:0}
 .lootLabel{font-size:11px;background:#0b0c14c9;max-width:120px;overflow:hidden;text-overflow:ellipsis;padding:2px 4px}
 .job-heukyeong #tgf{background:linear-gradient(90deg,#293751,#9bb3e5)}
+#opening{position:absolute;inset:0;z-index:78;background:#0b0a0c;display:grid;place-items:center}
+#openingScene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#openingScene:not([src]){visibility:hidden}
+#openingDragon{position:absolute;width:45%;top:11%;left:24%;pointer-events:none}
+#openingDragon[data-motion=fly]{animation:openingFly 6s ease-in-out both}
+#openingDragon[data-motion=fall]{animation:openingFall 6s ease-in both}
+@keyframes openingFly{from{transform:translate(-35%,-20%) scale(.65)}to{transform:translate(52%,8%) scale(1.18)}}
+@keyframes openingFall{from{transform:translate(25%,0) rotate(-5deg)}to{transform:translate(45%,180%) rotate(27deg);opacity:0}}
+#openingCaption{position:absolute;bottom:calc(10% + var(--sb));margin:0;max-width:84%;text-align:center;background:#0c0a0cdb;padding:8px 14px;border-radius:3px;color:#f3e8d3;font-size:16px}
+#openingCaption:empty{display:none}
+#openingStart{position:relative}
+#openingSkip{position:absolute;top:calc(12px + var(--st));right:calc(12px + var(--sr))}
+@media(prefers-reduced-motion:reduce){#openingDragon[data-motion]{animation:none}}
 </style>
-<link rel="stylesheet" href="hd2d/ui.css?v=4.4.0">
-<link rel="stylesheet" href="assets/hd2d/ui/v431/theme.css?v=4.4.0">
+<link rel="stylesheet" href="hd2d/ui.css?v=4.4.1">
+<link rel="stylesheet" href="assets/hd2d/ui/v431/theme.css?v=4.4.1">
 <script type="importmap">
 { "imports": {
   "three": "./hd2d/vendor/three/three.module.min.js",
   "three/addons/": "./hd2d/vendor/three/addons/",
-  "./hd2d/js/main.js": "./hd2d/js/main.js?v=4.4.0",
-  "./hd2d/js/progression.js": "./hd2d/js/progression.js?v=4.4.0",
-  "./hd2d/js/skill-display.js": "./hd2d/js/skill-display.js?v=4.4.0",
-  "./hd2d/js/progress-ui.js": "./hd2d/js/progress-ui.js?v=4.4.0",
-  "./hd2d/js/shadow.js": "./hd2d/js/shadow.js?v=4.4.0",
-  "./hd2d/js/berserker.js": "./hd2d/js/berserker.js?v=4.4.0",
-  "./hd2d/js/sim.js": "./hd2d/js/sim.js?v=4.4.0",
-  "./hd2d/js/maps.js": "./hd2d/js/maps.js?v=4.4.0",
-  "./hd2d/js/environment.js": "./hd2d/js/environment.js?v=4.4.0",
-  "./hd2d/js/world.js": "./hd2d/js/world.js?v=4.4.0",
-  "./hd2d/js/engine.js": "./hd2d/js/engine.js?v=4.4.0",
-  "./hd2d/js/fx.js": "./hd2d/js/fx.js?v=4.4.0",
-  "./hd2d/js/view.js": "./hd2d/js/view.js?v=4.4.0",
-  "./hd2d/js/ui-art.js": "./hd2d/js/ui-art.js?v=4.4.0",
-  "./hd2d/js/ui.js": "./hd2d/js/ui.js?v=4.4.0",
-  "./hd2d/js/audio.js": "./hd2d/js/audio.js?v=4.4.0",
-  "./hd2d/js/shaders.js": "./hd2d/js/shaders.js?v=4.4.0",
-  "./hd2d/js/sprites.js": "./hd2d/js/sprites.js?v=4.4.0",
-  "./hd2d/js/textures.js": "./hd2d/js/textures.js?v=4.4.0",
-  "./hd2d/js/job-views.js": "./hd2d/js/job-views.js?v=4.4.0"
+  "./hd2d/js/main.js": "./hd2d/js/main.js?v=4.4.1",
+  "./hd2d/js/progression.js": "./hd2d/js/progression.js?v=4.4.1",
+  "./hd2d/js/skill-display.js": "./hd2d/js/skill-display.js?v=4.4.1",
+  "./hd2d/js/progress-ui.js": "./hd2d/js/progress-ui.js?v=4.4.1",
+  "./hd2d/js/shadow.js": "./hd2d/js/shadow.js?v=4.4.1",
+  "./hd2d/js/berserker.js": "./hd2d/js/berserker.js?v=4.4.1",
+  "./hd2d/js/sim.js": "./hd2d/js/sim.js?v=4.4.1",
+  "./hd2d/js/maps.js": "./hd2d/js/maps.js?v=4.4.1",
+  "./hd2d/js/environment.js": "./hd2d/js/environment.js?v=4.4.1",
+  "./hd2d/js/world.js": "./hd2d/js/world.js?v=4.4.1",
+  "./hd2d/js/engine.js": "./hd2d/js/engine.js?v=4.4.1",
+  "./hd2d/js/fx.js": "./hd2d/js/fx.js?v=4.4.1",
+  "./hd2d/js/view.js": "./hd2d/js/view.js?v=4.4.1",
+  "./hd2d/js/ui-art.js": "./hd2d/js/ui-art.js?v=4.4.1",
+  "./hd2d/js/ui.js": "./hd2d/js/ui.js?v=4.4.1",
+  "./hd2d/js/intro.js": "./hd2d/js/intro.js?v=4.4.1",
+  "./hd2d/js/audio.js": "./hd2d/js/audio.js?v=4.4.1",
+  "./hd2d/js/shaders.js": "./hd2d/js/shaders.js?v=4.4.1",
+  "./hd2d/js/sprites.js": "./hd2d/js/sprites.js?v=4.4.1",
+  "./hd2d/js/textures.js": "./hd2d/js/textures.js?v=4.4.1",
+  "./hd2d/js/job-views.js": "./hd2d/js/job-views.js?v=4.4.1"
 } }
 </script>
 </head>
@@ -281,21 +295,28 @@ input[type=range]{width:150px;accent-color:#c9a253}
 </div></div>
 <div id="settings" class="panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden><div class="card"><header class="progressHead"><h2 id="settingsTitle">설정</h2><button class="btn" id="sClose">닫기</button></header><div id="setBody"></div></div></div>
 <div id="death" role="dialog" aria-modal="true" aria-labelledby="deathTitle" hidden><h2 id="deathTitle">쓰러졌다</h2><p id="deathReturn"></p><button class="btn gold" id="deathBtn">부활</button></div>
+<section id="opening" aria-label="오프닝" role="dialog" aria-modal="true" hidden>
+  <img id="openingScene" alt="">
+  <img id="openingDragon" alt="" hidden>
+  <p id="openingCaption" aria-live="polite"></p>
+  <button class="btn gold" id="openingStart">오프닝 재생</button>
+  <button class="btn" id="openingSkip">건너뛰기</button>
+</section>
 <div id="toast" role="status"></div>
 <div id="fade"></div>
 <div id="load"><div>HD-2D 데모 불러오는 중…</div><div style="width:200px;height:3px;background:#1a1b22"><i id="loadBar" style="display:block;height:3px;width:0;background:#c9a253"></i></div></div>
 </div></div>
-<script src="js/data.js?v=4.4.0"></script>
-<script src="js/arca-data.js?v=4.4.0"></script>
-<script src="js/jobs.js?v=4.4.0"></script>
-<script src="js/assets.js?v=4.4.0"></script>
-<script src="js/shared/combat-core.js?v=4.4.0"></script>
-<script src="js/inv.js?v=4.4.0"></script>
-<script src="js/quest.js?v=4.4.0"></script>
-<script src="js/shared/item-rules.js?v=4.4.0"></script>
-<script src="js/iron-art.js?v=4.4.0"></script>
-<script src="js/arca-combat.js?v=4.4.0"></script>
-<script src="js/arca-art.js?v=4.4.0"></script>
+<script src="js/data.js?v=4.4.1"></script>
+<script src="js/arca-data.js?v=4.4.1"></script>
+<script src="js/jobs.js?v=4.4.1"></script>
+<script src="js/assets.js?v=4.4.1"></script>
+<script src="js/shared/combat-core.js?v=4.4.1"></script>
+<script src="js/inv.js?v=4.4.1"></script>
+<script src="js/quest.js?v=4.4.1"></script>
+<script src="js/shared/item-rules.js?v=4.4.1"></script>
+<script src="js/iron-art.js?v=4.4.1"></script>
+<script src="js/arca-combat.js?v=4.4.1"></script>
+<script src="js/arca-art.js?v=4.4.1"></script>
 <script type="module">import './hd2d/js/main.js';</script>
 </body>
 </html>

@@ -98,6 +98,7 @@ export class Audio {
     if (!this.music) this.createMusic();
     if (this.loadedTrack !== track) {
       this.loadedTrack = track;
+      this.music.loop = track !== 'intro';
       this.music.src = audioFile('music/' + track + '.mp3');
     }
     if (this.playRequest || !this.music.paused) return;

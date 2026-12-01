@@ -151,6 +151,7 @@ export class UI {
     btn('bA', 'A'); btn('bQ', 'Q'); btn('bW', 'W'); btn('bE', 'E'); btn('bR', 'R'); btn('bD', 'D'); btn('bP', 'P');
     $('bI').onclick = () => { this.app.audio.unlock(); this.app.press('I'); };
     addEventListener('keydown', e => {
+      if (this.app.opening) return;
       if (e.key !== 'Escape' && (e.target.closest?.('input,select,textarea') ||
           ((e.key === ' ' || e.key === 'Enter') && e.target.closest?.('button')))) return;
       this.app.audio.unlock();
