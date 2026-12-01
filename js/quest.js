@@ -1,0 +1,92 @@
+'use strict';
+/* 퀘스트 진행 — 상태: G.quests[id] = {st:'active'|'done', n, times} */
+const QUEST = (() => {
+  const G = () => GAME.G;
+  const Q = DATA.quests;
+  function state(id) { return G().quests[id] || null; }
+  function prevMain(id) { return Object.keys(Q).find(k => Q[k].next === id); }
+  /** can be offered now? */
+  function available(id) {
+    const q = Q[id], s = state(id), g = G();
+    if (g.lv < q.lv) return false;
+    if (s && s.st === 'active') return false;
+    if (s && s.st === 'done' && !q.repeat) return false;
+    if (q.after && !(state(q.after) && state(q.after).st === 'done')) return false;
+    if (q.main) { const p = prevMain(id); if (p && !(state(p) && state(p).st === 'done')) return false; }
+    return true;
+  }
+  function lockedReason(id) {
+    const q = Q[id], g = G();
+    if (q.main) { const p = prevMain(id); if (p && !(state(p) && state(p).st === 'done')) return null; }
+    if (g.lv < q.lv) return `${q.lv}레벨 이상`;
+    return null;
+  }
+  function accept(id) {
+    G().quests[id] = { st: 'active', n: 0, times: (state(id) && state(id).times) || 0 };
+    const q = Q[id];
+    if (q.type === 'collect') progressCollect(id);
+    if (q.type === 'talk' && q.npc === 'smith' && false) {}
+    UI.toast(`퀘스트 수락: ${q.title}`); G().track = id; SAVE.auto('quest'); UI.dirty();
+  }
+  function progressCollect(id) { const q = Q[id], s = state(id); if (s && s.st === 'active') s.n = Math.min(q.need, G().mats[q.mat] || 0); }
+  function complete(id) {
+    const q = Q[id], s = state(id); if (!s || s.st !== 'active') return false;
+    if (q.type === 'collect') { progressCollect(id); if (s.n < q.need) return false; G().mats[q.mat] -= q.need; }
+    if (s.n < q.need) return false;
+    s.st = 'done'; s.times = (s.times || 0) + 1;
+    const r = q.reward, g = G();
+    if (r.gold) g.gold += r.gold;
+    if (r.mats) for (const [k, n] of Object.entries(r.mats)) g.mats[k] = (g.mats[k] || 0) + n;
+    if (r.item) { const it = GAME.makeItem(r.item); g.inv.push(it); UI.toast(`보상: ${it.name}`); }
+    const exp = (r.exp || 0) + (r.expLv ? r.expLv * g.lv : 0);
+    UI.questDone(q, exp, r);
+    if (exp) GAME.gainExp(exp);
+    if (g.track === id) g.track = q.next || null;
+    if (q.repeat) { /* 반복 퀘스트는 다시 수락 가능 */ }
+    SAVE.auto('quest'); UI.dirty();
+    return true;
+  }
+  function on(ev, arg) {
+    const g = G(); let changed = false;
+    for (const [id, s] of Object.entries(g.quests)) {
+      if (s.st !== 'active') continue; const q = Q[id];
+      if (ev === 'kill' && q.type === 'kill' && (q.mon === arg || q.mon === '*')) { s.n = Math.min(q.need, s.n + 1); changed = true; if (s.n >= q.need) UI.toast(`「${q.title}」 완료 — ${DATA.npcs[q.giver].name}에게 보고하세요`); }
+      if (ev === 'talk' && q.type === 'talk' && q.npc === arg) { s.n = q.need; changed = true; }
+      if (ev === 'enhance' && q.type === 'enhance') { s.n = q.need; changed = true; UI.toast(`「${q.title}」 완료 — ${DATA.npcs[q.giver].name}에게 보고하세요`); }
+      if (ev === 'dispel' && q.type === 'dispel') { s.n = Math.min(q.need, s.n + 1); changed = true; }
+    }
+    if (changed) UI.dirty();
+  }
+  /** quests relevant to an npc: [{id, kind:'turnin'|'offer'|'active'}] */
+  function forNpc(npc) {
+    const out = [];
+    for (const [id, q] of Object.entries(Q)) {
+      const s = state(id);
+      // talk-type quests are turned in at the target npc
+      if (s && s.st === 'active' && q.type === 'talk' && q.npc === npc) { out.push({ id, kind: 'turnin' }); continue; }
+      if (q.giver !== npc) continue;
+      if (s && s.st === 'active') { if (q.type === 'collect') progressCollect(id); out.push({ id, kind: s.n >= q.need ? 'turnin' : 'active' }); }
+      else if (available(id)) out.push({ id, kind: 'offer' });
+    }
+    return out;
+  }
+  function tracked() {
+    const g = G(); let id = g.track;
+    if (!id || !state(id) || state(id).st !== 'active') id = Object.keys(g.quests).find(k => g.quests[k].st === 'active' && Q[k].main) || Object.keys(g.quests).find(k => g.quests[k].st === 'active');
+    if (id) { const q = Q[id], s = state(id); if (q.type === 'collect') progressCollect(id); return { id, q, s }; }
+    const next = Object.keys(Q).find(k => Q[k].main && available(k));
+    if (next) return { id: next, q: Q[next], s: null, offer: true };
+    return null;
+  }
+  function npcMark(npc) { const l = forNpc(npc); if (l.some(x => x.kind === 'turnin')) return '?'; if (l.some(x => x.kind === 'offer' && Q[x.id].main)) return '!'; if (l.some(x => x.kind === 'offer')) return '·'; return ''; }
+  function objective(q, s) {
+    const n = s ? s.n : 0;
+    if (q.type === 'kill') return `${q.mon === '*' ? '몬스터' : DATA.mons[q.mon].name} 처치 ${n} / ${q.need}`;
+    if (q.type === 'talk') return `${DATA.npcs[q.npc].name}와 대화`;
+    if (q.type === 'enhance') return '장비 1회 강화';
+    if (q.type === 'dispel') return `위압으로 광폭 해제 ${n} / ${q.need}`;
+    if (q.type === 'collect') return `${DATA.mats[q.mat].name} ${n} / ${q.need}`;
+    return '';
+  }
+  return { available, accept, complete, on, forNpc, tracked, npcMark, objective, state, lockedReason };
+})();

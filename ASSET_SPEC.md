@@ -1,0 +1,156 @@
+# ASSET_SPEC — 외부 이미지 규격
+
+모든 이미지는 `assets/manifest.json`이 관리합니다. **표의 「넣을 파일」 경로에 이미지를 넣으면 다음 실행부터 자동으로 그 이미지가 쓰입니다.** 코드 수정은 필요 없습니다.
+
+공통 규칙
+
+- PNG, 투명 배경(실내 배경·원화 제외). 1배 픽셀로 그려 주세요. 게임이 정수배로 확대하고 보간하지 않습니다.
+- 월드 1픽셀 = 화면 가로 234픽셀 기준. 아이폰에서 5배(기기 픽셀)로 보입니다.
+- 캐릭터는 **오른쪽을 보는 방향**만 그리면 왼쪽은 좌우 반전합니다. 정면(d)·후면(u)은 따로 그립니다.
+- 기준점(pivot) = 발이 땅에 닿는 점. 충돌 판정은 그림 크기와 무관하게 코드에서 관리합니다.
+- 시트(grid)는 행 = 애니메이션, 열 = 프레임. 행 번호·프레임 수·fps는 manifest에서 바꿀 수 있습니다.
+
+표의 「현재」 열은 지금 게임이 쓰는 대체물입니다. **임시**로 표시된 것은 최종 그래픽이 아닙니다.
+
+## 캐릭터
+
+| 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
+|---|---|---|---|---|
+| `hero` | `assets/external/hero_sheet.png` | 귀왕 일반 상태 전신 스프라이트 시트. 오른쪽(s)만 그리면 왼쪽은 좌우 반전. 프레임 96×96, 기준점(48,90)=발 중앙. 투명 PNG. | 96×96, 기준점 (48, 90)<br>idle_d: 0행 4프레임 4fps<br>idle_u: 1행 4프레임 4fps<br>idle_s: 2행 4프레임 4fps<br>walk_d: 3행 6프레임 10fps<br>walk_u: 4행 6프레임 10fps<br>walk_s: 5행 6프레임 10fps<br>atk_d: 6행 4프레임 14fps 1회<br>atk_u: 7행 4프레임 14fps 1회<br>atk_s: 8행 4프레임 14fps 1회<br>skill: 9행 5프레임 14fps 1회<br>dash: 10행 3프레임 14fps<br>hurt: 11행 2프레임 10fps 1회<br>death: 12행 6프레임 8fps 1회 | 현재: 정면·후면 대기/걷기, 측면 공격 3장만 있음. 측면 걷기, 정면/후면 공격, 스킬, 대시, 피격, 사망 프레임이 필요. |
+| `hero_t` | `assets/external/hero_awaken_sheet.png` | 귀왕 「귀신의 해방」 상태. hero_sheet.png와 같은 행·프레임 배열. 붉은 문양·불꽃 머리 포함, 오라는 그리지 않음(게임이 따로 그림). | hero와 같음 | 현재: hero.png 안의 _t 프레임 사용. |
+| `hero_legend` | `assets/external/hero_gauntlet_legend.png` | (선택) 전설 건틀릿을 낀 손 부분만 덮어 그리는 오버레이 시트. hero_sheet와 같은 배열. | 단일 이미지 | 현재: hero.png 안의 L 프레임(건틀릿 색만 교체). |
+
+## 몬스터
+
+| 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
+|---|---|---|---|---|
+| `wolf` | `assets/external/mon_wolf.png` | 늑대 계열 공용(들개·타락한 늑대·그림자 늑대·우두머리는 크기와 색조로 구분). 오른쪽을 보는 방향, 프레임 64×48, 기준점(32,44). | 64×48, 기준점 (32, 44)<br>idle: 0행 4프레임 5fps<br>run: 1행 6프레임 12fps<br>bite: 2행 4프레임 12fps 1회<br>hurt: 3행 2프레임 10fps 1회<br>death: 4행 5프레임 10fps 1회 | 현재: 대기1·달리기2·피격1 프레임. |
+| `boss.fenri` | `assets/external/boss_fenri.png` | 늑대왕 펜리 전용 시트. 오른쪽을 보는 방향, 프레임 160×112, 기준점(80,104). 일반 늑대보다 2배 이상 큰 체구, 갈기와 흉터. | 160×112, 기준점 (80, 104)<br>idle: 0행 4프레임 5fps<br>run: 1행 6프레임 12fps<br>bite: 2행 5프레임 14fps 1회<br>charge: 3행 4프레임 14fps<br>roar: 4행 5프레임 10fps 1회<br>enrage: 5행 4프레임 8fps<br>hurt: 6행 2프레임 10fps 1회<br>death: 7행 8프레임 8fps 1회 | 현재: 전용 그림 없음 → 늑대 스프라이트를 2.1배로 키우고 색을 바꾼 임시 표시. |
+
+## 원화
+
+| 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
+|---|---|---|---|---|
+| `art.gwiwang` | `assets/portraits/gwiwang_full.jpg` | 귀왕 전신 원화 (캐릭터 선택·장비창). 세로 3:4 이상 권장, 최소 600×800. | 단일 이미지 | 사용자 제공 원화. |
+
+## 초상
+
+| 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
+|---|---|---|---|---|
+| `portrait.hero_n` | `assets/external/portrait_hero_n.png` | HUD 초상 (일반). 32×32 또는 64×64 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 인게임 스프라이트에서 잘라낸 얼굴. (32×32) |
+| `portrait.hero_t` | `assets/external/portrait_hero_t.png` | HUD 초상 (해방). 크기 동일. | 단일 이미지 | 현재: 스프라이트 잘라냄. (32×32) |
+
+## NPC
+
+| 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
+|---|---|---|---|---|
+| `npc.chief` | `assets/external/npc_chief.png` | 촌장 에드릭 대화용 상반신 초상. 240×300 권장(세로), 투명 PNG 또는 배경 포함. | 단일 이미지 | 현재: 그림 없음 → 이름 카드 표시. |
+| `npc.smith` | `assets/external/npc_smith.png` | 대장장이 바르크 대화용 상반신 초상. 240×300 권장(세로), 투명 PNG 또는 배경 포함. | 단일 이미지 | 현재: 기존 ZIP의 mon_full.png 재사용. (285×360) |
+| `npc.shop` | `assets/external/npc_shop.png` | 잡화상 리네 대화용 상반신 초상. 240×300 권장(세로), 투명 PNG 또는 배경 포함. | 단일 이미지 | 현재: 흑영 직업 초상(임시) 재사용. (48×48) |
+| `npc.alch` | `assets/external/npc_alch.png` | 연금술사 세라 대화용 상반신 초상. 240×300 권장(세로), 투명 PNG 또는 배경 포함. | 단일 이미지 | 현재: 아르카 직업 초상(임시) 재사용. (48×48) |
+| `npc.guild` | `assets/external/npc_guild.png` | 길드 교관 하론 대화용 상반신 초상. 240×300 권장(세로), 투명 PNG 또는 배경 포함. | 단일 이미지 | 현재: 철혈 직업 초상(임시) 재사용. (48×48) |
+
+## 실내
+
+| 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
+|---|---|---|---|---|
+| `scene.chief` | `assets/external/interior_chief.png` | 촌장의 집 실내 배경. 390×420 이상 (세로 화면 상단 절반), 픽셀아트 권장. | 단일 이미지 | 현재: 기존 ZIP의 intro.jpg 일부를 잘라 사용. (941×1672) |
+| `scene.smith` | `assets/external/interior_smith.png` | 대장간 실내 배경. 390×420 이상 (세로 화면 상단 절반), 픽셀아트 권장. | 단일 이미지 | 현재: 기존 ZIP의 intro.jpg 일부를 잘라 사용. (941×1672) |
+| `scene.shop` | `assets/external/interior_shop.png` | 잡화점 실내 배경. 390×420 이상 (세로 화면 상단 절반), 픽셀아트 권장. | 단일 이미지 | 현재: 기존 ZIP의 intro.jpg 일부를 잘라 사용. (941×1672) |
+| `scene.alch` | `assets/external/interior_alch.png` | 연금술 공방 실내 배경. 390×420 이상 (세로 화면 상단 절반), 픽셀아트 권장. | 단일 이미지 | 현재: 기존 ZIP의 intro.jpg 일부를 잘라 사용. (941×1672) |
+| `scene.guild` | `assets/external/interior_guild.png` | 모험가 길드 실내 배경. 390×420 이상 (세로 화면 상단 절반), 픽셀아트 권장. | 단일 이미지 | 현재: 기존 ZIP의 intro.jpg 일부를 잘라 사용. (941×1672) |
+| `scene.title` | `assets/scenes/intro.jpg` | 타이틀 배경 941×1672 (기존 ZIP). | 단일 이미지 | 기존 에셋. |
+
+## 스킬 아이콘
+
+| 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
+|---|---|---|---|---|
+| `icon.skill.p_n` | `assets/external/icons/skill_p_n.png` | 강자의 본능 (일반) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | 현재: 24×24 임시 아이콘. (24×24) |
+| `icon.skill.p_t` | `assets/external/icons/skill_p_t.png` | 강자의 본능 (해방) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | 현재: 24×24 임시 아이콘. (24×24) |
+| `icon.skill.q_n` | `assets/external/icons/skill_q_n.png` | 파쇄권 (일반) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | 현재: 24×24 임시 아이콘. (24×24) |
+| `icon.skill.q_t` | `assets/external/icons/skill_q_t.png` | 파쇄권 (해방) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | 현재: 24×24 임시 아이콘. (24×24) |
+| `icon.skill.w_n` | `assets/external/icons/skill_w_n.png` | 귀신보 (일반) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | 현재: 24×24 임시 아이콘. (24×24) |
+| `icon.skill.w_t` | `assets/external/icons/skill_w_t.png` | 귀신보 (해방) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | 현재: 24×24 임시 아이콘. (24×24) |
+| `icon.skill.e_n` | `assets/external/icons/skill_e_n.png` | 절대적인 위압 (일반) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | 현재: 24×24 임시 아이콘. (24×24) |
+| `icon.skill.e_t` | `assets/external/icons/skill_e_t.png` | 절대적인 위압 (해방) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | 현재: 24×24 임시 아이콘. (24×24) |
+| `icon.skill.r_n` | `assets/external/icons/skill_r_n.png` | 귀신의 해방 (일반) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | 현재: 24×24 임시 아이콘. (24×24) |
+| `icon.skill.r_t` | `assets/external/icons/skill_r_t.png` | 귀신의 해방 (해방) 아이콘. 48×48 픽셀아트, 배경 포함(꽉 찬 그림). | 단일 이미지 | 현재: 24×24 임시 아이콘. (24×24) |
+| `icon.skill.thousand_q` | `assets/external/icons/skill_thousand_q.png` | 백렬권 (천수나한 파쇄권) 변형 스킬 아이콘 48×48. | 단일 이미지 | 현재: 기본 스킬 해방 아이콘으로 대체. |
+| `icon.skill.moment_q` | `assets/external/icons/skill_moment_q.png` | 찰나 처형 (찰나의 악귀 파쇄권) 변형 스킬 아이콘 48×48. | 단일 이미지 | 현재: 기본 스킬 해방 아이콘으로 대체. |
+| `icon.skill.cleave_q` | `assets/external/icons/skill_cleave_q.png` | 붕천 파쇄권 변형 스킬 아이콘 48×48. | 단일 이미지 | 현재: 기본 스킬 해방 아이콘으로 대체. |
+| `icon.skill.eternal_r` | `assets/external/icons/skill_eternal_r.png` | 영겁의 해방 변형 스킬 아이콘 48×48. | 단일 이미지 | 현재: 기본 스킬 해방 아이콘으로 대체. |
+
+## 장비 아이콘
+
+| 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
+|---|---|---|---|---|
+| `icon.equip.weapon` | `assets/external/icons/equip_weapon.png` | 건틀릿 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 20×20 임시 아이콘. (20×20) |
+| `icon.equip.head` | `assets/external/icons/equip_head.png` | 머리띠 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 20×20 임시 아이콘. (20×20) |
+| `icon.equip.top` | `assets/external/icons/equip_top.png` | 무투복 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 20×20 임시 아이콘. (20×20) |
+| `icon.equip.bottom` | `assets/external/icons/equip_bottom.png` | 바지 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 20×20 임시 아이콘. (20×20) |
+| `icon.equip.wraps` | `assets/external/icons/equip_wraps.png` | 손싸개 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 건틀릿 아이콘으로 대체. |
+| `icon.equip.shoes` | `assets/external/icons/equip_shoes.png` | 신발 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 20×20 임시 아이콘. (20×20) |
+| `icon.equip.neck` | `assets/external/icons/equip_neck.png` | 염주 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 20×20 임시 아이콘. (20×20) |
+| `icon.equip.ring` | `assets/external/icons/equip_ring.png` | 반지 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 20×20 임시 아이콘. (20×20) |
+
+## 전설 아이콘
+
+| 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
+|---|---|---|---|---|
+| `icon.equip.legend` | `assets/external/icons/equip_legend_generic.png` | 전설 건틀릿 공용 아이콘(개별 아이콘이 없을 때 대체용) 48×48. | 단일 이미지 | 현재: 20×20 임시 아이콘. (20×20) |
+| `icon.legend.eternal` | `assets/external/icons/legend_eternal.png` | 영겁의 귀신 건틀릿 전용 아이콘 48×48. 일반 장비와 실루엣·장식이 달라야 함. | 단일 이미지 | 현재: 공용 아이콘으로 대체. |
+| `icon.legend.eternal_s` | `assets/external/icons/legend_eternal_s.png` | 영겁의 염주 전용 아이콘 48×48. 일반 장비와 실루엣·장식이 달라야 함. | 단일 이미지 | 현재: 공용 아이콘으로 대체. |
+| `icon.legend.thousand` | `assets/external/icons/legend_thousand.png` | 천수나한 손싸개 건틀릿 전용 아이콘 48×48. 일반 장비와 실루엣·장식이 달라야 함. | 단일 이미지 | 현재: 공용 아이콘으로 대체. |
+| `icon.legend.thousand_s` | `assets/external/icons/legend_thousand_s.png` | 나한의 반지 전용 아이콘 48×48. 일반 장비와 실루엣·장식이 달라야 함. | 단일 이미지 | 현재: 공용 아이콘으로 대체. |
+| `icon.legend.cleave` | `assets/external/icons/legend_cleave.png` | 붕천파 건틀릿 전용 아이콘 48×48. 일반 장비와 실루엣·장식이 달라야 함. | 단일 이미지 | 현재: 공용 아이콘으로 대체. |
+| `icon.legend.cleave_s` | `assets/external/icons/legend_cleave_s.png` | 붕천의 목걸이 전용 아이콘 48×48. 일반 장비와 실루엣·장식이 달라야 함. | 단일 이미지 | 현재: 공용 아이콘으로 대체. |
+| `icon.legend.moment` | `assets/external/icons/legend_moment.png` | 찰나의 악귀 건틀릿 전용 아이콘 48×48. 일반 장비와 실루엣·장식이 달라야 함. | 단일 이미지 | 현재: 공용 아이콘으로 대체. |
+| `icon.legend.moment_s` | `assets/external/icons/legend_moment_s.png` | 악귀의 반지 전용 아이콘 48×48. 일반 장비와 실루엣·장식이 달라야 함. | 단일 이미지 | 현재: 공용 아이콘으로 대체. |
+
+## 재료·소모품 아이콘
+
+| 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
+|---|---|---|---|---|
+| `icon.mat.iron` | `assets/external/icons/item_iron.png` | 철 조각 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 글자 타일(임시). |
+| `icon.mat.hide` | `assets/external/icons/item_hide.png` | 늑대 가죽 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 글자 타일(임시). |
+| `icon.mat.ore` | `assets/external/icons/item_ore.png` | 빛나는 광석 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 글자 타일(임시). |
+| `icon.mat.ess` | `assets/external/icons/item_ess.png` | 심연의 정수 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 글자 타일(임시). |
+| `icon.mat.fang` | `assets/external/icons/item_fang.png` | 펜리의 송곳니 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 글자 타일(임시). |
+| `icon.mat.potion` | `assets/external/icons/item_potion.png` | 회복 물약 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 글자 타일(임시). |
+| `icon.mat.elixir` | `assets/external/icons/item_elixir.png` | 해방의 영약 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 글자 타일(임시). |
+
+## 맵
+
+| 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
+|---|---|---|---|---|
+| `map.town.ground` | `assets/external/map_town_ground.png` | 잿빛 갈대 마을 바닥 전체 그림. 크기는 map.json의 w×h와 같아야 함(1배 픽셀). 조명 포함. | 단일 이미지 | 현재: 절차 생성(임시 아님, 교체 가능). (368×480) |
+| `map.town.props` | `assets/external/map_town_props.png` | 잿빛 갈대 마을 오브젝트 아틀라스. map.json의 props 좌표([sx,sy,w,h,x,y,기준y])와 같은 배치로 그려야 함. | 단일 이미지 | 현재: 절차 생성. 건물 외형은 임시. (512×764) |
+| `map.field.ground` | `assets/external/map_field_ground.png` | 풀잎 들판 바닥 전체 그림. 크기는 map.json의 w×h와 같아야 함(1배 픽셀). 조명 포함. | 단일 이미지 | 현재: 절차 생성(임시 아님, 교체 가능). (480×1040) |
+| `map.field.props` | `assets/external/map_field_props.png` | 풀잎 들판 오브젝트 아틀라스. map.json의 props 좌표([sx,sy,w,h,x,y,기준y])와 같은 배치로 그려야 함. | 단일 이미지 | 현재: 절차 생성. 건물 외형은 임시. (512×1688) |
+| `map.cave.ground` | `assets/external/map_cave_ground.png` | 울음 동굴 바닥 전체 그림. 크기는 map.json의 w×h와 같아야 함(1배 픽셀). 조명 포함. | 단일 이미지 | 현재: 절차 생성(임시 아님, 교체 가능). (320×560) |
+| `map.cave.props` | `assets/external/map_cave_props.png` | 울음 동굴 오브젝트 아틀라스. map.json의 props 좌표([sx,sy,w,h,x,y,기준y])와 같은 배치로 그려야 함. | 단일 이미지 | 현재: 절차 생성. 건물 외형은 임시. (512×40) |
+
+## 오브젝트
+
+| 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
+|---|---|---|---|---|
+| `prop.chest` | `assets/external/prop_chest.png` | 보물상자(닫힘) 18×16 이상, 기준점 하단 중앙. | 단일 이미지 | 현재: 절차 생성 임시. (18×16) |
+| `prop.chest_open` | `assets/external/prop_chest_open.png` | 보물상자(열림). | 단일 이미지 | 현재: 절차 생성 임시. (18×16) |
+| `prop.ore` | `assets/external/prop_ore.png` | 광맥 22×16 이상. | 단일 이미지 | 현재: 절차 생성 임시. (22×16) |
+
+## 건물
+
+| 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
+|---|---|---|---|---|
+| `bld.chief` | `assets/external/bld_chief.png` | 촌장의 집 외관. 약 96×80, 문은 아래 가운데. 투명 PNG. (제공되면 마을 props 아틀라스의 해당 건물 위에 덮어 그림) | 단일 이미지 | 현재: 마을 맵에 절차 생성 건물(임시). |
+| `bld.guild` | `assets/external/bld_guild.png` | 모험가 길드 외관. 약 96×80, 문은 아래 가운데. 투명 PNG. (제공되면 마을 props 아틀라스의 해당 건물 위에 덮어 그림) | 단일 이미지 | 현재: 마을 맵에 절차 생성 건물(임시). |
+| `bld.smith` | `assets/external/bld_smith.png` | 대장간 외관. 약 96×80, 문은 아래 가운데. 투명 PNG. (제공되면 마을 props 아틀라스의 해당 건물 위에 덮어 그림) | 단일 이미지 | 현재: 마을 맵에 절차 생성 건물(임시). |
+| `bld.shop` | `assets/external/bld_shop.png` | 잡화점 외관. 약 96×80, 문은 아래 가운데. 투명 PNG. (제공되면 마을 props 아틀라스의 해당 건물 위에 덮어 그림) | 단일 이미지 | 현재: 마을 맵에 절차 생성 건물(임시). |
+| `bld.alch` | `assets/external/bld_alch.png` | 연금술 공방 외관. 약 96×80, 문은 아래 가운데. 투명 PNG. (제공되면 마을 props 아틀라스의 해당 건물 위에 덮어 그림) | 단일 이미지 | 현재: 마을 맵에 절차 생성 건물(임시). |
+
+## 이펙트
+
+| 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
+|---|---|---|---|---|
+| `fx.hit` | `assets/external/fx_hit.png` | 타격 섬광 5프레임 32×32. | 32×32, 기준점 (16, 16)<br>play: 0행 5프레임 24fps 1회 | 현재: 코드로 그리는 픽셀 이펙트. |
+| `fx.shockwave` | `assets/external/fx_shockwave.png` | 지면 충격파 6프레임 64×32. | 64×32, 기준점 (32, 16)<br>play: 0행 6프레임 20fps 1회 | 현재: 코드로 그림. |

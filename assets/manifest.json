@@ -1,4667 +1,552 @@
 {
- "version": 1,
- "note": "use를 true로 바꾸면 해당 파일을 불러옵니다. 파일이 없거나 실패하면 기존 그래픽으로 자동 대체됩니다.",
- "assets": {
-  "char.war": {
-   "use": false,
-   "file": "characters/war.png",
-   "frame": [
-    32,
-    32
-   ],
-   "pivot": [
-    16,
-    30
-   ],
-   "dirs": [
-    "down",
-    "up",
-    "right"
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "walk": {
-     "row": 3,
-     "frames": 6,
-     "fps": 10
-    },
-    "attack": {
-     "row": 6,
-     "frames": 4,
-     "fps": 14,
-     "loop": false
-    },
-    "cast": {
-     "row": 9,
-     "frames": 4,
-     "fps": 12,
-     "loop": false
-    },
-    "dash": {
-     "row": 12,
-     "frames": 2,
-     "fps": 12
-    },
-    "hurt": {
-     "row": 15,
-     "frames": 2,
-     "fps": 10,
-     "loop": false
-    },
-    "death": {
-     "row": 18,
-     "frames": 6,
-     "fps": 8,
-     "loop": false
+ "version": 3,
+ "note": "각 항목은 file → temp → fallback 순서로 불러옵니다. 외부 이미지를 file 경로에 넣으면 자동으로 우선 적용됩니다.",
+ "images": {
+  "hero": {
+   "file": "external/hero_sheet.png",
+   "temp": "sprites/hero.png",
+   "atlas": "sprites/hero.json",
+   "grid": {
+    "frame": [
+     96,
+     96
+    ],
+    "pivot": [
+     48,
+     90
+    ],
+    "anims": {
+     "idle_d": {
+      "row": 0,
+      "frames": 4,
+      "fps": 4
+     },
+     "idle_u": {
+      "row": 1,
+      "frames": 4,
+      "fps": 4
+     },
+     "idle_s": {
+      "row": 2,
+      "frames": 4,
+      "fps": 4
+     },
+     "walk_d": {
+      "row": 3,
+      "frames": 6,
+      "fps": 10
+     },
+     "walk_u": {
+      "row": 4,
+      "frames": 6,
+      "fps": 10
+     },
+     "walk_s": {
+      "row": 5,
+      "frames": 6,
+      "fps": 10
+     },
+     "atk_d": {
+      "row": 6,
+      "frames": 4,
+      "fps": 14,
+      "loop": false
+     },
+     "atk_u": {
+      "row": 7,
+      "frames": 4,
+      "fps": 14,
+      "loop": false
+     },
+     "atk_s": {
+      "row": 8,
+      "frames": 4,
+      "fps": 14,
+      "loop": false
+     },
+     "skill": {
+      "row": 9,
+      "frames": 5,
+      "fps": 14,
+      "loop": false
+     },
+     "dash": {
+      "row": 10,
+      "frames": 3,
+      "fps": 14
+     },
+     "hurt": {
+      "row": 11,
+      "frames": 2,
+      "fps": 10,
+      "loop": false
+     },
+     "death": {
+      "row": 12,
+      "frames": 6,
+      "fps": 8,
+      "loop": false
+     }
     }
    }
   },
-  "char.rog": {
-   "use": false,
-   "file": "characters/rog.png",
-   "frame": [
-    32,
-    32
-   ],
-   "pivot": [
-    16,
-    30
-   ],
-   "dirs": [
-    "down",
-    "up",
-    "right"
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "walk": {
-     "row": 3,
-     "frames": 6,
-     "fps": 10
-    },
-    "attack": {
-     "row": 6,
-     "frames": 4,
-     "fps": 14,
-     "loop": false
-    },
-    "cast": {
-     "row": 9,
-     "frames": 4,
-     "fps": 12,
-     "loop": false
-    },
-    "dash": {
-     "row": 12,
-     "frames": 2,
-     "fps": 12
-    },
-    "hurt": {
-     "row": 15,
-     "frames": 2,
-     "fps": 10,
-     "loop": false
-    },
-    "death": {
-     "row": 18,
-     "frames": 6,
-     "fps": 8,
-     "loop": false
+  "hero_t": {
+   "file": "external/hero_awaken_sheet.png",
+   "grid": "hero",
+   "alias": "hero"
+  },
+  "hero_legend": {
+   "file": "external/hero_gauntlet_legend.png"
+  },
+  "wolf": {
+   "file": "external/mon_wolf.png",
+   "temp": "sprites/hero.png",
+   "atlas": "sprites/hero.json",
+   "grid": {
+    "frame": [
+     64,
+     48
+    ],
+    "pivot": [
+     32,
+     44
+    ],
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 4,
+      "fps": 5
+     },
+     "run": {
+      "row": 1,
+      "frames": 6,
+      "fps": 12
+     },
+     "bite": {
+      "row": 2,
+      "frames": 4,
+      "fps": 12,
+      "loop": false
+     },
+     "hurt": {
+      "row": 3,
+      "frames": 2,
+      "fps": 10,
+      "loop": false
+     },
+     "death": {
+      "row": 4,
+      "frames": 5,
+      "fps": 10,
+      "loop": false
+     }
     }
    }
   },
-  "char.mon": {
-   "use": false,
-   "file": "characters/mon.png",
-   "frame": [
-    32,
-    32
-   ],
-   "pivot": [
-    16,
-    30
-   ],
-   "dirs": [
-    "down",
-    "up",
-    "right"
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "walk": {
-     "row": 3,
-     "frames": 6,
-     "fps": 10
-    },
-    "attack": {
-     "row": 6,
-     "frames": 4,
-     "fps": 14,
-     "loop": false
-    },
-    "cast": {
-     "row": 9,
-     "frames": 4,
-     "fps": 12,
-     "loop": false
-    },
-    "dash": {
-     "row": 12,
-     "frames": 2,
-     "fps": 12
-    },
-    "hurt": {
-     "row": 15,
-     "frames": 2,
-     "fps": 10,
-     "loop": false
-    },
-    "death": {
-     "row": 18,
-     "frames": 6,
-     "fps": 8,
-     "loop": false
+  "boss.fenri": {
+   "file": "external/boss_fenri.png",
+   "grid": {
+    "frame": [
+     160,
+     112
+    ],
+    "pivot": [
+     80,
+     104
+    ],
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 4,
+      "fps": 5
+     },
+     "run": {
+      "row": 1,
+      "frames": 6,
+      "fps": 12
+     },
+     "bite": {
+      "row": 2,
+      "frames": 5,
+      "fps": 14,
+      "loop": false
+     },
+     "charge": {
+      "row": 3,
+      "frames": 4,
+      "fps": 14
+     },
+     "roar": {
+      "row": 4,
+      "frames": 5,
+      "fps": 10,
+      "loop": false
+     },
+     "enrage": {
+      "row": 5,
+      "frames": 4,
+      "fps": 8
+     },
+     "hurt": {
+      "row": 6,
+      "frames": 2,
+      "fps": 10,
+      "loop": false
+     },
+     "death": {
+      "row": 7,
+      "frames": 8,
+      "fps": 8,
+      "loop": false
+     }
     }
-   }
+   },
+   "fallback": "wolfScaled"
   },
-  "char.mag": {
-   "use": false,
-   "file": "characters/mag.png",
-   "frame": [
-    32,
-    32
-   ],
-   "pivot": [
-    16,
-    30
-   ],
-   "dirs": [
-    "down",
-    "up",
-    "right"
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "walk": {
-     "row": 3,
-     "frames": 6,
-     "fps": 10
-    },
-    "attack": {
-     "row": 6,
-     "frames": 4,
-     "fps": 14,
-     "loop": false
-    },
-    "cast": {
-     "row": 9,
-     "frames": 4,
-     "fps": 12,
-     "loop": false
-    },
-    "dash": {
-     "row": 12,
-     "frames": 2,
-     "fps": 12
-    },
-    "hurt": {
-     "row": 15,
-     "frames": 2,
-     "fps": 10,
-     "loop": false
-    },
-    "death": {
-     "row": 18,
-     "frames": 6,
-     "fps": 8,
-     "loop": false
-    }
-   }
+  "art.gwiwang": {
+   "file": "portraits/gwiwang_full.jpg"
   },
-  "char.arc": {
-   "use": false,
-   "file": "characters/arc.png",
-   "frame": [
-    32,
-    32
-   ],
-   "pivot": [
-    16,
-    30
-   ],
-   "dirs": [
-    "down",
-    "up",
-    "right"
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "walk": {
-     "row": 3,
-     "frames": 6,
-     "fps": 10
-    },
-    "attack": {
-     "row": 6,
-     "frames": 4,
-     "fps": 14,
-     "loop": false
-    },
-    "cast": {
-     "row": 9,
-     "frames": 4,
-     "fps": 12,
-     "loop": false
-    },
-    "dash": {
-     "row": 12,
-     "frames": 2,
-     "fps": 12
-    },
-    "hurt": {
-     "row": 15,
-     "frames": 2,
-     "fps": 10,
-     "loop": false
-    },
-    "death": {
-     "row": 18,
-     "frames": 6,
-     "fps": 8,
-     "loop": false
-    }
-   }
+  "portrait.hero_n": {
+   "file": "external/portrait_hero_n.png",
+   "temp": "portraits/hero_n.png"
   },
-  "char.pir": {
-   "use": false,
-   "file": "characters/pir.png",
-   "frame": [
-    32,
-    32
-   ],
-   "pivot": [
-    16,
-    30
-   ],
-   "dirs": [
-    "down",
-    "up",
-    "right"
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "walk": {
-     "row": 3,
-     "frames": 6,
-     "fps": 10
-    },
-    "attack": {
-     "row": 6,
-     "frames": 4,
-     "fps": 14,
-     "loop": false
-    },
-    "cast": {
-     "row": 9,
-     "frames": 4,
-     "fps": 12,
-     "loop": false
-    },
-    "dash": {
-     "row": 12,
-     "frames": 2,
-     "fps": 12
-    },
-    "hurt": {
-     "row": 15,
-     "frames": 2,
-     "fps": 10,
-     "loop": false
-    },
-    "death": {
-     "row": 18,
-     "frames": 6,
-     "fps": 8,
-     "loop": false
-    }
-   }
+  "portrait.hero_t": {
+   "file": "external/portrait_hero_t.png",
+   "temp": "portraits/hero_t.png"
   },
   "npc.chief": {
-   "use": false,
-   "file": "characters/npc_chief.png",
-   "frame": [
-    32,
-    32
-   ],
-   "pivot": [
-    16,
-    30
-   ],
-   "dirs": [
-    "down",
-    "up",
-    "right"
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 4
-    }
-   }
+   "file": "external/npc_chief.png",
+   "fallback": "nameCard",
+   "label": "촌장 에드릭"
   },
   "npc.smith": {
-   "use": false,
-   "file": "characters/npc_smith.png",
-   "frame": [
-    32,
-    32
-   ],
-   "pivot": [
-    16,
-    30
-   ],
-   "dirs": [
-    "down",
-    "up",
-    "right"
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 4
-    }
-   }
+   "file": "external/npc_smith.png",
+   "temp": "portraits/npc_smith.png",
+   "fallback": "nameCard",
+   "label": "대장장이 바르크"
   },
   "npc.shop": {
-   "use": false,
-   "file": "characters/npc_shop.png",
-   "frame": [
-    32,
-    32
-   ],
-   "pivot": [
-    16,
-    30
-   ],
-   "dirs": [
-    "down",
-    "up",
-    "right"
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 4
-    }
-   }
+   "file": "external/npc_shop.png",
+   "temp": "portraits/npc_shop.png",
+   "fallback": "nameCard",
+   "label": "잡화상 리네"
   },
   "npc.alch": {
-   "use": false,
-   "file": "characters/npc_alch.png",
-   "frame": [
-    32,
-    32
-   ],
-   "pivot": [
-    16,
-    30
-   ],
-   "dirs": [
-    "down",
-    "up",
-    "right"
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 4
-    }
-   }
+   "file": "external/npc_alch.png",
+   "temp": "portraits/npc_alch.png",
+   "fallback": "nameCard",
+   "label": "연금술사 세라"
   },
   "npc.guild": {
-   "use": false,
-   "file": "characters/npc_guild.png",
-   "frame": [
-    32,
-    32
-   ],
-   "pivot": [
-    16,
-    30
-   ],
-   "dirs": [
-    "down",
-    "up",
-    "right"
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 4
-    }
-   }
-  },
-  "npc.out": {
-   "use": false,
-   "file": "characters/npc_out.png",
-   "frame": [
-    32,
-    32
-   ],
-   "pivot": [
-    16,
-    30
-   ],
-   "dirs": [
-    "down",
-    "up",
-    "right"
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 4
-    }
-   }
-  },
-  "mon.slime": {
-   "use": false,
-   "file": "monsters/slime.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.slime.0": {
-   "use": false,
-   "file": "monsters/slime_t0.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.slime.1": {
-   "use": false,
-   "file": "monsters/slime_t1.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.slime.2": {
-   "use": false,
-   "file": "monsters/slime_t2.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.slime.3": {
-   "use": false,
-   "file": "monsters/slime_t3.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.slime.4": {
-   "use": false,
-   "file": "monsters/slime_t4.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.mush": {
-   "use": false,
-   "file": "monsters/mush.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.mush.0": {
-   "use": false,
-   "file": "monsters/mush_t0.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.mush.1": {
-   "use": false,
-   "file": "monsters/mush_t1.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.mush.2": {
-   "use": false,
-   "file": "monsters/mush_t2.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.mush.3": {
-   "use": false,
-   "file": "monsters/mush_t3.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.mush.4": {
-   "use": false,
-   "file": "monsters/mush_t4.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.bat": {
-   "use": false,
-   "file": "monsters/bat.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.bat.0": {
-   "use": false,
-   "file": "monsters/bat_t0.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.bat.1": {
-   "use": false,
-   "file": "monsters/bat_t1.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.bat.2": {
-   "use": false,
-   "file": "monsters/bat_t2.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.bat.3": {
-   "use": false,
-   "file": "monsters/bat_t3.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.bat.4": {
-   "use": false,
-   "file": "monsters/bat_t4.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.wolf": {
-   "use": false,
-   "file": "monsters/wolf.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.wolf.0": {
-   "use": false,
-   "file": "monsters/wolf_t0.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.wolf.1": {
-   "use": false,
-   "file": "monsters/wolf_t1.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.wolf.2": {
-   "use": false,
-   "file": "monsters/wolf_t2.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.wolf.3": {
-   "use": false,
-   "file": "monsters/wolf_t3.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.wolf.4": {
-   "use": false,
-   "file": "monsters/wolf_t4.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.gob": {
-   "use": false,
-   "file": "monsters/gob.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.gob.0": {
-   "use": false,
-   "file": "monsters/gob_t0.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.gob.1": {
-   "use": false,
-   "file": "monsters/gob_t1.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.gob.2": {
-   "use": false,
-   "file": "monsters/gob_t2.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.gob.3": {
-   "use": false,
-   "file": "monsters/gob_t3.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.gob.4": {
-   "use": false,
-   "file": "monsters/gob_t4.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.skel": {
-   "use": false,
-   "file": "monsters/skel.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.skel.0": {
-   "use": false,
-   "file": "monsters/skel_t0.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.skel.1": {
-   "use": false,
-   "file": "monsters/skel_t1.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.skel.2": {
-   "use": false,
-   "file": "monsters/skel_t2.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.skel.3": {
-   "use": false,
-   "file": "monsters/skel_t3.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.skel.4": {
-   "use": false,
-   "file": "monsters/skel_t4.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.ghost": {
-   "use": false,
-   "file": "monsters/ghost.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.ghost.0": {
-   "use": false,
-   "file": "monsters/ghost_t0.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.ghost.1": {
-   "use": false,
-   "file": "monsters/ghost_t1.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.ghost.2": {
-   "use": false,
-   "file": "monsters/ghost_t2.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.ghost.3": {
-   "use": false,
-   "file": "monsters/ghost_t3.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.ghost.4": {
-   "use": false,
-   "file": "monsters/ghost_t4.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.golem": {
-   "use": false,
-   "file": "monsters/golem.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.golem.0": {
-   "use": false,
-   "file": "monsters/golem_t0.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.golem.1": {
-   "use": false,
-   "file": "monsters/golem_t1.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.golem.2": {
-   "use": false,
-   "file": "monsters/golem_t2.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.golem.3": {
-   "use": false,
-   "file": "monsters/golem_t3.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.golem.4": {
-   "use": false,
-   "file": "monsters/golem_t4.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.orc": {
-   "use": false,
-   "file": "monsters/orc.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.orc.0": {
-   "use": false,
-   "file": "monsters/orc_t0.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.orc.1": {
-   "use": false,
-   "file": "monsters/orc_t1.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.orc.2": {
-   "use": false,
-   "file": "monsters/orc_t2.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.orc.3": {
-   "use": false,
-   "file": "monsters/orc_t3.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.orc.4": {
-   "use": false,
-   "file": "monsters/orc_t4.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.drake": {
-   "use": false,
-   "file": "monsters/drake.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.drake.0": {
-   "use": false,
-   "file": "monsters/drake_t0.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.drake.1": {
-   "use": false,
-   "file": "monsters/drake_t1.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.drake.2": {
-   "use": false,
-   "file": "monsters/drake_t2.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.drake.3": {
-   "use": false,
-   "file": "monsters/drake_t3.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "mon.drake.4": {
-   "use": false,
-   "file": "monsters/drake_t4.png",
-   "frame": [
-    24,
-    24
-   ],
-   "pivot": [
-    12,
-    22
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 3,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 4,
-     "frames": 4,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "boss.0": {
-   "use": false,
-   "file": "monsters/boss_0.png",
-   "frame": [
-    64,
-    64
-   ],
-   "pivot": [
-    32,
-    60
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 6,
-     "fps": 12,
-     "loop": false
-    },
-    "cast": {
-     "row": 3,
-     "frames": 6,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 4,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 5,
-     "frames": 6,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "boss.1": {
-   "use": false,
-   "file": "monsters/boss_1.png",
-   "frame": [
-    64,
-    64
-   ],
-   "pivot": [
-    32,
-    60
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 6,
-     "fps": 12,
-     "loop": false
-    },
-    "cast": {
-     "row": 3,
-     "frames": 6,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 4,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 5,
-     "frames": 6,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "boss.2": {
-   "use": false,
-   "file": "monsters/boss_2.png",
-   "frame": [
-    64,
-    64
-   ],
-   "pivot": [
-    32,
-    60
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 6,
-     "fps": 12,
-     "loop": false
-    },
-    "cast": {
-     "row": 3,
-     "frames": 6,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 4,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 5,
-     "frames": 6,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "boss.3": {
-   "use": false,
-   "file": "monsters/boss_3.png",
-   "frame": [
-    64,
-    64
-   ],
-   "pivot": [
-    32,
-    60
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 6,
-     "fps": 12,
-     "loop": false
-    },
-    "cast": {
-     "row": 3,
-     "frames": 6,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 4,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 5,
-     "frames": 6,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "boss.4": {
-   "use": false,
-   "file": "monsters/boss_4.png",
-   "frame": [
-    64,
-    64
-   ],
-   "pivot": [
-    32,
-    60
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 6,
-     "fps": 12,
-     "loop": false
-    },
-    "cast": {
-     "row": 3,
-     "frames": 6,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 4,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 5,
-     "frames": 6,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "boss.5": {
-   "use": false,
-   "file": "monsters/boss_5.png",
-   "frame": [
-    64,
-    64
-   ],
-   "pivot": [
-    32,
-    60
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 6,
-     "fps": 12,
-     "loop": false
-    },
-    "cast": {
-     "row": 3,
-     "frames": 6,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 4,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 5,
-     "frames": 6,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "boss.6": {
-   "use": false,
-   "file": "monsters/boss_6.png",
-   "frame": [
-    64,
-    64
-   ],
-   "pivot": [
-    32,
-    60
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 6,
-     "fps": 12,
-     "loop": false
-    },
-    "cast": {
-     "row": 3,
-     "frames": 6,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 4,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 5,
-     "frames": 6,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "boss.7": {
-   "use": false,
-   "file": "monsters/boss_7.png",
-   "frame": [
-    64,
-    64
-   ],
-   "pivot": [
-    32,
-    60
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 6,
-     "fps": 12,
-     "loop": false
-    },
-    "cast": {
-     "row": 3,
-     "frames": 6,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 4,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 5,
-     "frames": 6,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "boss.8": {
-   "use": false,
-   "file": "monsters/boss_8.png",
-   "frame": [
-    64,
-    64
-   ],
-   "pivot": [
-    32,
-    60
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 6,
-     "fps": 12,
-     "loop": false
-    },
-    "cast": {
-     "row": 3,
-     "frames": 6,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 4,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 5,
-     "frames": 6,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "boss.9": {
-   "use": false,
-   "file": "monsters/boss_9.png",
-   "frame": [
-    64,
-    64
-   ],
-   "pivot": [
-    32,
-    60
-   ],
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 4,
-     "fps": 6
-    },
-    "move": {
-     "row": 1,
-     "frames": 4,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 6,
-     "fps": 12,
-     "loop": false
-    },
-    "cast": {
-     "row": 3,
-     "frames": 6,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 4,
-     "frames": 1,
-     "fps": 1
-    },
-    "death": {
-     "row": 5,
-     "frames": 6,
-     "fps": 8,
-     "loop": false
-    }
-   }
-  },
-  "tiles.terrain": {
-   "use": false,
-   "file": "tiles/terrain.png",
-   "cell": [
-    16,
-    16
-   ],
-   "pivot": [
+   "file": "external/npc_guild.png",
+   "temp": "portraits/npc_guild.png",
+   "fallback": "nameCard",
+   "label": "길드 교관 하론"
+  },
+  "scene.chief": {
+   "file": "external/interior_chief.png",
+   "temp": "scenes/intro.jpg",
+   "rect": [
+    40,
     0,
-    0
-   ],
-   "animRows": [
-    6
+    860,
+    560
    ]
   },
-  "tiles.decor": {
-   "use": false,
-   "file": "tiles/decor.png",
-   "cell": [
-    16,
-    32
-   ],
-   "pivot": [
+  "scene.smith": {
+   "file": "external/interior_smith.png",
+   "temp": "scenes/intro.jpg",
+   "rect": [
+    200,
+    640,
+    560,
+    460
+   ]
+  },
+  "scene.shop": {
+   "file": "external/interior_shop.png",
+   "temp": "scenes/intro.jpg",
+   "rect": [
     0,
-    32
-   ],
-   "rows": 4,
-   "fps": 6
-  },
-  "tiles.trees": {
-   "use": false,
-   "file": "tiles/trees.png",
-   "cell": [
-    32,
-    48
-   ],
-   "pivot": [
-    16,
-    48
+    660,
+    440,
+    440
    ]
   },
-  "tiles.rocks": {
-   "use": false,
-   "file": "tiles/rocks.png",
-   "cell": [
-    16,
-    16
-   ],
-   "pivot": [
-    8,
-    16
+  "scene.alch": {
+   "file": "external/interior_alch.png",
+   "temp": "scenes/intro.jpg",
+   "rect": [
+    150,
+    700,
+    420,
+    380
    ]
+  },
+  "scene.guild": {
+   "file": "external/interior_guild.png",
+   "temp": "scenes/intro.jpg",
+   "rect": [
+    520,
+    720,
+    421,
+    420
+   ]
+  },
+  "scene.title": {
+   "file": "scenes/intro.jpg"
+  },
+  "icon.skill.p_n": {
+   "file": "external/icons/skill_p_n.png",
+   "temp": "icons/skills/p_n.png"
+  },
+  "icon.skill.p_t": {
+   "file": "external/icons/skill_p_t.png",
+   "temp": "icons/skills/p_t.png"
+  },
+  "icon.skill.q_n": {
+   "file": "external/icons/skill_q_n.png",
+   "temp": "icons/skills/q_n.png"
+  },
+  "icon.skill.q_t": {
+   "file": "external/icons/skill_q_t.png",
+   "temp": "icons/skills/q_t.png"
+  },
+  "icon.skill.w_n": {
+   "file": "external/icons/skill_w_n.png",
+   "temp": "icons/skills/w_n.png"
+  },
+  "icon.skill.w_t": {
+   "file": "external/icons/skill_w_t.png",
+   "temp": "icons/skills/w_t.png"
+  },
+  "icon.skill.e_n": {
+   "file": "external/icons/skill_e_n.png",
+   "temp": "icons/skills/e_n.png"
+  },
+  "icon.skill.e_t": {
+   "file": "external/icons/skill_e_t.png",
+   "temp": "icons/skills/e_t.png"
+  },
+  "icon.skill.r_n": {
+   "file": "external/icons/skill_r_n.png",
+   "temp": "icons/skills/r_n.png"
+  },
+  "icon.skill.r_t": {
+   "file": "external/icons/skill_r_t.png",
+   "temp": "icons/skills/r_t.png"
+  },
+  "icon.skill.thousand_q": {
+   "file": "external/icons/skill_thousand_q.png",
+   "fallback": "alias:icon.skill.q_t"
+  },
+  "icon.skill.moment_q": {
+   "file": "external/icons/skill_moment_q.png",
+   "fallback": "alias:icon.skill.q_t"
+  },
+  "icon.skill.cleave_q": {
+   "file": "external/icons/skill_cleave_q.png",
+   "fallback": "alias:icon.skill.q_t"
+  },
+  "icon.skill.eternal_r": {
+   "file": "external/icons/skill_eternal_r.png",
+   "fallback": "alias:icon.skill.r_t"
+  },
+  "icon.equip.weapon": {
+   "file": "external/icons/equip_weapon.png",
+   "temp": "icons/equip/weapon.png"
+  },
+  "icon.equip.head": {
+   "file": "external/icons/equip_head.png",
+   "temp": "icons/equip/head.png"
+  },
+  "icon.equip.top": {
+   "file": "external/icons/equip_top.png",
+   "temp": "icons/equip/top.png"
+  },
+  "icon.equip.bottom": {
+   "file": "external/icons/equip_bottom.png",
+   "temp": "icons/equip/bottom.png"
+  },
+  "icon.equip.wraps": {
+   "file": "external/icons/equip_wraps.png",
+   "fallback": "alias:icon.equip.weapon"
+  },
+  "icon.equip.shoes": {
+   "file": "external/icons/equip_shoes.png",
+   "temp": "icons/equip/shoes.png"
+  },
+  "icon.equip.neck": {
+   "file": "external/icons/equip_neck.png",
+   "temp": "icons/equip/neck.png"
+  },
+  "icon.equip.ring": {
+   "file": "external/icons/equip_ring.png",
+   "temp": "icons/equip/ring.png"
+  },
+  "icon.equip.legend": {
+   "file": "external/icons/equip_legend_generic.png",
+   "temp": "icons/equip/legend.png"
+  },
+  "icon.legend.eternal": {
+   "file": "external/icons/legend_eternal.png",
+   "fallback": "alias:icon.equip.legend"
+  },
+  "icon.legend.eternal_s": {
+   "file": "external/icons/legend_eternal_s.png",
+   "fallback": "alias:icon.equip.neck"
+  },
+  "icon.legend.thousand": {
+   "file": "external/icons/legend_thousand.png",
+   "fallback": "alias:icon.equip.legend"
+  },
+  "icon.legend.thousand_s": {
+   "file": "external/icons/legend_thousand_s.png",
+   "fallback": "alias:icon.equip.ring"
+  },
+  "icon.legend.cleave": {
+   "file": "external/icons/legend_cleave.png",
+   "fallback": "alias:icon.equip.legend"
+  },
+  "icon.legend.cleave_s": {
+   "file": "external/icons/legend_cleave_s.png",
+   "fallback": "alias:icon.equip.neck"
+  },
+  "icon.legend.moment": {
+   "file": "external/icons/legend_moment.png",
+   "fallback": "alias:icon.equip.legend"
+  },
+  "icon.legend.moment_s": {
+   "file": "external/icons/legend_moment_s.png",
+   "fallback": "alias:icon.equip.ring"
+  },
+  "icon.mat.iron": {
+   "file": "external/icons/item_iron.png",
+   "fallback": "textTile"
+  },
+  "icon.mat.hide": {
+   "file": "external/icons/item_hide.png",
+   "fallback": "textTile"
+  },
+  "icon.mat.ore": {
+   "file": "external/icons/item_ore.png",
+   "fallback": "textTile"
+  },
+  "icon.mat.ess": {
+   "file": "external/icons/item_ess.png",
+   "fallback": "textTile"
+  },
+  "icon.mat.fang": {
+   "file": "external/icons/item_fang.png",
+   "fallback": "textTile"
+  },
+  "icon.mat.potion": {
+   "file": "external/icons/item_potion.png",
+   "fallback": "textTile"
+  },
+  "icon.mat.elixir": {
+   "file": "external/icons/item_elixir.png",
+   "fallback": "textTile"
+  },
+  "map.town.ground": {
+   "file": "external/map_town_ground.png",
+   "temp": "maps/town/ground.png"
+  },
+  "map.town.props": {
+   "file": "external/map_town_props.png",
+   "temp": "maps/town/props.png"
+  },
+  "map.field.ground": {
+   "file": "external/map_field_ground.png",
+   "temp": "maps/field/ground.png"
+  },
+  "map.field.props": {
+   "file": "external/map_field_props.png",
+   "temp": "maps/field/props.png"
+  },
+  "map.cave.ground": {
+   "file": "external/map_cave_ground.png",
+   "temp": "maps/cave/ground.png"
+  },
+  "map.cave.props": {
+   "file": "external/map_cave_props.png",
+   "temp": "maps/cave/props.png"
+  },
+  "prop.chest": {
+   "file": "external/prop_chest.png",
+   "temp": "props/chest.png"
+  },
+  "prop.chest_open": {
+   "file": "external/prop_chest_open.png",
+   "temp": "props/chest_open.png"
+  },
+  "prop.ore": {
+   "file": "external/prop_ore.png",
+   "temp": "props/ore.png"
   },
   "bld.chief": {
-   "use": false,
-   "file": "buildings/chief.png",
-   "size": [
-    80,
-    80
-   ]
-  },
-  "bld.smith": {
-   "use": false,
-   "file": "buildings/smith.png",
-   "size": [
-    80,
-    80
-   ]
-  },
-  "bld.shop": {
-   "use": false,
-   "file": "buildings/shop.png",
-   "size": [
-    80,
-    80
-   ]
-  },
-  "bld.alch": {
-   "use": false,
-   "file": "buildings/alch.png",
-   "size": [
-    80,
-    80
-   ]
+   "file": "external/bld_chief.png",
+   "fallback": "inMap"
   },
   "bld.guild": {
-   "use": false,
-   "file": "buildings/guild.png",
-   "size": [
-    96,
-    80
-   ]
-  },
-  "bld.well": {
-   "use": false,
-   "file": "buildings/well.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "bld.tent": {
-   "use": false,
-   "file": "buildings/tents.png",
-   "cell": [
-    32,
-    32
-   ],
-   "pivot": [
-    0,
-    32
-   ]
-  },
-  "int.tiles": {
-   "use": false,
-   "file": "interior/tiles.png",
-   "cell": [
-    16,
-    16
-   ],
-   "pivot": [
-    0,
-    0
-   ]
-  },
-  "int.furniture": {
-   "use": false,
-   "file": "interior/furniture.png",
-   "cell": [
-    16,
-    32
-   ],
-   "pivot": [
-    0,
-    32
-   ],
-   "rows": 4,
-   "fps": 6
-  },
-  "icon.skill.war.0": {
-   "use": false,
-   "file": "icons/skills/war_0.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.war.1": {
-   "use": false,
-   "file": "icons/skills/war_1.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.war.2": {
-   "use": false,
-   "file": "icons/skills/war_2.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.war.3": {
-   "use": false,
-   "file": "icons/skills/war_3.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.war.4": {
-   "use": false,
-   "file": "icons/skills/war_4.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.war.5": {
-   "use": false,
-   "file": "icons/skills/war_5.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.war.6": {
-   "use": false,
-   "file": "icons/skills/war_6.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.war.7": {
-   "use": false,
-   "file": "icons/skills/war_7.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.war.f0": {
-   "use": false,
-   "file": "icons/skills/war_f0.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.war.f1": {
-   "use": false,
-   "file": "icons/skills/war_f1.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.war.f2": {
-   "use": false,
-   "file": "icons/skills/war_f2.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.war.f3": {
-   "use": false,
-   "file": "icons/skills/war_f3.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.rog.0": {
-   "use": false,
-   "file": "icons/skills/rog_0.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.rog.1": {
-   "use": false,
-   "file": "icons/skills/rog_1.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.rog.2": {
-   "use": false,
-   "file": "icons/skills/rog_2.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.rog.3": {
-   "use": false,
-   "file": "icons/skills/rog_3.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.rog.4": {
-   "use": false,
-   "file": "icons/skills/rog_4.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.rog.5": {
-   "use": false,
-   "file": "icons/skills/rog_5.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.rog.6": {
-   "use": false,
-   "file": "icons/skills/rog_6.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.rog.7": {
-   "use": false,
-   "file": "icons/skills/rog_7.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.rog.f0": {
-   "use": false,
-   "file": "icons/skills/rog_f0.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.rog.f1": {
-   "use": false,
-   "file": "icons/skills/rog_f1.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.rog.f2": {
-   "use": false,
-   "file": "icons/skills/rog_f2.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.rog.f3": {
-   "use": false,
-   "file": "icons/skills/rog_f3.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.mon.0": {
-   "use": false,
-   "file": "icons/skills/mon_0.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.mon.1": {
-   "use": false,
-   "file": "icons/skills/mon_1.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.mon.2": {
-   "use": false,
-   "file": "icons/skills/mon_2.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.mon.3": {
-   "use": false,
-   "file": "icons/skills/mon_3.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.mon.4": {
-   "use": false,
-   "file": "icons/skills/mon_4.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.mon.5": {
-   "use": false,
-   "file": "icons/skills/mon_5.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.mon.6": {
-   "use": false,
-   "file": "icons/skills/mon_6.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.mon.7": {
-   "use": false,
-   "file": "icons/skills/mon_7.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.mon.f0": {
-   "use": false,
-   "file": "icons/skills/mon_f0.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.mon.f1": {
-   "use": false,
-   "file": "icons/skills/mon_f1.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.mon.f2": {
-   "use": false,
-   "file": "icons/skills/mon_f2.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.mon.f3": {
-   "use": false,
-   "file": "icons/skills/mon_f3.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.mag.0": {
-   "use": false,
-   "file": "icons/skills/mag_0.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.mag.1": {
-   "use": false,
-   "file": "icons/skills/mag_1.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.mag.2": {
-   "use": false,
-   "file": "icons/skills/mag_2.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.mag.3": {
-   "use": false,
-   "file": "icons/skills/mag_3.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.mag.4": {
-   "use": false,
-   "file": "icons/skills/mag_4.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.mag.5": {
-   "use": false,
-   "file": "icons/skills/mag_5.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.mag.6": {
-   "use": false,
-   "file": "icons/skills/mag_6.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.mag.7": {
-   "use": false,
-   "file": "icons/skills/mag_7.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.mag.f0": {
-   "use": false,
-   "file": "icons/skills/mag_f0.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.mag.f1": {
-   "use": false,
-   "file": "icons/skills/mag_f1.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.mag.f2": {
-   "use": false,
-   "file": "icons/skills/mag_f2.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.mag.f3": {
-   "use": false,
-   "file": "icons/skills/mag_f3.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.arc.0": {
-   "use": false,
-   "file": "icons/skills/arc_0.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.arc.1": {
-   "use": false,
-   "file": "icons/skills/arc_1.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.arc.2": {
-   "use": false,
-   "file": "icons/skills/arc_2.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.arc.3": {
-   "use": false,
-   "file": "icons/skills/arc_3.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.arc.4": {
-   "use": false,
-   "file": "icons/skills/arc_4.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.arc.5": {
-   "use": false,
-   "file": "icons/skills/arc_5.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.arc.6": {
-   "use": false,
-   "file": "icons/skills/arc_6.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.arc.7": {
-   "use": false,
-   "file": "icons/skills/arc_7.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.arc.f0": {
-   "use": false,
-   "file": "icons/skills/arc_f0.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.arc.f1": {
-   "use": false,
-   "file": "icons/skills/arc_f1.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.arc.f2": {
-   "use": false,
-   "file": "icons/skills/arc_f2.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.arc.f3": {
-   "use": false,
-   "file": "icons/skills/arc_f3.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.pir.0": {
-   "use": false,
-   "file": "icons/skills/pir_0.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.pir.1": {
-   "use": false,
-   "file": "icons/skills/pir_1.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.pir.2": {
-   "use": false,
-   "file": "icons/skills/pir_2.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.pir.3": {
-   "use": false,
-   "file": "icons/skills/pir_3.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.pir.4": {
-   "use": false,
-   "file": "icons/skills/pir_4.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.pir.5": {
-   "use": false,
-   "file": "icons/skills/pir_5.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.pir.6": {
-   "use": false,
-   "file": "icons/skills/pir_6.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.pir.7": {
-   "use": false,
-   "file": "icons/skills/pir_7.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.pir.f0": {
-   "use": false,
-   "file": "icons/skills/pir_f0.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.pir.f1": {
-   "use": false,
-   "file": "icons/skills/pir_f1.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.pir.f2": {
-   "use": false,
-   "file": "icons/skills/pir_f2.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.skill.pir.f3": {
-   "use": false,
-   "file": "icons/skills/pir_f3.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.equip.sword": {
-   "use": false,
-   "file": "icons/equip/sword.png",
-   "cell": [
-    32,
-    32
-   ]
-  },
-  "icon.equip.greatsword": {
-   "use": false,
-   "file": "icons/equip/greatsword.png",
-   "cell": [
-    32,
-    32
-   ]
-  },
-  "icon.equip.dualsword": {
-   "use": false,
-   "file": "icons/equip/dualsword.png",
-   "cell": [
-    32,
-    32
-   ]
-  },
-  "icon.equip.dagger": {
-   "use": false,
-   "file": "icons/equip/dagger.png",
-   "cell": [
-    32,
-    32
-   ]
-  },
-  "icon.equip.bow": {
-   "use": false,
-   "file": "icons/equip/bow.png",
-   "cell": [
-    32,
-    32
-   ]
-  },
-  "icon.equip.repeater": {
-   "use": false,
-   "file": "icons/equip/repeater.png",
-   "cell": [
-    32,
-    32
-   ]
-  },
-  "icon.equip.crossbow": {
-   "use": false,
-   "file": "icons/equip/crossbow.png",
-   "cell": [
-    32,
-    32
-   ]
-  },
-  "icon.equip.staff": {
-   "use": false,
-   "file": "icons/equip/staff.png",
-   "cell": [
-    32,
-    32
-   ]
-  },
-  "icon.equip.twinwand": {
-   "use": false,
-   "file": "icons/equip/twinwand.png",
-   "cell": [
-    32,
-    32
-   ]
-  },
-  "icon.equip.archstaff": {
-   "use": false,
-   "file": "icons/equip/archstaff.png",
-   "cell": [
-    32,
-    32
-   ]
-  },
-  "icon.equip.pistol": {
-   "use": false,
-   "file": "icons/equip/pistol.png",
-   "cell": [
-    32,
-    32
-   ]
-  },
-  "icon.equip.dualpistol": {
-   "use": false,
-   "file": "icons/equip/dualpistol.png",
-   "cell": [
-    32,
-    32
-   ]
-  },
-  "icon.equip.handcannon": {
-   "use": false,
-   "file": "icons/equip/handcannon.png",
-   "cell": [
-    32,
-    32
-   ]
-  },
-  "icon.equip.gauntlet": {
-   "use": false,
-   "file": "icons/equip/gauntlet.png",
-   "cell": [
-    32,
-    32
-   ]
-  },
-  "icon.equip.chaingauntlet": {
-   "use": false,
-   "file": "icons/equip/chaingauntlet.png",
-   "cell": [
-    32,
-    32
-   ]
-  },
-  "icon.equip.crushknuckle": {
-   "use": false,
-   "file": "icons/equip/crushknuckle.png",
-   "cell": [
-    32,
-    32
-   ]
-  },
-  "icon.equip.armor": {
-   "use": false,
-   "file": "icons/equip/armor.png",
-   "cell": [
-    32,
-    32
-   ]
-  },
-  "icon.equip.heavyarmor": {
-   "use": false,
-   "file": "icons/equip/heavyarmor.png",
-   "cell": [
-    32,
-    32
-   ]
-  },
-  "icon.item.potion_s": {
-   "use": false,
-   "file": "icons/items/potion_s.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.potion_m": {
-   "use": false,
-   "file": "icons/items/potion_m.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.potion_l": {
-   "use": false,
-   "file": "icons/items/potion_l.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.potion_rage": {
-   "use": false,
-   "file": "icons/items/potion_rage.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.potion_swift": {
-   "use": false,
-   "file": "icons/items/potion_swift.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.scroll_return": {
-   "use": false,
-   "file": "icons/items/scroll_return.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.wood": {
-   "use": false,
-   "file": "icons/items/wood.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.copper": {
-   "use": false,
-   "file": "icons/items/copper.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.iron": {
-   "use": false,
-   "file": "icons/items/iron.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.mythril": {
-   "use": false,
-   "file": "icons/items/mythril.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.adamant": {
-   "use": false,
-   "file": "icons/items/adamant.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.leather": {
-   "use": false,
-   "file": "icons/items/leather.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.steel_ingot": {
-   "use": false,
-   "file": "icons/items/steel_ingot.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.orichalcum": {
-   "use": false,
-   "file": "icons/items/orichalcum.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.mana_crystal": {
-   "use": false,
-   "file": "icons/items/mana_crystal.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.gunpowder": {
-   "use": false,
-   "file": "icons/items/gunpowder.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.gear": {
-   "use": false,
-   "file": "icons/items/gear.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.boss_core": {
-   "use": false,
-   "file": "icons/items/boss_core.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.q_slime": {
-   "use": false,
-   "file": "icons/items/q_slime.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.q_mush": {
-   "use": false,
-   "file": "icons/items/q_mush.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.q_bat": {
-   "use": false,
-   "file": "icons/items/q_bat.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.q_wolf": {
-   "use": false,
-   "file": "icons/items/q_wolf.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.q_gob": {
-   "use": false,
-   "file": "icons/items/q_gob.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.q_skel": {
-   "use": false,
-   "file": "icons/items/q_skel.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.q_ghost": {
-   "use": false,
-   "file": "icons/items/q_ghost.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.q_golem": {
-   "use": false,
-   "file": "icons/items/q_golem.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.q_orc": {
-   "use": false,
-   "file": "icons/items/q_orc.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "icon.item.q_drake": {
-   "use": false,
-   "file": "icons/items/q_drake.png",
-   "size": [
-    32,
-    32
-   ]
-  },
-  "ui.panel": {
-   "use": false,
-   "file": "ui/panel.png",
-   "slice": 16
-  },
-  "ui.button": {
-   "use": false,
-   "file": "ui/button.png",
-   "slice": 12
-  },
-  "ui.button_on": {
-   "use": false,
-   "file": "ui/button_on.png",
-   "slice": 12
-  },
-  "ui.round": {
-   "use": false,
-   "file": "ui/round.png"
-  },
-  "ui.slot": {
-   "use": false,
-   "file": "ui/slot.png",
-   "slice": 8
-  },
-  "ui.slot_sel": {
-   "use": false,
-   "file": "ui/slot_sel.png",
-   "slice": 8
-  },
-  "ui.slot_eq": {
-   "use": false,
-   "file": "ui/slot_eq.png",
-   "slice": 8
-  },
-  "ui.joy_base": {
-   "use": false,
-   "file": "ui/joy_base.png"
-  },
-  "ui.joy_knob": {
-   "use": false,
-   "file": "ui/joy_knob.png"
-  },
-  "ui.bar_frame": {
-   "use": false,
-   "file": "ui/bar_frame.png",
-   "slice": 4
-  },
-  "ui.bar_hp": {
-   "use": false,
-   "file": "ui/bar_hp.png"
-  },
-  "ui.bar_xp": {
-   "use": false,
-   "file": "ui/bar_xp.png"
-  },
-  "ui.portrait_frame": {
-   "use": false,
-   "file": "ui/portrait_frame.png",
-   "slice": 6
-  },
-  "portrait.war.bust": {
-   "use": false,
-   "file": "portraits/war_bust.png",
-   "size": [
-    48,
-    48
-   ]
-  },
-  "portrait.war.full": {
-   "use": false,
-   "file": "portraits/war_full.png",
-   "size": [
-    192,
-    256
-   ]
-  },
-  "portrait.rog.bust": {
-   "use": false,
-   "file": "portraits/rog_bust.png",
-   "size": [
-    48,
-    48
-   ]
-  },
-  "portrait.rog.full": {
-   "use": false,
-   "file": "portraits/rog_full.png",
-   "size": [
-    192,
-    256
-   ]
-  },
-  "portrait.mon.bust": {
-   "use": false,
-   "file": "portraits/mon_bust.png",
-   "size": [
-    48,
-    48
-   ]
-  },
-  "portrait.mon.full": {
-   "use": true,
-   "file": "portraits/mon_full.png",
-   "size": [
-    192,
-    256
-   ]
-  },
-  "portrait.mag.bust": {
-   "use": false,
-   "file": "portraits/mag_bust.png",
-   "size": [
-    48,
-    48
-   ]
-  },
-  "portrait.mag.full": {
-   "use": false,
-   "file": "portraits/mag_full.png",
-   "size": [
-    192,
-    256
-   ]
-  },
-  "portrait.arc.bust": {
-   "use": false,
-   "file": "portraits/arc_bust.png",
-   "size": [
-    48,
-    48
-   ]
-  },
-  "portrait.arc.full": {
-   "use": false,
-   "file": "portraits/arc_full.png",
-   "size": [
-    192,
-    256
-   ]
-  },
-  "portrait.pir.bust": {
-   "use": false,
-   "file": "portraits/pir_bust.png",
-   "size": [
-    48,
-    48
-   ]
-  },
-  "portrait.pir.full": {
-   "use": false,
-   "file": "portraits/pir_full.png",
-   "size": [
-    192,
-    256
-   ]
+   "file": "external/bld_guild.png",
+   "fallback": "inMap"
+  },
+  "bld.smith": {
+   "file": "external/bld_smith.png",
+   "fallback": "inMap"
+  },
+  "bld.shop": {
+   "file": "external/bld_shop.png",
+   "fallback": "inMap"
+  },
+  "bld.alch": {
+   "file": "external/bld_alch.png",
+   "fallback": "inMap"
+  },
+  "fx.hit": {
+   "file": "external/fx_hit.png",
+   "grid": {
+    "frame": [
+     32,
+     32
+    ],
+    "pivot": [
+     16,
+     16
+    ],
+    "anims": {
+     "play": {
+      "row": 0,
+      "frames": 5,
+      "fps": 24,
+      "loop": false
+     }
+    }
+   },
+   "fallback": "code"
+  },
+  "fx.shockwave": {
+   "file": "external/fx_shockwave.png",
+   "grid": {
+    "frame": [
+     64,
+     32
+    ],
+    "pivot": [
+     32,
+     16
+    ],
+    "anims": {
+     "play": {
+      "row": 0,
+      "frames": 6,
+      "fps": 20,
+      "loop": false
+     }
+    }
+   },
+   "fallback": "code"
   }
  }
 }
