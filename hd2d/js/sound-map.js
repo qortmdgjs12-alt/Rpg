@@ -14,6 +14,7 @@ export function musicFor(app) {
   const S = app.sim?.S, map = S?.map;
   if (!map) return null;
   if (map.id === 'ruins') return S.boss && !S.boss.dead && !app.sim.H.dead ? 'boss' : 'ruins';
+  if (map.region) return 'ruins';   // v4.4.5 사냥터: 기존 전투 지역 곡 (지역별 신규 곡은 아직 없음)
   if (map.id === 'town') return 'village';
   return 'interior';
 }

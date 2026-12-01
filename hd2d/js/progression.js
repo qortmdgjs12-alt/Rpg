@@ -122,7 +122,8 @@ export function createProgression(sim, character, notify, persist) {
     if (taken) { dirty(); checkpoint(true); }
   }
 
-  function fieldSpawns(base) {
+  function fieldSpawns(base, map) {
+    if (map && map.id !== 'ruins') return base.map(s => ({ ...s }));   // v4.4.5 사냥터는 각자 정의를 쓴다 (폐허의 퀘스트 단계별 대체는 그대로)
     if (active('m7') || done('m7')) return base.map(s => ({ ...s, lv: 9 }));
     if (active('vigil') || done('m6')) return base.map(s => ({ ...s, kind: 'shade', lv: 8, respawn: true }));
     if (active('m6')) return [{ ...base[0], kind: 'alpha', lv: 8 }];

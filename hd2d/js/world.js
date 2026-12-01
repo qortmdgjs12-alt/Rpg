@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TX from './textures.js';
 import { bindSurface, environmentTexture, placeModel } from './environment.js';
 import { U, flameMaterial, swayMaterial, WaterReflectorShader, ambientPoints } from './shaders.js';
-import { TOWN, TOWN_LAMPS, TOWN_TREES, TOWN_PROPS, TOWN_PUDDLES, SMITHY, RUINS, RUIN_COLS, INTERIORS } from './maps.js';
+import { TOWN, TOWN_LAMPS, TOWN_TREES, TOWN_PROPS, TOWN_PUDDLES, SMITHY, RUINS, RUIN_COLS, INTERIORS, REGIONS } from './maps.js';
 
 // ---------------------------------------------------------------- 공용 재질·도형
 const M = {};
@@ -831,6 +831,116 @@ export function animateWorld(W, t, dt, focus) {
 }
 /* ---------------------------------------------------------------- 정적 배칭
    움직이지 않는 메시를 재질·그림자 설정별로 하나로 합쳐 드로콜을 줄인다 (모바일 대응). */
+// ================================================================ v4.4.5 사냥터 4곳
+// 기존 재질·나무·바위·불·안개를 재사용하고, 없는 재질은 단색 임시 재질로 시작한다 (교체 가능).
+// 충돌은 maps.js 의 obstacles/extra/관문 벽과 같은 좌표에 같은 크기로 그린다.
+const RM = {};
+function regionMats() {
+  if (RM.ready) return RM;
+  RM.dirt = new THREE.MeshStandardMaterial({ map: TX.grass().map, roughness: 1, color: 0x6a5a44 });
+  RM.mud = new THREE.MeshStandardMaterial({ map: TX.grass().map, roughness: 1, color: 0x3c4232 });
+  RM.water = new THREE.MeshStandardMaterial({ color: 0x14282a, roughness: .06, metalness: .5, transparent: true, opacity: .88, depthWrite: false });
+  RM.moss = new THREE.MeshLambertMaterial({ color: 0x4f6e3c, flatShading: true });
+  RM.reed = new THREE.MeshLambertMaterial({ color: 0x6a7a4a, side: THREE.DoubleSide });
+  RM.rockFloor = new THREE.MeshStandardMaterial({ map: TX.grass().map, roughness: 1, color: 0x4a4440 });
+  RM.snow = new THREE.MeshStandardMaterial({ map: TX.grass().map, roughness: .95, color: 0xdce6ee });
+  RM.packed = new THREE.MeshStandardMaterial({ map: TX.grass().map, roughness: .95, color: 0x8a98a6 });
+  RM.ice = new THREE.MeshStandardMaterial({ color: 0xa8d0e8, roughness: .2, metalness: .1, emissive: 0x16304a, emissiveIntensity: .35 });
+  RM.pine = new THREE.MeshLambertMaterial({ color: 0x2a4a44, flatShading: true });
+  RM.pineSnow = new THREE.MeshLambertMaterial({ color: 0xe4eef4, flatShading: true });
+  RM.ore = new THREE.MeshBasicMaterial({ color: new THREE.Color(.6, 1.9, 1.8) });
+  RM.rail = new THREE.MeshStandardMaterial({ color: 0x4a4a52, roughness: .4, metalness: .6 });
+  RM.ready = true; return RM;
+}
+const ROCK = new THREE.DodecahedronGeometry(1, 0);
+function rock(W, x, z, r, mat = M.stoneDark, h = .7) { const m = mesh(ROCK, mat, x, r * h * .55, z, { ry: x * 1.3 + z }); m.scale.set(r, r * h, r * .85); W.scene.add(m); return m; }
+function pine(W, x, z, s = 1, snow = false) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s);
+  g.add(mesh(new THREE.CylinderGeometry(.14, .2, 1.2, 6), M.bark, 0, .6, 0));
+  for (let i = 0; i < 3; i++) g.add(mesh(new THREE.ConeGeometry(1.1 - i * .28, 1.3, 7), snow && i === 2 ? RM.pineSnow : RM.pine, 0, 1.4 + i * .75, 0));
+  if (snow) g.add(mesh(new THREE.ConeGeometry(.5, .5, 7), RM.pineSnow, 0, 3.4, 0));
+  W.scene.add(g); return g;
+}
+function deadTree(W, x, z, s = 1) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s);
+  g.add(mesh(new THREE.CylinderGeometry(.16, .3, 2.6, 6), M.bark, 0, 1.3, 0));
+  for (const [a, h] of [[.6, 1.8], [-.8, 2.2], [2.4, 1.5]]) { const b = mesh(new THREE.CylinderGeometry(.05, .09, 1.1, 5), M.bark, Math.cos(a) * .35, h, Math.sin(a) * .35, { rz: Math.cos(a) * .9, rx: Math.sin(a) * .9 }); g.add(b); }
+  W.scene.add(g); return g;
+}
+function regionGate(W, R, wall) {
+  // 남쪽 관문: 양옆 벽(충돌과 같은 위치) + 기둥 두 개 + 등불
+  const [, , x1, z1] = R.boundsM, [ex0, ez0, ex1] = R.exitM;
+  for (const [a, b] of [[R.boundsM[0] - .6, ex0], [ex1, x1 + .6]]) wall(a, b, ez0, z1 + .6);
+  for (const x of [ex0 - .25, ex1 + .25]) box(W.scene, .5, 2.4, .5, M.stoneDark, x, 1.2, ez0 + .4);
+  lampPost(W, ex0 - .9, ez0 - .3); lampPost(W, ex1 + .9, ez0 - .3);
+}
+function buildRegion(R) {
+  mats(); regionMats();
+  const W = newWorld(R), theme = R.theme;
+  const [x0, z0, x1, z1] = R.boundsM, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, wx = x1 - x0, wz = z1 - z0;
+  const look = { forest: [0x0b1410, .011, 0x7a90b0, 0x3a4a34], marsh: [0x0c1212, .017, 0x7a9a9a, 0x2e3a32], mine: [0x0c0a0a, .014, 0x8a7a6a, 0x3a2e24], snow: [0x101820, .011, 0x9ab0d0, 0x4a5460] }[theme];
+  sky(W, { bg: look[0], fog: R.fog, density: look[1] });
+  W.scene.add(new THREE.HemisphereLight(look[2], look[3], theme === 'snow' ? 1.15 : 1.35));
+  W.scene.add(new THREE.AmbientLight(0x3a3c46, .6));
+  moonLight(W, theme === 'mine' ? 0xc0a890 : theme === 'snow' ? 0xc8dcff : 0xa4bcff, theme === 'mine' ? 2.2 : 2.8);
+  const floor = { forest: M.grass, marsh: RM.mud, mine: RM.rockFloor, snow: RM.snow }[theme];
+  W.scene.add(groundPlane(wx + 40, wz + 36, floor, cx, cz, -.02, 3));
+  // 남쪽 관문에서 북쪽으로 난 길 (길과 랜드마크로 방향을 잡는다)
+  const path = theme === 'snow' ? RM.packed : theme === 'mine' ? M.flag : RM.dirt;
+  W.scene.add(groundPlane(3.2, wz - 1, path, 0, cz + .5, .004, 3));
+  W.scene.add(groundPlane(wx - 6, 2.6, path, 0, -1, .003, 3));
+  const wall = (a, b, za, zb) => {
+    const w = b - a, mx = (a + b) / 2, d = zb - za;
+    if (theme === 'forest') { for (let x = a + .6; x < b; x += 1.6) tree(W, x, za + .7 + (x * 7 % 3) * .2, .9 + (x * 13 % 5) * .08, 0, 0); }
+    else if (theme === 'marsh') { box(W.scene, w, .7, d, M.woodDark, mx, .35, za + d / 2); for (let x = a + .4; x < b; x += 1.3) deadTree(W, x, za + .4, .7); }
+    else if (theme === 'mine') box(W.scene, w, 3.2, d, M.stoneDark, mx, 1.6, za + d / 2, { tile: 2 });
+    else { box(W.scene, w, 1.1, d, RM.snow, mx, .55, za + d / 2); for (let x = a + .8; x < b; x += 2.2) pine(W, x, za + .6, .8, true); }
+  };
+  regionGate(W, R, wall);
+  // 장애물 (충돌 원과 같은 중심·반경)
+  for (const [x, z, r] of R.obstacles) {
+    if (theme === 'forest') { tree(W, x, z, r * 1.05, 0, 1, ['a', 'b', 'c'][Math.abs(Math.round(x + z)) % 3]); rock(W, x + r * .6, z + r * .5, .35); }
+    else if (theme === 'marsh') {
+      const pool = new THREE.Mesh(new THREE.CircleGeometry(r, 28).rotateX(-Math.PI / 2), RM.water); pool.position.set(x, .02, z); pool.renderOrder = 2; W.scene.add(pool);
+      const rim = mesh(new THREE.TorusGeometry(r, .16, 5, 24).rotateX(Math.PI / 2), RM.moss, x, .03, z, { cast: false }); W.scene.add(rim);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28 + x, rd = mesh(new THREE.PlaneGeometry(.25, .9), RM.reed, x + Math.cos(a) * (r + .15), .45, z + Math.sin(a) * (r + .15), { ry: a, cast: false }); W.scene.add(rd); }
+    } else if (theme === 'mine') {
+      rock(W, x, z, r * .95, M.stoneDark, 1.6);
+      for (const s of [-1, 1]) box(W.scene, .22, 2.6, .22, M.woodDark, x + s * r * .9, 1.3, z + r * .7);
+      box(W.scene, r * 2.1, .22, .26, M.woodDark, x, 2.62, z + r * .7);
+    } else { rock(W, x, z, r * .95, M.stone, 1.1); const cap = mesh(ROCK, RM.pineSnow, x, r * 1.05, z); cap.scale.set(r * .7, r * .25, r * .6); W.scene.add(cap); }
+  }
+  // 지역별 추가 지형 · 랜드마크 (extra 충돌과 같은 위치)
+  if (theme === 'forest') {
+    box(W.scene, 4, .55, .7, M.woodDark, -11.5, .3, -2.8, { rz: .04 }); box(W.scene, 4, .55, .7, M.woodDark, 12.5, .3, .95, { rz: -.05 });
+    tree(W, 11, -9.5, 1.6, 0, 1, 'a'); tree(W, -12, 10, 1.5, 0, 1, 'b');
+    flowerBed(W, [[-3, 4, 4, 2, 18], [5, -2, 3, 2, 12], [-8, -10, 3, 2, 12]]);
+    W.addPoint(0x9ab8ff, 4, 14, new THREE.Vector3(2, 4, -9), 2);   // 고목 위 달빛
+    outskirts(W, [x0, z0, x1, z1], 34);
+  } else if (theme === 'marsh') {
+    for (const [x, z, r] of [[12, -9, .7], [-13, -10, .8], [13, 8, .6]]) deadTree(W, x, z, r * 1.6);
+    for (const [x, z] of [[-11, 1], [10, -2], [0, -11]]) { const st = box(W.scene, .7, 1.6, .5, M.ruin, x, .8, z, { rz: .12 }); st.rotation.y = x; }   // 무너진 비석
+    fire(W, -1.2, .2, -11.6, .5, { c1: 0x6affd0, c2: 0x2a8a7a, light: 0x6affd0, glow: 0x6affd0, power: 9, embers: 12 });
+    outskirts(W, [x0, z0, x1, z1], 22);
+  } else if (theme === 'mine') {
+    box(W.scene, 32, 5, 2, M.stoneDark, 0, 2.5, -14.6, { tile: 3 });   // 갱도 안쪽 벽
+    box(W.scene, 2.2, .9, .9, M.iron, -11.4, .45, -.8); box(W.scene, 2.4, .9, .9, M.iron, 11.1, .45, -1.2);   // 광차
+    for (const z of [-12, -6, 0, 6]) for (const x of [-.6, .6]) box(W.scene, .08, .06, 6, RM.rail, x, .03, z);   // 레일
+    for (let z = -13; z < 10; z += 1.1) box(W.scene, 1.6, .05, .18, M.woodDark, 0, .02, z);
+    for (const [x, z] of [[-6, 9], [6, 9], [-12, -6], [12, -6], [0, -12.6]]) fire(W, x, 2.2, z, .45, { power: 10, dist: 9, embers: 0 });
+    const crystal = mesh(new THREE.OctahedronGeometry(.9, 0), RM.ore, 4, 1.4, -13.2); crystal.scale.set(.6, 1.6, .6); W.scene.add(crystal);
+    W.addPoint(0x6affee, 6, 9, new THREE.Vector3(4, 2, -12.6), 2);
+    for (let i = 0; i < 18; i++) rock(W, (i % 2 ? x1 + 1.6 : x0 - 1.6) + Math.sin(i) * .8, z0 + i * (wz / 17), 1.4 + (i % 3) * .4, M.stoneDark, 1.8);
+  } else {
+    for (const [x, z, r] of [[-14, -11, 1.2], [14, -12, 1.1], [-14.5, 9, 1], [14.5, 10, 1]]) pine(W, x, z, r * 1.4, true);
+    const ob = box(W.scene, 1.1, 3.8, 1.1, RM.ice, 1, 1.9, -11); ob.rotation.y = .5;   // 얼어붙은 비석 (충돌 원 반경 1)
+    for (let i = 0; i < 26; i++) { const t = i / 26, side = i % 2; pine(W, side ? x1 + 2 + (i % 3) : x0 - 2 - (i % 3), z0 + t * wz, 1 + (i % 4) * .2, true); }
+    for (let i = 0; i < 10; i++) pine(W, x0 + (i + .5) * wx / 10, z0 - 2.5, 1.3, true);
+  }
+  for (const s of W.scene.children) if (s.isMesh && s.material === RM.water) s.castShadow = false;
+  return W;
+}
+
 export function batchStatic(W) {
   const skip = new Set(); for (const g of [...W.sway, ...W.flags]) g.traverse(o => skip.add(o));
   const groups = new Map(), victims = [];
@@ -858,4 +968,6 @@ export function batchStatic(W) {
 export const BUILDERS = {
   town: () => batchStatic(buildTown()), smithy: () => batchStatic(buildSmithy()), ruins: () => batchStatic(buildRuins()),
   ...Object.fromEntries(Object.entries(INTERIORS).map(([id, map]) => [id, () => batchStatic(buildRoom(map))])),
+  // v4.4.5: 사냥터는 들어갈 때 처음 만든다 (부팅 예열 대상 아님)
+  ...Object.fromEntries(REGIONS.map(R => [R.id, () => batchStatic(buildRegion(R))])),
 };

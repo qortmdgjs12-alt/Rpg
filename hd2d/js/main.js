@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { ULT_CUTIN, ULT_REVEAL, visibleAwake } from './berserker.js';
 import { createSim, jobInfo } from './sim.js';
 import { PROFILE_KEY, LEGACY_KEY, createProgression, freshCharacter } from './progression.js';
-import { MAPS, toL, toW } from './maps.js';
+import { MAPS, REGIONS, toL, toW } from './maps.js';
 import { BUILDERS, animateWorld } from './world.js';
 import { loadEnvironment, setSurfaceQuality, environmentStatus } from './environment.js';
 import { Engine, PRESETS, summarize } from './engine.js';
@@ -281,6 +281,20 @@ const App = {
         { label: '그만둔다' }] });
     }
   },
+  /** v4.4.5 마을 남문 여행 안내: 레벨로 열린 사냥터만 걸어서 처음 발견할 수 있다. 취소하면 문 안쪽으로 한 걸음 물러난다 */
+  regionGate() {
+    const S = this.sim.S, H = this.sim.H, lv = this.progress.character.lv;
+    const back = () => { if (!S.exitReq) return; if (S.map?.id === 'town' && !this.busy) { H.y -= 26; H.vx = H.vy = 0; } this.sim.clearExit(); };
+    S.paused = true;
+    const choices = REGIONS.map(R => {
+      const open = lv >= R.unlock, seen = this.travel.visited.includes(R.id);
+      return { label: `${R.name} · Lv.${R.level[0]}–${R.level[1]}${open ? seen ? ' · 방문함' : ' · 처음 가는 길' : ' · Lv.' + R.unlock + ' 필요'}`,
+        fn: () => { if (!open) { this.ui.toast(`${R.name}은(는) Lv.${R.unlock}부터 갈 수 있어요`); back(); return; } this.go(R.id); } };
+    });
+    choices.push({ label: '마을로 돌아간다', fn: back });
+    this.ui.dialog({ name: '남문 이정표', sub: '사냥터 길', lines: ['남쪽 길은 숲과 늪, 광산과 설산으로 갈라진다. 어느 길로 갈까?'], choices,
+      onEnd: () => { S.paused = false; back(); } });
+  },
   talkTo(id, open) {
     const n = DATA.npcs[id], { quest, definitions } = this.progress;
     quest.on('talk', id);
@@ -306,7 +320,7 @@ const App = {
         case 'bossbar': ui.bossBar(e.m); break;
         case 'awake': ui.awake(e.on); break;
         case 'interact': this.interact(e.target); break;
-        case 'exit': if (!this.busy) this.go(e.exit.to, [...e.exit.at, e.exit.dir || 'u']); break;
+        case 'exit': if (this.busy) break; if (e.exit.to === 'regions') this.regionGate(); else this.go(e.exit.to, [...e.exit.at, e.exit.dir || 'u']); break;
         case 'death': {
           const sim = this.sim;
           setTimeout(() => {
