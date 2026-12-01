@@ -210,6 +210,222 @@
   "art.gwiwang": {
    "file": "portraits/gwiwang_full.jpg"
   },
+  "hero.ironblood": {
+   "file": "external/ironblood_sheet.png",
+   "grid": "hero"
+  },
+  "hero.ironblood_t": {
+   "file": "external/ironblood_awaken_sheet.png",
+   "grid": "hero"
+  },
+  "art.ironblood": {
+   "file": "external/ironblood_full.png",
+   "temp": "external/npc_guild.png"
+  },
+  "portrait.ironblood_n": {
+   "file": "external/ironblood_portrait_n.png",
+   "temp": "portraits/npc_guild.png"
+  },
+  "portrait.ironblood_t": {
+   "file": "external/ironblood_portrait_t.png",
+   "fallback": "alias:portrait.ironblood_n"
+  },
+  "icon.equip.ironblood.greatsword": {
+   "file": "external/icons/ironblood_greatsword.png",
+   "temp": "icons/ironblood/greatsword.svg"
+  },
+  "icon.equip.ironblood.plate": {
+   "file": "external/icons/ironblood_plate.png",
+   "temp": "icons/ironblood/plate.svg"
+  },
+  "icon.skill.ironblood.p_n": {
+   "file": "external/icons/ironblood_p_n.png",
+   "temp": "icons/ironblood/p.svg"
+  },
+  "icon.skill.ironblood.p_t": {
+   "file": "external/icons/ironblood_p_t.png",
+   "temp": "icons/ironblood/p.svg"
+  },
+  "icon.skill.ironblood.a_n": {
+   "file": "external/icons/ironblood_a_n.png",
+   "fallback": "alias:icon.equip.ironblood.greatsword"
+  },
+  "icon.skill.ironblood.a_t": {
+   "file": "external/icons/ironblood_a_t.png",
+   "fallback": "alias:icon.equip.ironblood.greatsword"
+  },
+  "icon.skill.ironblood.q_n": {
+   "file": "external/icons/ironblood_q_n.png",
+   "temp": "icons/ironblood/q.svg"
+  },
+  "icon.skill.ironblood.q_t": {
+   "file": "external/icons/ironblood_q_t.png",
+   "temp": "icons/ironblood/q.svg"
+  },
+  "icon.skill.ironblood.w_n": {
+   "file": "external/icons/ironblood_w_n.png",
+   "temp": "icons/ironblood/w.svg"
+  },
+  "icon.skill.ironblood.w_t": {
+   "file": "external/icons/ironblood_w_t.png",
+   "temp": "icons/ironblood/w.svg"
+  },
+  "icon.skill.ironblood.e_n": {
+   "file": "external/icons/ironblood_e_n.png",
+   "temp": "icons/ironblood/e.svg"
+  },
+  "icon.skill.ironblood.e_t": {
+   "file": "external/icons/ironblood_e_t.png",
+   "temp": "icons/ironblood/e.svg"
+  },
+  "icon.skill.ironblood.r_n": {
+   "file": "external/icons/ironblood_r_n.png",
+   "temp": "icons/ironblood/r.svg"
+  },
+  "icon.skill.ironblood.r_t": {
+   "file": "external/icons/ironblood_r_t.png",
+   "temp": "icons/ironblood/r.svg"
+  },
+  "icon.legend.holy_sword": {
+   "file": "external/icons/ironblood_holy_sword.png",
+   "fallback": "alias:icon.equip.ironblood.greatsword"
+  },
+  "icon.legend.holy_sword_s": {
+   "file": "external/icons/ironblood_holy_sword_s.png",
+   "fallback": "alias:icon.equip.legend"
+  },
+  "icon.legend.sword_judgment": {
+   "file": "external/icons/ironblood_sword_judgment.png",
+   "fallback": "alias:icon.equip.ironblood.greatsword"
+  },
+  "icon.legend.sword_judgment_s": {
+   "file": "external/icons/ironblood_sword_judgment_s.png",
+   "fallback": "alias:icon.equip.legend"
+  },
+  "icon.legend.immortal_guard": {
+   "file": "external/icons/ironblood_immortal_guard.png",
+   "fallback": "alias:icon.equip.ironblood.greatsword"
+  },
+  "icon.legend.immortal_guard_s": {
+   "file": "external/icons/ironblood_immortal_guard_s.png",
+   "fallback": "alias:icon.equip.legend"
+  },
+  "icon.legend.doomsday": {
+   "file": "external/icons/ironblood_doomsday.png",
+   "fallback": "alias:icon.equip.ironblood.greatsword"
+  },
+  "icon.legend.doomsday_s": {
+   "file": "external/icons/ironblood_doomsday_s.png",
+   "fallback": "alias:icon.equip.legend"
+  },
+  "hero.arca": {
+   "file": "external/arca_sheet.png",
+   "grid": "hero"
+  },
+  "hero.arca_t": {
+   "file": "external/arca_awaken_sheet.png",
+   "grid": "hero"
+  },
+  "art.arca": {
+   "file": "external/arca_full.png",
+   "temp": "icons/arca/mage.svg"
+  },
+  "portrait.arca_n": {
+   "file": "external/arca_portrait_n.png",
+   "temp": "icons/arca/mage.svg"
+  },
+  "portrait.arca_t": {
+   "file": "external/arca_portrait_t.png",
+   "temp": "icons/arca/mage.svg"
+  },
+  "icon.equip.arca.staff": {
+   "file": "external/icons/arca_staff.png",
+   "temp": "icons/arca/staff.svg"
+  },
+  "icon.equip.arca.robe": {
+   "file": "external/icons/arca_robe.png",
+   "temp": "icons/arca/robe.svg"
+  },
+  "icon.skill.arca.p_n": {
+   "file": "external/icons/arca_p_n.png",
+   "temp": "icons/arca/p.svg"
+  },
+  "icon.skill.arca.p_t": {
+   "file": "external/icons/arca_p_t.png",
+   "temp": "icons/arca/p.svg"
+  },
+  "icon.skill.arca.a_n": {
+   "file": "external/icons/arca_a_n.png",
+   "temp": "icons/arca/a.svg"
+  },
+  "icon.skill.arca.a_t": {
+   "file": "external/icons/arca_a_t.png",
+   "temp": "icons/arca/a.svg"
+  },
+  "icon.skill.arca.q_n": {
+   "file": "external/icons/arca_q_n.png",
+   "temp": "icons/arca/q.svg"
+  },
+  "icon.skill.arca.q_t": {
+   "file": "external/icons/arca_q_t.png",
+   "temp": "icons/arca/q.svg"
+  },
+  "icon.skill.arca.w_n": {
+   "file": "external/icons/arca_w_n.png",
+   "temp": "icons/arca/w.svg"
+  },
+  "icon.skill.arca.w_t": {
+   "file": "external/icons/arca_w_t.png",
+   "temp": "icons/arca/w.svg"
+  },
+  "icon.skill.arca.e_n": {
+   "file": "external/icons/arca_e_n.png",
+   "temp": "icons/arca/e.svg"
+  },
+  "icon.skill.arca.e_t": {
+   "file": "external/icons/arca_e_t.png",
+   "temp": "icons/arca/e.svg"
+  },
+  "icon.skill.arca.r_n": {
+   "file": "external/icons/arca_r_n.png",
+   "temp": "icons/arca/r.svg"
+  },
+  "icon.skill.arca.r_t": {
+   "file": "external/icons/arca_r_t.png",
+   "temp": "icons/arca/r.svg"
+  },
+  "icon.legend.event_horizon": {
+   "file": "external/icons/arca_event_horizon.png",
+   "temp": "icons/arca/q.svg"
+  },
+  "icon.legend.event_horizon_s": {
+   "file": "external/icons/arca_event_horizon_s.png",
+   "temp": "icons/arca/q.svg"
+  },
+  "icon.legend.infinite_tome": {
+   "file": "external/icons/arca_infinite_tome.png",
+   "temp": "icons/arca/p.svg"
+  },
+  "icon.legend.infinite_tome_s": {
+   "file": "external/icons/arca_infinite_tome_s.png",
+   "temp": "icons/arca/p.svg"
+  },
+  "icon.legend.time_sovereign": {
+   "file": "external/icons/arca_time_sovereign.png",
+   "temp": "icons/arca/e.svg"
+  },
+  "icon.legend.time_sovereign_s": {
+   "file": "external/icons/arca_time_sovereign_s.png",
+   "temp": "icons/arca/e.svg"
+  },
+  "icon.legend.starfall": {
+   "file": "external/icons/arca_starfall.png",
+   "temp": "icons/arca/r.svg"
+  },
+  "icon.legend.starfall_s": {
+   "file": "external/icons/arca_starfall_s.png",
+   "temp": "icons/arca/r.svg"
+  },
   "portrait.hero_n": {
    "file": "external/portrait_hero_n.png",
    "temp": "portraits/hero_n.png"

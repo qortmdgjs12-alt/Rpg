@@ -158,3 +158,30 @@
 |---|---|---|---|---|
 | `fx.hit` | `assets/external/fx_hit.png` | 타격 섬광 5프레임 32×32. | 32×32, 기준점 (16, 16)<br>play: 0행 5프레임 24fps 1회 | 현재: 코드로 그리는 픽셀 이펙트. |
 | `fx.shockwave` | `assets/external/fx_shockwave.png` | 지면 충격파 6프레임 64×32. | 64×32, 기준점 (32, 16)<br>play: 0행 6프레임 20fps 1회 | 현재: 코드로 그림. |
+
+## 철혈 교체 에셋
+
+현재 일반·각성 시트와 원화·초상·아이콘 27종은 외부 파일을 사용한다. 임시 그래픽은 파일이 없을 때 사용한다. `js/iron-art.js`의 프레임별 마스크는 현재 시트의 무기 위치와 잘린 내장 검기에 맞춰져 있다. 시트를 교체할 때 해당 위치도 함께 확인한다.
+
+| manifest 키 | 교체 파일 | 규격 |
+|---|---|---|
+| `hero.ironblood` | `assets/external/ironblood_sheet.png` | 투명 576×1248 PNG. 96×96 프레임, 6열×13행, 발 기준점 (48,90). `hero`의 행·프레임 순서와 동일. 측면은 오른쪽을 향하고 왼쪽은 좌우 반전. |
+| `hero.ironblood_t` | `assets/external/ironblood_awaken_sheet.png` | 일반 시트와 같은 규격. 성기사 상태의 갑옷과 대검을 포함. |
+| `art.ironblood` | `assets/external/ironblood_full.png` | 캐릭터 선택·정보창용 전신 원화. 세로형 600×800 이상 권장. |
+| `portrait.ironblood_n`, `portrait.ironblood_t` | `assets/external/ironblood_portrait_n.png`, `assets/external/ironblood_portrait_t.png` | 일반·각성 HUD 초상. 정사각형 128×128 이상 권장. |
+| `icon.skill.ironblood.<키>_<상태>` | `assets/external/icons/ironblood_<키>_<상태>.png` | 투명 48×48 PNG. 키는 `p`, `a`, `q`, `w`, `e`, `r`, 상태는 일반 `n`과 각성 `t`. |
+| `icon.equip.ironblood.greatsword`, `icon.equip.ironblood.plate` | `assets/external/icons/ironblood_greatsword.png`, `assets/external/icons/ironblood_plate.png` | 투명 48×48 PNG. 대검, 판금갑옷. |
+| `icon.legend.<빌드>`, `icon.legend.<빌드>_s` | `assets/external/icons/ironblood_<빌드>.png`, `assets/external/icons/ironblood_<빌드>_s.png` | 투명 48×48 PNG. `holy_sword`, `sword_judgment`, `immortal_guard`, `doomsday` 각각 핵심 대검과 세트 장신구. |
+
+## 아르카 교체 에셋
+
+임시 로브 스프라이트와 마법 효과는 `js/arca-art.js`에서 그린다. 외부 파일이 있으면 manifest로 교체하며 피해·충돌 판정은 `js/arca-combat.js`에서 처리한다.
+
+| manifest 키 | 교체 파일 | 규격 |
+|---|---|---|
+| `hero.arca`, `hero.arca_t` | `assets/external/arca_sheet.png`, `assets/external/arca_awaken_sheet.png` | 투명 576×1248 PNG, 96×96 프레임, 6열×13행, 기준점 (48,90). `hero`와 같은 행 순서. 측면은 오른쪽 기준. |
+| `art.arca` | `assets/external/arca_full.png` | 캐릭터 선택·정보창 전신 원화. 세로 3:4, 최소 600×800 권장. |
+| `portrait.arca_n`, `portrait.arca_t` | `assets/external/arca_portrait_n.png`, `assets/external/arca_portrait_t.png` | 일반·초월 HUD 초상. 정사각형 128×128 이상 권장. |
+| `icon.skill.arca.<키>_<상태>` | `assets/external/icons/arca_<키>_<상태>.png` | 투명 48×48. 키는 `p`, `a`, `q`, `w`, `e`, `r`, 상태는 `n`·`t`. |
+| `icon.equip.arca.staff`, `icon.equip.arca.robe` | `assets/external/icons/arca_staff.png`, `assets/external/icons/arca_robe.png` | 마력 지팡이와 로브, 투명 48×48. |
+| `icon.legend.<빌드>`, `icon.legend.<빌드>_s` | `assets/external/icons/arca_<빌드>.png`, `assets/external/icons/arca_<빌드>_s.png` | 투명 48×48. `event_horizon`, `infinite_tome`, `time_sovereign`, `starfall`의 핵심 무기와 세트 장신구. |

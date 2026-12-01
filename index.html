@@ -140,6 +140,30 @@ button{font:inherit;color:inherit;cursor:pointer}
 #devBtn{position:absolute;left:50%;top:8px;transform:translateX(-50%);font:700 10px monospace;padding:4px 10px;background:#3a0a2a;color:#ffb0e0;border:1px solid #a04080;display:none;pointer-events:auto;z-index:30}
 .dev #devBtn{display:block}
 textarea{width:100%;height:90px;background:#08080b;color:#c7c0ad;border:1px solid #3a3d46;font:11px monospace}
+#roster{position:absolute;inset:0;z-index:30;background:linear-gradient(150deg,#191f28,#101014 60%);display:flex;flex-direction:column;justify-content:center;padding:28px 20px;gap:16px}
+#roster h2{margin:0;color:#ffe0a3;font-size:25px}
+.roster-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.roster-card{position:relative;overflow:hidden;isolation:isolate;min-height:144px;display:flex;flex-direction:column;justify-content:end;text-align:left;gap:4px;border:1px solid #806e55;background:#222733;color:#f0e6d5;padding:12px;cursor:pointer}
+.roster-card:disabled{opacity:.62;cursor:default}.roster-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%;z-index:-2}
+.roster-card::after{content:'';position:absolute;inset:0;background:linear-gradient(transparent,#0b0c11 85%);z-index:-1}
+.roster-card span,.roster-card small{font-size:11px;color:#d7bd92}
+body.ironblood #tgf{background:#69a0a1}body.ironblood.drain #tgf{background:linear-gradient(90deg,#766747,#dbb56a)}
+body.ironblood.awake #edge{box-shadow:inset 0 0 60px 8px #a3783459}
+body.ironblood #flash{background:radial-gradient(circle at 50% 53%,#ffd98940 8%,transparent 28%,#b17c3770 73%)}
+body.ironblood.awake #bR{background:conic-gradient(from var(--a,0deg),#fff3c3,#a77438,#4b381e,#d4a255,#fff3c3)}
+body.ironblood.awake #bR .in{background:radial-gradient(circle,#514027,#18150f 75%)}
+body.ironblood.awake #bA{box-shadow:0 0 0 1px #07060a,inset 0 0 0 4px #302518,0 0 16px 2px #ce9d5369}
+#roster .roster-card[data-job=ironblood] img{object-fit:contain;object-position:right center}
+#roster .roster-card[data-job=ironblood]::after{background:linear-gradient(90deg,#0b0c11e3,transparent 70%),linear-gradient(transparent 75%,#0b0c1180)}
+.char-art{position:absolute;left:76px;top:0;width:238px;height:296px;object-fit:cover;object-position:50% 0;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
+body.ironblood .char-art{object-fit:contain;-webkit-mask-image:none;mask-image:none}
+body.arca #tgf{background:#8c69cf}body.arca.drain #tgf{background:linear-gradient(90deg,#593b97,#b994ef)}
+body.arca.awake #edge{box-shadow:inset 0 0 60px 8px #6942a980}
+body.arca #flash{background:radial-gradient(circle at 50% 53%,#c6a5ff36 8%,transparent 28%,#62339d99 73%)}
+body.arca.awake #bR{background:conic-gradient(from var(--a,0deg),#ede3ff,#7a52b0,#272037,#a57ce3,#ede3ff)}
+body.arca.awake #bR .in{background:radial-gradient(circle,#443563,#1c1628 75%)}
+body.arca.awake #bA{box-shadow:0 0 0 1px #000,inset 0 0 0 4px #2d2042,0 0 16px 2px #9370cc69}
+#aimHelp{position:absolute;left:50%;top:215px;transform:translateX(-50%);pointer-events:none;background:#201831d9;border:1px solid #8968bf;color:#e8dcff;font-size:12px;padding:6px 10px;white-space:nowrap}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -147,7 +171,7 @@ textarea{width:100%;height:90px;background:#08080b;color:#c7c0ad;border:1px soli
 <body>
 <div id="wrap"><div id="stage">
 <canvas id="g" width="234" height="506"></canvas>
-<div id="edge"></div><div id="flash"></div><div id="labels"><div id="heroTitle" class="lb earned-title" hidden></div></div>
+<div id="edge"></div><div id="flash"></div><div id="labels"><div id="heroTitle" class="lb earned-title" hidden></div><div id="aimHelp" hidden>바닥을 눌러 조준 · Q 다시 누르면 취소</div></div>
 <div id="banner" class="banner sh" style="top:300px"><img id="bnIcon" alt="" style="display:none;width:48px;height:48px;margin:0 auto 4px;filter:drop-shadow(0 0 10px #c9a253)"><div id="bnSub" style="font-size:12px;letter-spacing:4px;color:#c7c0ad"></div><div id="bnTitle" style="font-size:26px;font-weight:700;color:#efe7d2"></div></div>
 <div id="hud">
   <div class="abs" style="left:0;top:0;right:0;height:170px;background:linear-gradient(rgba(6,6,10,.5),transparent)"></div>
@@ -157,9 +181,9 @@ textarea{width:100%;height:90px;background:#08080b;color:#c7c0ad;border:1px soli
       <div class="sh" style="display:flex;align-items:baseline;gap:6px"><span id="lvT" style="font:11px monospace;color:#c9a253"></span><b id="heroName" style="font-size:13px"></b><span id="hpT" style="margin-left:auto;font:10px monospace;color:#c7c0ad"></span></div>
       <div id="heroEpithet" class="sh" style="font-size:10px;line-height:11px;color:#e8cc94"></div>
       <div class="bar"><i id="hpf" style="background:linear-gradient(#c8463a 0 1px,#8e2622 1px)"></i></div>
-      <div style="display:flex;align-items:center;gap:5px"><div id="tg"><div id="tgf"></div><div id="tgSeg"></div></div><span class="sh" style="font:10px monospace;color:#d08a5a;min-width:42px">투기 <span id="tgT"></span></span></div>
+      <div style="display:flex;align-items:center;gap:5px"><div id="tg"><div id="tgf"></div><div id="tgSeg"></div></div><span class="sh" style="font:10px monospace;color:#d08a5a;min-width:42px"><span id="resourceName">투기</span> <span id="tgT"></span></span></div>
       <div style="height:3px;background:#07060a"><i id="expf" style="display:block;height:3px;background:#8aa0d0;width:0"></i></div>
-      <div class="sh xs" style="height:13px"><span id="drainTxt">▼ 해방 중 · 투기 <span id="drainV">−5</span>/s</span><span id="stackTxt" style="color:#d8c08a"></span></div>
+      <div class="sh xs" style="height:13px"><span id="drainTxt"><span id="drainName">▼ 해방 중 · 투기</span> <span id="drainV">−5</span>/s</span><span id="stackTxt" style="color:#d8c08a"></span></div>
     </div>
   </div>
   <canvas id="mm" width="94" height="94" class="notch" style="border:1px solid #5a5e66;background:#0e130f"></canvas>
@@ -194,12 +218,17 @@ textarea{width:100%;height:90px;background:#08080b;color:#c7c0ad;border:1px soli
 <div id="load"><div>불러오는 중…</div><div style="width:200px;height:3px;background:#1a1b22"><i id="loadBar" style="display:block;height:3px;width:0;background:#c9a253"></i></div></div>
 </div></div>
 <script src="js/data.js"></script>
+<script src="js/arca-data.js"></script>
+<script src="js/jobs.js"></script>
 <script src="js/assets.js"></script>
 <script src="js/save.js"></script>
 <script src="js/quest.js"></script>
 <script src="js/inv.js"></script>
 <script src="js/coupon.js"></script>
 <script src="js/interiors.js"></script>
+<script src="js/iron-art.js"></script>
+<script src="js/arca-combat.js"></script>
+<script src="js/arca-art.js"></script>
 <script src="js/game.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/main.js"></script>

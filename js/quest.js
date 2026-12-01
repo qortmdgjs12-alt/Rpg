@@ -31,6 +31,7 @@ const QUEST = (() => {
   function progressCollect(id) { const q = Q[id], s = state(id); if (s && s.st === 'active') s.n = Math.min(q.need, G().mats[q.mat] || 0); }
   function complete(id) {
     const q = Q[id], s = state(id); if (!s || s.st !== 'active') return false;
+    if (q.reward.item && !INV.hasSpace()) { UI.toast('장비 보상을 받으려면 가방을 한 칸 비워 주세요.'); return false; }
     if (q.type === 'collect') { progressCollect(id); if (s.n < q.need) return false; G().mats[q.mat] -= q.need; }
     if (s.n < q.need) return false;
     s.st = 'done'; s.times = (s.times || 0) + 1;
@@ -84,7 +85,7 @@ const QUEST = (() => {
     if (q.type === 'kill') return `${q.mon === '*' ? '몬스터' : DATA.mons[q.mon].name} 처치 ${n} / ${q.need}`;
     if (q.type === 'talk') return `${DATA.npcs[q.npc].name}와 대화`;
     if (q.type === 'enhance') return '장비 1회 강화';
-    if (q.type === 'dispel') return `위압으로 광폭 해제 ${n} / ${q.need}`;
+    if (q.type === 'dispel') return `${{ ironblood: '반격으로', arca: '시간 왜곡으로' }[JOBS.of(G()).id] || '위압으로'} 광폭 해제 ${n} / ${q.need}`;
     if (q.type === 'collect') return `${DATA.mats[q.mat].name} ${n} / ${q.need}`;
     return '';
   }
