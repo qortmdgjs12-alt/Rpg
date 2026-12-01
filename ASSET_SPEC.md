@@ -16,9 +16,9 @@
 
 | 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
 |---|---|---|---|---|
-| `hero` | `assets/external/hero_sheet.png` | 귀왕 일반 상태 전신 스프라이트 시트. 오른쪽(s)만 그리면 왼쪽은 좌우 반전. 프레임 96×96, 기준점(48,90)=발 중앙. 투명 PNG. | 96×96, 기준점 (48, 90)<br>idle_d: 0행 4프레임 4fps<br>idle_u: 1행 4프레임 4fps<br>idle_s: 2행 4프레임 4fps<br>walk_d: 3행 6프레임 10fps<br>walk_u: 4행 6프레임 10fps<br>walk_s: 5행 6프레임 10fps<br>atk_d: 6행 4프레임 14fps 1회<br>atk_u: 7행 4프레임 14fps 1회<br>atk_s: 8행 4프레임 14fps 1회<br>skill: 9행 5프레임 14fps 1회<br>dash: 10행 3프레임 14fps<br>hurt: 11행 2프레임 10fps 1회<br>death: 12행 6프레임 8fps 1회 | 현재: 정면·후면 대기/걷기, 측면 공격 3장만 있음. 측면 걷기, 정면/후면 공격, 스킬, 대시, 피격, 사망 프레임이 필요. |
-| `hero_t` | `assets/external/hero_awaken_sheet.png` | 귀왕 「귀신의 해방」 상태. hero_sheet.png와 같은 행·프레임 배열. 붉은 문양·불꽃 머리 포함, 오라는 그리지 않음(게임이 따로 그림). | hero와 같음 | 현재: hero.png 안의 _t 프레임 사용. |
-| `hero_legend` | `assets/external/hero_gauntlet_legend.png` | (선택) 전설 건틀릿을 낀 손 부분만 덮어 그리는 오버레이 시트. hero_sheet와 같은 배열. | 단일 이미지 | 현재: hero.png 안의 L 프레임(건틀릿 색만 교체). |
+| `hero` | `assets/external/hero_sheet.png` | 귀왕 일반 상태 전신 스프라이트 시트. 오른쪽(s)만 그리면 왼쪽은 좌우 반전. 프레임 96×96, 기준점(48,90)=발 중앙. 투명 PNG. | 96×96, 기준점 (48, 90)<br>idle_d: 0행 4프레임 4fps<br>idle_u: 1행 4프레임 4fps<br>idle_s: 2행 4프레임 4fps<br>walk_d: 3행 6프레임 10fps<br>walk_u: 4행 6프레임 10fps<br>walk_s: 5행 6프레임 10fps<br>atk_d: 6행 4프레임 14fps 1회<br>atk_u: 7행 4프레임 14fps 1회<br>atk_s: 8행 4프레임 14fps 1회<br>skill: 9행 5프레임 14fps 1회<br>dash: 10행 3프레임 14fps<br>hurt: 11행 2프레임 10fps 1회<br>death: 12행 6프레임 8fps 1회 | 외부 일반 시트 적용 (576×1248). |
+| `hero_t` | `assets/external/hero_awaken_sheet.png` | 귀왕 「귀신의 해방」 상태. hero_sheet.png와 같은 행·프레임 배열. 붉은 문양·불꽃 머리 포함, 오라는 그리지 않음(게임이 따로 그림). | hero와 같음 | 외부 해방 시트 적용 (576×1248). |
+| `hero_legend` | `assets/external/hero_gauntlet_legend.png` | (선택) 전설 건틀릿을 낀 손 부분만 덮어 그리는 오버레이 시트. hero_sheet와 같은 배열. | 단일 이미지 | 제공된 두 외부 시트의 손 영역에 빌드별 색을 합성한다. 임시 아틀라스는 기존 L 프레임을 사용한다. |
 
 ## 몬스터
 
