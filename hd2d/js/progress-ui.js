@@ -172,13 +172,14 @@ export function renderProgress(ui) {
     if (act === 'enhance' && it && type === 'forge') {
       result = inv.enhance(it);
       flash(result.err || (result.ok ? '강화 성공' : '강화 실패 · 장비 유지'));
+      if (!result.err) app.audio.sfx('forge', { rate: result.ok ? 1 : .85 });   // v4.4 장비 강화음
     }
     if (act === 'dismantle' && it && type === 'forge') {
       const got = inv.dismantle([it]); flash(Object.keys(got).length ? '재료를 획득했어요' : '');
     }
     if (act === 'craft' && type === 'forge') {
       const recipe = app.sim.job.recipes.find(r => r.id === id);
-      if (recipe) { result = inv.craft(recipe); flash(result.err || result.it.name + ' 제작'); }
+      if (recipe) { result = inv.craft(recipe); flash(result.err || result.it.name + ' 제작'); if (!result.err) app.audio.sfx('forge'); }
     }
     if (act === 'buy' && type === 'shop') {
       const stock = DATA.shops[options.shop].find(r => r.mat === id);

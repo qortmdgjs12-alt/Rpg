@@ -1,0 +1,348 @@
+{
+  "files": [
+    {
+      "file": "music/boss.mp3",
+      "decoded": true,
+      "codec_name": "mp3",
+      "sample_rate": "32000",
+      "channels": 2
+    },
+    {
+      "file": "music/interior.mp3",
+      "decoded": true,
+      "codec_name": "mp3",
+      "sample_rate": "32000",
+      "channels": 2
+    },
+    {
+      "file": "music/intro.mp3",
+      "decoded": true,
+      "codec_name": "mp3",
+      "sample_rate": "32000",
+      "channels": 2
+    },
+    {
+      "file": "music/ruins.mp3",
+      "decoded": true,
+      "codec_name": "mp3",
+      "sample_rate": "32000",
+      "channels": 2
+    },
+    {
+      "file": "music/title.mp3",
+      "decoded": true,
+      "codec_name": "mp3",
+      "sample_rate": "32000",
+      "channels": 2
+    },
+    {
+      "file": "music/village.mp3",
+      "decoded": true,
+      "codec_name": "mp3",
+      "sample_rate": "32000",
+      "channels": 2
+    },
+    {
+      "file": "sfx/arca_awake.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/awakening_blast.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/barrage.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/blink.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/charge.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/charge_impact.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/clap.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/collapse.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/dagger.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/death.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/dodge.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/forge.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/gravity.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/heal.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/heartbeat.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/iron_awake.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/legendary.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/levelup.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/loot.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/mana_bolt.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/parry.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/punch_left.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/punch_right.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/quest_complete.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/shadow_awake.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/shadow_step.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/sword_hit.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/sword_swing.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/time_warp.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/ui_click.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/ui_open.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "sfx/wolf_roar.wav",
+      "decoded": true,
+      "sample_rate": 32000,
+      "channels": 1
+    },
+    {
+      "file": "intro/darkness.webp",
+      "decoded": true,
+      "size": [
+        1440,
+        810
+      ]
+    },
+    {
+      "file": "intro/ruins.webp",
+      "decoded": true,
+      "size": [
+        1440,
+        810
+      ]
+    },
+    {
+      "file": "intro/kingdom.webp",
+      "decoded": true,
+      "size": [
+        1440,
+        810
+      ]
+    },
+    {
+      "file": "intro/battle.webp",
+      "decoded": true,
+      "size": [
+        1440,
+        797
+      ]
+    },
+    {
+      "file": "intro/hero.webp",
+      "decoded": true,
+      "size": [
+        1439,
+        810
+      ]
+    }
+  ],
+  "sha256": {
+    "README.md": "f508d7b337610c3adc84a37f7501bd4787a49afaaeea87087c1020a8f2522c7e",
+    "audio_manifest.json": "b328bff916411c85ff9241c08a6c6831e5a58efacf8a43999d3df37aa0bc25c8",
+    "intro/battle.webp": "88a771983a942954a941ec0c84e32a7f7e1c6982f3b9d26c3d20eba91cf8b887",
+    "intro/darkness.webp": "8d2b2d3d3691465ed36d02584ae6b6da1c24ef364a82ff8a032ab0ecb59b34dd",
+    "intro/dragon.svg": "4654d700c8b32cd67254f3d8733d47559c89cff0042ba844ab72b0b05e444b89",
+    "intro/hero.webp": "d098b25a6669417b9093bfb5ce337e7a42587b82f5c7986ce047daac8103092a",
+    "intro/kingdom.webp": "8c6803c01fb10e8ea22aa185e3bf0173d2d2580d3b149a05fbd1cfde19418d26",
+    "intro/opening_preview.mp4": "3f1fbebde3268e4ae6847d9a7514b2eb7b5611fae77285e66bb0b91aee5bfd47",
+    "intro/ruins.webp": "1ce864e0e88995ccceb792644ffd2394810b3da68e046983c2cf72e529b94744",
+    "intro/timeline.json": "ecccfe5015d232ca0dc87bff8f0c628f90ad5fe710c3e8d434b32a14d1fe3c84",
+    "music/boss.mp3": "c791dfae70c87ae1afe5cb0c25e56c8bb7054b0f375202bb0fe8f111e54222b6",
+    "music/interior.mp3": "00487ab04153b1e30cf665aac3899c1dabf110727ff6c01e1194e66d48138667",
+    "music/intro.mp3": "70812103651273428891a0336ee7c969fc2185972130d062375a1d87e0eca984",
+    "music/ruins.mp3": "2d22215e7c452142f29ba18ffb0b9bb1e8bb1adabec73776929d982c6cea6543",
+    "music/title.mp3": "ea076a00c0b8c5980b0840880f4bd381c28d8a1389a7c908771e2b0ff8f44e32",
+    "music/village.mp3": "c03c5510a17e5b480fb8bc480214c4e837fc310082270d5f7043d511b6cc9cbe",
+    "preview.html": "4be621ba61b624ce8326b1419b1a893932d82892a508875f620e4dff92b7aab0",
+    "sfx/arca_awake.wav": "b8360b6757d4d3f5bf4016b7b01f3c405434ff4e2df5efe4862916c62fd7a690",
+    "sfx/awakening_blast.wav": "cc1ffa42887675646bbb8a40d41bdbab585b063602a579cf62ec5af73c4f0fad",
+    "sfx/barrage.wav": "7ef094958148b57b4fabe66fc7b8d8af6f6c1de871a061fa83cf76621b49da7e",
+    "sfx/blink.wav": "a5afd86fd8bfd31a3f947752744f6a68ebcd633f075204a0e530e6031836a18f",
+    "sfx/charge.wav": "8a148559dde74ab8a69d8ba6710c692374b4f5ce8b8d0efbb86a897559b0e3ba",
+    "sfx/charge_impact.wav": "4f7528d250b66c1a6e46104b48563b5e2ee5d1460fc9a94975ac44c1f8880da0",
+    "sfx/clap.wav": "1990403c3f1e722346819df8c0c968f5c50ff12e42c4e8528ceff73f2396ce30",
+    "sfx/collapse.wav": "768d307c078fdb5741d804ecaf7b06ff2e969e274576e61277cea3ceb7499636",
+    "sfx/dagger.wav": "c8c312e636f98c68a84c9171606858bdf7cb6becf5245b678601a050e4d71eed",
+    "sfx/death.wav": "a6b05ef1973eb96bff9a64f42ca229cb943cef671e7fe9708b259bd186f9ddc5",
+    "sfx/dodge.wav": "9e470e91e1586d202e5f98e04bf7420c2979646858681dc75689a58150b95f14",
+    "sfx/forge.wav": "ef88a5d3e346b976f4d17dee2f762dcbdabffa23b85828507eb8148a8958625b",
+    "sfx/gravity.wav": "39159049550398f5e518747e096c6c85e3dac563bb2d6461d51a187908888f0a",
+    "sfx/heal.wav": "47459b61f6b9b49c3773bc65ab611b7ae12bc9fa359832e3e993037176e2199e",
+    "sfx/heartbeat.wav": "837dd605bd2384d9b5dcc58340612dfc8aa9acb7172c441bd73f4be6b4a836df",
+    "sfx/iron_awake.wav": "8e560b5fe50211d7ec550fb202eb03569d1ce680c918a262805e8b1df1ce2b33",
+    "sfx/legendary.wav": "a644a573c3b3e3286736729bf988cd74ebe41ff173cac6e876a110726e07f135",
+    "sfx/levelup.wav": "5f3853687cb4bb155b45e48f74dfb1e7a3bd198bd79f7af985861214a5c25458",
+    "sfx/loot.wav": "d735487d71c9b9ac372cf391904dcb06500323d433ae92dfa8ee321c497a2725",
+    "sfx/mana_bolt.wav": "761a404c493ad062804bb15dbc97c1a65108ddab860e2101410203e832b6bbd9",
+    "sfx/parry.wav": "bb369125dbc737b9bcc309a59ffab5c879c5861f413057dc134d19bb2a1b585b",
+    "sfx/punch_left.wav": "5fa4d67d775d8154651dac131e6fcdcbb30d9594420c8103822c4ea749bbccd8",
+    "sfx/punch_right.wav": "0c965797e0a0d9ab253a7540542959369ef162055752731a1194075376a267da",
+    "sfx/quest_complete.wav": "f9d724186a1a2b738c7747f8cfb471656a56c67d2984f1cb918caf95c3dc4634",
+    "sfx/shadow_awake.wav": "9d30b1e1097906265fd7c438163b5f7470f89a7f5d891cb8a41fc7195e03ffbc",
+    "sfx/shadow_step.wav": "57dcb55be69cfbca51e905dbf12f57d1212659e8f9963786977f6f26f75d8b54",
+    "sfx/sword_hit.wav": "67f1de71063f2d5984d5760e81e612b8c723f5560e7192b69d049b6a76eaf99e",
+    "sfx/sword_swing.wav": "bc18567c0867f05336fbbd1f5282357105072ef15593802bc73cd4ff9d329b66",
+    "sfx/time_warp.wav": "6471f1db099bdcea0cb6e2556d71b26ed6ad6775ccf03c679c22036d02c2f785",
+    "sfx/ui_click.wav": "eb0077c169e6c483c9a940c4f460265b853fb66f7d7d8d910022ffeca00c68ea",
+    "sfx/ui_open.wav": "170c72689808339c9f1725c834e478fe86e12789af8227bfccafadf6f30fb09b",
+    "sfx/wolf_roar.wav": "34840a644c8b18bfb19b3ebb0b1ff78309d06b26273bfecc05a925bc865214a6",
+    "source/generate_audio.py": "73526ec85e14d958056c6a2d92508ab8b8847c65ec9b67b89899cf03e29f802d"
+  },
+  "video": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 960,
+        "height": 540
+      },
+      {
+        "codec_name": "aac"
+      }
+    ],
+    "format": {
+      "duration": "30.000000"
+    }
+  },
+  "browser_preview": "not tested: Chromium ERR_BLOCKED_BY_ADMINISTRATOR on file and localhost"
+}
