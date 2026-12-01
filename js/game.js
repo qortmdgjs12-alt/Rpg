@@ -721,7 +721,13 @@ const GAME = (() => {
     const ents = [];
     for (const m of R.mons) ents.push({ y: m.y, m });
     ents.push({ y: H.y, h: 1 });
-    for (const p of M.props) if (p[5] < cam.y + LH + 20 && p[5] + p[3] > cam.y - 20) ents.push({ y: p[6], p });
+    for (const p of M.props) {
+      const building = p[7];
+      const exterior = building ? ASSETS.get('bld.' + building).img : null;
+      const height = exterior?.height ?? p[3];
+      const top = exterior ? p[6] - height : p[5];
+      if (top < cam.y + LH + 20 && top + height > cam.y - 20) ents.push({ y: p[6], p, exterior, top });
+    }
     for (const n of M.nodes) ents.push({ y: n.y + 14, n });
     for (const d of R.drops) ents.push({ y: d.y + 6, d });
     ents.sort((a, b) => a.y - b.y);
@@ -730,7 +736,16 @@ const GAME = (() => {
     if (H.T) pell(H.x, H.y, 22, 6, '#5a0a0a', .35 + Math.sin(tGame * 14) * .08);
     for (const g of R.ghosts) drawFrame(g.fr, g.x, g.y, H.face < 0, 1, 1, .45 * (1 - g.t / .22), tinted(g.fr.img, H.T ? 'ghostT' : 'ghostN'));
     for (const e of ents) {
-      if (e.p) { const p = e.p; ctx.drawImage(IMG.props, p[0], p[1], p[2], p[3], p[4], p[5], p[2], p[3]); continue; }
+      if (e.p) {
+        const [sx, sy, width, height, x] = e.p;
+        if (e.exterior) {
+          // Align the centered exterior doorway and base with the original prop.
+          ctx.drawImage(e.exterior, x + (width - e.exterior.width) / 2, e.top);
+        } else {
+          ctx.drawImage(IMG.props, sx, sy, width, height, x, e.top, width, height);
+        }
+        continue;
+      }
       if (e.n) { drawNode(e.n); continue; }
       if (e.d) { drawDrop(e.d); continue; }
       if (e.h) { drawHero(); continue; }
