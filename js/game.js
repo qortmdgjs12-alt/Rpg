@@ -299,7 +299,9 @@ const GAME = (() => {
   function crackBurst(x, y, n, len, c1, c2) { for (let i = 0; i < n; i++) { const a = i / n * 6.28 + rnd(-.3, .3); R.decals.push({ pts: walk(x, y, a, len * rnd(.6, 1.1)), t: 0, life: 2.2, c1, c2 }); } }
   function walk(x, y, a, L) { const p = [[x | 0, y | 0]]; let cx = x, cy = y; for (let i = 0; i < L; i += 2) { a += rnd(-.5, .5); cx += Math.cos(a) * 2; cy += Math.sin(a) * 1.4; p.push([cx | 0, cy | 0]); } return p; }
   // labels (DOM, game-time)
-  function label(x, y, t, c) { if (!st().dmgNum && c !== 'dispel' && c !== 'exp' && c !== 'loot') return; R.labels.push(UI.mkLabel(x, y, t, c)); }
+  function label(x, y, t, c, icon) { if (!st().dmgNum && c !== 'dispel' && c !== 'exp' && c !== 'loot' && c !== 'legend' && c !== 'gold') return;
+    if (c === 'loot' || c === 'legend' || c === 'gold' || c === 'exp') { const n = R.labels.filter(l => l.stack && l.t < .6).length; y -= n * 15; }
+    const l = UI.mkLabel(x, y, t, c, icon); l.stack = c === 'loot' || c === 'legend' || c === 'gold' || c === 'exp'; R.labels.push(l); }
   function clearLabels() { for (const l of R.labels) l.e.remove(); R.labels = []; }
 
   // collapse (Q) generalised to 4 directions
@@ -551,12 +553,12 @@ const GAME = (() => {
   }
   function pickup(d) {
     if (d.kind === 'gold') { G.gold += d.val; label(H.x, H.y - 56, `+${d.val} G`, 'gold'); }
-    else if (d.kind === 'mat') { G.mats[d.val.k] = (G.mats[d.val.k] || 0) + d.val.n; label(H.x, H.y - 56, `${DATA.mats[d.val.k].name} ×${d.val.n}`, 'loot'); }
+    else if (d.kind === 'mat') { G.mats[d.val.k] = (G.mats[d.val.k] || 0) + d.val.n; label(H.x, H.y - 56, `${DATA.mats[d.val.k].name} ×${d.val.n}`, 'loot', 'icon.mat.' + d.val.k); }
     else if (d.kind === 'item') {
       if (G.inv.length >= 60) { UI.toast('가방이 가득 찼어요 — 장비를 분해하거나 판매하세요'); d.done = false; d.t = 0; return; }
       G.inv.push(d.val); const R2 = DATA.rarity[d.val.rar];
-      label(H.x, H.y - 62, d.val.name, d.val.rar >= 4 ? 'legend' : 'loot');
-      if (d.val.rar >= 4) { UI.bigBanner(d.val.legend ? '전설 장비 획득' : '전설 등급 획득', d.val.name); hitstop = Math.max(hitstop, 8); }
+      label(H.x, H.y - 62, d.val.name, d.val.rar >= 4 ? 'legend' : 'loot', dropKey(d));
+      if (d.val.rar >= 4) { UI.bigBanner(d.val.legend ? '전설 장비 획득' : '전설 등급 획득', d.val.name, dropKey(d)); hitstop = Math.max(hitstop, 8); }
     }
     UI.dirty();
   }
@@ -770,8 +772,31 @@ const GAME = (() => {
     if (n.type === 'chest') { const o = G.chests[n.id]; const im = ASSETS.get(o ? 'prop.chest_open' : 'prop.chest').img; if (im) ctx.drawImage(im, n.x, n.y); if (!o && ((tGame * 2) | 0) % 2 === 0) { ctx.fillStyle = '#fff0c0'; ctx.fillRect(n.x + 9 + Math.round(Math.sin(tGame * 3) * 6), n.y - 2, 1, 1); } }
     else if (n.type === 'ore') { const ready = !(G.nodes[n.id] > Date.now()); const im = ASSETS.get('prop.ore').img; if (!im) return; ctx.globalAlpha = ready ? 1 : .35; ctx.drawImage(im, n.x, n.y); ctx.globalAlpha = 1; if (ready && ((tGame * 3 + n.x) | 0) % 3 === 0) { ctx.fillStyle = '#e0fff8'; ctx.fillRect(n.x + 6 + ((tGame * 7) | 0) % 10, n.y + 2, 1, 1); } }
   }
+  const dropIconCache = {};
+  function dropIcon(key, size = 16) {
+    if (dropIconCache[key]) return dropIconCache[key];
+    const o = ASSETS.get(key); if (!o.img) return null;
+    const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d');
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    const r = o.rect || [0, 0, o.img.width, o.img.height];
+    x.drawImage(o.img, r[0], r[1], r[2], r[3], 0, 0, size, size);
+    return (dropIconCache[key] = c);
+  }
+  const dropKey = d => d.kind === 'item' ? (d.val.legend ? 'icon.legend.' + d.val.legend : 'icon.equip.' + DATA.bases[d.val.base].icon) : 'icon.mat.' + d.val.k;
   function drawDrop(d) {
     const bob = Math.sin(tGame * 6 + d.x) * 1.5;
+    if (d.kind !== 'gold') {
+      const ic = dropIcon(dropKey(d));
+      if (ic) {
+        const col = d.kind === 'item' ? DATA.rarity[d.val.rar].col : '#e6dfcc';
+        const by = Math.round(d.y - 10 + bob);
+        pell(d.x, d.y + 3, 6, 2, '#000', .45);
+        if (d.kind === 'item' && d.val.rar >= 2) { ctx.globalAlpha = .35 + .15 * Math.sin(tGame * 5); pell(d.x, by + 8, 10, 9, col, .35); ctx.globalAlpha = 1; }
+        ctx.drawImage(ic, Math.round(d.x - 8), by);
+        if (d.kind === 'item' && d.val.rar >= 3) { for (let i = 0; i < 4; i++) { const t = (tGame * 2 + i * .25) % 1; ctx.fillStyle = col; ctx.fillRect(Math.round(d.x - 6 + i * 4), Math.round(by - 2 - t * 16), 1, 3); } }
+        return;
+      }
+    }
     if (d.kind === 'gold') { ctx.fillStyle = '#07060a'; ctx.fillRect(d.x - 2, d.y - 2 + bob, 5, 5); ctx.fillStyle = '#e8c060'; ctx.fillRect(d.x - 1, d.y - 1 + bob, 3, 3); ctx.fillStyle = '#fff0c0'; ctx.fillRect(d.x - 1, d.y - 1 + bob, 1, 1); return; }
     const col = d.kind === 'item' ? DATA.rarity[d.val.rar].col : DATA.mats[d.val.k].col;
     ctx.fillStyle = '#07060a'; ctx.fillRect(d.x - 3, d.y - 3 + bob, 7, 7); ctx.fillStyle = col; ctx.fillRect(d.x - 2, d.y - 2 + bob, 5, 5);

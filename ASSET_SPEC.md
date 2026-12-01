@@ -84,40 +84,40 @@
 
 | 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
 |---|---|---|---|---|
-| `icon.equip.weapon` | `assets/external/icons/equip_weapon.png` | 건틀릿 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 20×20 임시 아이콘. (20×20) |
-| `icon.equip.head` | `assets/external/icons/equip_head.png` | 머리띠 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 20×20 임시 아이콘. (20×20) |
-| `icon.equip.top` | `assets/external/icons/equip_top.png` | 무투복 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 20×20 임시 아이콘. (20×20) |
-| `icon.equip.bottom` | `assets/external/icons/equip_bottom.png` | 바지 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 20×20 임시 아이콘. (20×20) |
-| `icon.equip.wraps` | `assets/external/icons/equip_wraps.png` | 손싸개 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 건틀릿 아이콘으로 대체. |
-| `icon.equip.shoes` | `assets/external/icons/equip_shoes.png` | 신발 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 20×20 임시 아이콘. (20×20) |
-| `icon.equip.neck` | `assets/external/icons/equip_neck.png` | 염주 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 20×20 임시 아이콘. (20×20) |
-| `icon.equip.ring` | `assets/external/icons/equip_ring.png` | 반지 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 20×20 임시 아이콘. (20×20) |
+| `icon.equip.weapon` | `assets/external/icons/equip_weapon.png` | 건틀릿 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.equip.head` | `assets/external/icons/equip_head.png` | 머리띠 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.equip.top` | `assets/external/icons/equip_top.png` | 무투복 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.equip.bottom` | `assets/external/icons/equip_bottom.png` | 바지 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.equip.wraps` | `assets/external/icons/equip_wraps.png` | 손싸개 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.equip.shoes` | `assets/external/icons/equip_shoes.png` | 신발 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.equip.neck` | `assets/external/icons/equip_neck.png` | 염주 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.equip.ring` | `assets/external/icons/equip_ring.png` | 반지 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
 
 ## 전설 아이콘
 
 | 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
 |---|---|---|---|---|
-| `icon.equip.legend` | `assets/external/icons/equip_legend_generic.png` | 전설 건틀릿 공용 아이콘(개별 아이콘이 없을 때 대체용) 48×48. | 단일 이미지 | 현재: 20×20 임시 아이콘. (20×20) |
-| `icon.legend.eternal` | `assets/external/icons/legend_eternal.png` | 영겁의 귀신 건틀릿 전용 아이콘 48×48. 일반 장비와 실루엣·장식이 달라야 함. | 단일 이미지 | 현재: 공용 아이콘으로 대체. |
-| `icon.legend.eternal_s` | `assets/external/icons/legend_eternal_s.png` | 영겁의 염주 전용 아이콘 48×48. 일반 장비와 실루엣·장식이 달라야 함. | 단일 이미지 | 현재: 공용 아이콘으로 대체. |
-| `icon.legend.thousand` | `assets/external/icons/legend_thousand.png` | 천수나한 손싸개 건틀릿 전용 아이콘 48×48. 일반 장비와 실루엣·장식이 달라야 함. | 단일 이미지 | 현재: 공용 아이콘으로 대체. |
-| `icon.legend.thousand_s` | `assets/external/icons/legend_thousand_s.png` | 나한의 반지 전용 아이콘 48×48. 일반 장비와 실루엣·장식이 달라야 함. | 단일 이미지 | 현재: 공용 아이콘으로 대체. |
-| `icon.legend.cleave` | `assets/external/icons/legend_cleave.png` | 붕천파 건틀릿 전용 아이콘 48×48. 일반 장비와 실루엣·장식이 달라야 함. | 단일 이미지 | 현재: 공용 아이콘으로 대체. |
-| `icon.legend.cleave_s` | `assets/external/icons/legend_cleave_s.png` | 붕천의 목걸이 전용 아이콘 48×48. 일반 장비와 실루엣·장식이 달라야 함. | 단일 이미지 | 현재: 공용 아이콘으로 대체. |
-| `icon.legend.moment` | `assets/external/icons/legend_moment.png` | 찰나의 악귀 건틀릿 전용 아이콘 48×48. 일반 장비와 실루엣·장식이 달라야 함. | 단일 이미지 | 현재: 공용 아이콘으로 대체. |
-| `icon.legend.moment_s` | `assets/external/icons/legend_moment_s.png` | 악귀의 반지 전용 아이콘 48×48. 일반 장비와 실루엣·장식이 달라야 함. | 단일 이미지 | 현재: 공용 아이콘으로 대체. |
+| `icon.equip.legend` | `assets/external/icons/equip_legend_generic.png` | 전설 건틀릿 공용 아이콘(개별 아이콘이 없을 때 대체용) 48×48. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.legend.eternal` | `assets/external/icons/legend_eternal.png` | 영겁의 귀신 건틀릿 전용 아이콘 48×48. 일반 장비와 실루엣·장식이 달라야 함. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.legend.eternal_s` | `assets/external/icons/legend_eternal_s.png` | 영겁의 염주 전용 아이콘 48×48. 일반 장비와 실루엣·장식이 달라야 함. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.legend.thousand` | `assets/external/icons/legend_thousand.png` | 천수나한 손싸개 건틀릿 전용 아이콘 48×48. 일반 장비와 실루엣·장식이 달라야 함. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.legend.thousand_s` | `assets/external/icons/legend_thousand_s.png` | 나한의 반지 전용 아이콘 48×48. 일반 장비와 실루엣·장식이 달라야 함. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.legend.cleave` | `assets/external/icons/legend_cleave.png` | 붕천파 건틀릿 전용 아이콘 48×48. 일반 장비와 실루엣·장식이 달라야 함. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.legend.cleave_s` | `assets/external/icons/legend_cleave_s.png` | 붕천의 목걸이 전용 아이콘 48×48. 일반 장비와 실루엣·장식이 달라야 함. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.legend.moment` | `assets/external/icons/legend_moment.png` | 찰나의 악귀 건틀릿 전용 아이콘 48×48. 일반 장비와 실루엣·장식이 달라야 함. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.legend.moment_s` | `assets/external/icons/legend_moment_s.png` | 악귀의 반지 전용 아이콘 48×48. 일반 장비와 실루엣·장식이 달라야 함. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
 
 ## 재료·소모품 아이콘
 
 | 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
 |---|---|---|---|---|
-| `icon.mat.iron` | `assets/external/icons/item_iron.png` | 철 조각 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 글자 타일(임시). |
-| `icon.mat.hide` | `assets/external/icons/item_hide.png` | 늑대 가죽 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 글자 타일(임시). |
-| `icon.mat.ore` | `assets/external/icons/item_ore.png` | 빛나는 광석 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 글자 타일(임시). |
-| `icon.mat.ess` | `assets/external/icons/item_ess.png` | 심연의 정수 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 글자 타일(임시). |
-| `icon.mat.fang` | `assets/external/icons/item_fang.png` | 펜리의 송곳니 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 글자 타일(임시). |
-| `icon.mat.potion` | `assets/external/icons/item_potion.png` | 회복 물약 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 글자 타일(임시). |
-| `icon.mat.elixir` | `assets/external/icons/item_elixir.png` | 해방의 영약 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | 현재: 글자 타일(임시). |
+| `icon.mat.iron` | `assets/external/icons/item_iron.png` | 철 조각 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.mat.hide` | `assets/external/icons/item_hide.png` | 늑대 가죽 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.mat.ore` | `assets/external/icons/item_ore.png` | 빛나는 광석 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.mat.ess` | `assets/external/icons/item_ess.png` | 심연의 정수 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.mat.fang` | `assets/external/icons/item_fang.png` | 펜리의 송곳니 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.mat.potion` | `assets/external/icons/item_potion.png` | 회복 물약 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
+| `icon.mat.elixir` | `assets/external/icons/item_elixir.png` | 해방의 영약 아이콘 48×48 픽셀아트, 투명 배경. | 단일 이미지 | **✅ 외부 이미지 적용됨** (48×48) |
 
 ## 맵
 

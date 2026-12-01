@@ -106,11 +106,11 @@ const UI = (() => {
     }
     for (const k of Object.keys(signEls)) if (!seen.has(k)) { signEls[k].remove(); delete signEls[k]; }
   }
-  function mkLabel(x, y, t, c) { const e = document.createElement('div'); e.className = 'lb ' + c; e.textContent = t; $('labels').appendChild(e); return { e, x, y, t: 0, life: c === 'legend' ? 1.6 : (c === 'exp' || c === 'gold' || c === 'loot') ? 1.1 : .75 }; }
+  function mkLabel(x, y, t, c, icon) { const e = document.createElement('div'); e.className = 'lb ' + c; e.textContent = t; if (icon) { const im = document.createElement('img'); im.src = ASSETS.url(icon); im.alt = ''; im.className = 'lbi'; e.prepend(im); } $('labels').appendChild(e); return { e, x, y, t: 0, life: c === 'legend' ? 1.6 : (c === 'exp' || c === 'gold' || c === 'loot') ? 1.1 : .75 }; }
   function placeLabel(l, cam) { l.e.style.left = ((l.x - cam.x) * 390 / 234) + 'px'; l.e.style.top = ((l.y - l.t * 24 - cam.y) * 843.3 / 506) + 'px'; l.e.style.opacity = l.t > l.life - .25 ? Math.max(0, (l.life - l.t) / .25) : 1; }
   let toastT; function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 1900); }
-  function banner(title, sub) { $('bnTitle').textContent = title; $('bnSub').textContent = sub || ''; const b = $('banner'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
-  function bigBanner(t, s) { banner(t, s); }
+  function banner(title, sub) { const bi = $('bnIcon'); if (bi) bi.style.display = 'none'; $('bnTitle').textContent = title; $('bnSub').textContent = sub || ''; const b = $('banner'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
+  function bigBanner(t, s, icon) { banner(t, s); const b = $('bnIcon'); if (b) { if (icon) { b.src = ASSETS.url(icon); b.style.display = 'inline-block'; } else b.style.display = 'none'; } }
   function onMapEnter(M) { $('mapName').textContent = M.name; $('mapSub').textContent = M.safe ? '안전 지역' : M.id === 'field' ? '권장 Lv.1–12' : M.id === 'cave' ? '권장 Lv.7–10' : ''; isDirty = true; }
   function awake(on) {
     if (on) { const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); banner('귀신의 해방', 'AWAKENING'); document.body.classList.remove('rhint'); G().flags.rUsed = 1; }
@@ -353,7 +353,7 @@ const UI = (() => {
     bind(d, {
       '[data-tab]': el => { tab = el.dataset.tab; msg = ''; d.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b === el)); draw(); },
       '[data-r]': el => { rsel = el.dataset.r; msg = ''; draw(); },
-      '[data-a=craft]': () => { const r = INV.craft(DATA.recipes.find(x => x.id === rsel)); msg = r.err || `제작 완료: ${r.it.name}`; if (r.it && r.it.rar >= 4) bigBanner('전설 장비 제작', r.it.name); draw(); },
+      '[data-a=craft]': () => { const r = INV.craft(DATA.recipes.find(x => x.id === rsel)); msg = r.err || `제작 완료: ${r.it.name}`; if (r.it && r.it.rar >= 4) bigBanner('전설 장비 제작', r.it.name, iconOf(r.it)); draw(); },
       '[data-a=enh]': () => { const it = INV.byUid(isel); const r = INV.enhance(it); msg = r.err || (r.ok ? `강화 성공! +${it.plus}` : '강화 실패…'); if (r.ok) flashOk(); draw(); },
       '[data-a=dclr]': () => { dsel.clear(); draw(); },
       '[data-a=dgo]': () => { const got = INV.dismantle([...dsel].map(INV.byUid).filter(Boolean)); dsel.clear(); msg = '분해: ' + Object.entries(got).map(([k, n]) => `${DATA.mats[k].name} ${n}`).join(', '); draw(); },
@@ -393,7 +393,7 @@ const UI = (() => {
       } else if (view === 'shop') {
         const items = DATA.shops[N.shop];
         text = '무엇을 드릴까요? 팔 장비가 있으면 아래에서 골라 주세요.';
-        opts = items.map(s => `<button class="opt" data-buy="${s.mat}" data-p="${s.price}"><img class="px" src="${ASSETS.url('icon.mat.' + s.mat)}" alt="" style="width:28px;height:28px"><b>${esc(DATA.mats[s.mat].name)}</b><span class="xs muted">보유 ${G().mats[s.mat] || 0}</span><span style="margin-left:auto;color:#e8c060">${s.price}G</span></button>`).join('')
+        opts = items.map(s => `<button class="opt" data-buy="${s.mat}" data-p="${s.price}"><img src="${ASSETS.url('icon.mat.' + s.mat)}" alt="" style="width:32px;height:32px"><b>${esc(DATA.mats[s.mat].name)}</b><span class="xs muted">보유 ${G().mats[s.mat] || 0}</span><span style="margin-left:auto;color:#e8c060">${s.price}G</span></button>`).join('')
           + `<button class="opt" data-a="sellv"><span class="mk">◇</span><b>장비 판매</b><span class="xs muted" style="margin-left:auto">${fmt(G().gold)}G</span></button><button class="opt" data-a="back"><span class="mk">←</span><b>돌아가기</b></button>`;
       } else if (view === 'sell') {
         text = '판매할 장비를 고르세요. (착용·잠금 장비는 팔 수 없어요)';
@@ -426,7 +426,7 @@ const UI = (() => {
         const card = ([k, v]) => { const q = DATA.quests[k], rw = q.reward;
           return `<div style="border:1px solid ${g.track === k ? '#c9a253' : '#2a2c34'};padding:10px;display:flex;flex-direction:column;gap:4px"><div class="row"><span class="tag" style="background:${q.main ? '#3a2a14' : '#22303a'};color:#e8d49a">${q.main ? '메인' : q.repeat ? '반복' : '서브'}</span><b style="font-size:13px">${esc(q.title)}</b><span class="xs muted" style="margin-left:auto">${esc(DATA.npcs[q.giver].name)}</span></div>
             <div class="sm" style="color:#c7c0ad">${esc(QUEST.objective(q, v))}</div>
-            <div class="row" style="gap:6px">${rw.gold ? `<span class="xs" style="color:#e8c060">${rw.gold}G</span>` : ''}${rw.exp || rw.expLv ? `<span class="xs" style="color:#b8d0ff">EXP ${rw.exp || rw.expLv * g.lv}</span>` : ''}${rw.mats ? Object.entries(rw.mats).map(([m, n]) => `<img class="px" src="${ASSETS.url('icon.mat.' + m)}" alt="${DATA.mats[m].name}" style="width:22px;height:22px"><span class="xs">×${n}</span>`).join('') : ''}${rw.item ? `<img class="px" src="${ASSETS.url('icon.equip.' + DATA.bases[rw.item.base].icon)}" alt="" style="width:22px;height:22px"><span class="xs" style="color:${DATA.rarity[rw.item.rar].col}">${DATA.rarity[rw.item.rar].name}</span>` : ''}
+            <div class="row" style="gap:6px">${rw.gold ? `<span class="xs" style="color:#e8c060">${rw.gold}G</span>` : ''}${rw.exp || rw.expLv ? `<span class="xs" style="color:#b8d0ff">EXP ${rw.exp || rw.expLv * g.lv}</span>` : ''}${rw.mats ? Object.entries(rw.mats).map(([m, n]) => `<img src="${ASSETS.url('icon.mat.' + m)}" alt="${DATA.mats[m].name}" style="width:24px;height:24px"><span class="xs">×${n}</span>`).join('') : ''}${rw.item ? `<img src="${ASSETS.url('icon.equip.' + DATA.bases[rw.item.base].icon)}" alt="" style="width:24px;height:24px"><span class="xs" style="color:${DATA.rarity[rw.item.rar].col}">${DATA.rarity[rw.item.rar].name}</span>` : ''}
             ${v.st === 'active' ? `<button class="chip" style="margin-left:auto" data-track="${k}">${g.track === k ? '추적 중' : '추적'}</button>` : ''}</div></div>`; };
         const nxt = QUEST.tracked();
         html = `<div style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">${nxt && nxt.offer ? `<div class="sm" style="color:#ffd27a">새 의뢰: ${esc(nxt.q.title)} — ${esc(DATA.npcs[nxt.q.giver].bld)}</div>` : ''}<b class="sm muted">진행 중</b>${act.map(card).join('') || '<div class="sm muted">진행 중인 퀘스트가 없어요</div>'}<b class="sm muted" style="margin-top:8px">완료</b>${done.map(([k]) => `<div class="sm muted">✓ ${esc(DATA.quests[k].title)}${g.quests[k].times > 1 ? ' ×' + g.quests[k].times : ''}</div>`).join('') || '<div class="sm muted">—</div>'}</div>`;
