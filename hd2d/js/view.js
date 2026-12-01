@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import { PX, toW } from './maps.js';
 import { SpriteActor, baseTexture } from './sprites.js';
 import { pixelPerson } from './textures.js';
-import { HERO_CONST } from './sim.js';
+import { HERO_CONST, FENRI_SCALE } from './sim.js';
+import { OcclusionFader } from './occlusion.js';
 import { jobView } from './job-views.js';
 import { COMBO, DASH_STAGES, BARRAGE, TIMING, ULT_LEAP, ULT_REVEAL, visibleAwake } from './berserker.js';
 import { SHADOW_TIMES } from './shadow.js';
@@ -193,7 +194,7 @@ export class View {
     this.engine = engine; this.fx = fx; this.actors = new Map(); this.npcActors = new Map(); this.camPos = new THREE.Vector3(); this.camLook = new THREE.Vector3(); this.first = true;
     this.heroLight = new THREE.PointLight(0xff3a1a, 0, 6, 2); this.heroLight.userData.always = true;
     this.fillLight = new THREE.PointLight(0xe6ddd0, 1.0, 4.5, 2); this.fillLight.userData.always = true;   // 캐릭터 가독성용 보조광
-    this.ghosts = []; this.userZoom = 1.7; this.bossZoom = .18; this.zoom = 0; this.userPitch = 33; this.pitch = 33;
+    this.ghosts = []; this.userZoom = 1.7; this.bossZoom = .26; this.zoom = 0; this.userPitch = 33; this.pitch = 33;
   }
   setWorld(W, sim) {
     for (const a of this.actors.values()) a.dispose(); this.actors.clear();
@@ -202,6 +203,7 @@ export class View {
     this.hero?.dispose();
     for (const g of this.ghosts) this.removeGhost(g); this.ghosts = [];
     this.W = W; W.scene.add(this.heroLight, this.fillLight);
+    (this.occlusion ||= new OcclusionFader()).setWorld(W);
     const hero = ASSETS.get('hero');
     this.hero = new SpriteActor(hero.img, { silhouette: '#e8b860', readable: true, blob: .42 }); W.scene.add(this.hero.root);
     this.hammer ??= this.makeHammer();
@@ -278,7 +280,7 @@ export class View {
       let a = this.actors.get(m.id);
       if (!a) {
         const img = m.boss ? ASSETS.get('boss.fenri').img : ASSETS.get('wolf').img;
-        a = new SpriteActor(img, { silhouette: m.boss ? '#ff6a4a' : '#a05050', blob: m.boss ? 1.6 : .55, scale: m.boss ? 1 : m.scale * 1.15, tilt: m.boss ? -.2 : -.3 });
+        a = new SpriteActor(img, { silhouette: m.boss ? '#ff6a4a' : '#a05050', blob: m.boss ? 1.6 * FENRI_SCALE * .9 : .55, scale: m.boss ? FENRI_SCALE : m.scale * 1.15, tilt: m.boss ? -.2 : -.3 });
         W.scene.add(a.root); this.actors.set(m.id, a);
       }
       seen.add(m.id);
@@ -298,7 +300,7 @@ export class View {
       if (m.dead && !m.boss) { a.root.position.y += Math.sin(Math.min(1, m.dead * 3) * Math.PI) * .35; a.tiltG.rotation.z = Math.min(1, m.dead * 2) * -m.face * .6; }
       a.setOpacity(alpha);
       a.tint = m.rage && !m.boss ? RAGE_TINT : null;
-      a.baseEmissive = m.boss && m.rage ? .45 : .3;
+      a.baseEmissive = m.boss ? (m.rage ? .36 : .26) : .3;   // v4.4.4: 커진 펜리의 과한 번짐 억제
       a.update(dt);
       if (m.boss && m.rage && !m.dead && Math.random() < dt * 30 * this.fx.particleScale) this.fx.add.add({ x: p.x + (Math.random() - .5) * 3, y: p.y + Math.random() * 2.4, z: p.z + (Math.random() - .5), vx: 0, vy: 1.4, vz: 0, life: .7, s: .3, c0: EMBER_A, c1: EMBER_B, hdr: 2.5 });
     }
@@ -444,6 +446,8 @@ export class View {
     // 심도 초점 = 주인공의 화면 위치
     const sp = hp.clone().add(new THREE.Vector3(0, 1, 0)).project(cam);
     this.focusY = (sp.y + 1) / 2;
+    // v4.4.4 가림 페이드: 카메라가 움직인 뒤의 실제 광선으로 검사 (저사양은 최소 페이드)
+    this.occlusion?.update(dt, cam, hp, this.engine.q?.label === '저사양' || this.engine.q?.shadow === 'off');
     return hp;
   }
 }

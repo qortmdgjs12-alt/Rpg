@@ -1,0 +1,42 @@
+/* HD-2D v4.4.4 — 미니맵 · 지역 지도 · 길 안내 · 귀환 시전. v4.4.3 토큰(--v-*)을 그대로 쓴다. */
+#miniMap {
+  position: absolute; right: calc(12px + var(--sr)); top: calc(64px + var(--st)); width: 100px; height: 88px; padding: 0;
+  background: #0b0e12a6; border: 1px solid var(--v-line2, #e1d7be5c); pointer-events: auto; touch-action: manipulation; overflow: hidden;
+}
+#miniMap canvas { display: block; width: 100%; height: 100%; }
+#miniMap span { position: absolute; left: 4px; bottom: 2px; font: 9px var(--v-sans, sans-serif); color: #ddd9cf; text-shadow: 0 1px 2px #000; pointer-events: none; }
+.ui-v443 #mapBox, .ui-v443.land #mapBox { right: calc(122px + var(--sr)); top: calc(66px + var(--st)); }
+.ui-v443 #comboHud { top: calc(164px + var(--st)); }
+#navChip {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(26px + var(--sb)); display: flex; align-items: center; gap: 4px;
+  padding: 0 0 0 12px; background: linear-gradient(90deg, transparent, #101317d0 14%, #101317d0 86%, transparent); border-bottom: 1px solid var(--v-line, #e1d7be35);
+  font-size: 11px; color: #eee9df; text-shadow: 0 1px 3px #000; pointer-events: auto; white-space: nowrap;
+}
+#navChip span::before { content: '◆ '; color: var(--v-accent, #e3d2ad); font-size: 9px; }
+#navCancel { min-width: 50px; min-height: 44px; padding: 0 12px; background: transparent; border: 0; color: var(--v-accent, #e3d2ad); font-size: 11px; }
+#castBar {
+  position: absolute; left: 50%; bottom: calc(96px + var(--sb)); transform: translateX(-50%); width: min(260px, 40%); text-align: center;
+  font: 600 12px var(--v-serif, serif); color: #eee9df; text-shadow: 0 1px 3px #000; pointer-events: none;
+}
+#castBar > div { height: 4px; margin-top: 4px; background: #ffffff22; border: 1px solid #e1d7be40; }
+#castFill { display: block; height: 100%; width: 0; background: var(--v-accent, #e3d2ad); }
+#mapBody { min-height: 0; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(230px, 1fr); gap: 0 20px; padding-top: 8px; }
+.mapView { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+#mapCanvas { width: 100%; height: 100%; min-height: 0; display: block; cursor: pointer; touch-action: manipulation; }
+.mapLegend { margin: 4px 0 0; font-size: 10px; color: var(--v-muted, #b0b1ad); display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; }
+.mapLegend .lg { display: inline-block; width: 8px; height: 8px; margin-right: 3px; vertical-align: -1px; }
+.lg.me { background: #fff; } .lg.door { background: #c8b784; } .lg.exit { background: #e3d2ad; outline: 1px solid #e3d2ad; outline-offset: 1px; }
+.lg.npc { background: #b0c4c8; border-radius: 50%; } .lg.mon { background: #d0605a; border-radius: 50%; } .lg.quest { background: #f0d48c; transform: rotate(45deg); }
+#mapList { min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; border-left: 1px solid var(--v-line, #e1d7be35); padding: 0 2px 8px 18px; scrollbar-width: thin; }
+#mapList h3 { font: 600 15px var(--v-serif, serif); color: var(--v-accent, #e3d2ad); margin: 10px 0 4px; padding-bottom: 6px; border-bottom: 1px solid var(--v-line, #e1d7be35); display: flex; gap: 8px; align-items: baseline; }
+#mapList h3:first-child { margin-top: 0; }
+#mapList h3 small { font: 11px var(--v-sans, sans-serif); color: var(--v-muted, #b0b1ad); }
+#mapList .itemPick em { color: var(--v-accent, #e3d2ad); }
+#mapList .itemPick:disabled { opacity: .55; }
+#mapList .itemPick:disabled em { color: var(--v-muted, #b0b1ad); }
+#mapPanel #mapBody { grid-column: 1 / -1; }
+.port #mapBody { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+.port #mapList { border-left: 0; border-top: 1px solid var(--v-line, #e1d7be35); padding: 8px 0; }
+.port #miniMap { top: calc(150px + var(--st)); }
+/* FPS 표시는 미니맵 자리를 비워 하단 중앙(EXP 위)으로 */
+.ui-v443 #fpsBox, .ui-v443.land #fpsBox { top: auto; right: auto; left: 50%; transform: translateX(-50%); bottom: calc(22px + var(--sb)); }

@@ -46,7 +46,7 @@ export const TOWN_PROPS = [
 export const TOWN_PUDDLES = [[-2.8, 4.8, 1.3, .7], [3.4, -1.6, 1.0, .55], [6.8, 3.4, 1.5, .8], [-6.6, 2.6, 1.1, .6], [1.5, 9.2, 1.2, .5], [-1.4, -6.2, .9, .45], [11.8, 0.8, 1.3, .6]];
 
 export const TOWN = {
-  id: 'town', name: '달빛 마을', sub: 'Moonlit Hamlet', safe: true,
+  id: 'town', name: '달빛 마을', sub: 'Moonlit Hamlet', safe: true, moveMul: 1.3,   // v4.4.4: 마을 걷기만 1.3배 (실내·전투 지역·스킬 속도는 그대로)
   bounds: bounds(-17, -15.2, 17, 13), BLD: TOWN_BLD, doorPos,
   get colliders() { return this._c || (this._c = townColliders()); },
   exits: [{ ...rect(16.2, -1.6, 17.5, 2.6), to: 'ruins', at: [0, 8.6], label: '폐허 전투 구역' }],
