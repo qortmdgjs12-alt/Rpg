@@ -1,0 +1,65 @@
+{
+  "hanma": {
+    "accent": "#d26851",
+    "background": "backgrounds/hanma.webp",
+    "mobileBackground": "backgrounds/hanma-mobile.webp",
+    "art": {
+      "n": "characters/hanma_n.webp",
+      "t": "characters/hanma_t.webp"
+    },
+    "portraits": {
+      "n": "portraits/hanma_n.webp",
+      "t": "portraits/hanma_t.webp"
+    },
+    "skills": {
+      "n": {
+        "a": "skills/hanma_a_n.png"
+      },
+      "t": {
+        "a": "skills/hanma_a_t.png"
+      }
+    }
+  },
+  "ironblood": {
+    "accent": "#e4c17c",
+    "background": "backgrounds/ironblood.webp",
+    "mobileBackground": "backgrounds/ironblood-mobile.webp",
+    "art": {
+      "n": "characters/ironblood_n.webp",
+      "t": "characters/ironblood_n.webp"
+    },
+    "portraits": {
+      "n": "portraits/ironblood_n.webp",
+      "t": "portraits/ironblood_t.webp"
+    },
+    "skills": {}
+  },
+  "arca": {
+    "accent": "#b896f2",
+    "background": "backgrounds/arca.webp",
+    "mobileBackground": "backgrounds/arca-mobile.webp",
+    "art": {
+      "n": "characters/arca_n.webp",
+      "t": "characters/arca_n.webp"
+    },
+    "portraits": {
+      "n": "portraits/arca_n.webp",
+      "t": "portraits/arca_t.webp"
+    },
+    "skills": {}
+  },
+  "heukyeong": {
+    "accent": "#ab8ace",
+    "background": "backgrounds/heukyeong.webp",
+    "mobileBackground": "backgrounds/heukyeong-mobile.webp",
+    "art": {
+      "n": "characters/heukyeong_n.webp",
+      "t": "characters/heukyeong_n.webp"
+    },
+    "portraits": {
+      "n": "portraits/heukyeong_n.webp",
+      "t": "portraits/heukyeong_t.webp"
+    },
+    "skills": {}
+  }
+}

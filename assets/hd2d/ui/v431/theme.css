@@ -1,0 +1,351 @@
+/* Applied after hd2d/ui.css. Every decorative layer is transparent to input. */
+#safeCombatHint {
+  display: block;
+  color: #e9cc93;
+  border-left: 2px solid #c19c63;
+  background: #171310d9;
+  padding: 4px 6px;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.ui-art #stage { --frame-metal: #b5986c; --metal-light: #e5c99a; }
+.ui-art #hud { --accent: var(--job-accent, #ca8071); }
+
+.ui-art #picker .pickerShell {
+  position: relative;
+  isolation: isolate;
+  background: #14100e;
+}
+#pickBackdrop {
+  pointer-events: none;
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ui-art #picker .pickerShell::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #0d0908c8, #100c0840 30%, transparent 56%, #100a08cb),
+    linear-gradient(0deg, #120d0cea, transparent 29%, transparent 78%, #100d0bae);
+}
+.ui-art .pickerShell > header, .ui-art .progressHead {
+  border-bottom-color: #76593c;
+  box-shadow: 0 1px #2d2116;
+  color: #f6e6c9;
+}
+.ui-art .pickerShell > header h2 { display: flex; align-items: center; gap: 8px; }
+.ui-art .pickerShell > header h2::before, .ui-art .pickDetail h4::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  transform: rotate(45deg);
+  background: #bb955f;
+  border: 1px solid #f3d5a1;
+  box-shadow: 0 0 0 2px #4f3b2a;
+}
+
+.land .withJobArt .pickLayout {
+  --accent: var(--picker-accent);
+  grid-template-columns: clamp(110px, 22%, 220px) minmax(0, 1fr) minmax(315px, 32%);
+  gap: 0 7px;
+  padding-top: 5px;
+}
+.ui-art .pickIdentity, .ui-art .withJobArt .pickDetail {
+  color: #f5e5cd;
+  background: url(frames/panel.svg) center / 100% 100% no-repeat, #110d0bdc;
+  border: 1px solid #a383544a;
+  padding: 10px;
+}
+.pickIdentity {
+  overflow: auto;
+  align-self: start;
+  max-height: 100%;
+  scrollbar-width: thin;
+  touch-action: pan-y;
+}
+.pickPortrait {
+  height: 128px;
+  height: clamp(98px, 36dvh, 144px);
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(ellipse, #4a2824, #13100f 82%);
+}
+.pickPortrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+.pickPortrait::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url(frames/portrait.svg) center / 100% 100% no-repeat;
+}
+.pickIdentity h3 {
+  color: var(--picker-accent, #e4bf83);
+  font-size: 27px;
+  line-height: 1.1;
+  margin: 8px 0 4px;
+}
+.pickIdentity .epithet {
+  color: #e0c5a2;
+  font-size: 10px;
+  line-height: 1.36;
+}
+.pickWeapon {
+  display: flex;
+  gap: 5px;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #e4c99f;
+  border-top: 1px solid #705334;
+  margin-top: 6px;
+  padding-top: 4px;
+}
+.pickProgress { color: #e7c895; font-size: 10px; margin: 5px 0 0; }
+.ui-art .withJobArt .pickExhibit { background: none; border: 0; }
+.ui-art .withJobArt .pickExhibit::after {
+  height: 10%;
+  background: linear-gradient(transparent, #120d0a85);
+}
+.ui-art .withJobArt .pickFull {
+  left: 0;
+  width: 100%;
+  max-width: none;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 4px 5px #000a);
+}
+.ui-art .pickFull:not([src*="/characters/hanma_"]) {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+.ui-art .withJobArt .pickDetail h4 {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  margin: 1px 0 4px;
+  font: 700 14px 'Gowun Batang', Georgia, serif;
+  color: #f0d5a7;
+}
+.ui-art .withJobArt .pickDetail h4::before { width: 5px; height: 5px; flex-basis: 5px; }
+.ui-art .withJobArt .pickDetail p { color: #ddcbb2; font-size: 11px; line-height: 1.4; margin: 4px 0; }
+.ui-art .pickTraits { margin: 4px 0 7px; }
+.ui-art .pickTraits div { border-color: #644e36; }
+.ui-art .pickSkills { gap: 4px; }
+.ui-art .pickSkills button {
+  border: 1px solid #80613e;
+  padding: 4px;
+  background: url(frames/item.svg) center / 100% 100% no-repeat, #17100c;
+}
+.ui-art .pickSkills button[aria-pressed=true] {
+  border-color: var(--accent);
+  background-color: #482619;
+}
+.pickSkillName { margin-bottom: 5px; }
+.pickForms button {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  padding-top: 3px;
+  min-width: 60px;
+}
+.pickForms button canvas { display: block; width: 42px; height: 42px; }
+.ui-art .pickForms .btn { background: url(frames/item.svg) center / 100% 100%, #1c120d; }
+.ui-art .pickForms [aria-pressed=true] { background-color: #3d261b; box-shadow: 0 0 0 1px var(--accent); }
+
+.ui-art .pickFooter { border-top: 1px solid #8b6a44; }
+.ui-art .pickTabs { gap: 4px; }
+.ui-art .pickTabs button, .ui-art .pickTabs button + button {
+  background: url(frames/tab.svg) center / 100% 100% no-repeat, #15100e;
+  border: 1px solid #5e442b;
+  color: #ead8bd;
+}
+.ui-art .pickTabs button[aria-pressed=true] {
+  background-color: #492b22;
+  box-shadow: inset 0 -2px var(--accent);
+  border-color: var(--accent);
+}
+.ui-art .pickTabs img { width: clamp(30px, 40%, 61px); height: 41px; object-position: 50% 35%; }
+.ui-art .btn {
+  color: #f5e4c6;
+  background: url(buttons/secondary.svg) center / 100% 100% no-repeat, #221914;
+  border-color: #806039;
+  text-shadow: 0 1px #190f0b;
+}
+.ui-art .btn.gold {
+  color: #fff0d4;
+  background: url(buttons/confirm.svg) center / 100% 100% no-repeat, #49301c;
+  border-color: #ae8a57;
+}
+.ui-art .btn:hover:not(:disabled), .ui-art .btn[aria-pressed=true] {
+  background-image: url(buttons/selected.svg);
+  background-color: #3a2a1b;
+}
+.ui-art .btn:disabled, .ui-art .pickActions .btn:disabled {
+  background-image: url(buttons/disabled.svg);
+  background-color: #181410;
+  opacity: .6;
+}
+.ui-art .pickActions [data-launch=new]:not(:disabled) {
+  background-image: url(buttons/primary.svg);
+}
+.ui-art .pickActions [data-launch=resume]:not(:disabled) {
+  background-image: url(buttons/continue.svg);
+  background-color: #243752;
+}
+.ui-art .pickActions button {
+  font: 700 13px 'Gowun Batang', Georgia, serif;
+  min-width: 94px;
+}
+.ui-art .pickActions button:hover:not(:disabled) { filter: brightness(1.15); }
+.port .withJobArt .pickLayout { grid-template-rows: minmax(0, 1fr) auto auto; }
+.port .withJobArt .pickIdentity { display: none; }
+
+.ui-art .menuArt {
+  width: 23px;
+  height: 23px;
+  vertical-align: middle;
+  pointer-events: none;
+}
+.ui-art .btn .menuArt, .ui-art #progressTitle .menuArt { margin-right: 4px; }
+.ui-art #hudNav { background: #120e0be8; border: 1px solid #967246; }
+.ui-art #hudNav button, .ui-art #hudNav #bSet {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.15;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  color: #f1d8b3;
+}
+.ui-art #hudNav button:hover { background-color: #442d1b; }
+.ui-art #hudNav small { display: none; }
+.ui-art #porBtn {
+  border-radius: 50%;
+  padding: 3px;
+  background: url(frames/round.svg) center / 100% 100%, #352018;
+  border: 1px solid #aa8a59;
+}
+.ui-art #porBtn img { border-radius: 50%; }
+.ui-art .vitals .bar, .ui-art #tg, .ui-art #bossBar .bb {
+  border-color: #b59157;
+  box-shadow: inset 0 0 0 1px #312117, 0 1px #271a10;
+}
+.ui-art #hpf, .ui-art #bossF { background: linear-gradient(#bf4e38, #87271f 55%, #542019); }
+.ui-art #tgf { background: linear-gradient(#75a2c4, #355b82 54%, #22364f); }
+.ui-art.job-arca #tgf { background: linear-gradient(#bd96e1, #724799 54%, #3e2659); }
+.ui-art.job-heukyeong #tgf { background: linear-gradient(#a990d3, #63468a 54%, #342845); }
+.ui-art #bossBar, .ui-art #joy, .ui-art #pad .combat, .ui-art #pad .round {
+  background: url(frames/round.svg) center / 100% 100% no-repeat, #160f0cc2;
+  border-color: #a8875e;
+}
+.ui-art #bossBar { background-image: url(frames/tab.svg); padding-inline: 11px; }
+.ui-art #bR, .ui-art #bR .in, .ui-art #bR.off::after { clip-path: none; border-radius: 50%; }
+.ui-art #pad #bR .in { inset: 5px; background: #1a120f; }
+.ui-art #pad .combat img { width: 76%; height: 76%; }
+.ui-art #pad #bA img { width: 70%; height: 70%; }
+.ui-art #pad .combat:not(.off):not(.oncd) { border-color: #b99a72; }
+.ui-art #pad #bR:not(.off) { border-color: var(--accent); }
+.ui-art #comboCount { color: #ffd28c; }
+
+.ui-art .card, .ui-art #dlg {
+  border-color: #ad8c5d;
+  background-color: #17110e;
+}
+.ui-art .progressHead { background-color: #17110e; }
+.ui-art .progressHead::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -2px;
+  height: 6px;
+  background: url(frames/divider.svg) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.ui-art #toast {
+  background: url(frames/tooltip.svg) center / 100% 100% no-repeat, #1b120de8;
+  border-color: #8f6c46;
+}
+.ui-art .progressWallet { background: #1c1511; padding-inline: 8px; }
+.ui-art .statsStrip { border-color: #705537; }
+.ui-art .ledger h3, .ui-art .progressColumns h3, .ui-art .skillRowTitle {
+  color: #f4dfb8;
+}
+.ui-art .itemRow { border-color: #56412d; }
+.ui-art .itemIcon, .ui-art .itemDetail {
+  border-color: var(--rarity, #765838);
+}
+.ui-art .skillRowTitle .itemIcon, .ui-art .itemName .itemIcon, .ui-art .itemPick .itemIcon {
+  background: url(frames/item.svg) center / 100% 100%, #231611;
+  padding: 3px;
+}
+.ui-art .itemDetail {
+  background: linear-gradient(90deg,#211711,#19120e);
+  padding-right: 8px;
+}
+.ui-art [data-act=dismantle]:not(:disabled), .ui-art [data-act=sell]:not(:disabled) {
+  background-image: url(buttons/danger.svg);
+}
+.ui-art [data-act=equip]:not(:disabled), .ui-art [data-act=buy]:not(:disabled),
+.ui-art [data-act=enhance]:not(:disabled), .ui-art [data-act=craft]:not(:disabled) {
+  background-image: url(buttons/confirm.svg);
+}
+.equipmentDoll {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  grid-template-columns: 51px minmax(0,1fr) 51px;
+  grid-template-rows: repeat(5, 48px);
+  background: url(frames/panel.svg) center / 100% 100%, radial-gradient(ellipse,#36271d,#140e0c);
+  padding: 5px;
+}
+.equipmentArt {
+  display: block;
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  width: 100%;
+  height: 100%;
+  padding: 4px 12px;
+  object-fit: contain;
+  object-position: center bottom;
+  pointer-events: none;
+  opacity: .87;
+}
+.equipmentDoll .slot {
+  grid-column: 1;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  min-height: 0;
+  height: 45px;
+  padding: 2px;
+  border: 1px solid var(--rarity, #87643e);
+  background: url(frames/item.svg) center / 100% 100%, #1a120eea;
+  overflow: hidden;
+}
+.equipmentDoll .slot:nth-child(n+7) { grid-column: 3; }
+.equipmentDoll .slot:nth-child(2), .equipmentDoll .slot:nth-child(7) { grid-row: 1; }
+.equipmentDoll .slot:nth-child(3), .equipmentDoll .slot:nth-child(8) { grid-row: 2; }
+.equipmentDoll .slot:nth-child(4), .equipmentDoll .slot:nth-child(9) { grid-row: 3; }
+.equipmentDoll .slot:nth-child(5), .equipmentDoll .slot:nth-child(10) { grid-row: 4; }
+.equipmentDoll .slot:nth-child(6) { grid-row: 5; }
+.equipmentDoll .slot span { font-size: 0; }
+.equipmentDoll .slot small { font-size: 9px; line-height: 1; color: #d8bd95; }
+.equipmentDoll .slot .itemIcon { width: 26px; height: 26px; margin: 0; padding: 1px; }
+.equipmentDoll .slot[aria-pressed=true] { outline: 1px solid #f2c689; outline-offset: -2px; }

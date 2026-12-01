@@ -1,46 +1,9 @@
-import {spawn} from 'node:child_process';
-import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-const profile = await mkdtemp(join(tmpdir(), 'hd2d-v43-'));
-const browser = spawn(process.env.CHROMIUM || 'chromium', ['--headless','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'], {stdio:'ignore'});
-const pause = () => new Promise(r => setTimeout(r,100));
-async function until(check) {
-  for (let i=0;i<100;i++) {
-    const result = await check();
-    if (result) return result;
-    await pause();
-  }
-  throw Error('Timed out waiting for browser readiness');
-}
-let ws;
-try {
-  const port = await until(async () => (await readFile(profile+'/DevToolsActivePort','utf8').catch(()=> '')).split('\n')[0]);
-  const [page] = await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();
-  ws = new WebSocket(page.webSocketDebuggerUrl);
-  await new Promise((resolve,reject) => {ws.onopen=resolve; ws.onerror=reject;});
-  const pending = new Map(), errors = [];
-  let id = 0;
-  ws.onmessage = ({data}) => {
-    const msg = JSON.parse(data);
-    if (msg.id) pending.get(msg.id)?.(msg);
-    if (msg.method === 'Runtime.exceptionThrown') errors.push(msg.params.exceptionDetails);
-  };
-  const send = (method,params={}) => new Promise((resolve,reject)=>{
-    const current = ++id;
-    pending.set(current, ({error,result})=>{pending.delete(current); error ? reject(error) : resolve(result);});
-    ws.send(JSON.stringify({id:current,method,params}));
-  });
-  const run = async expression => {
-    const result = await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});
-    if (result.exceptionDetails) throw Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
-    return result.result.value;
-  };
-  const mobile = async (width,height) => send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
-  await send('Runtime.enable'); await send('Page.enable'); await mobile(844,390);
-  await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
+import { pause, withBrowser } from './browser-harness.mjs';
+
+await withBrowser(async ({ send, run, mobile, errors }) => {
   const snapshots = process.argv.includes('--screenshots');
   const root = fileURLToPath(new URL('../screenshots/v43/', import.meta.url));
   if (snapshots) await mkdir(root, { recursive: true });
@@ -76,12 +39,13 @@ try {
     b.forEach(([id,l,r,t,b,w,h,vw,vh])=>{assert(l>=-.6&&t>=-.6&&r<=vw+.6&&b<=vh+.6,JSON.stringify([id,l,r,t,b,vw,vh]));if(tap)assert(w>=43&&h>=43,JSON.stringify([id,w,h]));});
   };
   await check('!!window.HD2D && !document.querySelector("#picker").hidden');
-  assert.equal(await run('window.HD2D_BUILD'),'4.3.0');
+  const expected = JSON.parse(await readFile(new URL('../version.json', import.meta.url), 'utf8')).build;
+  assert.equal(await run('window.HD2D_BUILD'), expected);
   const rawHanma=await run("localStorage.getItem('hd2dDemo.v4.hanma')");
   const rawArca=await run("localStorage.getItem('hd2dDemo.v4.arca')");
   for(const [id,role] of Object.entries({hanma:'격투가',ironblood:'중갑 전사',arca:'원거리 마법사',heukyeong:'암살자'})) {
     await click(`[data-j="${id}"]`);
-    assert(await run(`document.querySelector('.epithet').textContent.includes('${role}') && document.querySelector('.pickFull').complete && document.querySelector('.pickFull').naturalWidth>0`));
+    await check(`document.querySelector('.epithet').textContent.includes('${role}') && document.querySelector('.pickFull').complete && document.querySelector('.pickFull').naturalWidth>0`);
     const pixels=await run("Array.from(document.querySelector('#pickSprite').getContext('2d').getImageData(0,0,96,96).data).reduce((a,b,i)=>a+(i%4===3&&b>0),0)");
     assert(pixels>100);
     await click('[data-form="1"]'); assert(await run("document.querySelector('[data-form=\"1\"]').getAttribute('aria-pressed')==='true'"));
@@ -235,11 +199,4 @@ try {
   assert.deepEqual(await run("[localStorage.getItem('pxrpg3.save'),localStorage.getItem('hd2dDemo.v1')]"),['main-marker','legacy-marker']);
   assert.deepEqual(errors,[]);
   console.log('v4.3 picker/save isolation + four jobs + 4 viewports + touch/controls + gameplay HUD and services + screenshots passed');
-} finally {
-  ws?.close();
-  const exited = browser.exitCode === null && browser.signalCode === null
-    ? new Promise(resolve => browser.once('exit', resolve)) : Promise.resolve();
-  browser.kill();
-  await exited;
-  await rm(profile, { recursive: true, force: true });
-}
+});
