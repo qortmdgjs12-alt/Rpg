@@ -2,6 +2,7 @@
 /* 장비·가방·제작 로직 (UI와 분리) */
 const INV = (() => {
   const G = () => GAME.G;
+  const hasSpace = (g = G()) => g.inv.length < 60;
   const byUid = uid => G().inv.find(i => i.uid === uid);
   const slotOf = it => Object.keys(G().eq).find(s => G().eq[s] === it.uid) || null;
   function targetSlot(it) {
@@ -31,12 +32,23 @@ const INV = (() => {
     for (const [k, n] of Object.entries(got)) G().mats[k] = (G().mats[k] || 0) + n;
     UI.dirty(); SAVE.auto('dismantle'); return got;
   }
-  function enhanceCost(it) { return { gold: DATA.enhance.gold(it.plus, it.lv), iron: DATA.enhance.iron(it.plus), ess: DATA.enhance.ess(it.plus), rate: DATA.enhance.rate(it.plus) }; }
+  function enhanceCost(it) {
+    const totalIron = DATA.enhance.iron(it.plus);
+    const mats = G().mats;
+    const stones = Math.min(mats.upgradeStone || 0, Math.max(0, totalIron - (mats.iron || 0)));
+    return {
+      gold: DATA.enhance.gold(it.plus, it.lv), iron: totalIron - stones, stones,
+      ess: DATA.enhance.ess(it.plus), rate: DATA.enhance.rate(it.plus),
+    };
+  }
   function enhance(it) {
     if (it.plus >= 15) return { err: '최대 강화(+15)예요' };
     const c = enhanceCost(it), g = G();
     if (g.gold < c.gold || (g.mats.iron || 0) < c.iron || (g.mats.ess || 0) < c.ess) return { err: '재료가 부족해요' };
-    g.gold -= c.gold; g.mats.iron -= c.iron; if (c.ess) g.mats.ess -= c.ess;
+    g.gold -= c.gold;
+    if (c.iron) g.mats.iron -= c.iron;
+    if (c.stones) g.mats.upgradeStone -= c.stones;
+    if (c.ess) g.mats.ess -= c.ess;
     const ok = Math.random() < c.rate;
     if (ok) { it.plus++; QUEST.on('enhance'); }
     after(); return { ok };
@@ -45,7 +57,7 @@ const INV = (() => {
     const g = G(); if (g.lv < r.lv) return { ok: false, why: `${r.lv}레벨 필요` };
     for (const [k, n] of Object.entries(r.cost)) if ((g.mats[k] || 0) < n) return { ok: false, why: `${DATA.mats[k].name} 부족` };
     if (g.gold < r.gold) return { ok: false, why: '골드 부족' };
-    if (g.inv.length >= 60) return { ok: false, why: '가방이 가득 참' };
+    if (!hasSpace(g)) return { ok: false, why: '가방이 가득 참' };
     return { ok: true };
   }
   function craft(r) {
@@ -66,5 +78,5 @@ const INV = (() => {
   }
   function sorted(list) { return list.slice().sort((a, b) => (b.legend ? 1 : 0) - (a.legend ? 1 : 0) || b.rar - a.rar || b.lv - a.lv || b.plus - a.plus); }
   function sortBag() { const g = G(); g.inv = sorted(g.inv); UI.dirty(); }
-  return { byUid, slotOf, equip, unequip, compare, dismantle, enhance, enhanceCost, canCraft, craft, sell, buy, savePreset, loadPreset, sorted, sortBag, targetSlot };
+  return { hasSpace, byUid, slotOf, equip, unequip, compare, dismantle, enhance, enhanceCost, canCraft, craft, sell, buy, savePreset, loadPreset, sorted, sortBag, targetSlot };
 })();

@@ -468,6 +468,12 @@
    "file": "external/icons/item_potion.png",
    "fallback": "textTile"
   },
+  "icon.mat.largePotion": {
+   "fallback": "alias:icon.mat.potion"
+  },
+  "icon.mat.upgradeStone": {
+   "fallback": "textTile"
+  },
   "icon.mat.elixir": {
    "file": "external/icons/item_elixir.png",
    "fallback": "textTile"

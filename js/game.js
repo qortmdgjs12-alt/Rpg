@@ -239,16 +239,18 @@ const GAME = (() => {
     }
     UI.awake(true);
   }
-  function usePotion() {
+  function usePotion(key = 'potion') {
     if (H.potCd > 0) return;
-    if (!G.mats.potion) { UI.toast('회복 물약이 없어요'); return; }
-    G.mats.potion--; G.hp = Math.min(H.max, G.hp + H.max * .4); H.potCd = 3;
+    if (!G.mats[key]) { UI.toast('회복 물약이 없어요'); return; }
+    const recovery = Math.min(H.max - G.hp, H.max * (key === 'largePotion' ? .8 : .4));
+    G.mats[key]--; G.hp += recovery; H.potCd = 3;
+    if (key === 'largePotion') SAVE.auto('potion');
     for (let i = 0; i < 14; i++) R.parts.push({ x: H.x + rnd(-10, 10), y: H.y - rnd(0, 40), vx: 0, vy: -rnd(20, 50), g: 0, life: .7, t: 0, col: ['#9ae08a', '#4a8a3a'], sz: 1 });
-    addNum(H.x, H.y - 66, Math.round(H.max * .4), -2);
+    addNum(H.x, H.y - 66, Math.round(recovery), -2);
   }
   function useMat(k) {
     if (!G.mats[k]) return;
-    if (k === 'potion') return usePotion();
+    if (k === 'potion' || k === 'largePotion') return usePotion(k);
     if (k === 'elixir') { G.mats.elixir--; H.tg = Math.min(100, H.tg + 60); UI.toast('투기 +60'); }
   }
 
@@ -930,6 +932,7 @@ const GAME = (() => {
     // fade
     if (fade > 0) { ctx.setTransform(density, 0, 0, density, 0, 0); ctx.fillStyle = `rgba(0,0,0,${fade})`; ctx.fillRect(0, 0, LW, LH); }
     for (const l of R.labels) UI.placeLabel(l, cam);
+    UI.placeHeroTitle(H.x, H.y - 75 * heroScale, cam, H.dead);
   }
   function drawHero() {
     const f = heroFrame(); if (!f) return;

@@ -21,6 +21,7 @@ const UI = (() => {
     $('heroName').textContent = DATA.heroDisplay.name;
     $('heroEpithet').textContent = DATA.heroDisplay.epithet;
     $('por').alt = DATA.heroDisplay.name;
+    $('heroTitle').textContent = COUPON.title;
     const place = (el, [x, y], w, h) => { el.style.left = (x - w / 2) + 'px'; el.style.top = (y - h / 2) + 'px'; };
     place($('bA'), POS.A, 84, 84); place($('bQ'), POS.Q, 56, 56); place($('bW'), POS.W, 56, 56); place($('bE'), POS.E, 56, 56);
     place($('bR'), POS.R, 64, 64); place($('rPill'), [POS.R[0] - 2, POS.R[1] + 43], 52, 18); place($('lockTag'), [32, 32], 40, 30);
@@ -116,6 +117,13 @@ const UI = (() => {
   }
   function mkLabel(x, y, t, c, icon) { const e = document.createElement('div'); e.className = 'lb ' + c; e.textContent = t; if (icon) { const im = document.createElement('img'); im.src = ASSETS.url(icon); im.alt = ''; im.className = 'lbi'; e.prepend(im); } $('labels').appendChild(e); return { e, x, y, t: 0, life: c === 'legend' ? 1.6 : (c === 'exp' || c === 'gold' || c === 'loot') ? 1.1 : .75 }; }
   function placeLabel(l, cam) { l.e.style.left = ((l.x - cam.x) * cam.zoom * 390 / 234) + 'px'; l.e.style.top = ((l.y - l.t * 24 - cam.y) * cam.zoom * 843.3 / 506) + 'px'; l.e.style.opacity = l.t > l.life - .25 ? Math.max(0, (l.life - l.t) / .25) : 1; }
+  function placeHeroTitle(x, y, cam, dead) {
+    const title = $('heroTitle');
+    title.hidden = dead || !COUPON.visibleTitle(G());
+    if (title.hidden) return;
+    title.style.left = ((x - cam.x) * cam.zoom * 390 / GAME.LW) + 'px';
+    title.style.top = ((y - cam.y) * cam.zoom * 843.3 / GAME.LH) + 'px';
+  }
   let toastT; function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 1900); }
   function banner(title, sub) { const bi = $('bnIcon'); if (bi) bi.style.display = 'none'; $('bnTitle').textContent = title; $('bnSub').textContent = sub || ''; const b = $('banner'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
   function bigBanner(t, s, icon) { banner(t, s); const b = $('bnIcon'); if (b) { if (icon) { b.src = ASSETS.url(icon); b.style.display = 'inline-block'; } else b.style.display = 'none'; } }
@@ -221,7 +229,8 @@ const UI = (() => {
         </div>
         <div class="grid" id="grid">${INV.sorted(g.inv.filter(i => !INV.slotOf(i))).map(it => itemTile(it, { sel: sel === it.uid })).join('')}${Array.from({ length: Math.max(0, 12 - g.inv.length) }, () => itemTile(null)).join('')}</div><div style="height:220px"></div>`
         : statsHtml(s);
-      d.querySelector('#cb').innerHTML = html;
+      const title = COUPON.visibleTitle(g);
+      d.querySelector('#cb').innerHTML = (title ? `<div class="char-title earned-title">${esc(title)}</div>` : '') + html;
       const mini = d.querySelector('#mini'); if (mini) drawMini(mini);
       if (sel) itemSheet(d, INV.byUid(sel), { refresh: () => { draw(); } });
     };
@@ -251,9 +260,9 @@ const UI = (() => {
   }
 
   // ---------------- 가방 ----------------
-  function openBag() {
-    const d = open(head('가방', '', [['eq', '장비'], ['mat', '재료']], 'eq') + `<div class="pbody" id="bb"></div>`);
-    let tab = 'eq', filt = 'all', sel = null;
+  function openBag(initialTab = 'eq') {
+    const d = open(head('가방', '', [['eq', '장비'], ['mat', '재료']], initialTab) + `<div class="pbody" id="bb"></div>`);
+    let tab = initialTab, filt = 'all', sel = null;
     const F = { all: () => true, weapon: i => i.slot === 'weapon', armor: i => ['head', 'top', 'bottom', 'gloves', 'shoes'].includes(i.slot), acc: i => ['neck', 'ring'].includes(i.slot), legend: i => i.rar >= 4 };
     const draw = () => {
       const g = G(); d.querySelector('.sub').textContent = `${g.inv.length}/60 · ${fmt(g.gold)}G`;
@@ -264,7 +273,9 @@ const UI = (() => {
           <button class="chip" data-a="bulk" style="margin-left:auto">일반·고급 일괄 분해</button></div>
           <div class="grid">${list.map(it => itemTile(it, { sel: sel === it.uid })).join('')}${Array.from({ length: Math.max(0, 18 - list.length) }, () => itemTile(null)).join('')}</div><div style="height:240px"></div>`;
       } else {
-        html = `<div style="padding:10px 14px;display:flex;flex-direction:column;gap:8px">${Object.keys(DATA.mats).map(k => { const m = DATA.mats[k], n = g.mats[k] || 0;
+        html = `<div style="padding:10px 14px;display:flex;flex-direction:column;gap:8px">${g.coupon?.box ? `<div class="row" style="padding:10px;border:1px solid #574125;gap:10px">
+          <div style="flex:1"><b>${COUPON.boxName} ×1</b><div class="xs muted">Lv.${COUPON.boxLevel}부터 개봉</div></div>
+          <button class="btn gold" data-a="legend-box" ${g.lv < COUPON.boxLevel ? 'disabled' : ''}>선택</button></div>` : ''}${Object.keys(DATA.mats).map(k => { const m = DATA.mats[k], n = g.mats[k] || 0;
           return `<div class="row" style="border-bottom:1px solid #1e2028;padding:6px 0">${matTile(k, n)}<div style="flex:1"><div class="row"><b style="font-size:13px">${esc(m.name)}</b><span style="margin-left:auto;font:14px monospace">×${n}</span></div><div class="xs muted" style="line-height:1.5">${esc(m.desc)}</div></div>${m.use ? `<button class="btn" data-use="${k}" ${n ? '' : 'disabled'}>사용</button>` : ''}</div>`; }).join('')}</div>`;
       }
       d.querySelector('#bb').innerHTML = html;
@@ -274,11 +285,39 @@ const UI = (() => {
       '[data-tab]': el => { tab = el.dataset.tab; d.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b === el)); sel = null; draw(); },
       '[data-f]': el => { filt = el.dataset.f; draw(); },
       '[data-a=bulk]': () => { const list = G().inv.filter(i => i.rar <= 1 && !i.lock && !INV.slotOf(i)); if (!list.length) return toast('분해할 일반·고급 장비가 없어요'); confirmBox(`일반·고급 장비 ${list.length}개를 분해할까요? (잠금·착용 장비 제외)`, () => { const got = INV.dismantle(list); toast('분해: ' + Object.entries(got).map(([k, n]) => `${DATA.mats[k].name} ${n}`).join(', ')); draw(); }); },
+      '[data-a=legend-box]': openLegendBox,
       '[data-use]': el => { GAME.useMat(el.dataset.use); draw(); },
       '[data-uid]': el => { sel = +el.dataset.uid; draw(); },
     });
     draw();
   }
+  function openLegendBox() {
+    const g = G();
+    if (!g.coupon?.box || g.lv < COUPON.boxLevel) return;
+    const d = open(head(COUPON.boxName, '한마 유지로의 전설 빌드 무기 1개 선택') + `<div class="pbody" style="padding:14px;display:flex;flex-direction:column;gap:8px">
+      ${COUPON.choices.map(k => {
+        const gear = DATA.legend[k];
+        return `<button class="opt" data-legend="${k}" style="align-items:center;padding:10px;text-align:left">
+          <img src="${ASSETS.url('icon.legend.' + k)}" alt="" width="40" height="40" class="px">
+          <span><b style="color:#ffd27a">${esc(gear.name)}</b><br><span class="xs muted">${esc(gear.eff)}</span></span>
+        </button>`;
+      }).join('')}
+      <button class="btn" data-a="box-back">가방으로 돌아가기</button>
+    </div>`);
+    bind(d, {
+      '[data-a=box-back]': () => openBag('mat'),
+      '[data-legend]': el => {
+        const key = el.dataset.legend;
+        confirmBox(`${DATA.legend[key].name}을(를) 받으시겠어요?`, async () => {
+          const error = await COUPON.openBox(key);
+          if (error) return toast(error);
+          toast(`${DATA.legend[key].name} 획득`);
+          if (d.isConnected) openBag('eq');
+        });
+      },
+    });
+  }
+
   function confirmBox(text, ok) {
     const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="card" style="border-color:#3a3d46"><div style="font-size:14px;line-height:1.6">${esc(text)}</div><div class="row" style="width:100%"><button class="btn" style="flex:1" data-n>취소</button><button class="btn gold" style="flex:1" data-y>확인</button></div></div>`;
     $('layer').appendChild(m); m.querySelector('[data-n]').onclick = () => m.remove(); m.querySelector('[data-y]').onclick = () => { m.remove(); ok(); };
@@ -344,7 +383,7 @@ const UI = (() => {
           top = `<div class="row" style="justify-content:center;gap:14px">${itemTile(it)}<div style="font-size:20px;color:#c9a253">→</div><div style="font:700 22px monospace;color:#ffd27a">+${it.plus + 1}</div></div>
             <div style="text-align:center;margin-top:6px"><b>${esc(it.name)}</b> <span class="muted sm">+${it.plus}</span></div>
             <div style="display:flex;flex-direction:column;gap:2px;margin:8px auto;width:250px">${Object.entries(it.stats).map(([k, v]) => `<div class="row sm"><span class="muted">${DATA.statName[k]}</span><span style="margin-left:auto">${fmtStat(k, v * m0)} → <b class="up">${fmtStat(k, v * m1)}</b></span></div>`).join('')}</div>
-            <div class="row" style="justify-content:center;gap:12px" class="sm"><span>성공률 <b style="color:${c.rate >= .8 ? '#9bd07a' : c.rate >= .5 ? '#e8d49a' : '#e06a5a'}">${Math.round(c.rate * 100)}%</b></span><span style="color:${g.gold >= c.gold ? '' : '#e06a5a'}">${c.gold}G</span><span style="color:${(g.mats.iron || 0) >= c.iron ? '' : '#e06a5a'}">철 ${c.iron}</span>${c.ess ? `<span style="color:${(g.mats.ess || 0) >= c.ess ? '' : '#e06a5a'}">정수 ${c.ess}</span>` : ''}</div>
+            <div class="row sm" style="justify-content:center;gap:12px;flex-wrap:wrap"><span>성공률 <b style="color:${c.rate >= .8 ? '#9bd07a' : c.rate >= .5 ? '#e8d49a' : '#e06a5a'}">${Math.round(c.rate * 100)}%</b></span><span style="color:${g.gold >= c.gold ? '' : '#e06a5a'}">${c.gold}G</span><span style="color:${(g.mats.iron || 0) >= c.iron ? '' : '#e06a5a'}">철 ${c.iron}</span>${c.stones ? `<span>강화석 ${c.stones}</span>` : ''}${c.ess ? `<span style="color:${(g.mats.ess || 0) >= c.ess ? '' : '#e06a5a'}">정수 ${c.ess}</span>` : ''}</div>
             <div class="xs muted" style="text-align:center;margin-top:4px">실패해도 장비는 사라지지 않고 재료만 소모돼요</div>
             <div class="row" style="margin-top:8px"><button class="btn gold" style="flex:1" data-a="enh" ${atSmith ? '' : 'disabled'}>${atSmith ? '강화' : '마을 대장간에서 강화 가능'}</button></div>`; }
         html = `<div style="padding:12px 14px;background:linear-gradient(#1a1410,#0c0d11);border-bottom:1px solid #2a2c34;min-height:220px">${top}${msg ? `<div style="text-align:center;margin-top:6px;font-weight:700;color:${msg.includes('성공') ? '#9bd07a' : '#e06a5a'}">${msg}</div>` : ''}</div>
@@ -442,8 +481,16 @@ const UI = (() => {
         html = `<div style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">${nxt && nxt.offer ? `<div class="sm" style="color:#ffd27a">새 의뢰: ${esc(nxt.q.title)} — ${esc(DATA.npcs[nxt.q.giver].bld)}</div>` : ''}<b class="sm muted">진행 중</b>${act.map(card).join('') || '<div class="sm muted">진행 중인 퀘스트가 없어요</div>'}<b class="sm muted" style="margin-top:8px">완료</b>${done.map(([k]) => `<div class="sm muted">✓ ${esc(DATA.quests[k].title)}${g.quests[k].times > 1 ? ' ×' + g.quests[k].times : ''}</div>`).join('') || '<div class="sm muted">—</div>'}</div>`;
       } else if (tab === 'set') {
         const seg = (k, opts) => `<div class="row" style="gap:0">${opts.map(([v, n]) => `<button class="chip ${s[k] === v ? 'on' : ''}" data-set="${k}" data-v="${v}">${n}</button>`).join('')}</div>`;
-        html = `<div style="padding:12px 14px;display:flex;flex-direction:column;gap:2px">${[['피해량 표시', seg('dmgNum', [[1, '켬'], [0, '끔']])], ['화면 진동', seg('shake', [[1, '켬'], [0, '끔']])], ['실내 환경음', seg('ambient', [[1, '켬'], [0, '끔']])], ['버튼 크기', seg('uiScale', [[.9, '작게'], [1, '보통'], [1.1, '크게']])]]
+        html = `<div style="padding:12px 14px;display:flex;flex-direction:column;gap:2px">${[['피해량 표시', seg('dmgNum', [[1, '켬'], [0, '끔']])], ['화면 진동', seg('shake', [[1, '켬'], [0, '끔']])], ['실내 환경음', seg('ambient', [[1, '켬'], [0, '끔']])], ['칭호 표시', seg('showTitle', [[1, '켬'], [0, '끔']])], ['버튼 크기', seg('uiScale', [[.9, '작게'], [1, '보통'], [1.1, '크게']])]]
           .map(([a, b]) => `<div class="row" style="padding:10px 0;border-bottom:1px solid #1e2028"><span style="font-size:14px">${a}</span><span style="margin-left:auto">${b}</span></div>`).join('')}
+          <form class="coupon-form">
+            <b>쿠폰 등록</b>
+            ${g.coupon ? '<div class="sm muted">이 저장 슬롯에서 등록 완료</div>' : `<div class="row">
+              <input id="couponInput" name="code" type="text" aria-label="쿠폰 코드" placeholder="쿠폰 코드" required maxlength="80" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done">
+              <button class="btn gold" type="submit">등록</button>
+            </div>`}
+            <output class="sm" role="status"></output>
+          </form>
           <div class="xs muted" style="margin-top:10px;line-height:1.6">배경음·효과음은 아직 구현되지 않았어요. 그래픽 품질 설정과 스킬 버튼 위치 변경도 다음 버전 항목입니다.</div></div>`;
       } else {
         html = `<div style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">
@@ -456,11 +503,30 @@ const UI = (() => {
       }
       d.querySelector('#sy').innerHTML = html;
     };
+    d.addEventListener('submit', async event => {
+      const form = event.target;
+      if (!form.matches('.coupon-form')) return;
+      event.preventDefault();
+      const button = form.querySelector('button[type="submit"]');
+      if (!button || button.disabled) return;
+      button.disabled = true;
+      const error = await COUPON.redeem(form.elements.code.value);
+      if (error) {
+        form.querySelector('output').textContent = error;
+        button.disabled = false;
+        return;
+      }
+      if (form.isConnected) {
+        draw();
+        d.querySelector('.coupon-form output').textContent = '쿠폰 보상을 받았어요. 선택 상자는 가방 → 재료에 있어요.';
+      }
+      toast('쿠폰 보상 획득');
+    });
     bind(d, {
       '[data-tab]': el => { tab = el.dataset.tab; d.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b === el)); draw(); },
       '[data-track]': el => { G().track = el.dataset.track; isDirty = true; draw(); },
       '[data-set]': el => { const k = el.dataset.set; G().settings[k] = +el.dataset.v; if (k === 'ambient') { if (G().settings.ambient && GAME.R.map?.room) INTERIORS.unlockSound(); GAME.syncRoomSound(); } applyScale(); SAVE.auto('settings'); draw(); },
-      '[data-a=save]': () => { SAVE.write('manual'); toast('저장했어요'); },
+      '[data-a=save]': () => { toast(SAVE.write('manual') ? '저장했어요' : '저장하지 못했어요. 다른 화면의 변경이나 저장 공간을 확인해 주세요.'); },
       '[data-a=exp]': () => { const j = SAVE.exportJson(); const io = d.querySelector('#io');
         try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([j], { type: 'application/json' })); a.download = `pixelrpg_save_Lv${G().lv}.json`; a.click(); } catch (e) {}
         io.innerHTML = `<div class="xs muted">다운로드가 막힌 환경이면 아래 내용을 복사해 보관하세요.</div><textarea readonly>${esc(j)}</textarea><button class="btn" data-a="copy">복사</button>`; },
@@ -536,7 +602,7 @@ const UI = (() => {
 
   function tick(el) { hudT += el; if (hudT > .05) { hudT = 0; hud(); } SAVE.auto('tick'); }
   return {
-    layout, applyScale, tick, toast, banner, bigBanner, onMapEnter, awake, bossBar, saved, mkLabel, placeLabel, levelUp, questDone, death, openBuilding,
+    layout, applyScale, tick, toast, banner, bigBanner, onMapEnter, awake, bossBar, saved, mkLabel, placeLabel, placeHeroTitle, levelUp, questDone, death, openBuilding,
     openChar, openBag, openSkill, openForge, openSys, openDev, close,
     dirty: () => { isDirty = true; }, blocking: () => !!panel || !!modal, paused: () => !!panel || !!modal,
   };
