@@ -102,8 +102,10 @@ export class UI {
     const sa = this.safeArea();
     for (const [k, v] of [['--sl', sa.l], ['--sr', sa.r], ['--st', sa.t], ['--sb', sa.b]]) this.stage.style.setProperty(k, (v / s).toFixed(1) + 'px');
     const changed = W !== this.W || H !== this.H || Math.abs(s - (this.scale || 0)) > 1e-4 || land !== this.land;
+    const rotated = this.land !== undefined && land !== this.land;
     this.W = W; this.H = H; this.scale = s; this.land = land;
     Object.assign(this.stage.style, { width: W + 'px', height: H + 'px', left: ((iw - W * s) / 2) + 'px', top: ((ih - H * s) / 2) + 'px', transform: `scale(${s})` });
+    if (rotated) this.releaseInput?.();   // 회전 직후 남은 이동 입력 제거
     document.body.classList.toggle('land', land);
     this.stage.classList.toggle('hud-compact', W - (sa.l + sa.r) / s < 875);
     this.stage.classList.toggle('picker-wide', iw - sa.l - sa.r >= 1050);
@@ -117,37 +119,45 @@ export class UI {
     const IN = sim.S.input, st = this.stage;
     const local = e => { const r = st.getBoundingClientRect(), s = r.width / this.W; return [(e.clientX - r.left) / s, (e.clientY - r.top) / s]; };
     let J = [0, 0];
+    // v4.4.6 모바일 입력 복구: 손가락 수(e.touches)를 따로 추적해 pointerup 이 빠져도 입력이 남지 않게 한다
+    this.touches = 0;
+    const capture = (el, id) => { try { el.setPointerCapture(id); } catch (e) { /* iOS·인앱 브라우저에서 실패해도 문서 단위 해제가 처리 */ } };
     const moveJoy = ([x, y]) => { let dx = x - J[0], dy = y - J[1]; const d = Math.hypot(dx, dy), m = 40; if (d > m) { dx *= m / d; dy *= m / d; } IN.jx = dx / m; IN.jy = dy / m; $('knob').style.transform = `translate(${dx}px,${dy}px)`; };
     const z = $('joyZone'); let joyId = null;
     z.addEventListener('pointerdown', e => {
       const r = $('joy').getBoundingClientRect(), sr = st.getBoundingClientRect(), s = sr.width / this.W;
       J = [(r.left + r.width / 2 - sr.left) / s, (r.top + r.height / 2 - sr.top) / s];
       if (joyId !== null) return;
-      joyId = e.pointerId; z.setPointerCapture(e.pointerId); moveJoy(local(e)); this.app.audio.unlock();
+      joyId = e.pointerId; joyType = e.pointerType; lastJoy = [e.clientX, e.clientY]; capture(z, e.pointerId); moveJoy(local(e)); this.app.audio.unlock();
+      this.app.travel?.stop();
     });
-    z.addEventListener('pointermove', e => { if (e.pointerId === joyId) moveJoy(local(e)); });
-    const end = e => { if (e.pointerId === joyId) { joyId = null; IN.jx = IN.jy = 0; $('knob').style.transform = ''; } };
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => z.addEventListener(t, end));
+    let joyType = null, lastJoy = [0, 0];
+    const releaseJoy = () => { if (joyId !== null && z.hasPointerCapture?.(joyId)) try { z.releasePointerCapture(joyId); } catch (e) { /* 무시 */ } joyId = null; joyType = null; IN.jx = IN.jy = 0; $('knob').style.transform = ''; };
+    // 캡처가 실패해 이벤트가 다른 요소로 가도 문서 단위에서 받는다
+    document.addEventListener('pointermove', e => { if (e.pointerId === joyId) { lastJoy = [e.clientX, e.clientY]; moveJoy(local(e)); } }, { passive: true });
+    const end = e => { if (e.pointerId === joyId) releaseJoy(); };
+    ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, end, true));
+    z.addEventListener('lostpointercapture', end);
     const attackKeys = new Set();
     let touchAttack = null;
     const updateHold = () => { IN.hold = touchAttack !== null || attackKeys.size > 0; };
+    const buttons = [];
     const btn = (id, k) => {
       const b = $(id);
       let pointer = null;
       b.addEventListener('pointerdown', e => {
         if (e.button !== 0 || pointer !== null) return;
         e.preventDefault(); this.app.audio.unlock();
-        pointer = e.pointerId; b.setPointerCapture(pointer); b.classList.add('p');
+        pointer = e.pointerId; capture(b, pointer); b.classList.add('p');
         if (k === 'A') { touchAttack = pointer; updateHold(); }
         if (k === 'Q' && this.job.id === 'arca') this.toggleAim();
         else this.app.press(k);
       });
-      const release = e => {
-        if (e.pointerId !== pointer) return;
-        pointer = null; b.classList.remove('p');
-        if (k === 'A') { touchAttack = null; updateHold(); }
-      };
-      for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(name, release);
+      const clear = () => { pointer = null; b.classList.remove('p'); if (k === 'A') { touchAttack = null; updateHold(); } };
+      const release = e => { if (e.pointerId === pointer) clear(); };
+      b.addEventListener('lostpointercapture', release);
+      for (const name of ['pointerup', 'pointercancel']) document.addEventListener(name, release, true);
+      buttons.push({ clear, get held() { return pointer !== null; } });
     };
     btn('bA', 'A'); btn('bQ', 'Q'); btn('bW', 'W'); btn('bE', 'E'); btn('bR', 'R'); btn('bD', 'D'); btn('bP', 'P');
     $('bI').onclick = () => { this.app.audio.unlock(); this.app.press('I'); };
@@ -175,11 +185,27 @@ export class UI {
     addEventListener('keyup', e => { const mk = CODE[e.code]; if (mk) IN.keys[mk] = 0; if (attackKeys.delete(e.code)) updateHold(); });
     // v4.4.4: 탭 전환·포인터 취소에서 이동 입력이 남지 않도록 같은 정리를 한다
     document.addEventListener('visibilitychange', () => { if (document.hidden) dispatchEvent(new Event('blur')); });
-    addEventListener('blur', () => {
-      if (joyId !== null && z.hasPointerCapture(joyId)) z.releasePointerCapture(joyId);
-      joyId = null; $('knob').style.transform = '';
+    /** 모든 이동·공격 유지 입력을 0 으로 (blur · 탭 숨김 · 회전 · 메뉴/대화 열기 · 맵 전환 · 손가락 0개) */
+    this.releaseInput = () => {
+      releaseJoy();
+      for (const b of buttons) b.clear();
       attackKeys.clear(); touchAttack = null; updateHold(); IN.keys = {}; IN.jx = IN.jy = 0;
-    });
+    };
+    addEventListener('blur', () => this.releaseInput());
+    addEventListener('orientationchange', () => this.releaseInput());
+    addEventListener('pagehide', () => this.releaseInput());
+    // 손가락 수 추적: pointer 이벤트가 빠지는 브라우저(구형 WKWebView, 가장자리 제스처)에서도 손을 떼면 해제
+    const touchSync = e => {
+      this.touches = e.touches.length;
+      if (!this.touches) { if (joyType !== 'mouse') releaseJoy(); for (const b of buttons) if (b.held) b.clear(); return; }
+      if (joyId !== null && joyType === 'touch' && e.type !== 'touchstart') {   // 남은 손가락 중 조이스틱 손가락(마지막 위치 근처)이 없으면 조이스틱만 해제
+        const r = z.getBoundingClientRect();
+        const near = [...e.touches].some(t => Math.hypot(t.clientX - lastJoy[0], t.clientY - lastJoy[1]) < 56 ||
+          (t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top && t.clientY <= r.bottom));
+        if (!near) releaseJoy();
+      }
+    };
+    for (const t of ['touchstart', 'touchend', 'touchcancel']) document.addEventListener(t, touchSync, { capture: true, passive: true });
     document.addEventListener('touchmove', e => { if (!e.target.closest('.scroll,.card')) e.preventDefault(); }, { passive: false });
     addEventListener('contextmenu', e => e.preventDefault());
     // WebKit의 브라우저 제스처를 막고, 아래의 두 손가락 카메라 제스처는 그대로 받는다.
@@ -293,6 +319,8 @@ export class UI {
   // ---------------------------------------------------------------- 캐릭터 선택
   syncOverlay() {
     const modal = !$('picker').hidden || !$('settings').hidden || !$('progressPanel').hidden || !$('death').hidden || !$('mapPanel').hidden || !!this.dlg;
+    // HUD 가 inert 가 되면 눌린 조이스틱·버튼의 pointerup 이 오지 않는다 → 열기 전에 입력을 비운다
+    if (modal && !$('hud').inert) this.releaseInput?.();
     $('hud').inert = modal;
   }
 
@@ -488,6 +516,7 @@ export class UI {
 
   // ---------------------------------------------------------------- 대화
   dialog({ name, portrait, lines, sub, onEnd, choices }) {
+    this.releaseInput?.();
     this.dlg = { lines: lines.slice(), i: 0, onEnd, choices };
     const el = $('dlg'); el.hidden = false; this.syncOverlay();
     $('dlgName').textContent = name; $('dlgSub').textContent = sub || '';

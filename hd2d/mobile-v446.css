@@ -1,0 +1,23 @@
+/* HD-2D v4.4.6 모바일 핫픽스 — HUD 배치 충돌 정리 (기존 디자인 토큰 유지, 마지막에 로드).
+   가로(주력): 확대 버튼을 조이스틱 영역 밖으로, 조이스틱 영역을 확대 버튼과 겹치지 않게.
+   세로: 1행 상태 · 2행 메뉴 · 3행 퀘스트(왼쪽)/미니맵(오른쪽) · 지역명은 미니맵 아래 · 보스바·FPS 는 그 아래. */
+.land #zoomBox, .ui-v443.land #zoomBox { top: calc(168px + var(--st)); bottom: auto; left: calc(10px + var(--sl)); }
+.land #joyZone { height: 46%; }
+
+.port #demoTag { top: auto; bottom: calc(4px + var(--sb)); left: 50%; transform: translateX(-50%); font-size: 8px; opacity: .45; background: none; border: 0; }
+.ui-v443.port #status { top: calc(8px + var(--st)) !important; left: calc(10px + var(--sl)) !important; right: calc(10px + var(--sr)); }
+.ui-v443.port .vitals { width: auto; flex: 1; max-width: 260px; }
+.ui-v443.port #hudNav { top: calc(82px + var(--st)); right: calc(8px + var(--sr)); left: auto; }
+.ui-v443.port #progressHud { top: calc(140px + var(--st)); left: calc(10px + var(--sl)); max-width: calc(100% - 140px - var(--sl) - var(--sr)); }
+.ui-v443.port #miniMap { top: calc(140px + var(--st)); right: calc(12px + var(--sr)); }
+.ui-v443.port #mapBox { top: calc(234px + var(--st)); right: calc(12px + var(--sr)); left: auto; text-align: right; }
+.ui-v443.port #bossBar, .ui-v443.port .hud-compact #bossBar { top: calc(276px + var(--st)); width: min(320px, 76%); }
+.ui-v443.port #fpsBox { top: calc(232px + var(--st)); bottom: auto; left: calc(10px + var(--sl)); right: auto; transform: none; }
+.ui-v443.port #zoomBox { top: auto; right: auto; left: calc(10px + var(--sl)); bottom: calc(240px + var(--sb)); flex-direction: row; }
+.ui-v443.port #comboHud { top: calc(318px + var(--st)); }
+.port .banner, .port #banner { top: 34% !important; }
+.port #navChip { bottom: auto; top: calc(318px + var(--st)); }
+.port #castBar { bottom: auto; top: calc(358px + var(--st)); }
+.port #zoomBox button { width: 46px; height: 42px; }
+.port #joyZone { height: 232px; }
+.port #bP, .port #bD { width: 46px; height: 46px; }
