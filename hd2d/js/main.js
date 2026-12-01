@@ -1,11 +1,12 @@
 /* =========================================================
    HD-2D 기술 데모 — 진입점
    본편 js/data.js · js/assets.js (DATA, ASSETS) 를 그대로 불러와 재사용한다.
-   저장 키: hd2dDemo.v1 (본편 pxrpg3.save / pxrpg3.dev / pxrpg2 와 분리)
+   설정과 직업별 진행은 hd2dDemo.v4 키 공간에 저장한다.
    ========================================================= */
 /* global ASSETS, DATA */
 import * as THREE from 'three';
 import { createSim, jobInfo } from './sim.js';
+import { PROFILE_KEY, LEGACY_KEY, createProgression, freshCharacter } from './progression.js';
 import { MAPS, toL, toW } from './maps.js';
 import { BUILDERS, animateWorld } from './world.js';
 import { Engine, PRESETS, summarize } from './engine.js';
@@ -18,23 +19,29 @@ import { jobView } from './job-views.js';
 import { baseTexture } from './sprites.js';
 import * as TX from './textures.js';
 
-const SAVE_KEY = 'hd2dDemo.v1';
 const params = new URLSearchParams(location.search);
+const slotKey = id => PROFILE_KEY + '.' + id;
 const store = {
-  load() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || null; } catch (e) { return null; } },
-  write(v) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  load(key) { try { return JSON.parse(localStorage.getItem(key)) || null; } catch (e) { return null; } },
+  write(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (e) { return false; } },
 };
 
 const App = {
-  worlds: {}, near: null, busy: false,
+  worlds: {}, near: null, busy: false, lab: params.get('lab') === '1',
+  input: { keys: {}, jx: 0, jy: 0, hold: false },
   async boot() {
     if (await staleBuild()) return;
     const tag = document.getElementById('buildTag'); if (tag) tag.textContent = 'v' + (window.HD2D_BUILD || '?');
     const bar = document.getElementById('loadBar');
     await ASSETS.load(p => { bar.style.width = (p * 70).toFixed(0) + '%'; });
-    const loaded = store.load();
-    this.save = Object.assign({ settings: { preset: guessPreset(), fps: true, auto: false, sfx: true }, map: 'town', bench: [], job: null }, loaded || {});
+    const legacy = store.load(LEGACY_KEY), current = store.load(PROFILE_KEY);
+    const preferences = current || legacy || {};
+    this.save = {
+      job: preferences.job || null, bench: preferences.bench || [],
+      settings: { preset: guessPreset(), fps: true, auto: false, sfx: true, ...preferences.settings },
+    };
     const askJob = !this.save.job && !params.get('job');
+    this.pendingSelection = askJob;
     const wantJob = params.get('job') || this.save.job || 'hanma';
     this.save.job = jobInfo(wantJob)?.playableHere ? wantJob : 'hanma';
     if (params.get('q') && PRESETS[params.get('q')]) this.save.settings.preset = params.get('q');
@@ -42,8 +49,7 @@ const App = {
     this.fx = new FX(this.engine);
     this.view = new View(this.engine, this.fx);
     this.audio = new Audio(this);
-    this.sim = createSim({ lv: 12, job: this.save.job, hanmaBuild: this.save.settings.hanmaBuild,
-      ultCd: Math.max(0, ((this.save.hanmaUltUntil || 0) - Date.now()) / 1000) });
+    this.createCharacter(this.save.job);
     this.ui = new UI(this);
     this.ui.icons();
     this.ui.bindInput(this.sim);
@@ -57,21 +63,53 @@ const App = {
     // 로딩 화면에서 세 지역을 만들고 한 번씩 진입해 셰이더를 컴파일하고, 캐릭터·보스 시트와 이펙트 텍스처를 GPU 에 미리 올린다.
     // → 첫 지역 이동(약 1.2초 정지)·첫 각성(시트 교체) 때의 순간 프레임 저하 제거
     this.preloadTextures();
-    const ids = ['town', 'smithy', 'ruins'], requestedMap = params.get('map') || this.save.map;
+    const ids = ['town', 'smithy', 'ruins'];
+    const requestedMap = this.lab ? params.get('map') : this.progress.character.map;
     const start = ids.includes(requestedMap) ? requestedMap : 'town';
-    for (const id of ids.filter(i => i !== start)) { await this.go(id, null, true, true); this.engine.render(this.world_.scene); bar.style.width = (72 + ids.indexOf(id) * 4) + '%'; await new Promise(r => setTimeout(r, 0)); }
+    for (const id of ids.filter(i => i !== start)) {
+      await this.go(id, null, true, true); this.engine.render(this.world_.scene);
+      bar.style.width = (72 + ids.indexOf(id) * 4) + '%';
+      await new Promise(r => setTimeout(r, 0));
+    }
     bar.style.width = '85%';
-    await this.go(start, null, true);
+    await this.go(start, this.savedPosition(start), true);
     bar.style.width = '100%';
     document.getElementById('load').remove();
     this.last = performance.now(); requestAnimationFrame(t => this.frame(t));
-    if (params.get('boss')) setTimeout(() => { this.sim.S.mons.forEach(m => { m.hp = 0; m.dead = 2.3; }); this.sim.dev.boss(); }, 300);
+    addEventListener('pagehide', () => this.progress?.checkpoint(true));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.progress?.checkpoint(true); });
+    if (this.lab && params.get('boss')) setTimeout(() => { this.sim.S.mons.forEach(m => { m.hp = 0; m.dead = 2.3; }); this.sim.dev.boss(); }, 300);
     if (askJob && !params.get('bench')) this.ui.openPicker(true);
-    if (params.get('bench')) setTimeout(() => this.bench(+params.get('bench') || 15), 1500);
+    if (this.lab && params.get('bench')) setTimeout(() => this.bench(+params.get('bench') || 15), 1500);
     window.HD2D = this;
   },
+  inspectSlot(id) {
+    const c = store.load(slotKey(id));
+    return c?.job === id && c.version === 1 && Number.isInteger(c.lv) && Array.isArray(c.inv) && c.eq && c.quests ? c : null;
+  },
+  createCharacter(id) {
+    this.input.keys = {}; this.input.jx = this.input.jy = 0; this.input.hold = false;
+    const character = !this.lab && this.inspectSlot(id) || freshCharacter(id);
+    this.sim = createSim({ job: id, input: this.input, character: this.lab ? null : character,
+      ultCd: Math.max(0, ((character.ultUntil || 0) - Date.now()) / 1000) });
+    if (this.lab) character.lv = this.sim.S.lv;
+    this.progress = createProgression(this.sim, character, (type, detail) => {
+      if (type === 'dirty') this.ui?.refreshProgress();
+      else this.sim.S.ev.push({ ...detail, type });
+    }, c => {
+      if (this.lab || this.pendingSelection || store.write(slotKey(c.job), c)) return true;
+      this.ui?.toast('저장에 실패했어요. 브라우저 저장 공간을 확인해 주세요.');
+      return false;
+    });
+    if (!this.lab) this.sim.attachProgression(this.progress);
+  },
+  savedPosition(map) {
+    const c = this.progress.character, p = c.position;
+    if (c.map !== map || !Number.isFinite(p?.x) || !Number.isFinite(p?.y)) return null;
+    return [...toW(p.x, p.y), ['d', 'u', 'l', 'r'].includes(p.dir) ? p.dir : 'u'];
+  },
   preloadTextures() {
-    const r = this.engine.renderer, keys = ['hero', 'hero_t', 'hero.ironblood', 'hero.ironblood_t', 'hero.arca', 'hero.arca_t', 'boss.fenri', 'boss.fenri_enrage', 'wolf'];
+    const r = this.engine.renderer, keys = ['hero', 'hero_t', 'hero.ironblood', 'hero.ironblood_t', 'hero.arca', 'hero.arca_t', 'hero.heukyeong', 'hero.heukyeong_t', 'boss.fenri', 'boss.fenri_enrage', 'wolf'];
     for (const k of keys) { const o = ASSETS.get(k); if (o && o.img) try { r.initTexture(baseTexture(o.img)); } catch (e) { /* 무시 */ } }
     for (const t of [TX.crack(), TX.crackGlow(), TX.softDot(), TX.petal(), TX.glow()]) try { r.initTexture(t); } catch (e) { /* 무시 */ }
   },
@@ -81,56 +119,83 @@ const App = {
   },
   async go(id, at, first, warm = false) {
     if (this.busy) return; this.busy = true;
+    this.ui.cancelAim();
+    const paused = this.sim.S.paused;
+    this.sim.S.paused = true;
     if (!first) { await fadeTo(this.ui, 1, .25); }
     const M = MAPS[id], W = this.getWorld(id);
     const [x, y] = at ? toL(at[0], at[1]) : M.start;
-    this.sim.setMap(M, x, y); if (at && at[2]) this.sim.H.dir = at[2];
+    this.sim.setMap(M, x, y);
+    if (!this.sim.validPosition(x, y)) [this.sim.H.x, this.sim.H.y] = M.start;
+    if (at && at[2]) this.sim.H.dir = at[2];
     this.sim.clearExit();
     this.view.setWorld(W, this.sim); this.fx.setScene(W); this.world_ = W;
     this.ui.clearWorldLabels(); this.ui.mapName(M); this.ui.bossBar(null);
-    if (!warm) { this.save.map = id; this.persist(); }
+    if (!warm) { this.progress.checkpoint(true); this.persist(); }
+    this.ui.refreshProgress();
     // 셰이더 예열: 첫 렌더 전 컴파일 (전환 직후 끊김 방지)
     this.view.update(this.sim, 0, 0); this.view.updateCamera(this.sim, 1 / 60);
     if (!W.warmed) { W.warmed = true; this.fx.prewarm(W, this.engine.renderer, this.engine.camera, this.sim.H.x, this.sim.H.y); this.view.ghost(this.sim.H); }
     try { this.engine.renderer.compile(W.scene, this.engine.camera); } catch (e) { /* 일부 드라이버 */ }
-    this.busy = false;
     if (!first) await fadeTo(this.ui, 0, .3); else this.ui.fade(0);
+    this.sim.S.paused = paused; this.busy = false;
     if (!first) this.ui.banner(M.name, M.sub);
   },
   get world() { return this.world_; },
-  setJob(id) {
-    if ((id === 'hanma' && id === this.sim.job.id) || !this.sim.setJob(id)) return;
+  async setJob(id) {
+    if (!jobInfo(id)?.playableHere || this.busy) return;
+    if (id === this.sim.job.id) {
+      this.pendingSelection = false; this.progress.checkpoint(true); this.persist(); this.ui.closePicker(); return;
+    }
+    if (!this.pendingSelection) this.progress.checkpoint(true);
+    this.pendingSelection = false;
+    this.createCharacter(id);
     this.save.job = id; this.persist();
-    this.ui.icons(); this.ui.awake(false); this.ui.toast(`${this.sim.job.name} — ${this.sim.job.role}`);
+    this.ui.closePicker(); this.ui.icons(); this.ui.awake(false);
+    const map = this.progress.character.map;
+    const start = Object.hasOwn(MAPS, map) ? map : 'town';
+    await this.go(start, this.savedPosition(start));
+    this.ui.toast(`${this.sim.job.name} — ${this.sim.job.role}`);
   },
-  press(k) {
+  press(k, point) {
+    if (this.busy) return;
     if (this.ui.dlg) { if (k === 'I' || k === 'A') this.ui.dlgNext(); return; }
     if (k === 'P') return this.sim.usePotion();
-    this.sim.press(k);
+    this.sim.press(k, point);
   },
   interact(t) {
     if (!t) return;
-    const S = this.sim.S, open = (o) => { S.paused = true; this.ui.dialog({ ...o, onEnd: () => { S.paused = false; S.talking = null; o.after && o.after(); } }); };
-    if (t.kind === 'npc') {
-      const n = t.npc; S.talking = n;
-      if (n.kind === 'smith') {
-        const D = DATA.npcs.smith;
-        return open({ name: D.name, sub: D.bld, portrait: ASSETS.url('npc.smith'), lines: [D.hello, '화로 불이 좋을 때 두드려야 쇠가 말을 듣지. 자네 주먹도 마찬가지고.', '동쪽 폐허의 늑대왕 송곳니를 가져오면 전설을 벼려 주지.'],
-          choices: [{ label: '제작·강화 (본편 기능 — 데모에서는 생략)', fn: () => this.ui.toast('본편 대장간 메뉴는 기존 게임에서 이용할 수 있어요') }, { label: '작업을 구경한다', fn: () => {} }] });
-      }
-      return open({ name: n.name, lines: n.lines });
+    const S = this.sim.S;
+    const open = o => {
+      S.paused = true;
+      this.ui.dialog({ ...o, onEnd: () => { S.paused = false; S.talking = null; } });
+    };
+    if (t.kind === 'npc' && t.npc.kind === 'smith') {
+      S.talking = t.npc;
+      return this.talkTo('smith', open);
     }
-    if (t.kind === 'enter') return this.go(t.obj.to, [-0, 3.5, 'u']);
-    if (t.kind === 'door') {
-      const D = DATA.npcs[t.obj.bld.npc];
-      return open({ name: D.name, sub: D.bld + ' · 문 너머에서', portrait: ASSETS.url(D.portrait), lines: [D.hello, '(이 건물의 HD-2D 실내는 다음 단계에서 제작 예정입니다.)'] });
-    }
+    if (t.kind === 'npc') { S.talking = t.npc; return open({ name: t.npc.name, lines: t.npc.lines }); }
+    if (t.kind === 'enter') return this.go(t.obj.to, [0, 3.5, 'u']);
+    if (t.kind === 'door') return this.talkTo(t.obj.bld.npc, open);
     if (t.kind === 'read') return open({ name: '이정표', lines: [t.obj.text] });
     if (t.kind === 'tablet') {
+      if (S.boss && !S.boss.dead) return this.ui.toast('펜리와의 전투가 진행 중이에요');
       return open({ name: '갈라진 석판', lines: ['늑대왕의 이름이 새겨진 석판이다. 붉은 빛이 맥박친다.'], choices: [
-        { label: '늑대 무리를 다시 부른다', fn: () => { this.go('ruins', [0, 8.2, 'u']); } },
+        { label: '늑대 무리를 다시 부른다', fn: () => this.go('ruins', [0, 8.2, 'u']) },
         { label: '그만둔다' }] });
     }
+  },
+  talkTo(id, open) {
+    const n = DATA.npcs[id], { quest, definitions } = this.progress;
+    quest.on('talk', id);
+    const choices = quest.forNpc(id).map(({ id: q, kind }) => ({
+      label: definitions[q].title + ' · ' + { turnin: '완료 보고', offer: '새 의뢰', active: '진행 중' }[kind],
+      fn: () => this.ui.openProgress('quest', { id: q, kind }),
+    }));
+    if (n.forge) choices.push({ label: '강화 · 제작 · 분해', fn: () => this.ui.openProgress('forge') });
+    if (n.shop) choices.push({ label: '물품 구매 · 장비 판매', fn: () => this.ui.openProgress('shop', { shop: n.shop }) });
+    if (choices.length) choices.push({ label: '대화 마치기' });
+    open({ name: n.name, sub: n.bld, portrait: ASSETS.url(n.portrait), lines: [n.hello], choices: choices.length ? choices : null });
   },
   handleEvents() {
     const S = this.sim.S, ui = this.ui, fx = this.fx, A = this.audio;
@@ -145,8 +210,19 @@ const App = {
         case 'awake': ui.awake(e.on); if (e.on) A.awake(); break;
         case 'interact': this.interact(e.target); break;
         case 'exit': if (!this.busy) this.go(e.exit.to, [...e.exit.at, e.exit.dir || 'u']); break;
-        case 'death': setTimeout(() => ui.deathScreen(true, () => { this.sim.revive(); this.ui.bossBar(null); }), 900); break;
+        case 'death': {
+          const sim = this.sim;
+          setTimeout(() => {
+            if (this.sim !== sim) return;
+            ui.deathScreen(true, () => { sim.revive(); ui.bossBar(null); if (!this.lab) this.go('town'); });
+          }, 700);
+          break;
+        }
         case 'ghost': this.view.ghost(this.sim.H); break;
+        case 'shadowFx':
+          if (e.kind === 'clone') this.view.ghost(this.sim.H, e);
+          if (e.kind === 'ambush') A.whoosh();
+          break;
         case 'hit': A.hit(e.power, e.crit); break;
         case 'roar': A.roar(); break;
         case 'dash': A.whoosh(); break;
@@ -154,9 +230,10 @@ const App = {
         case 'ironSlash': A.whoosh(); break;
         case 'blade': A.whoosh(); break;
         case 'parry': A.clang(); break;
-        case 'heal': ui.num({ x: e.x, y: e.y, h: 70, v: e.v, tier: -2 }); break;
+        case 'heal': ui.refreshProgress(); ui.num({ x: e.x, y: e.y, h: 70, v: e.v, tier: -2 }); break;
         case 'colBurst': if (e.i === 0) A.quake(); break;
-        case 'ultCooldown': this.save.hanmaUltUntil = Date.now() + e.seconds * 1000; this.persist(); break;
+        case 'ultCooldown':
+          this.progress.character.ultUntil = Date.now() + e.seconds * 1000; this.progress.checkpoint(true); break;
         case 'berserkWindup': if (e.key === 'W' || e.key === 'R') A.whoosh(); break;
         case 'berserkImpact': if (e.kind === 'meteor' || e.kind === 'wall' || e.kind === 'stomp') A.quake(); break;
         case 'bossSpawn': A.roar(); break;
@@ -167,8 +244,10 @@ const App = {
   frame(now) {
     requestAnimationFrame(t => this.frame(t));
     const el = Math.min(.1, (now - this.last) / 1000), ms = now - this.last; this.last = now;
+    if (!this.sim.H) return;
     if (this.autopilot) this.autopilot(el);
     this.sim.advance(el); this.handleEvents();
+    if (!this.lab && !this.busy) this.progress.tick();
     this.near = this.sim.S.paused ? null : this.sim.nearInteract();
     const t = now / 1000; U.time.value = t;
     const W = this.world_;
@@ -220,13 +299,8 @@ const App = {
     this.view.userPitch = this.save.settings.pitch = pitch;
     this.persist();
   },
-  setHanmaBuild(build) {
-    this.sim.setHanmaBuild(build);
-    this.save.settings.hanmaBuild = build;
-    this.persist();
-  },
   toggleFps(v) { if (v === undefined) v = !this.save.settings.fps; this.save.settings.fps = v; document.getElementById('fpsBox').hidden = !v; this.persist(); },
-  persist() { store.write(this.save); },
+  persist() { if (!this.lab && !this.pendingSelection) store.write(PROFILE_KEY, this.save); },
   onResize(W = 390, H = 844, scale = 1) {
     if (!this.engine) return;
     this.engine.maxDpr = Math.min(2, scale * (window.devicePixelRatio || 1));

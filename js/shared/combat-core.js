@@ -46,14 +46,14 @@ const COMBAT_CORE = (() => {
   }
   /** 몬스터에게 주는 피해. rand 는 [0,1) 난수 함수 */
   function rollDamage(stats, mult, m, canCrit, opt = {}, rand = Math.random) {
-    const crit = canCrit && rand() * 100 < stats.crit;
+    const crit = canCrit && rand() * 100 < stats.crit + (opt.critBonus || 0);
     let raw = stats.atk * mult * (.92 + rand() * .16) * (crit ? stats.critDmg / 100 : 1);
     if (opt.execute && m.hp / m.max < .35) raw *= 2;
     return { dmg: Math.max(1, Math.round(raw * 100 / (100 + m.def * 1.5))), crit };
   }
   /** 아르카와 HD-2D 귀왕은 펜리 필수 페이즈(50%)를 한 번의 큰 타격으로 건너뛸 수 없다. */
-  function clampPhaseDamage(jobId, m, dmg) {
-    if ((jobId !== 'hanma' && jobId !== 'arca') || !m.boss || !m.ai || m.ai.phase !== 1) return dmg;
+  function clampPhaseDamage(jobId, m, dmg, protect = jobId === 'hanma' || jobId === 'arca') {
+    if (!protect || !m.boss || !m.ai || m.ai.phase !== 1) return dmg;
     if (m.hp < m.max * .5) return 0;
     return Math.min(dmg, Math.max(1, m.hp - Math.ceil(m.max * .5) + 1));
   }

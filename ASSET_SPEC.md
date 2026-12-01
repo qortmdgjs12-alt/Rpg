@@ -185,3 +185,24 @@
 | `icon.skill.arca.<키>_<상태>` | `assets/external/icons/arca_<키>_<상태>.png` | 투명 48×48. 키는 `p`, `a`, `q`, `w`, `e`, `r`, 상태는 `n`·`t`. |
 | `icon.equip.arca.staff`, `icon.equip.arca.robe` | `assets/external/icons/arca_staff.png`, `assets/external/icons/arca_robe.png` | 마력 지팡이와 로브, 투명 48×48. |
 | `icon.legend.<빌드>`, `icon.legend.<빌드>_s` | `assets/external/icons/arca_<빌드>.png`, `assets/external/icons/arca_<빌드>_s.png` | 투명 48×48. `event_horizon`, `infinite_tome`, `time_sovereign`, `starfall`의 핵심 무기와 세트 장신구. |
+
+## 흑영 교체 에셋 (HD-2D v4.0)
+
+내부 직업 ID와 manifest 키는 `heukyeong`으로, 첨부 파일명은 `shadow_*`로 유지한다.
+
+| manifest 키 | 파일 | 규격 |
+|---|---|---|
+| `hero.heukyeong`, `hero.heukyeong_t` | `assets/external/shadow_sheet.png`, `shadow_awaken_sheet.png` | 투명 576×1248, 96×96 프레임, 6열×13행, 기준점 (48,90). 오른쪽 측면을 좌우 반전해 왼쪽으로 사용. 시트당 58개 유효 프레임. |
+| `art.heukyeong`, `portrait.heukyeong_n`, `portrait.heukyeong_t` | `assets/external/shadow_full.png`, `shadow_portrait_n.png`, `shadow_portrait_t.png` | 전신 720×960, 초상 256×256. |
+| `icon.skill.heukyeong.<키>_<상태>` | `assets/external/icons/shadow_<키>_<상태>.png` | 투명 48×48. `p/a/q/w/e/r` × `n/t`. |
+| `icon.equip.heukyeong.daggers`, `icon.equip.heukyeong.armor` | `assets/external/icons/shadow_daggers.png`, `shadow_armor.png` | 투명 48×48. |
+| `icon.legend.<빌드>`, `icon.legend.<빌드>_s` | `assets/external/icons/shadow_<빌드>.png`, `shadow_<빌드>_s.png` | 투명 48×48. `endless_night`, `phantom_blades`, `moon_execution`, `shadow_domain`의 무기와 세트 장신구. |
+
+첨부 흑영 세트 장신구 아이콘 4종은 각성 스킬 초상과 파일 내용이 동일하다. 원본 파일과 개별 키를 보존했다.
+
+| 장신구 아이콘 | 내용이 동일한 스킬 아이콘 |
+|---|---|
+| `shadow_endless_night_s.png` | `shadow_e_t.png` |
+| `shadow_phantom_blades_s.png` | `shadow_q_t.png` |
+| `shadow_moon_execution_s.png` | `shadow_p_t.png` |
+| `shadow_shadow_domain_s.png` | `shadow_r_t.png` |

@@ -426,6 +426,89 @@
    "file": "external/icons/arca_starfall_s.png",
    "temp": "icons/arca/r.svg"
   },
+  "icon.skill.heukyeong.a_n": {
+   "file": "external/icons/shadow_a_n.png"
+  },
+  "icon.skill.heukyeong.a_t": {
+   "file": "external/icons/shadow_a_t.png"
+  },
+  "icon.equip.heukyeong.armor": {
+   "file": "external/icons/shadow_armor.png"
+  },
+  "icon.equip.heukyeong.daggers": {
+   "file": "external/icons/shadow_daggers.png"
+  },
+  "icon.skill.heukyeong.e_n": {
+   "file": "external/icons/shadow_e_n.png"
+  },
+  "icon.skill.heukyeong.e_t": {
+   "file": "external/icons/shadow_e_t.png"
+  },
+  "icon.legend.endless_night": {
+   "file": "external/icons/shadow_endless_night.png"
+  },
+  "icon.legend.endless_night_s": {
+   "file": "external/icons/shadow_endless_night_s.png"
+  },
+  "icon.legend.moon_execution": {
+   "file": "external/icons/shadow_moon_execution.png"
+  },
+  "icon.legend.moon_execution_s": {
+   "file": "external/icons/shadow_moon_execution_s.png"
+  },
+  "icon.skill.heukyeong.p_n": {
+   "file": "external/icons/shadow_p_n.png"
+  },
+  "icon.skill.heukyeong.p_t": {
+   "file": "external/icons/shadow_p_t.png"
+  },
+  "icon.legend.phantom_blades": {
+   "file": "external/icons/shadow_phantom_blades.png"
+  },
+  "icon.legend.phantom_blades_s": {
+   "file": "external/icons/shadow_phantom_blades_s.png"
+  },
+  "icon.skill.heukyeong.q_n": {
+   "file": "external/icons/shadow_q_n.png"
+  },
+  "icon.skill.heukyeong.q_t": {
+   "file": "external/icons/shadow_q_t.png"
+  },
+  "icon.skill.heukyeong.r_n": {
+   "file": "external/icons/shadow_r_n.png"
+  },
+  "icon.skill.heukyeong.r_t": {
+   "file": "external/icons/shadow_r_t.png"
+  },
+  "icon.legend.shadow_domain": {
+   "file": "external/icons/shadow_shadow_domain.png"
+  },
+  "icon.legend.shadow_domain_s": {
+   "file": "external/icons/shadow_shadow_domain_s.png"
+  },
+  "icon.skill.heukyeong.w_n": {
+   "file": "external/icons/shadow_w_n.png"
+  },
+  "icon.skill.heukyeong.w_t": {
+   "file": "external/icons/shadow_w_t.png"
+  },
+  "hero.heukyeong_t": {
+   "file": "external/shadow_awaken_sheet.png",
+   "grid": "hero"
+  },
+  "art.heukyeong": {
+   "file": "external/shadow_full.png"
+  },
+  "portrait.heukyeong_n": {
+   "file": "external/shadow_portrait_n.png"
+  },
+  "portrait.heukyeong_t": {
+   "file": "external/shadow_portrait_t.png"
+  },
+  "hero.heukyeong": {
+   "file": "external/shadow_sheet.png",
+   "grid": "hero"
+  },
   "portrait.hero_n": {
    "file": "external/portrait_hero_n.png",
    "temp": "portraits/hero_n.png"
