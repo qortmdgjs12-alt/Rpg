@@ -9,12 +9,16 @@
 /* global DATA, JOBS, COMBAT_CORE, ARCA_COMBAT */
 import { SHADOW_JOB, createShadow, shadowDrain } from './shadow.js';
 import { createBerserker, hanmaJob, HANMA_BUILDS } from './berserker.js';
+import { findRoute, safePoint, segmentFree, walkCache } from './navigation.js';
 export const DT = 1 / 60;
 const CC = globalThis.COMBAT_CORE;
 const { HERO_HURT: HERO_HURT_TIME } = CC.T;
 const { BITE_HIT, ROAR_HIT } = CC.T.FENRI;
 const DIRV = CC.DIRV;
 export const BASE_MOVE_SPEED = 105;
+/** v4.4.4 펜리 화면 배율. 기존 시트를 그대로 키우고, 몸통 판정·머리 위치·이동 발자국을 같은 비율로 맞춘다 (체력·공격력·쿨다운은 그대로) */
+export const FENRI_SCALE = 1.6;
+const BOSS_HW = Math.round(24 * FENRI_SCALE), BOSS_HH = Math.round(8 * FENRI_SCALE);
 /** 직업 어댑터: 본편 JOBS 항목에 HD-2D 쪽 플레이 가능 여부·자원 문구를 덧붙인다 */
 export const JOB_IDS = ['hanma', 'ironblood', 'arca', 'heukyeong'];
 export function jobInfo(id) {
@@ -108,28 +112,78 @@ export function createSim(opts = {}) {
     S.map = map; S.mons = []; S.shadowDomain = null; S.bossDone = false; S.fx = []; S.waves = []; S.teles = []; S.timers = []; S.boss = null; S.gateClosed = false;
     S.npcs = (map.npcs || []).map(n => ({ ...n, x: n.x, y: n.y, vx: 0, vy: 0, face: n.face || 1, t: Math.random() * 3, st: 'idle', wp: 0, wait: rnd(.5, 2), act: null, actT: 0 }));
     if (!H) newHero();
-    H.x = x; H.y = y; H.vx = H.vy = 0; H.st = 'idle'; H.dir = map.startDir || 'u'; H.queue = null; H.queuedPoint = null; H.action = null; H.shadowAction = null; H.stealth = 0; S.hitstop = S.slowT = S.shake = S.dark = 0;
+    H.x = x; H.y = y;
+    { const p = spawnPoint(x, y, 5, 4); if (p) { H.x = p.x; H.y = p.y; } }
+    H.safe = { x: H.x, y: H.y }; H.vx = H.vy = 0; H.st = 'idle'; H.dir = map.startDir || 'u'; H.queue = null; H.queuedPoint = null; H.action = null; H.shadowAction = null; H.stealth = 0; S.hitstop = S.slowT = S.shake = S.dark = 0;
     arca.reset();
     if (map.spawns) for (const s of progress ? progress.fieldSpawns(map.spawns) : map.spawns) {
       spawnMon(s.kind, s.lv, s.x, s.y, { zone: s, rage: s.rage });
     }
     emit('map', { id: map.id });
   }
-  function blocked(x, y, self) {
+  function staticBlocked(x, y) {
     const M = S.map;
     if (x < M.bounds[0] || y < M.bounds[1] || x > M.bounds[2] || y > M.bounds[3]) return true;
     for (const c of M.colliders) {
       if (c.rx) { const dx = (x - c.x) / c.rx, dy = (y - c.y) / c.ry; if (dx * dx + dy * dy < 1) return true; }
       else if (x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h) return true;
     }
-    if (S.gateClosed && M.gate) { const g = M.gate; if (x > g.x && x < g.x + g.w && y > g.y && y < g.y + g.h) return true; }
+    return false;
+  }
+  const gateBlocked = (x, y) => { const g = S.map.gate; return S.gateClosed && g && x > g.x && x < g.x + g.w && y > g.y && y < g.y + g.h; };
+  function blocked(x, y, self) {
+    if (staticBlocked(x, y) || gateBlocked(x, y)) return true;
     if (self === H) for (const n of S.npcs) if (n.solid !== false && Math.hypot(x - n.x, (y - n.y) * 1.4) < 9) return true;
     return false;
   }
   const boxFree = (x, y, hw, hh, self) => !blocked(x - hw, y - hh, self) && !blocked(x + hw, y - hh, self) && !blocked(x - hw, y, self) && !blocked(x + hw, y, self) && !blocked(x, y, self);
+  // v4.4.4: 빠른 이동(넉백·돌진·처치 반동)도 2px 이하 구간으로 나눠 검사한다. 축별로 미끄러지며 막힌 축의 속도만 0.
   function moveBody(e, dx, dy, hw = 5, hh = 4) {
-    if (dx && boxFree(e.x + dx, e.y, hw, hh, e)) e.x += dx; else if (dx) e.vx = 0;
-    if (dy && boxFree(e.x, e.y + dy, hw, hh, e)) e.y += dy; else if (dy) e.vy = 0;
+    const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 2));
+    let hitX = false, hitY = false;
+    for (let i = 0; i < n; i++) {
+      if (dx && !hitX) { if (boxFree(e.x + dx / n, e.y, hw, hh, e)) e.x += dx / n; else hitX = true; }
+      if (dy && !hitY) { if (boxFree(e.x, e.y + dy / n, hw, hh, e)) e.y += dy / n; else hitY = true; }
+    }
+    if (hitX) e.vx = 0;
+    if (hitY) e.vy = 0;
+    return hitX || hitY;
+  }
+  // 스폰·맵 진입·실제 침투 복구에만 쓰는 제한된 안전 위치 검색 (정상 이동 중인 적을 벽 너머로 옮기지 않는다)
+  function spawnPoint(x, y, hw, hh, self, maxRadius = 80) {
+    if (!S.map) return { x, y };
+    return safePoint({ point: { x, y }, bounds: S.map.bounds, step: 3, maxRadius, isFree: (px, py) => boxFree(px, py, hw, hh, self) });
+  }
+  // 이번 프레임에 벽·게이트 안에 들어가 있으면 마지막 정상 위치로 되돌린다
+  function keepOut(e, hw, hh) {
+    if (boxFree(e.x, e.y, hw, hh, e)) { e.safe = { x: e.x, y: e.y }; e.trapped = 0; return; }
+    if (e.safe && boxFree(e.safe.x, e.safe.y, hw, hh, e)) { e.x = e.safe.x; e.y = e.safe.y; e.vx = e.vy = 0; return; }
+    const g = S.map.gate, p = spawnPoint(e.x, e.y, hw, hh, e, 48);
+    if (p && !(g && gateBlocked(e.x, e.y) && p.y > g.y + g.h / 2 && e !== H)) { e.x = p.x; e.y = p.y; e.vx = e.vy = 0; e.safe = p; }
+    else e.trapped = (e.trapped || 0) + 1;
+  }
+  // 몬스터 길찾기용 정적 충돌 캐시 (맵·발자국 단위로 공유)
+  const navCache = new WeakMap();
+  function monFree(hw = 6, hh = 4) {
+    const M = S.map, key = hw + 'x' + hh;
+    let maps = navCache.get(M); if (!maps) navCache.set(M, maps = {});
+    const free = maps[key] || (maps[key] = walkCache(M.bounds, (x, y) => !staticBlocked(x - hw, y - hh) && !staticBlocked(x + hw, y - hh) && !staticBlocked(x - hw, y) && !staticBlocked(x + hw, y) && !staticBlocked(x, y)));
+    return (x, y) => free(x, y) && !(S.gateClosed && (gateBlocked(x - hw, y) || gateBlocked(x + hw, y) || gateBlocked(x, y - hh)));
+  }
+  // 근접 공격·피해 판정용 시야: 정적 벽이나 닫힌 게이트가 사이에 있으면 false
+  const clearLine = (a, b) => segmentFree(a, b, (x, y) => !staticBlocked(x, y) && !gateBlocked(x, y), 3);
+  function planRoute(m) {
+    m.routeAt = S.tGame + .6 + Math.random() * .3;
+    if (S.navBudget <= 0 || Math.hypot(H.x - m.x, H.y - m.y) > 320) return;
+    S.navBudget--;
+    const r = findRoute({ bounds: S.map.bounds, isFree: monFree(), start: { x: m.x, y: m.y }, goal: { x: H.x, y: H.y }, step: 10, goalRadius: 18 * m.scale, maxNodes: 900, maxGrid: 60000 });
+    if (r.ok && r.points.length > 1) {
+      let len = 0; for (let i = 1; i < r.points.length; i++) len += Math.hypot(r.points[i].x - r.points[i - 1].x, r.points[i].y - r.points[i - 1].y);
+      m.route = { points: r.points.slice(1), i: 0, until: S.tGame + 1 + 1.6 * len / Math.max(20, m.spd) }; m.routeFail = 0; return;
+    }
+    m.route = null;
+    m.routeFail = (m.routeFail || 0) + 1;
+    if (m.routeFail >= 3) { m.aggro = false; m.routeFail = 0; m.reaggroAt = S.tGame + 3; m.wander = 0; }
   }
 
   // ---------------- monsters ----------------
@@ -139,11 +193,14 @@ export function createSim(opts = {}) {
       st: 'idle', t: Math.random() * 2, face: -1, flash: 0, stun: 0, press: 0, fear: 0, rage: !!o.rage, dead: 0, tele: 0, biteCd: 1 + Math.random() * 2,
       home: { x, y }, zone: o.zone, aggro: false, wander: 0, wx: x, wy: y, elite: !!D.elite, boss: !!D.boss, hitT: 0, id: ++uid };
     if (m.rage) { m.atk *= 1.25; m.spd *= 1.2; }
-    if (m.boss) { m.bw = 50; m.bd = 14; m.headX = 50; m.anim = 'idle'; m.animT0 = 0; }
+    if (m.boss) { m.bw = Math.round(50 * FENRI_SCALE); m.bd = Math.round(14 * FENRI_SCALE); m.headX = Math.round(50 * FENRI_SCALE); m.anim = 'idle'; m.animT0 = 0; }
     return m;
   }
   let uid = 0;
-  function spawnMon(kind, lv, x, y, o) { const m = mkMon(kind, lv, x, y, o); S.mons.push(m); return m; }
+  function spawnMon(kind, lv, x, y, o) {
+    const p = spawnPoint(x, y, 6, 4); if (!p) return null;
+    const m = mkMon(kind, lv, p.x, p.y, o); m.safe = p; S.mons.push(m); return m;
+  }
 
   // ---------------- hero ----------------
   function newHero() {
@@ -161,6 +218,7 @@ export function createSim(opts = {}) {
     if (k === 'I') return emit('interact', { target: nearInteract() });
     if (S.map && S.map.safe && 'AQWER'.includes(k)) return;   // 마을·대장간에서는 전투 입력 무시 (본편과 같음)
     if (S.lv < (job.unlock[k] || 1)) { emit('toast', { text: `Lv.${job.unlock[k]}에 해금됩니다` }); return; }
+    if ('AQWERD'.includes(k)) S.lastActAt = S.tGame;
     if (isShadow() && (k === 'A' || 'QWER'.includes(k))) return shadow.start(k);
     if (isShadow() && H.shadowAction) { if (k === 'D') H.queue = k; return; }
     if (isHanma()) {
@@ -327,7 +385,7 @@ export function createSim(opts = {}) {
   function label(x, y, text, cls, h = 70) { emit('label', { x, y, h, text, cls }); }
   // ---------------- update ----------------
   function update(dt) {
-    S.tGame += dt;
+    S.tGame += dt; S.navBudget = 1;
     for (const tm of S.timers) { tm.t -= dt; if (tm.t <= 0 && !tm.done) { tm.done = true; tm.fn(); } }
     S.timers = S.timers.filter(t => !t.done);
     const M = S.map;
@@ -343,6 +401,8 @@ export function createSim(opts = {}) {
     updateNpcs(dt);
     if (H.dead) { H.dead += dt; return updateMons(dt); }
     let mx = S.input.jx, my = S.input.jy; const K = S.input.keys;
+    // v4.4.4 길 안내: 수동 입력이 없을 때만 경로 추종 방향을 쓴다 (수동 입력이 항상 우선)
+    if (!mx && !my && S.input.nav) { mx = S.input.nav.jx; my = S.input.nav.jy; }
     // WASD · 방향키 (대각선 포함, 키를 같이 누르면 합산 후 정규화)
     const kx = (+!!(K.ArrowRight || K.d || K.D)) - (+!!(K.ArrowLeft || K.a || K.A)), ky = (+!!(K.ArrowDown || K.s || K.S)) - (+!!(K.ArrowUp || K.w || K.W));
     if (kx || ky) { mx = kx; my = ky; }
@@ -381,6 +441,7 @@ export function createSim(opts = {}) {
     } else if (H.st === 'e') { H.t += dt; H.vx = H.vy = 0; if (H.t > .35) { H.st = 'idle'; deq(); } }
     const slices = H.st === 'walk' ? Math.max(1, Math.ceil(Math.hypot(H.vx, H.vy) * dt / 2)) : 1;
     for (let i = 0; i < slices; i++) moveBody(H, H.vx * dt / slices, H.vy * dt / slices);
+    keepOut(H, 5, 4);
     if (H.T && isIron() && LEG.holy_sword) H.hp = Math.min(H.max, H.hp + H.max * (LEG.holy_sword_s ? .02 : .012) * dt);
     if (!H.T && H.hp < H.max) H.hp = Math.min(H.max, H.hp + H.max * (M.safe ? .1 : .006) * dt);
     if (M.safe && !isShadow()) H.tg = Math.min(100, H.tg + 4 * dt);   // 데모 편의: 안전 지역에서 투기 서서히 회복
@@ -418,11 +479,12 @@ export function createSim(opts = {}) {
       const dt = isArca() && !m.dead ? frameDt * arca.tempo(m) : frameDt;   // 시간 왜곡
       if (m.squash > 0) m.squash = Math.max(0, m.squash - dt);
       m.flash -= dt; m.hitT -= dt; m.press -= dt; m.fear -= dt; m.t += dt; if (m.invuln) m.invuln -= dt;
-      if (m.dead) { m.dead += dt; if (m.boss) { m.vx = m.vy = 0; continue; } m.x += m.vx * dt; m.y += m.vy * dt; m.vx *= .9; m.vy *= .9; continue; }
+      if (m.dead) { m.dead += dt; if (m.boss) { m.vx = m.vy = 0; continue; } moveBody(m, m.vx * dt, m.vy * dt, 6, 4); m.vx *= .9; m.vy *= .9; continue; }
       const ox = m.x, oy = m.y, sx = m.vx * dt, sy = m.vy * dt;
       const slices = m.wallImpact ? Math.max(1, Math.ceil(Math.hypot(sx, sy) / .8)) : 1;
       for (let i = 0; i < slices; i++) moveBody(m, m.vx * dt / slices, m.vy * dt / slices, 6, 4);
       if (isHanma()) berserker.wallImpact(m, dt, ox, oy, sx, sy);
+      if (m.boss) keepOut(m, BOSS_HW, BOSS_HH); else keepOut(m, 6, 4);
       m.vx *= Math.pow(.0009, dt); m.vy *= Math.pow(.0009, dt);
       if (m.boss) { bossAI(m, dt); continue; }
       if (m.stun > 0) { m.stun -= dt; continue; }
@@ -431,17 +493,17 @@ export function createSim(opts = {}) {
         moveBody(m, dx / d * m.spd * .65 * dt, dy / d * m.spd * .5 * dt, 6, 4); m.st = 'run'; continue;
       }
       const dx = H.x - m.x, dy = H.y - m.y, d = Math.hypot(dx, dy) || 1;
-      if (!m.aggro && !H.dead && !(H.stealth > 0) && d < (m.elite ? 120 : 84)) m.aggro = true;
+      if (!m.aggro && !H.dead && !(H.stealth > 0) && d < (m.elite ? 120 : 84) && S.tGame >= (m.reaggroAt || 0) && clearLine(m, H)) m.aggro = true;
       if (m.aggro && (H.dead || (m.zone && Math.hypot(m.x - m.home.x, m.y - m.home.y) > 240))) { m.aggro = false; m.hp = m.max; }
       const sp = m.spd;
       if (m.tele > 0) {
         m.tele -= dt;
         if (m.tele <= 0) { m.vx += dx / d * 200; m.vy += dy / d * 140; m.biteCd = rnd(1.4, 2.4) * (m.elite ? .7 : 1); emit('lunge', { id: m.id });
-          if (d < 30 * m.scale && !H.dead) hurtHero(m.atk, m); }
+          if (d < 30 * m.scale && !H.dead && clearLine(m, H)) hurtHero(m.atk, m); }
       } else if (m.aggro) {
         m.face = dx < 0 ? -1 : 1;
-        if (d > 22 * m.scale) { moveBody(m, dx / d * sp * dt, dy / d * sp * .8 * dt, 6, 4); m.st = 'run'; }
-        else { m.st = 'idle'; m.biteCd -= dt; if (m.biteCd <= 0) m.tele = m.elite ? .55 : .45; }
+        if (d > 22 * m.scale || !clearLine(m, H)) chase(m, dx, dy, d, sp, dt);
+        else { m.route = null; m.stuckT = 0; m.st = 'idle'; m.biteCd -= dt; if (m.biteCd <= 0) m.tele = m.elite ? .55 : .45; }
       } else {
         m.wander -= dt;
         if (m.wander <= 0) { m.wander = rnd(1.5, 4); m.wx = m.home.x + rnd(-40, 40); m.wy = m.home.y + rnd(-30, 30); }
@@ -454,6 +516,22 @@ export function createSim(opts = {}) {
     for (const m of gone) emit('despawn', { id: m.id });
     S.mons = S.mons.filter(m => !(m.dead > (m.boss ? 2.4 : 2.2)));
   }
+  // 직선 추적 → 0.8초 이상 실제로 못 움직이면 제한된 A* 우회 (공격 준비·피격·기절·공포·보스는 이 경로를 타지 않는다)
+  function chase(m, dx, dy, d, sp, dt) {
+    let tx = dx / d, ty = dy / d;
+    const R = m.route;
+    if (R) {
+      while (R.i < R.points.length && Math.hypot(R.points[R.i].x - m.x, R.points[R.i].y - m.y) < 6) R.i++;
+      if (R.i >= R.points.length || S.tGame > R.until) m.route = null;
+      else { const p = R.points[R.i], pd = Math.hypot(p.x - m.x, p.y - m.y) || 1; tx = (p.x - m.x) / pd; ty = (p.y - m.y) / pd; }
+    }
+    const bx = m.x, by = m.y;
+    moveBody(m, tx * sp * dt, ty * sp * .8 * dt, 6, 4); m.st = 'run';
+    if (Math.abs(tx) > .2) m.face = tx < 0 ? -1 : 1;
+    const moved = Math.hypot(m.x - bx, m.y - by);
+    m.stuckT = moved < sp * dt * .3 ? (m.stuckT || 0) + dt : 0;
+    if (m.stuckT >= .8 && S.tGame >= (m.routeAt || 0)) { m.stuckT = 0; planRoute(m); }
+  }
   function hurtHero(raw, src) {
     if (H.inv > 0 || H.dead || S.godMode) return;
     if (isIron()) {
@@ -463,7 +541,7 @@ export function createSim(opts = {}) {
     const { defense, reduction } = CC.heroDefense(job.id, H, STATS, liveStats());
     const dmg = CC.heroDamage(raw, defense, reduction);
     if (isShadow()) H.shadowCombat = 3;
-    H.hp -= dmg; H.hurt = HERO_HURT_TIME; H.inv = .35; if (V2()) shakeAdd(3);
+    H.hp -= dmg; S.lastHurtAt = S.tGame; H.hurt = HERO_HURT_TIME; H.inv = .35; if (V2()) shakeAdd(3);
     emit('num', { x: H.x, y: H.y, h: 60, v: dmg, tier: -1 }); emit('heroHurt', { src: src && src.kind });
     if (H.hp <= 0) die();
   }
@@ -486,11 +564,13 @@ export function createSim(opts = {}) {
   // ---------------- boss: 늑대왕 펜리 (본편 bossAI 이식) ----------------
   const play = (m, name) => { m.anim = name; m.animT0 = S.tGame; };
   function startBoss(at) {
-    const a = at || S.map.arena; const m = mkMon('fenri', 12, a.x, a.y - 20, { zone: null });
+    const a = at || S.map.arena, p = spawnPoint(a.x, a.y - 20, BOSS_HW, BOSS_HH) || { x: a.x, y: a.y - 20 };
+    const m = mkMon('fenri', 12, p.x, p.y, { zone: null }); m.safe = p;
     m.aggro = true; m.ai = { cd: { charge: 2.5, combo: 1, roar: 7, summon: 12 }, phase: 1 }; m.rageCd = 0; m.face = H.x < m.x ? -1 : 1;
     S.mons.push(m); S.boss = m; S.gateClosed = true;
     emit('bossbar', { m }); emit('banner', { title: '늑대왕 펜리', sub: '폐허의 문이 닫혔다' }); emit('bossSpawn', { id: m.id, x: m.x, y: m.y });
     S.dark = .5; shakeAdd(6);
+    emit('dust', { x: m.x - 30, y: m.y, p: 4 }); emit('dust', { x: m.x + 30, y: m.y, p: 4 });   // 착지 먼지
     roarAt(m, 60, 1.1);
     return m;
   }
@@ -534,17 +614,17 @@ export function createSim(opts = {}) {
         if (Math.abs(H.x - m.x) > 8) m.face = H.x < m.x ? -1 : 1;
         const cx = m.x + m.face * m.headX, cy = m.y + clamp(H.y - m.y, -10, 10);
         later(.38 - BITE_HIT, () => { if (!m.dead && m.stun <= 0) play(m, 'bite'); });
-        tele({ shape: 'circle', x: cx, y: cy, r: 28, dur: .38, onEnd: () => { if (m.dead || m.stun > 0) return; moveBody(m, m.face * 8, 0, 24, 8); emit('bite', { x: cx, y: cy }); if (Math.hypot(H.x - cx, (H.y - cy) * 1.2) < 30) { S.lastBossHit = { kind: 'bite', anim: m.anim, at: S.tGame - m.animT0 }; hurtHero(m.atk * .7, m); } } });
+        tele({ shape: 'circle', x: cx, y: cy, r: 28, dur: .38, onEnd: () => { if (m.dead || m.stun > 0) return; moveBody(m, m.face * 8, 0, BOSS_HW, BOSS_HH); emit('bite', { x: cx, y: cy }); if (Math.hypot(H.x - cx, (H.y - cy) * 1.2) < 30) { S.lastBossHit = { kind: 'bite', anim: m.anim, at: S.tGame - m.animT0 }; hurtHero(m.atk * .7, m); } } });
       });
       return;
     }
     const tx = H.x - m.face * (m.bw - 4), ty = H.y, ex = tx - m.x, ey = ty - m.y, el = Math.hypot(ex, ey);
-    if (d > 10 && el > 4) { moveBody(m, ex / el * spd * dt, ey / el * spd * .8 * dt, 24, 8); if (m.anim !== 'run') play(m, 'run'); }
+    if (d > 10 && el > 4) { moveBody(m, ex / el * spd * dt, ey / el * spd * .8 * dt, BOSS_HW, BOSS_HH); if (m.anim !== 'run') play(m, 'run'); }
     else if (m.anim !== 'idle') play(m, 'idle');
   }
   function chargeStep(m, dt) {
     const c = m.charge; c.t += dt; const v = 300;
-    const ox = m.x, oy = m.y; moveBody(m, Math.cos(c.ang) * v * dt, Math.sin(c.ang) * v * .8 * dt, 24, 8);
+    const ox = m.x, oy = m.y; moveBody(m, Math.cos(c.ang) * v * dt, Math.sin(c.ang) * v * .8 * dt, BOSS_HW, BOSS_HH);
     if (((c.t * 60) | 0) % 3 === 0) emit('dust', { x: m.x - m.face * 30, y: m.y, p: 1 });
     if (!c.hit && Math.abs(H.x - m.x) < m.bw && Math.abs(H.y - m.y) < m.bd + 8) { c.hit = true; S.lastBossHit = { kind: 'charge', anim: m.anim, at: S.tGame - m.animT0 }; if (!hurtHero(m.atk * 1.4, m)) H.vx += Math.cos(c.ang) * 200; }
     if (c.t > .5 || (Math.abs(m.x - ox) + Math.abs(m.y - oy) < .5)) { m.charge = null; m.busy = .3; play(m, 'idle'); if (V2()) shakeAdd(4); }
@@ -556,7 +636,7 @@ export function createSim(opts = {}) {
   }
   function dispelBoss(m) { m.rage = false; m.atk /= 1.3; m.rageCd = 15; m.stun = 2; play(m, 'hurt'); emit('dispel', { id: m.id }); }
   function summon(m, n) {
-    for (let i = 0; i < n; i++) { const a = i / n * 6.28 + rnd(0, 1); const x = m.x + Math.cos(a) * 80, y = m.y + Math.sin(a) * 40; if (boxFree(x, y, 6, 4)) { const w = mkMon('wolf', 9, x, y, { zone: null }); w.aggro = true; S.mons.push(w); emit('dust', { x, y, p: 3 }); } }
+    for (let i = 0; i < n; i++) { const a = i / n * 6.28 + rnd(0, 1); const x = m.x + Math.cos(a) * 80, y = m.y + Math.sin(a) * 40; if (boxFree(x, y, 6, 4) && clearLine(m, { x, y })) { const w = mkMon('wolf', 9, x, y, { zone: null }); w.safe = { x, y }; w.aggro = true; S.mons.push(w); emit('dust', { x, y, p: 3 }); } }
   }
 
   // ---------------- NPC (순찰·배회·작업) ----------------
@@ -637,7 +717,8 @@ export function createSim(opts = {}) {
 
   return {
     S, attachProgression(value) { progress = value; }, calcStats, get H() { return H; }, get STATS() { return STATS; }, get job() { return job; }, setJob, liveStats, awakenDrain, setMap, press, advance, usePotion, revive, nearInteract,
-    startBoss, spawnMon, toggleR, validPosition: (x, y) => boxFree(x, y, 5, 4, H), heroDirs: DIRV, edgeDist, blocked,
+    startBoss, spawnMon, toggleR, validPosition: (x, y) => boxFree(x, y, 5, 4, H), heroDirs: DIRV, edgeDist, blocked, staticBlocked, clearLine,
+    /** 영웅 발자국 기준 읽기 전용 이동 가능 판정 (길 안내용) */ canWalk: (x, y) => boxFree(x, y, 5, 4, H), heroWalkCache: () => monFree(5, 4),
     setHanmaBuild(id) { if (id === '' || HANMA_BUILDS.includes(id)) { hanmaBuild = id; syncBuild(); } },
     clearExit() { S.exitReq = null; },
     dev: { tg: () => { H.tg = 100; }, boss: () => { if (!S.boss && S.map.arena) { S.bossDone = false; startBoss(); } }, god: v => { S.godMode = v; }, hurtBoss: f => { if (S.boss) S.boss.hp = Math.max(1, S.boss.max * f); } },

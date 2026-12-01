@@ -14,12 +14,12 @@ body.ui-v443 {
 .ui-v443 .eyebrow { display: block; font: 500 9px/1.3 var(--v-sans); letter-spacing: .18em; text-transform: uppercase; color: var(--v-accent); }
 
 /* ---------- 공통 버튼: 굵은 프레임 제거 ---------- */
-.ui-v443 :is(#picker, #progressPanel, #settings, #dlg, #death) .btn,
-.ui-v443 :is(#picker, #progressPanel, #settings) .seg button {
+.ui-v443 :is(#picker, #progressPanel, #settings, #mapPanel, #dlg, #death) .btn,
+.ui-v443 :is(#picker, #progressPanel, #settings, #mapPanel) .seg button {
   background: #15191dcc !important; background-image: none !important; border: 1px solid var(--v-line) !important;
   border-radius: 1px; box-shadow: none !important; text-shadow: none; color: var(--v-paper); min-height: 50px; filter: none;
 }
-.ui-v443 :is(#picker, #progressPanel, #settings, #death) .btn.gold,
+.ui-v443 :is(#picker, #progressPanel, #settings, #mapPanel, #death) .btn.gold,
 .ui-v443 #progressPanel .detailActions .btn:not(:disabled),
 .ui-v443 #settings .seg button.on {
   background: linear-gradient(90deg, #dcd0b7, #bca985) !important; border-color: #d6c7a9 !important; color: #141618 !important; font-weight: 700;
@@ -42,7 +42,7 @@ body.ui-v443 {
 .ui-v443 .pickerShell > header h2 { font: 600 22px/1.2 var(--v-serif); letter-spacing: .04em; color: var(--v-paper); display: block; margin-top: 2px; }
 .ui-v443 .headTools { display: flex; align-items: center; gap: 4px; }
 .ui-v443 .tagline { font-size: 10px; color: var(--v-muted); margin-right: 8px; }
-.ui-v443 #picker .headTools .btn, .ui-v443 :is(#progressPanel, #settings) .progressHead .btn {
+.ui-v443 #picker .headTools .btn, .ui-v443 :is(#progressPanel, #settings, #mapPanel) .progressHead .btn {
   background: transparent !important; border: 0 !important; min-height: 50px; padding: 0 10px; font-size: 12px;
   display: inline-flex; align-items: center; gap: 6px; color: var(--v-paper);
 }

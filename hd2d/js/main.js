@@ -23,6 +23,7 @@ import { U } from './shaders.js';
 import { jobView } from './job-views.js';
 import { baseTexture } from './sprites.js';
 import * as TX from './textures.js';
+import { Travel } from './travel.js';
 
 const params = new URLSearchParams(location.search);
 const slotKey = id => PROFILE_KEY + '.' + id;
@@ -79,6 +80,7 @@ const App = {
     this.ui = new UI(this);
     this.ui.icons();
     this.ui.bindInput(this.sim);
+    this.travel = new Travel(this);
     this.view.onStrike = () => this.audio.clang(true);
     this.view.userZoom = Math.max(1.3, Math.min(2, +(params.get('zoom') || this.save.settings.zoom || 1.7)));
     this.view.userPitch = CAMERA_PITCHES.includes(+this.save.settings.pitch) ? +this.save.settings.pitch : 33;
@@ -157,7 +159,7 @@ const App = {
       if (s.hanmaLook !== look) return; // The player picked another appearance while the images loaded.
       if (!ready) {
         s.hanmaLook = 'legacy';
-        if (notify) this.ui.toast('신규 귀왕 외형을 불러오지 못해 기존 외형을 사용합니다.');
+        if (notify) this.ui.toast('신규 격투가 외형을 불러오지 못해 기존 외형을 사용합니다.');
       }
     }
     this.view.hanmaCandidate = s.hanmaLook === 'candidate';
@@ -192,6 +194,7 @@ const App = {
     const paused = this.sim.S.paused;
     this.sim.S.paused = true;
     if (!first) { await fadeTo(this.ui, 1, .25); }
+    this.travel?.onMap();
     const M = MAPS[id], W = this.getWorld(id);
     const [x, y] = at ? toL(at[0], at[1]) : M.start;
     this.sim.setMap(M, x, y);
@@ -200,7 +203,7 @@ const App = {
     this.sim.clearExit();
     this.view.setWorld(W, this.sim); this.fx.setScene(W); this.world_ = W;
     this.ui.clearWorldLabels(); this.ui.mapName(M); this.ui.bossBar(null);
-    if (!warm) { this.progress.checkpoint(true); this.persist(); }
+    if (!warm) { this.travel?.visit(id); this.progress.checkpoint(true); this.persist(); }
     this.ui.refreshProgress();
     // 셰이더 예열: 첫 렌더 전 컴파일 (전환 직후 끊김 방지)
     this.view.update(this.sim, 0, 0); this.view.updateCamera(this.sim, 1 / 60);
@@ -353,6 +356,7 @@ const App = {
     if (this.autopilot) this.autopilot(el);
     this.sim.S.settings.shake = this.save.settings.shake;
     this.fx.reduced = this.save.settings.reduceFlash;
+    this.travel.tick(el);
     this.sim.advance(el); this.handleEvents();
     const shake = this.updateCinematic(now);
     if (!this.lab && !this.busy) this.progress.tick();

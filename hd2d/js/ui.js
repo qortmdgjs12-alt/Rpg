@@ -16,7 +16,8 @@ import { visibleAwake } from './berserker.js';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /** 물리 키 → 논리 키 (Shift 상태와 무관하게 이동 키가 눌린 채 남지 않도록 code 기준) */
-const PICK_NAMES = { hanma: '귀왕', ironblood: '철혈', arca: '아르카', heukyeong: '흑영' };
+// v4.4.4: 한마 유지로의 직업 분류명은 '격투가' (ID·저장·원화·스킬명은 hanma/기존 그대로)
+const PICK_NAMES = { hanma: '격투가', ironblood: '철혈', arca: '아르카', heukyeong: '흑영' };
 const FIGHT_STYLE = {
   hanma: '연속 근접 타격과 돌진으로 적을 몰아붙이며, 투기를 모아 혈염폭발을 일으킵니다.',
   ironblood: '넓은 대검술로 적을 제압하고 절대방벽의 정밀 방어로 반격합니다.',
@@ -157,10 +158,12 @@ export class UI {
       const mk = CODE[e.code]; if (mk) IN.keys[mk] = 1;
       if (this.dlg) { if (['Enter', 'Space', 'KeyF', 'KeyZ', 'Digit1', 'Escape'].includes(e.code)) { e.preventDefault(); this.dlgNext(); } return; }
       if (e.key === 'Escape') {
-        this.cancelAim(); this.closeProgress(); this.closeSettings(); this.closePicker(); return;
+        this.cancelAim(); this.closeProgress(); this.closeSettings(); this.closePicker(); this.app.travel?.close(); this.app.travel?.stop(); return;
       }
       if (e.key === 'F2' || e.key === '`') { this.app.toggleFps(); return; }
       if (!$('settings').hidden || !$('picker').hidden || this.progressPanel) return;
+      if (e.code === 'KeyM' && !e.repeat) { e.preventDefault(); if (this.app.travel.isOpen) this.app.travel.close(); else this.app.travel.open(); return; }
+      if (!$('mapPanel').hidden) return;
       if (e.code === 'KeyB' || e.code === 'KeyJ' || e.code === 'KeyK') {
         e.preventDefault(); this.openProgress({ KeyB: 'bag', KeyJ: 'journal', KeyK: 'skills' }[e.code]); return;
       }
@@ -170,6 +173,8 @@ export class UI {
       if (m || mk || e.code === 'Space') e.preventDefault();
     });
     addEventListener('keyup', e => { const mk = CODE[e.code]; if (mk) IN.keys[mk] = 0; if (attackKeys.delete(e.code)) updateHold(); });
+    // v4.4.4: 탭 전환·포인터 취소에서 이동 입력이 남지 않도록 같은 정리를 한다
+    document.addEventListener('visibilitychange', () => { if (document.hidden) dispatchEvent(new Event('blur')); });
     addEventListener('blur', () => {
       if (joyId !== null && z.hasPointerCapture(joyId)) z.releasePointerCapture(joyId);
       joyId = null; $('knob').style.transform = '';
@@ -287,7 +292,7 @@ export class UI {
 
   // ---------------------------------------------------------------- 캐릭터 선택
   syncOverlay() {
-    const modal = !$('picker').hidden || !$('settings').hidden || !$('progressPanel').hidden || !$('death').hidden || !!this.dlg;
+    const modal = !$('picker').hidden || !$('settings').hidden || !$('progressPanel').hidden || !$('death').hidden || !$('mapPanel').hidden || !!this.dlg;
     $('hud').inert = modal;
   }
 
@@ -322,7 +327,7 @@ export class UI {
       <aside class="pickIdentity scroll">${art ? `<div class="pickPortrait"><img alt="${esc(j.name)} 초상화"></div>` : ''}
         <small class="epithet">${esc(j.epithet)}</small>
         <h3>${PICK_NAMES[id]}</h3>
-        <div class="pickRole">${awake ? esc(V.awakeWord) : '일반'} · ${esc(j.name === PICK_NAMES[id] ? j.role : j.name + ' · ' + j.role)}</div>
+        <div class="pickRole">${awake ? esc(V.awakeWord) : '일반'} · ${esc(j.name === PICK_NAMES[id] ? j.role : j.role === PICK_NAMES[id] ? j.name : j.name + ' · ' + j.role)}</div>
         <p>${FIGHT_STYLE[id]}</p>
         <div class="pickTraits" aria-label="1레벨 기본 능력치"><div>체력<b>${stats.hp}</b></div><div>공격력<b>${stats.atk}</b></div><div>방어력<b>${stats.def}</b></div><div>무기<b>${esc(DATA.bases[j.weapon].name)}</b></div></div>
         <p class="pickProgress">${esc(progress)}</p></aside>
@@ -525,9 +530,9 @@ export class UI {
       <div class="srow chk"><label><input type="checkbox" id="sPost" ${q.post ? 'checked' : ''}> 후처리</label><label><input type="checkbox" id="sBloom" ${q.bloom ? 'checked' : ''}> 빛 번짐</label><label><input type="checkbox" id="sDof" ${q.dof ? 'checked' : ''}> 심도</label></div>
       <div class="srow chk"><label><input type="checkbox" id="sFps" ${s.fps ? 'checked' : ''}> FPS 표시</label><label><input type="checkbox" id="sAuto" ${s.auto ? 'checked' : ''}> 자동 품질</label></div></fieldset>
       <fieldset><legend>기타</legend>
-      <div class="srow chk"><label><input type="checkbox" id="sCutin" ${s.cutin ? 'checked' : ''}> 귀왕 컷인</label><label><input type="checkbox" id="sShake" ${s.shake ? 'checked' : ''}> 카메라 진동</label><label><input type="checkbox" id="sReduceFlash" ${s.reduceFlash ? 'checked' : ''}> 섬광 줄이기</label></div>
-      ${A.sim.job.id === 'hanma' ? `<div class="srow"><label for="sHanmaLook">귀왕 외형</label>${sel('sHanmaLook', [['legacy', '기존 외형'], ['candidate', '신규 외형']], s.hanmaLook)}</div>` : ''}
-      ${A.sim.job.id === 'hanma' && ASSETS.url('hd2d.gwiwang.preview') ? `<details class="gwiPreview"><summary>귀왕 신규 외형 미리보기</summary><img src="${ASSETS.url('hd2d.gwiwang.preview')}" width="288" height="192" loading="lazy" alt="귀왕 일반 및 각성 상태의 정면, 후면, 측면 도트"><div class="xs muted">위 일반 · 아래 각성 / 정면 · 후면 · 측면</div><a href="assets/hd2d/gwiwang/approved_design.png" target="_blank" rel="noopener">승인 원화 보기</a></details>` : ''}
+      <div class="srow chk"><label><input type="checkbox" id="sCutin" ${s.cutin ? 'checked' : ''}> 격투가 컷인</label><label><input type="checkbox" id="sShake" ${s.shake ? 'checked' : ''}> 카메라 진동</label><label><input type="checkbox" id="sReduceFlash" ${s.reduceFlash ? 'checked' : ''}> 섬광 줄이기</label></div>
+      ${A.sim.job.id === 'hanma' ? `<div class="srow"><label for="sHanmaLook">격투가 외형</label>${sel('sHanmaLook', [['legacy', '기존 외형'], ['candidate', '신규 외형']], s.hanmaLook)}</div>` : ''}
+      ${A.sim.job.id === 'hanma' && ASSETS.url('hd2d.gwiwang.preview') ? `<details class="gwiPreview"><summary>격투가 신규 외형 미리보기</summary><img src="${ASSETS.url('hd2d.gwiwang.preview')}" width="288" height="192" loading="lazy" alt="귀왕 일반 및 각성 상태의 정면, 후면, 측면 도트"><div class="xs muted">위 일반 · 아래 각성 / 정면 · 후면 · 측면</div><a href="assets/hd2d/gwiwang/approved_design.png" target="_blank" rel="noopener">승인 원화 보기</a></details>` : ''}
       <div class="srow"><button class="btn gold" id="sBench">성능 측정 (15초)</button></div>
       <div class="bench scroll">${B.length ? B.slice(-6).reverse().map(b => `<div><b>${esc(b.map)} · ${esc(b.label)}</b> ${b.w}×${b.h}@${b.pr}x — 평균 <b>${b.avgFps.toFixed(1)}</b> FPS · 1% ${b.low1Fps.toFixed(1)} · p95 ${b.p95Ms.toFixed(1)}ms · 30미만 ${(b.under30 * 100).toFixed(0)}%<br><i class="muted">${esc(b.gpu || '')} · ${esc(b.at)}</i></div>`).join('') : '<i class="muted">측정 기록 없음</i>'}</div>
       ${A.lab ? `<div class="srow dev"><span class="muted">테스트</span><button class="btn" data-go="town">마을</button><button class="btn" data-go="smithy">대장간</button><button class="btn" data-go="ruins">폐허</button><button class="btn" id="sBoss">펜리 소환</button><button class="btn" id="sTg">자원 100</button><button class="btn" id="sJob">캐릭터</button></div>` : ''}

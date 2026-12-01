@@ -384,8 +384,15 @@ function lightShafts(W, list, color = 0x8ab0ff, opacity = .07) {
 }
 
 // ---------------------------------------------------------------- 월드 컨테이너
+/** v4.4.4: 캐릭터를 가릴 수 있는 그룹을 등록한다. 정적 배칭에서 빼서 그룹 단위로 페이드할 수 있게 한다 */
+function occluder(W, obj) {
+  if (!obj) return obj;
+  obj.traverse(o => { if (o.isMesh) o.userData.dynamic = true; });
+  W.occluders.push(obj);
+  return obj;
+}
 function newWorld(map) {
-  const W = { map, scene: new THREE.Scene(), points: [], fires: [], particles: [], reflectors: [], sway: [], flags: [], shafts: [], waterSpots: [], flowerBeds: [], anchors: {}, dyn: [], aos: [] };
+  const W = { map, scene: new THREE.Scene(), points: [], fires: [], particles: [], reflectors: [], sway: [], flags: [], shafts: [], waterSpots: [], flowerBeds: [], anchors: {}, dyn: [], aos: [], occluders: [] };
   /** 점광원: prio 가 낮을수록 저사양에서도 유지 */
   W.addPoint = (color, intensity, dist, pos, prio = 3) => { const l = new THREE.PointLight(color, intensity, dist, 2); l.position.copy(pos); l.userData.prio = prio; l.userData.base = intensity; W.scene.add(l); W.points.push(l); return l; };
   return W;
@@ -414,7 +421,7 @@ export function buildTown() {
   // 외곽 숲·바위 — 넓어진 시야에서 빈 땅이 보이지 않도록 (배칭되므로 드로콜 증가 없음)
   outskirts(W, [-21, -16, 21, 16], 30);
   // 건물
-  for (const b of Object.values(TOWN.BLD)) { const g = house(W, b); W.anchors[b.npc] = g; }
+  for (const b of Object.values(TOWN.BLD)) { const g = occluder(W, house(W, b)); W.anchors[b.npc] = g; }
   // 분수대·물웅덩이
   const basin = placeModel(W.scene, 'fountain_moon', { z: 1, w: 4.9, d: 4.9 });
   if (!basin) fountain(W, 0, 1);
@@ -428,7 +435,7 @@ export function buildTown() {
   // 가로등
   TOWN_LAMPS.forEach(([x, z]) => lampPost(W, x, z, TOWN.heightAt(x, z)));
   // 나무
-  TOWN_TREES.forEach(([x, z, s], i) => tree(W, x, z, s, TOWN.heightAt(x, z), 1, ['a', 'b', 'c'][i % 3]));
+  TOWN_TREES.forEach(([x, z, s], i) => occluder(W, tree(W, x, z, s, TOWN.heightAt(x, z), 1, ['a', 'b', 'c'][i % 3])));
   // 소품
   for (const p of TOWN_PROPS) {
     const model = p.k === 'sign' ? 'signpost' : p.k;
@@ -645,8 +652,9 @@ export function buildRuins() {
   // 기둥 고리
   for (const [x, z, h] of RUIN_COLS) {
     const node = h > .9 ? 'pillar_full' : h > .48 ? 'pillar_broken_mid' : 'pillar_broken_low';
-    if (placeModel(W.scene, 'ruins_set', { node, x, z, w: 1.28, d: 1.28, h: .38 + 5.2 * h, cast: h >= .48, reflect: h >= .48 })) continue;
-    const H = 5.2 * h, g = new THREE.Group(); g.position.set(x, 0, z); W.scene.add(g);
+    const model = placeModel(W.scene, 'ruins_set', { node, x, z, w: 1.28, d: 1.28, h: .38 + 5.2 * h, cast: h >= .48, reflect: h >= .48 });
+    if (model) { if (h >= .48) occluder(W, model); continue; }
+    const H = 5.2 * h, g = new THREE.Group(); g.position.set(x, 0, z); W.scene.add(g); if (h >= .48) occluder(W, g);
     g.add(mesh(boxGeo(1.3, .35, 1.3, 1), M.ruin, 0, .17, 0));
     g.add(mesh(new THREE.CylinderGeometry(.5, .56, H, 12), M.ruin, 0, .35 + H / 2, 0));
     if (h > .9) g.add(mesh(boxGeo(1.4, .4, 1.4, 1), M.ruin, 0, .35 + H + .2, 0));
