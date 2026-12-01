@@ -58,7 +58,9 @@ const ASSETS = (() => {
     const o = get(sheet); if (!o.img) return null;
     if (o.grid) {
       const a = o.grid.anims[anim] || o.grid.anims[opts.alt] || Object.values(o.grid.anims)[0];
-      const n = a.frames, i = a.loop === false ? Math.min(n - 1, Math.floor(t * a.fps)) : Math.floor(t * a.fps) % n;
+      const n = a.frames;
+      const index = opts.index ?? Math.floor(t * a.fps);
+      const i = a.loop === false || opts.index != null ? Math.min(n - 1, index) : index % n;
       const [fw, fh] = o.grid.frame;
       return { img: o.img, sx: i * fw, sy: a.row * fh, sw: fw, sh: fh, px: o.grid.pivot[0], py: o.grid.pivot[1], external: true };
     }

@@ -236,8 +236,7 @@ const UI = (() => {
   }
   function drawMini(c) {
     const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, 80, 80);
-    const L = GAME.legendFlags(), core = ['eternal', 'thousand', 'cleave', 'moment'].some(b => L[b]);
-    const f = ASSETS.get('hero').src === 'file' ? ASSETS.frame('hero', 'idle_d', 0) : ASSETS.frame('hero', null, 0, { atlasName: 'idle_d_n' + (core ? 'L' : ''), index: 0, px: 40, py: 76 });
+    const f = GAME.heroFrame(true);
     if (f) x.drawImage(f.img, f.sx, f.sy, f.sw, f.sh, 40 - f.px, 78 - f.py, f.sw, f.sh);
   }
 
