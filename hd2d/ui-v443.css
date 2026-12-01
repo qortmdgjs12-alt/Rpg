@@ -1,0 +1,311 @@
+/* HD-2D v4.4.3 UI — loaded after ui.css, intro.css and v431/theme.css; enabled by body.ui-v443.
+   Layout follows the v443 design kit: thin rules, translucent dark panels, serif titles.
+   Pointer targets of #joyZone/#joy/#pad/#bI keep their v4.3 position and size. */
+body.ui-v443 {
+  --v-paper: #eee9df; --v-muted: #b0b1ad; --v-line: #e1d7be35; --v-line2: #e1d7be5c; --v-accent: #e3d2ad;
+  --v-ink: #101317; --v-hp: #ad5254; --v-res: #d4a45f; --v-good: #94c7a5; --v-bad: #dc9894;
+  --v-serif: 'Gowun Batang', 'Noto Serif KR', 'NanumMyeongjo', serif;
+  --v-sans: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --paper: var(--v-paper); --quiet: var(--v-muted); --line: var(--v-line); --brass: var(--v-line2); --ink: #101317f0;
+  color: var(--v-paper);
+}
+.ui-v443 #stage { font-family: var(--v-sans); }
+.ui-v443 :is(button, [role=button]):focus-visible { outline: 2px solid var(--v-accent); outline-offset: 2px; }
+.ui-v443 .eyebrow { display: block; font: 500 9px/1.3 var(--v-sans); letter-spacing: .18em; text-transform: uppercase; color: var(--v-accent); }
+
+/* ---------- 공통 버튼: 굵은 프레임 제거 ---------- */
+.ui-v443 :is(#picker, #progressPanel, #settings, #dlg, #death) .btn,
+.ui-v443 :is(#picker, #progressPanel, #settings) .seg button {
+  background: #15191dcc !important; background-image: none !important; border: 1px solid var(--v-line) !important;
+  border-radius: 1px; box-shadow: none !important; text-shadow: none; color: var(--v-paper); min-height: 50px; filter: none;
+}
+.ui-v443 :is(#picker, #progressPanel, #settings, #death) .btn.gold,
+.ui-v443 #progressPanel .detailActions .btn:not(:disabled),
+.ui-v443 #settings .seg button.on {
+  background: linear-gradient(90deg, #dcd0b7, #bca985) !important; border-color: #d6c7a9 !important; color: #141618 !important; font-weight: 700;
+}
+.ui-v443 :is(#picker, #progressPanel, #settings) .btn:disabled { opacity: .42; }
+.ui-v443 :is(#picker, #progressPanel, #settings) .btn:hover:not(:disabled) { color: #fff; }
+.ui-v443 .menuArt { width: 19px; height: 19px; opacity: .9; }
+.ui-v443 :is(.pickerShell > header h2, .pickDetail h4, .progressHead)::before,
+.ui-v443 :is(.progressHead, .pickPortrait, .pickExhibit)::after { content: none !important; display: none !important; }
+
+/* ---------- 캐릭터 선택 ---------- */
+.ui-v443 #picker { background: #07090c; }
+.ui-v443 #picker .pickerShell { background: #0c0e12 !important; border: 0 !important; padding: 0 calc(26px) 0 calc(26px); grid-template-rows: auto minmax(0, 1fr); }
+.ui-v443 #pickBackdrop { opacity: .86; object-fit: cover; }
+.ui-v443 #picker .pickerShell::before {
+  background: linear-gradient(90deg, #0b0d10f0 0%, #0b0d10a0 30%, #0b0d1022 52%, #0b0d10d0 78%, #0b0d10f0 100%),
+              linear-gradient(0deg, #0b0d10e6, transparent 26%, transparent 80%, #0b0d10b0) !important;
+}
+.ui-v443 .pickerShell > header { border-bottom: 1px solid var(--v-line) !important; box-shadow: none !important; padding: 10px 0 6px; align-items: flex-end; }
+.ui-v443 .pickerShell > header h2 { font: 600 22px/1.2 var(--v-serif); letter-spacing: .04em; color: var(--v-paper); display: block; margin-top: 2px; }
+.ui-v443 .headTools { display: flex; align-items: center; gap: 4px; }
+.ui-v443 .tagline { font-size: 10px; color: var(--v-muted); margin-right: 8px; }
+.ui-v443 #picker .headTools .btn, .ui-v443 :is(#progressPanel, #settings) .progressHead .btn {
+  background: transparent !important; border: 0 !important; min-height: 50px; padding: 0 10px; font-size: 12px;
+  display: inline-flex; align-items: center; gap: 6px; color: var(--v-paper);
+}
+.ui-v443 .headTools .btn .menuArt, .ui-v443 .progressHead .btn .menuArt { margin: 0; }
+.ui-v443 .pickLayout { color: var(--v-paper); }
+.ui-v443 :is(.pickIdentity, .pickDetail, .pickExhibit, .pickFooter, .pickTabs, .pickActions, .pickTraits, .pickForms, .pickSkills) {
+  background: transparent !important; background-image: none !important; border-image: none !important; box-shadow: none !important; border-radius: 0 !important;
+}
+.ui-v443 :is(.pickIdentity, .pickDetail) { border: 0 !important; padding: 0 !important; }
+.ui-v443 .pickPortrait { display: none; }
+.ui-v443 .pickIdentity .epithet { color: var(--v-muted); font-size: 10px; letter-spacing: .06em; }
+.ui-v443 .pickIdentity h3 { font: 600 40px/1.1 var(--v-serif) !important; color: var(--v-paper) !important; letter-spacing: .06em; margin: 4px 0 6px !important; }
+.ui-v443 .pickRole { font-size: 11px; color: var(--v-accent); letter-spacing: .08em; margin-bottom: 7px; }
+.ui-v443 .pickIdentity p { font-size: 12px; line-height: 1.7; color: #d7d4ca; margin: 0 0 8px; }
+.ui-v443 .pickTraits { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; margin: 0; font-size: 11px; }
+.ui-v443 .pickTraits div { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; border: 0 !important; border-bottom: 1px solid var(--v-line) !important; padding: 5px 0; color: var(--v-muted); white-space: nowrap; }
+.ui-v443 .pickTraits b { display: inline; font-size: 13px; color: var(--v-paper); overflow: hidden; text-overflow: ellipsis; }
+.ui-v443 .pickProgress { color: var(--v-muted) !important; font-size: 10px !important; margin: 7px 0 0 !important; }
+.ui-v443 .pickDetail h4 { font: 600 15px var(--v-serif) !important; color: var(--v-paper) !important; margin: 0 0 8px !important; padding-bottom: 6px; border-bottom: 1px solid var(--v-line); display: block !important; }
+.ui-v443 .pickSkills { display: flex; gap: 6px; flex-wrap: nowrap; }
+.ui-v443 .pickSkills { gap: 4px; }
+.ui-v443 .pickSkills button { position: relative; flex: none; width: 50px; height: 50px; min-height: 50px; padding: 0 !important; background: #11151a66 !important; border: 1px solid #bcb6a84d !important; overflow: hidden; }
+.ui-v443 .pickSkills button[aria-pressed=true] { border-color: var(--v-accent) !important; box-shadow: 0 0 0 2px #d8c8a02e !important; }
+.ui-v443 .pickSkills img { object-fit: cover; }
+.ui-v443 .pickSkills i { position: absolute; right: 3px; bottom: 1px; font: 9px var(--v-sans); font-style: normal; color: #fff; text-shadow: 0 1px 3px #000; }
+.ui-v443 .pickSkillName { font: 600 15px var(--v-serif); margin: 8px 0 2px; }
+.ui-v443 .pickSkillName small { font: 10px var(--v-sans); color: var(--v-muted); margin-left: 4px; }
+.ui-v443 .pickSkillDesc { font-size: 11px; line-height: 1.6; color: #d0cfc8; margin: 0 0 8px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.ui-v443 .pickForms { display: flex; gap: 0; margin: 0; border-bottom: 1px solid var(--v-line); }
+.ui-v443 .pickForms .btn { flex: 1; background: transparent !important; border: 0 !important; border-bottom: 2px solid transparent !important; display: flex !important; align-items: center; justify-content: center; gap: 4px; min-height: 50px; padding: 0 4px; color: var(--v-muted); font-size: 12px; }
+.ui-v443 .pickForms .btn[aria-pressed=true] { border-bottom-color: var(--v-accent) !important; color: var(--v-paper); background: linear-gradient(0deg, #ded1ae1c, transparent) !important; }
+.ui-v443 .pickForms canvas { width: 38px !important; height: 38px !important; }
+.ui-v443 .pickFooter { border-top: 1px solid var(--v-line) !important; padding: 6px 0 calc(8px + var(--sb)); gap: 10px; }
+.ui-v443 .pickTabs { display: flex; gap: 4px; }
+.ui-v443 .pickTabs button, .ui-v443 .pickTabs button + button {
+  flex: 1; display: flex; align-items: center; gap: 8px; min-height: 50px; padding: 3px 6px;
+  background: transparent !important; border: 0 !important; border-bottom: 1px solid transparent !important; color: var(--v-paper); font-size: 12px;
+}
+.ui-v443 .pickTabs button[aria-pressed=true] { color: var(--v-accent); border-bottom-color: var(--v-accent) !important; box-shadow: none !important; }
+.ui-v443 .pickTabs img { width: 40px !important; height: 40px !important; object-fit: cover; object-position: 50% 25%; border: 1px solid var(--v-line); }
+.ui-v443 .pickActions { gap: 6px; align-items: center; }
+.ui-v443 .pickActions .btn { min-width: 96px; font: 700 13px var(--v-sans) !important; }
+.ui-v443 .pickActions .btn:disabled { background: transparent !important; border-color: transparent !important; }
+.ui-v443 .pickActions .btn.gold::after { content: ' ›'; }
+/* 가로: 원화를 중앙에 크게, 좌측 정보·우측 스킬 */
+.ui-v443.land .pickLayout { grid-template-columns: minmax(190px, 27%) minmax(0, 1fr) minmax(266px, 29%) !important; grid-template-rows: minmax(0, 1fr) auto; gap: 0 18px !important; padding-top: 0 !important; }
+.ui-v443.land .pickExhibit { grid-column: 1 / -1; grid-row: 1; z-index: 0; margin: 0 22%; }
+.ui-v443.land .pickIdentity { display: block !important; grid-column: 1; grid-row: 1; z-index: 1; align-self: center; max-height: 100%; overflow: auto; }
+.ui-v443.land .pickDetail { grid-column: 3; grid-row: 1; z-index: 1; align-self: center; max-height: 100%; overflow: auto; }
+.ui-v443.land .pickFull { object-fit: contain; object-position: center bottom; -webkit-mask-image: none !important; mask-image: none !important; filter: drop-shadow(0 8px 12px #0008) !important; }
+.ui-v443.land .pickFooter { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto; }
+@media (max-height: 400px) { .ui-v443.land .pickIdentity h3 { font-size: 34px !important; } }
+
+/* ---------- 전투 HUD: 얇은 상태 표시, 중앙 시야 확보 ---------- */
+.ui-v443 #status { background: none !important; border: 0 !important; box-shadow: none !important; gap: 9px; }
+.ui-v443 #porBtn { width: 50px; height: 50px; padding: 0; border: 1px solid #dbd0b386 !important; border-radius: 0 !important; background: #12171c !important; box-shadow: none !important; }
+.ui-v443 #porBtn img { border-radius: 0 !important; }
+.ui-v443 .vitals { width: 178px; gap: 0; text-shadow: 0 1px 3px #000; }
+.ui-v443 .identity { font: 700 14px var(--v-serif); color: var(--v-paper); margin-bottom: 1px; }
+.ui-v443 #lvT { font: 10px var(--v-sans); color: var(--v-paper); }
+.ui-v443 .vitals .bar, .ui-v443 #tg {
+  height: 6px !important; padding: 0 !important; margin-top: 14px; border: 1px solid #cfc5ad40 !important; border-radius: 0 !important;
+  background: #101416c9 !important; box-shadow: none !important; overflow: visible;
+}
+.ui-v443 .vitals .bar > i, .ui-v443 #tgf { height: 100%; }
+.ui-v443 #hpf { background: var(--v-hp) !important; }
+.ui-v443 #tgf { background: var(--v-res) !important; }
+.ui-v443.job-ironblood #tgf { background: #8fb5c4 !important; }
+.ui-v443.job-arca #tgf { background: #b39bd8 !important; }
+.ui-v443.job-heukyeong #tgf { background: #93a9d6 !important; }
+.ui-v443 .vitals .bar span, .ui-v443 #tg .res {
+  inset: auto 0 calc(100% + 1px) 0 !important; text-align: right; font: 10px/12px var(--v-sans) !important; color: #f0e9db; text-shadow: 0 1px 3px #000;
+}
+.ui-v443 .vitals .bar::before { content: 'HP'; position: absolute; left: 0; bottom: calc(100% + 1px); font: 10px/12px var(--v-sans); color: #f0e9db; text-shadow: 0 1px 3px #000; }
+.ui-v443 #tg .res { text-align: left; }
+.ui-v443 .statusNote { margin-top: 3px; font-size: 9px; }
+.ui-v443 #progressHud, .ui-v443.land #progressHud { top: calc(80px + var(--st)); max-width: 220px; background: linear-gradient(90deg, #080c11a0, transparent); padding: 4px 8px 4px 0; text-shadow: 0 1px 4px #000; }
+.ui-v443 #questLine { color: #e7dcc0; font-size: 11px; line-height: 1.5; }
+.ui-v443 #questLine:not(:empty)::before { content: '◆ '; color: var(--v-accent); font-size: 9px; }
+.ui-v443 #safeCombatHint { background: none; border-left: 1px solid var(--v-accent); color: #ddd9cf; }
+.ui-v443 #hudNav { background: linear-gradient(#0b0e1299, #0b0e1240) !important; border: 0 !important; border-bottom: 1px solid var(--v-line) !important; box-shadow: none !important; gap: 0; }
+.ui-v443 #hudNav button, .ui-v443 #hudNav #bSet {
+  background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; color: var(--v-paper) !important;
+  min-width: 50px; width: 50px; height: 50px; min-height: 50px; padding: 0; font-size: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+}
+.ui-v443 #hudNav button:hover { background: #ffffff10 !important; }
+.ui-v443 #hudNav .menuArt { width: 18px; height: 18px; margin: 0; }
+.ui-v443 #mapBox, .ui-v443.land #mapBox { top: calc(62px + var(--st)); font: 600 13px var(--v-serif); text-shadow: 0 1px 4px #000; }
+.ui-v443 #mapSub { font: 9px var(--v-sans); color: #ddd9cf; }
+.ui-v443 #bossBar, .ui-v443.land #bossBar, .ui-v443 .hud-compact #bossBar {
+  top: calc(12px + var(--st)); width: clamp(180px, 30%, 360px); padding: 0 6px 2px;
+  background: linear-gradient(90deg, transparent, #101317a6 22%, #101317a6 78%, transparent) !important; background-image: linear-gradient(90deg, transparent, #101317a6 22%, #101317a6 78%, transparent) !important;
+  border: 0 !important; box-shadow: none !important; text-shadow: 0 1px 4px #000; gap: 0;
+}
+.ui-v443 .bossTitle { display: flex; flex-direction: column; align-items: center; gap: 0; }
+.ui-v443 .bossTitle strong { font: 600 14px var(--v-serif); color: var(--v-paper); letter-spacing: .05em; }
+.ui-v443 #bossPhase { order: 2; font-size: 9px; letter-spacing: .12em; color: #e1d9ca; }
+.ui-v443 #bossBar #bossBb { height: 7px !important; padding: 0 !important; margin: 3px 0; border: 1px solid #cfc5ad40 !important; border-radius: 0 !important; background: #101416c9 !important; box-shadow: none !important; overflow: visible; }
+.ui-v443 #bossF { background: var(--v-hp) !important; }
+.ui-v443 #bossBb.rage #bossF { background: #c8573f !important; }
+.ui-v443 #bossHp { inset: calc(100% + 1px) 0 auto 0 !important; font: 9px/11px var(--v-sans) !important; }
+.ui-v443 #bossBar.on { padding-bottom: 12px; }
+.ui-v443 #xpHud { font: 9px var(--v-sans); color: #ddd9cf; }
+.ui-v443 #xpHud > div { height: 3px; border: 0; background: #ffffff1f; }
+.ui-v443 #xpFill { background: #b9b7a5; }
+.ui-v443 #demoTag { opacity: .5; }
+/* 전투 버튼: 위치·크기는 그대로, 프레임만 단순화 */
+.ui-v443 :is(#pad .combat, #pad .round, #bI) {
+  background: #0d1016b8 !important; background-image: none !important; border: 1px solid #d6c9ac88 !important; border-image: none !important;
+  border-radius: 50% !important; box-shadow: 0 2px 8px #0005 !important;
+}
+.ui-v443 #pad .combat:not(.off):not(.oncd) { border-color: #e3d2adcc !important; }
+.ui-v443 #pad #bR .in { background: #0d1016 !important; }
+.ui-v443.awake #pad .combat:not(.off):not(.oncd) { border-color: #d8a29a !important; }
+.ui-v443.awake #bR { border: 2px solid #d0a1a2 !important; }
+.ui-v443 #rPill { background: #0d1016b8 !important; border: 1px solid var(--v-line) !important; color: #ddd9cf; }
+.ui-v443 #bP img { width: 64% !important; height: 64% !important; }
+.ui-v443 #joy { background: #0a0e1340 !important; background-image: none !important; border: 1px solid #d1ccbc55 !important; box-shadow: none !important; }
+.ui-v443 #knob { background: #d2c5ab32 !important; border: 1px solid #d1ccbc66 !important; box-shadow: none !important; }
+.ui-v443 #zoomBox button { background: #0d101680 !important; border: 1px solid var(--v-line) !important; color: #ddd9cf; }
+.ui-v443 #banner { background: linear-gradient(90deg, transparent, #101317d0 20%, #101317d0 80%, transparent); border-block: 1px solid var(--v-line); }
+.ui-v443 #toast { background: #101317ee !important; background-image: none !important; border: 1px solid var(--v-line) !important; }
+
+/* ---------- 장비·가방·스킬·퀘스트·상점·대장간·설정 시트 ---------- */
+.ui-v443 .panel.sheet { padding: 0; background: #090c12; display: block; }
+.ui-v443 .sheetBackdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .62; pointer-events: none; }
+.ui-v443 .sheet > .card, .ui-v443.land .sheet > .card, .ui-v443 .sheet > .card.wide {
+  position: relative; width: 100%; max-width: none; height: 100%; max-height: none; overflow: hidden; touch-action: auto;
+  display: grid; grid-template-columns: 128px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+  padding: calc(8px + var(--st)) calc(22px + var(--sr)) calc(8px + var(--sb)) calc(22px + var(--sl));
+  background: linear-gradient(90deg, #0b0d10f0 0%, #0b0d10d6 16%, #0b0d10b8 50%, #0b0d10d6 100%) !important; border: 0 !important; box-shadow: none !important; color: var(--v-paper);
+}
+.ui-v443 .sheet .progressHead {
+  grid-column: 1 / -1; position: static; display: flex; justify-content: space-between; align-items: flex-end;
+  background: transparent !important; border-bottom: 1px solid var(--v-line) !important; box-shadow: none !important; padding: 2px 0 6px; margin: 0;
+}
+.ui-v443 .sheet .progressHead h2 { font: 600 22px/1.2 var(--v-serif); letter-spacing: .04em; color: var(--v-paper); margin: 2px 0 0; }
+.ui-v443 #progressTitle .menuArt { display: none; }
+.ui-v443 .sheetNav { display: flex; flex-direction: column; gap: 0; padding: 6px 10px 0 0; border-right: 1px solid var(--v-line); overflow: auto; min-height: 0; }
+.ui-v443 .sheetNav button {
+  display: flex; align-items: center; gap: 9px; min-height: 50px; padding: 0 8px; text-align: left; font-size: 12px;
+  color: var(--v-paper); background: transparent; border: 0; border-left: 2px solid transparent;
+}
+.ui-v443 .sheetNav button:hover { background: #ffffff0d; }
+.ui-v443 .sheetNav button[aria-current=page] { border-left-color: var(--v-accent); background: linear-gradient(90deg, #ded1ae22, transparent); }
+.ui-v443 .sheetNav button[data-nav=picker] { margin-top: auto; color: var(--v-muted); }
+.ui-v443 .sheetNav .menuArt { margin: 0; }
+.ui-v443 .npcSheet .sheetNav { display: none; }
+.ui-v443 .npcSheet > .card { grid-template-columns: minmax(0, 1fr) !important; }
+.ui-v443 :is(#progressBody, #setBody) { min-height: 0; padding: 8px 0 0 20px; }
+.ui-v443 .npcSheet #progressBody { padding-left: 0; }
+.ui-v443 #progressBody { display: flex; flex-direction: column; overflow: hidden; }
+.ui-v443 .progressWallet { flex: none; display: flex; align-items: center; gap: 12px; margin: 0 0 6px; padding: 0 0 6px; background: none !important; border-bottom: 1px solid var(--v-line); font-size: 11px; color: var(--v-muted); overflow-x: auto; white-space: nowrap; }
+.ui-v443 .progressWallet b { color: var(--v-accent); }
+.ui-v443 .progressWallet div { flex-wrap: nowrap; }
+.ui-v443 .progressWallet span { display: inline-flex; align-items: center; gap: 2px; }
+.ui-v443 .progressWallet .itemIcon { width: 20px; height: 20px; border: 0; padding: 0; background: none !important; }
+.ui-v443 .progressWallet .btn { min-height: 32px; padding: 0 8px; }
+.ui-v443 .ledger { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 0 22px; align-items: stretch; }
+.ui-v443 .ledger.questOffer { grid-template-columns: minmax(0, 640px); justify-content: center; }
+.ui-v443 :is(.ledgerList, .itemDetail) { min-height: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: #8a8274 transparent; }
+.ui-v443 .itemDetail { border-left: 1px solid var(--v-line) !important; padding: 0 2px 8px 20px !important; background: none !important; font-size: 12px; color: var(--v-paper); }
+.ui-v443 .questOffer .itemDetail { border-left: 0 !important; padding-left: 0 !important; }
+.ui-v443 :is(.ledgerList, .itemDetail) h3 { font: 600 15px var(--v-serif); color: var(--v-accent) !important; margin: 0 0 4px; padding: 0 0 6px; border-bottom: 1px solid var(--v-line) !important; display: flex; align-items: baseline; gap: 8px; }
+.ui-v443 :is(.ledgerList, .itemDetail) h3 small { font: 11px var(--v-sans); color: var(--v-muted); }
+.ui-v443 .ledgerList h3 ~ h3 { margin-top: 14px; }
+.ui-v443 .itemDetail h4 { font: 600 13px var(--v-serif); color: var(--v-paper); margin: 14px 0 4px; padding-bottom: 4px; border-bottom: 1px solid var(--v-line); }
+.ui-v443 .itemDetail .detailName { font: 600 20px/1.3 var(--v-serif) !important; color: var(--v-paper) !important; border: 0 !important; padding: 2px 0 2px; display: flex; align-items: center; gap: 8px; }
+.ui-v443 .itemDetail .detailName .itemName { font-weight: 600; }
+.ui-v443 .itemDetail p { margin: 6px 0; line-height: 1.65; color: #c9c8c1; }
+.ui-v443 .itemDetail .objective { color: var(--v-paper); }
+.ui-v443 .sectionNote { color: var(--v-muted) !important; font-size: 11px; }
+.ui-v443 .itemPick, .ui-v443 .slot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 48px; padding: 4px 8px; text-align: left;
+  color: var(--v-paper); font-size: 12px; background: #10131966 !important; background-image: none !important; border: 0 !important; border-bottom: 1px solid var(--v-line) !important; border-radius: 0 !important; box-shadow: none !important; outline: 0;
+}
+.ui-v443 :is(.itemPick, .slot)[aria-pressed=true] { background: linear-gradient(90deg, #dccba42a, #dccba40a) !important; border-left: 2px solid var(--v-accent) !important; padding-left: 6px; }
+.ui-v443 .itemPick > span { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ui-v443 .itemPick > span > span { min-width: 0; }
+.ui-v443 :is(.itemPick, .slot) small { display: block; font-size: 10px; color: var(--v-muted); }
+.ui-v443 .itemPick em { font-style: normal; font-size: 10px; color: var(--v-muted); white-space: nowrap; }
+.ui-v443 .itemPick em i { font-style: normal; }
+.ui-v443 .itemIcon, .ui-v443 :is(.itemName, .slot, .itemPick, .skillRowTitle) .itemIcon {
+  width: 30px !important; height: 30px !important; margin: 0 !important; padding: 1px !important; flex: none; object-fit: contain;
+  border: 1px solid var(--rarity, var(--v-line)) !important; background: #12161b !important; background-image: none !important;
+}
+.ui-v443 .itemIcon.large { width: 54px !important; height: 54px !important; border-color: var(--v-accent) !important; }
+.ui-v443 .itemName { gap: 8px; }
+.ui-v443 .itemRow { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 3px 0; border-bottom: 1px solid var(--v-line) !important; font-size: 12px; }
+.ui-v443 .itemRow > div:first-child { flex: 1; min-width: 0; }
+.ui-v443 .itemRow .itemPick { flex: 1; border-bottom: 0 !important; background: transparent !important; }
+.ui-v443 .itemRow.on { background: linear-gradient(90deg, #dccba42a, transparent); }
+.ui-v443 .itemRow small { display: block; color: var(--v-muted); margin-top: 2px; }
+.ui-v443 #progressPanel .itemActions .btn { min-height: 40px; padding: 0 14px; background: transparent !important; font-size: 12px; }
+.ui-v443 #progressPanel .itemActions .btn:not(:disabled) { border-color: var(--v-line2) !important; color: var(--v-accent); }
+.ui-v443 .itemActions .menuArt { display: none; }
+.ui-v443 .itemName > span { min-width: 0; }
+.ui-v443 .itemName small { font-weight: 400; color: var(--v-muted) !important; }
+.ui-v443 .equipmentDoll { position: relative; display: grid !important; grid-template-columns: 1fr 1fr !important; grid-template-rows: none !important; gap: 0 10px; padding: 0 !important; background: none !important; isolation: isolate; }
+.ui-v443 .equipmentDoll .slot { grid-column: auto !important; grid-row: auto !important; height: auto; justify-content: flex-start; text-align: left; display: flex; }
+.ui-v443 .equipmentDoll .slot span { font-size: 12px !important; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-v443 .equipmentDoll .slot small { font-size: 9px; color: var(--v-muted); }
+.ui-v443 .equipmentDoll .slot.empty { color: var(--v-muted); }
+.ui-v443 .equipmentDoll .slot.empty::before { content: ''; width: 30px; height: 30px; flex: none; border: 1px dashed var(--v-line2); }
+.ui-v443 .equipmentArt { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; padding: 0; object-fit: contain; object-position: center; opacity: .2; pointer-events: none; filter: none !important; }
+.ui-v443 .statTable { font-size: 11px; margin: 6px 0; }
+.ui-v443 .statTable th { color: var(--v-muted); font-weight: 400; }
+.ui-v443 .statTable :is(th, td) { border-bottom: 1px solid var(--v-line); padding: 5px 3px; }
+.ui-v443 .statTable .up { color: var(--v-good); } .ui-v443 .statTable .down { color: var(--v-bad); }
+.ui-v443 .statsStrip { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; border: 0 !important; padding: 0; font-size: 11px; }
+.ui-v443 .statsStrip span { display: flex; justify-content: space-between; border-bottom: 1px solid var(--v-line); padding: 4px 0; color: var(--v-muted); }
+.ui-v443 .detailActions { padding-top: 10px; }
+.ui-v443 .detailActions .btn { min-width: 120px; }
+.ui-v443 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; margin: 8px 0; }
+.ui-v443 .facts div { display: flex; justify-content: space-between; gap: 6px; border-bottom: 1px solid var(--v-line); padding: 5px 0; }
+.ui-v443 .facts div:first-child { grid-column: 1 / -1; }
+.ui-v443 .facts dt { color: var(--v-muted); font-size: 11px; white-space: nowrap; } .ui-v443 .facts dd { margin: 0; font-weight: 700; font-size: 12px; text-align: right; }
+.ui-v443 .skillMode { display: flex; gap: 0; margin: 0 0 4px; border-bottom: 1px solid var(--v-line); }
+.ui-v443 #progressPanel .skillMode .btn { flex: 1; background: transparent !important; border: 0 !important; border-bottom: 2px solid transparent !important; color: var(--v-muted); font-weight: 400; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.ui-v443 #progressPanel .skillMode .btn[aria-pressed=true] { border-bottom-color: var(--v-accent) !important; color: var(--v-paper); background: linear-gradient(0deg, #ded1ae1c, transparent) !important; }
+.ui-v443 .forgeLedger .ledgerList > .skillMode { position: sticky; top: 0; z-index: 1; background: #0e1115; }
+.ui-v443 .skillLedger .itemPick .itemIcon { border-radius: 0; }
+.ui-v443 .questType { color: var(--v-accent); }
+.ui-v443 .shopLedger .itemDetail { padding-top: 0 !important; }
+/* 설정: 기존 컨트롤·저장 로직 그대로, 2열 정보 배치 */
+.ui-v443 #setBody, .ui-v443.land #setBody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 26px; align-content: start; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; }
+.ui-v443 #settings fieldset { border: 0 !important; padding: 0 0 8px; margin: 0; background: none !important; min-width: 0; }
+.ui-v443 #settings legend { font: 600 15px var(--v-serif) !important; color: var(--v-accent) !important; padding: 0 0 4px; width: 100%; border-bottom: 1px solid var(--v-line); }
+.ui-v443 #settings .srow { margin: 0; padding: 4px 0; min-height: 44px; border-bottom: 1px solid var(--v-line); font-size: 12px; }
+.ui-v443 #settings .srow.chk { gap: 4px 14px; }
+.ui-v443 #settings input[type=range] { accent-color: #d6c7a9; width: 46%; }
+.ui-v443 #settings .seg { gap: 0; }
+.ui-v443 #settings .seg button { min-height: 40px; padding: 0 10px; font-size: 11px; }
+.ui-v443 #settings select { background: #15191d; border: 1px solid var(--v-line); color: var(--v-paper); min-height: 36px; }
+.ui-v443 #settings .sectionNote { margin: 6px 0 0; line-height: 1.5; }
+.ui-v443.port .sheet > .card { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+.ui-v443.port .sheetNav { flex-direction: row; border-right: 0; border-bottom: 1px solid var(--v-line); padding: 0; overflow-x: auto; }
+.ui-v443.port .sheetNav button { flex: none; border-left: 0; border-bottom: 2px solid transparent; }
+.ui-v443.port .sheetNav button[aria-current=page] { border-bottom-color: var(--v-accent); }
+.ui-v443.port :is(#progressBody, #setBody) { padding-left: 0; }
+.ui-v443.port .ledger, .ui-v443.port #setBody { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+.ui-v443.port .itemDetail { border-left: 0 !important; border-top: 1px solid var(--v-line); padding: 8px 0 !important; }
+
+/* ---------- NPC 대화 ---------- */
+.ui-v443 #dlg, .ui-v443.land #dlg {
+  left: calc(6% + var(--sl)); right: calc(6% + var(--sr)); bottom: calc(5% + var(--sb)); width: auto; max-width: 760px; margin: 0 auto;
+  grid-template-columns: 122px minmax(0, 1fr); gap: 0 18px; padding: 14px 18px 12px; min-height: 160px;
+  background: linear-gradient(90deg, #111319f5, #111319e6) !important; border: 0 !important; border-top: 1px solid #bfb49a94 !important; border-bottom: 1px solid var(--v-line) !important;
+  box-shadow: 0 12px 40px #0006 !important;
+}
+.ui-v443 #dlg .por { width: 122px; height: 100%; min-height: 130px; max-height: 172px; object-fit: cover; object-position: center 15%; border: 0 !important; border-right: 1px solid var(--v-line) !important; padding-right: 0; background: #14161c; }
+.ui-v443 #dlg .box { display: flex; flex-direction: column; align-items: flex-start; padding: 0; background: transparent !important; border: 0 !important; min-height: 0; }
+.ui-v443 #dlgSub { order: -1; margin: 0 !important; font: 500 9px var(--v-sans) !important; letter-spacing: .16em; color: var(--v-accent) !important; }
+.ui-v443 #dlgName { font: 600 18px var(--v-serif) !important; color: var(--v-paper) !important; letter-spacing: .04em; }
+.ui-v443 #dlg .tx { font-size: 13px; line-height: 1.75; color: #e6e1d6; margin-top: 6px; }
+.ui-v443 #dlgCh { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; }
+.ui-v443 #dlg .opt { width: auto; min-height: 50px; padding: 0 16px; background: transparent !important; background-image: none !important; border: 0 !important; border-bottom: 1px solid var(--v-line2) !important; font-size: 12px; color: var(--v-paper); }
+.ui-v443 #dlg .opt:first-child::before { content: '◆ '; font-size: 9px; color: var(--v-accent); }
+.ui-v443 #dlg .opt:hover { color: #fff; border-bottom-color: var(--v-accent) !important; }
+.ui-v443 #dlg .more { align-self: flex-end; margin-top: auto; background: transparent !important; border: 0 !important; color: var(--v-accent); min-height: 50px; }
+.ui-v443 #dlg .more::after { content: ' ›'; }
+
+/* ---------- 쓰러짐 ---------- */
+.ui-v443 #death { background: linear-gradient(#101317d9, #07090cf2); }
+.ui-v443 #death h2 { font: 600 38px var(--v-serif); color: var(--v-paper); letter-spacing: .08em; }
+.ui-v443 [hidden] { display: none !important; }

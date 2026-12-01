@@ -56,6 +56,11 @@ export function paintBackdrop(img, id) {
   paintImage(img, pathFor(file));
 }
 
+// v4.4.3 line icons; menu names without one keep the v4.3.1 artwork.
+const LINE_ICONS = new Set(['back', 'bag', 'close', 'equipment', 'forge', 'quest', 'settings', 'skills']);
+const menuIcon = name => LINE_ICONS.has(name) && document.body.classList.contains('ui-v443')
+  ? new URL('../v443/icons/' + name + '.svg', root).href : pathFor('menu/' + name + '.svg');
+
 export function paintMenu(scope) {
   if (!theme.hanma) return;
   for (const el of scope.querySelectorAll('[data-art-menu]')) {
@@ -63,7 +68,7 @@ export function paintMenu(scope) {
     const image = document.createElement('img');
     image.className = 'menuArt';
     image.alt = '';
-    paintImage(image, pathFor('menu/' + el.dataset.artMenu + '.svg'));
+    paintImage(image, menuIcon(el.dataset.artMenu));
     el.prepend(image);
   }
 }
