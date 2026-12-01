@@ -119,6 +119,7 @@ export const RUINS = {
   interacts: [{ id: 'tablet', kind: 'tablet', ...(([x, y]) => ({ x, y }))(toL(-4.2, 7.6)), r: 30, label: '석판 조사' }],
   respawn: toL(0, 8.4), start: toL(0, 8.6), startDir: 'u',
   spawns: [[-5, 3], [5, 2.6], [-3.4, -6.5], [4, -7]].map(([X, Z]) => { const [x, y] = toL(X, Z); return { kind: 'wolf', lv: 9, x, y, n: 1 }; }),
+  monsters: ['pup', 'wolf', 'shade', 'alpha'],   // 기존 퀘스트 처치 대상의 지역 (지도 목적지 표시용)
   arena: (() => { const [x, y] = toL(0, -2.6); return { x, y, r: 3.2 / PX }; })(),
   arenaReady: S => !S.mons.some(m => !m.dead && m.zone),
   npcs: [],
@@ -166,4 +167,47 @@ export const INTERIORS = Object.fromEntries(Object.entries(ROOM_LAYOUTS).map(([i
     heightAt: () => 0,
   }];
 }));
-export const MAPS = { town: TOWN, smithy: SMITHY, ...INTERIORS, ruins: RUINS };
+// ---------------------------------------------------------------- v4.4.5 사냥터 (world-plan.json 시작 배치)
+// start · obstacles · spawns 는 world metre(X/Z) → toL. exit.at 은 App.go 규약대로 metre.
+// 각 지역은 남쪽 관문 하나로 마을 남문과 이어진다. 관문 양옆은 벽/덤불로 막아 보이는 길과 판정을 맞춘다.
+const TOWN_SOUTH = [0, 10.7, 'u'];
+function region({ id, name, sub, level, theme, bounds: [x0, z0, x1, z1], start, exit: [ex0, ez0, ex1, ez1], obstacles, extra = [], spawns, unlock, monsters, fog }) {
+  const gateWall = [rect(x0 - .6, ez0, ex0, z1 + .6), rect(ex1, ez0, x1 + .6, z1 + .6)];
+  return {
+    id, name, sub, safe: false, region: true, level, theme, unlock, monsters, boundsM: [x0, z0, x1, z1], exitM: [ex0, ez0, ex1, ez1],
+    bounds: bounds(x0, z0, x1, z1),
+    colliders: [...obstacles.map(([X, Z, r]) => circ(X, Z, r)), ...extra, ...gateWall],
+    obstacles, exits: [{ ...rect(ex0, ez0 + .25, ex1, ez1 + .5), to: 'town', at: TOWN_SOUTH, dir: 'u', label: '달빛 마을로' }],
+    interacts: [], npcs: [],
+    respawn: toL(start[0], start[1]), start: toL(start[0], start[1] - .4), startDir: 'u',
+    spawns: spawns.map(([kind, lv, X, Z]) => { const [x, y] = toL(X, Z); return { kind, lv, x, y, n: 1, respawn: true }; }),
+    heightAt: () => 0, fog,
+    cam: { fov: 32, pitch: 40, width: 10.4, wide: 21, area: [x0 - 3, x1 + 3], areaZ: [z0 - 3, z1 + 2], minX: x0 + 5, maxX: x1 - 5, minZ: z0 + 5, maxZ: z1 - 5 },
+    env: theme,
+  };
+}
+export const MOONWOOD = region({ id: 'moonwood', name: '달그림자 숲', sub: 'Moonshade Wood', level: [1, 4], theme: 'forest', unlock: 1,
+  bounds: [-15, -13, 15, 13], start: [0, 10], exit: [-1.6, 11.7, 1.6, 13], monsters: ['pup', 'slime', 'boar', 'bat'], fog: 0x1a2620,
+  obstacles: [[-8, -7, 1.1], [7, -4, 1.3], [-5, 1, 1.1], [7, 5, 1.0], [-10, 7, 1.5], [2, -9, 1.0]],
+  extra: [rect(-13.5, -3.2, -9.5, -2.4), rect(10.5, 0.6, 14.5, 1.3), circ(11, -9.5, .8), circ(-12, 10, .9)],   // 쓰러진 통나무 · 큰 나무
+  spawns: [['pup', 2, -6, 7], ['slime', 2, 4, 6], ['boar', 3, -9, -2], ['slime', 3, 5, -6], ['bat', 4, 0, -8]] });
+export const MISTMARSH = region({ id: 'mistmarsh', name: '안개 늪지', sub: 'Mistmire Marsh', level: [4, 7], theme: 'marsh', unlock: 4,
+  bounds: [-16, -14, 16, 13], start: [0, 10], exit: [-1.6, 11.7, 1.6, 13], monsters: ['spider', 'slime', 'mirewisp', 'bat'], fog: 0x1c2624,
+  obstacles: [[-7, -5, 2.1], [7, 2, 2], [-9, 6, 1.4], [3, -8, 1.8], [-5, 0, 1]],   // 깊은 물웅덩이와 고목 (지날 수 없음)
+  extra: [circ(12, -9, .7), circ(-13, -10, .8), circ(13, 8, .6)],
+  spawns: [['spider', 5, -8, -1], ['slime', 5, 4, 5], ['mirewisp', 6, 8, -7], ['bat', 5, -3, -8], ['spider', 7, 0, 1]] });
+export const IRONMINE = region({ id: 'ironmine', name: '잿빛 광산', sub: 'Ashen Mine', level: [7, 10], theme: 'mine', unlock: 7,
+  bounds: [-15, -15, 15, 13], start: [0, 10], exit: [-1.6, 11.7, 1.6, 13], monsters: ['goblin', 'bat', 'golem', 'skeleton'], fog: 0x221d1a,
+  obstacles: [[-7, -5, 1.4], [6, -6, 1.8], [-7, 4, 1.4], [7, 5, 1.5], [2, -10, 1.1]],
+  extra: [rect(-15.6, -15.6, 15.6, -13.6), rect(-12.6, -1.2, -10.2, -.4), rect(9.8, -1.6, 12.4, -.8)],   // 갱도 안쪽 벽 · 광차
+  spawns: [['goblin', 7, -4, 6], ['bat', 8, 4, 2], ['golem', 9, -5, -8], ['goblin', 8, 8, -1], ['skeleton', 10, 0, -6]] });
+export const FROSTPASS = region({ id: 'frostpass', name: '서리바람 고개', sub: 'Frostwind Pass', level: [10, 12], theme: 'snow', unlock: 10,
+  bounds: [-17, -15, 17, 14], start: [0, 11], exit: [-1.6, 12.7, 1.6, 14], monsters: ['wolf', 'shade', 'frostguard', 'golem'], fog: 0x26303a,
+  obstacles: [[-8, -6, 1.6], [8, -7, 1.7], [-10, 4, 1.5], [10, 5, 1.8], [1, -11, 1]],
+  extra: [circ(-14, -11, 1.2), circ(14, -12, 1.1), circ(-14.5, 9, 1), circ(14.5, 10, 1)],
+  spawns: [['wolf', 10, -5, 6], ['shade', 10, 5, 4], ['frostguard', 11, -5, -7], ['golem', 11, 7, -2], ['frostguard', 12, 1, -7]] });
+export const REGIONS = [MOONWOOD, MISTMARSH, IRONMINE, FROSTPASS];
+// 마을 남문: 지나가면 여행 안내(지역 선택). 기존 남쪽 담장 틈(-2.2~2.2 m)과 일치한다.
+TOWN.exits.push({ ...rect(-2.1, 12.45, 2.1, 13.4), to: 'regions', at: null, label: '남문 · 사냥터 길' });
+
+export const MAPS = { town: TOWN, smithy: SMITHY, ...INTERIORS, ruins: RUINS, moonwood: MOONWOOD, mistmarsh: MISTMARSH, ironmine: IRONMINE, frostpass: FROSTPASS };

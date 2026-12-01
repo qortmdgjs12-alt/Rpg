@@ -16,7 +16,7 @@ export const CAST_SECONDS = 2;
 export const QUIET_SECONDS = 5;   // 최근 피해·공격 후 대기 (제안값)
 /** 빠른 이동 착지점 (world metre). 없으면 맵의 기본 시작점 */
 export const LANDING = { town: [0, 6.5, 'u'], ruins: [0, 8.6, 'u'] };
-const REGION_ORDER = ['town', 'smithy', 'shop', 'alch', 'guild', 'chief', 'ruins'];
+const REGION_ORDER = ['town', 'smithy', 'shop', 'alch', 'guild', 'chief', 'ruins', 'moonwood', 'mistmarsh', 'ironmine', 'frostpass'];
 
 /** 저장된 진행에서 확실히 알 수 있는 방문만 이관한다 (추정 금지) */
 export function migrateVisited(c) {
@@ -93,7 +93,7 @@ export class Travel {
       else if (o.kind === 'tablet') list.push({ label: '갈라진 석판', kind: '조사', x: o.x, y: o.y, r: 22, mark: 'sign' });
     }
     for (const n of S.npcs) if (n.talk) list.push({ label: n.name, kind: DATA.npcs[n.kind] ? '상인·의뢰' : '주민', npc: n, x: n.x, y: n.y, r: 22, quest: goal?.npc === n.kind, mark: 'npc' });
-    for (const e of M.exits || []) list.push({ label: e.label || MAPS[e.to].name, kind: '출입구 · ' + MAPS[e.to].name, exit: e, x: e.x + e.w / 2, y: e.y + e.h / 2, quest: goal?.region === e.to, mark: 'exit' });
+    for (const e of M.exits || []) list.push({ label: e.label || MAPS[e.to]?.name, kind: '출입구 · ' + (MAPS[e.to]?.name || '여행 안내'), exit: e, x: e.x + e.w / 2, y: e.y + e.h / 2, quest: goal?.region === e.to, mark: 'exit' });
     return list.sort((a, b) => (b.quest - a.quest));
   }
   /** 추적 중인 퀘스트의 실제 목적지: 의뢰인 · 보고 대상 · 사냥 지역 */
@@ -247,7 +247,7 @@ export class Travel {
     for (const e of M.exits || []) {
       const [x, y] = L.p(e.x, e.y), quest = goal?.region === e.to;
       g.fillStyle = quest ? '#f0d48c' : '#e3d2ad'; g.fillRect(x, y, Math.max(3, e.w * L.s), Math.max(3, e.h * ZK * L.s));
-      if (big) { g.font = '600 11px "Noto Sans KR",sans-serif'; g.fillStyle = '#eee9df'; g.textAlign = 'center'; g.fillText('→ ' + MAPS[e.to].name, x + e.w * L.s / 2, y - 4); }
+      if (big) { g.font = '600 11px "Noto Sans KR",sans-serif'; g.fillStyle = '#eee9df'; g.textAlign = 'center'; g.fillText('→ ' + (MAPS[e.to]?.name || e.label), x + e.w * L.s / 2, y - 4); }
     }
     if (M.gate && S.gateClosed) { const [x, y] = L.p(M.gate.x, M.gate.y); g.fillStyle = '#d0605a'; g.fillRect(x, y, M.gate.w * L.s, Math.max(2, M.gate.h * ZK * L.s)); }
     for (const o of M.interacts || []) {

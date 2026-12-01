@@ -8,6 +8,8 @@ import { SpriteActor, baseTexture } from './sprites.js';
 import { pixelPerson } from './textures.js';
 import { HERO_CONST, FENRI_SCALE } from './sim.js';
 import { OcclusionFader } from './occlusion.js';
+import { monSheet } from './mon-art.js';
+import { HD_MONS } from './monsters.js';
 import { jobView } from './job-views.js';
 import { COMBO, DASH_STAGES, BARRAGE, TIMING, ULT_LEAP, ULT_REVEAL, visibleAwake } from './berserker.js';
 import { SHADOW_TIMES } from './shadow.js';
@@ -172,6 +174,13 @@ export function monFrame(m, tGame) {
     const sheet = m.rage && enr && !(a === 'enrage' && t < .5) ? 'boss.fenri_enrage' : 'boss.fenri';
     return { f: ASSETS.frame(sheet, a, t), ext: true };
   }
+  const hd = HD_MONS[m.kind];
+  if (hd) {   // v4.4.5 신규 종: 매니페스트 시트(assetKey)가 있으면 그것, 없으면 임시 절차 도트
+    const a = m.dead ? 'death' : m.hitT > 0 || m.stun > .2 ? 'hurt' : m.tele > 0 || m.dash ? 'attack' : m.st === 'run' ? 'run' : 'idle';
+    const ext = ASSETS.get?.(hd.assetKey);
+    if (ext && ext.src === 'file') return { f: ASSETS.frame(hd.assetKey, a, m.t), ext: true };
+    return { f: monSheet(m.kind).frame(a, m.t) };
+  }
   if (ASSETS.get('wolf').src === 'file') { const a = m.dead ? 'death' : m.hitT > 0 || m.stun > .2 ? 'hurt' : m.tele > 0 ? 'bite' : m.st; return { f: ASSETS.frame('wolf', a, m.t), ext: true }; }
   const anim = m.hitT > 0 || m.stun > .2 ? 'wolf_hurt' : (m.st === 'run' ? 'wolf_run' : 'wolf_idle');
   // 'wolf' 항목은 외부 시트가 없으면 임시 아틀라스(sprites/hero.png 의 wolf_* 프레임)를 가리킨다
@@ -195,6 +204,23 @@ export class View {
     this.heroLight = new THREE.PointLight(0xff3a1a, 0, 6, 2); this.heroLight.userData.always = true;
     this.fillLight = new THREE.PointLight(0xe6ddd0, 1.0, 4.5, 2); this.fillLight.userData.always = true;   // 캐릭터 가독성용 보조광
     this.ghosts = []; this.userZoom = 1.7; this.bossZoom = .26; this.zoom = 0; this.userPitch = 33; this.pitch = 33;
+  }
+  /** v4.4.5 몬스터 탄 (거미 독액 · 망령 마력탄): 작은 발광 구체 풀 */
+  syncShots(S, W, t) {
+    const pool = this.shotPool ||= [];
+    const shots = S.shots || [];
+    while (pool.length < shots.length) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      m.renderOrder = 6; pool.push(m);
+    }
+    pool.forEach((m, i) => {
+      const o = shots[i];
+      if (!o) { if (m.parent) m.removeFromParent(); return; }
+      if (m.parent !== W.scene) W.scene.add(m);
+      const p = this.wpos(o.x, o.y); m.position.set(p.x, p.y + (o.orb ? 1.1 : .6) + Math.sin(t * 12 + i) * .05, p.z);
+      m.scale.setScalar((o.orb ? .26 : .16) * (1 + Math.sin(t * 20) * .1));
+      m.material.color.setRGB(...(o.orb ? [1.1, .7, 2.2] : [.8, 1.8, .4]));
+    });
   }
   setWorld(W, sim) {
     for (const a of this.actors.values()) a.dispose(); this.actors.clear();
@@ -279,7 +305,7 @@ export class View {
     for (const m of S.mons) {
       let a = this.actors.get(m.id);
       if (!a) {
-        const img = m.boss ? ASSETS.get('boss.fenri').img : ASSETS.get('wolf').img;
+        const img = m.boss ? ASSETS.get('boss.fenri').img : HD_MONS[m.kind] ? monFrame(m, S.tGame).f.img : ASSETS.get('wolf').img;
         a = new SpriteActor(img, { silhouette: m.boss ? '#ff6a4a' : '#a05050', blob: m.boss ? 1.6 * FENRI_SCALE * .9 : .55, scale: m.boss ? FENRI_SCALE : m.scale * 1.15, tilt: m.boss ? -.2 : -.3 });
         W.scene.add(a.root); this.actors.set(m.id, a);
       }
@@ -287,6 +313,7 @@ export class View {
       const { f: fr } = monFrame(m, S.tGame);
       a.setFrame(fr, m.face < 0);
       const p = this.wpos(m.x, m.y); a.root.position.copy(p);
+      if (m.D.fly && !m.dead) a.tiltG.position.y = .7 + Math.sin(S.tGame * 5 + m.id) * .12; else if (m.D.fly) a.tiltG.position.y *= .9;
       let sx = 1, sy = 1;
       if (m.press > 0) { const k = Math.min(1, m.press / .8); sy *= 1 - .3 * k; sx *= 1 + .18 * k; }
       const squash = Math.min(1, (m.squash || 0) * 2.7);
@@ -305,6 +332,7 @@ export class View {
       if (m.boss && m.rage && !m.dead && Math.random() < dt * 30 * this.fx.particleScale) this.fx.add.add({ x: p.x + (Math.random() - .5) * 3, y: p.y + Math.random() * 2.4, z: p.z + (Math.random() - .5), vx: 0, vy: 1.4, vz: 0, life: .7, s: .3, c0: EMBER_A, c1: EMBER_B, hdr: 2.5 });
     }
     for (const [id, a] of this.actors) if (!seen.has(id)) { a.dispose(); this.actors.delete(id); }
+    this.syncShots(S, W, t);
     // ---------- NPC
     for (const [n, a] of this.npcActors) this.updateNpc(n, a, S, dt, t);
     // ---------- 잔상
