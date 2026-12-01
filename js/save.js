@@ -13,7 +13,7 @@ const SAVE = (() => {
       v: VERSION, created: Date.now(), ts: 0, lv: 1, exp: 0, gold: 30, hp: null, tg: 0, map: 'town', x: 184, y: 262,
       inv: [], mats: { potion: 3 }, eq: {}, presets: [{ name: '프리셋 1', eq: null }, { name: '프리셋 2', eq: null }, { name: '프리셋 3', eq: null }],
       uid: 0, quests: {}, track: null, chests: {}, nodes: {}, kills: {}, boss: {}, flags: {}, stats: { kills: 0, deaths: 0 }, playTime: 0,
-      settings: { dmgNum: 1, shake: 1, fx: 2, uiScale: 1, lowFx: 0 },
+      settings: { dmgNum: 1, shake: 1, fx: 2, uiScale: 1, ambient: 1, lowFx: 0 },
     };
     return g;
   }

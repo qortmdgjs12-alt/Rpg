@@ -55,12 +55,15 @@
 
 | 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
 |---|---|---|---|---|
-| `scene.chief` | `assets/external/interior_chief.png` | 촌장의 집 실내 배경. 390×420 이상 (세로 화면 상단 절반), 픽셀아트 권장. | 단일 이미지 | 현재: 기존 ZIP의 intro.jpg 일부를 잘라 사용. (941×1672) |
-| `scene.smith` | `assets/external/interior_smith.png` | 대장간 실내 배경. 390×420 이상 (세로 화면 상단 절반), 픽셀아트 권장. | 단일 이미지 | 현재: 기존 ZIP의 intro.jpg 일부를 잘라 사용. (941×1672) |
-| `scene.shop` | `assets/external/interior_shop.png` | 잡화점 실내 배경. 390×420 이상 (세로 화면 상단 절반), 픽셀아트 권장. | 단일 이미지 | 현재: 기존 ZIP의 intro.jpg 일부를 잘라 사용. (941×1672) |
-| `scene.alch` | `assets/external/interior_alch.png` | 연금술 공방 실내 배경. 390×420 이상 (세로 화면 상단 절반), 픽셀아트 권장. | 단일 이미지 | 현재: 기존 ZIP의 intro.jpg 일부를 잘라 사용. (941×1672) |
-| `scene.guild` | `assets/external/interior_guild.png` | 모험가 길드 실내 배경. 390×420 이상 (세로 화면 상단 절반), 픽셀아트 권장. | 단일 이미지 | 현재: 기존 ZIP의 intro.jpg 일부를 잘라 사용. (941×1672) |
+| `scene.chief` | `assets/external/interior_chief.png` | 촌장의 집 실내 맵 원본. 704×528, 4:3 비율. | 단일 이미지 | 외부 실내 맵 적용. |
+| `scene.smith` | `assets/external/interior_smith.png` | 대장간 실내 맵 원본. 704×528, 4:3 비율. | 단일 이미지 | 외부 실내 맵 적용. |
+| `scene.shop` | `assets/external/interior_shop.png` | 잡화점 실내 맵 원본. 704×528, 4:3 비율. | 단일 이미지 | 외부 실내 맵 적용. |
+| `scene.alch` | `assets/external/interior_alch.png` | 연금술 공방 실내 맵 원본. 704×528, 4:3 비율. | 단일 이미지 | 외부 실내 맵 적용. |
+| `scene.guild` | `assets/external/interior_guild.png` | 모험가 길드 실내 맵 원본. 704×528, 4:3 비율. | 단일 이미지 | 외부 실내 맵 적용. |
+| `npc.sprite.<id>` | `assets/external/npc_<id>_sprite.png` | 실내 NPC 전신 투명 PNG. 68×84 권장, 발은 하단 중앙. ID는 chief, smith, shop, alch, guild. | 1장 | 없으면 임시 실루엣 표시. |
 | `scene.title` | `assets/scenes/intro.jpg` | 타이틀 배경 941×1672 (기존 ZIP). | 단일 이미지 | 기존 에셋. |
+
+실내 맵의 배치와 충돌 좌표는 `js/interiors.js`에서 원본의 절반 크기(352×264)를 기준으로 지정한다.
 
 ## 스킬 아이콘
 

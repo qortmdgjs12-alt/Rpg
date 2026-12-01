@@ -247,6 +247,21 @@
    "fallback": "nameCard",
    "label": "길드 교관 하론"
   },
+  "npc.sprite.chief": {
+   "file": "external/npc_chief_sprite.png"
+  },
+  "npc.sprite.smith": {
+   "file": "external/npc_smith_sprite.png"
+  },
+  "npc.sprite.shop": {
+   "file": "external/npc_shop_sprite.png"
+  },
+  "npc.sprite.alch": {
+   "file": "external/npc_alch_sprite.png"
+  },
+  "npc.sprite.guild": {
+   "file": "external/npc_guild_sprite.png"
+  },
   "scene.chief": {
    "file": "external/interior_chief.png",
    "temp": "scenes/intro.jpg",
