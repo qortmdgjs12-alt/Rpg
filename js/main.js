@@ -35,7 +35,15 @@ const MAIN = (() => {
     document.addEventListener('gesturestart', e => e.preventDefault());
     document.addEventListener('touchmove', e => { if (!e.target.closest('.pbody,.grid,textarea')) e.preventDefault(); }, { passive: false });
     addEventListener('contextmenu', e => e.preventDefault());
-    document.addEventListener('visibilitychange', () => { if (document.hidden && GAME.G) SAVE.write('hide'); });
+    const resumeRoomAudio = () => {
+      if (GAME.R.map?.room && GAME.G.settings.ambient) INTERIORS.unlockSound();
+    };
+    document.addEventListener('pointerdown', resumeRoomAudio, { capture: true, passive: true });
+    document.addEventListener('keydown', resumeRoomAudio, { capture: true });
+    document.addEventListener('visibilitychange', () => {
+      GAME.syncRoomSound();
+      if (document.hidden && GAME.G) SAVE.write('hide');
+    });
   }
   function title(hasSave, migrated) {
     return new Promise(res => {

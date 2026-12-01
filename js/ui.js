@@ -83,10 +83,15 @@ const UI = (() => {
   let mm;
   function mini() {
     if (!mm) { mm = $('mm').getContext('2d'); mm.imageSmoothingEnabled = false; }
-    const M = GAME.R.map, H = GAME.H; if (!M) return; const img = ASSETS.get(`map.${M.id}.ground`).img; const s = 94 / 240, ox = H.x - 120, oy = H.y - 120;
-    mm.fillStyle = '#0e130f'; mm.fillRect(0, 0, 94, 94); if (img) { mm.globalAlpha = .9; mm.drawImage(img, ox, oy, 240, 240, 0, 0, 94, 94); mm.globalAlpha = 1; }
+    const M = GAME.R.map, H = GAME.H; if (!M) return; const img = M.background || ASSETS.get(`map.${M.id}.ground`).img; const span = M.room ? 160 : 240;
+    const s = 94 / span, ox = H.x - span / 2, oy = H.y - span / 2;
+    mm.fillStyle = '#0e130f'; mm.fillRect(0, 0, 94, 94); if (img) { mm.globalAlpha = .9; if (M.room) mm.drawImage(img, -ox * s, -oy * s, M.w * s, M.h * s); else mm.drawImage(img, ox, oy, span, span, 0, 0, 94, 94); mm.globalAlpha = 1; }
     mm.fillStyle = 'rgba(8,8,12,.3)'; mm.fillRect(0, 0, 94, 94);
     for (const m of GAME.R.mons) { if (m.dead) continue; mm.fillStyle = m.boss ? '#ff3a2a' : m.rage ? '#ff7a2a' : m.elite ? '#c9a253' : '#d0402a'; const z = m.boss ? 5 : 3; mm.fillRect((m.x - ox) * s - z / 2, (m.y - oy) * s - z / 2, z, z); }
+    if (M.room) {
+      mm.fillStyle = '#efe7d2'; mm.fillRect((M.exit.x - ox) * s - 2, (M.exit.y - oy) * s - 2, 4, 4);
+      mm.fillStyle = '#ffd27a'; mm.fillRect((M.npc.x - ox) * s - 2, (M.npc.y - oy) * s - 2, 4, 4);
+    }
     for (const e of M.exits) { mm.fillStyle = '#efe7d2'; mm.fillRect((e.x + e.w / 2 - ox) * s - 2, (e.y + e.h / 2 - oy) * s - 2, 4, 4); }
     for (const d of M.doors) { const k = QUEST.npcMark(d.id); mm.fillStyle = k === '?' ? '#9bd07a' : k === '!' ? '#ffd27a' : '#8a8c94'; mm.fillRect((d.x + d.w / 2 - ox) * s - 2, (d.y - oy) * s - 2, 4, 4); }
     for (const n of M.nodes) if (n.type === 'chest' && !G().chests[n.id] && !n.hidden) { mm.fillStyle = '#c9a253'; mm.fillRect((n.x - ox) * s, (n.y - oy) * s, 2, 2); }
@@ -107,11 +112,11 @@ const UI = (() => {
     for (const k of Object.keys(signEls)) if (!seen.has(k)) { signEls[k].remove(); delete signEls[k]; }
   }
   function mkLabel(x, y, t, c, icon) { const e = document.createElement('div'); e.className = 'lb ' + c; e.textContent = t; if (icon) { const im = document.createElement('img'); im.src = ASSETS.url(icon); im.alt = ''; im.className = 'lbi'; e.prepend(im); } $('labels').appendChild(e); return { e, x, y, t: 0, life: c === 'legend' ? 1.6 : (c === 'exp' || c === 'gold' || c === 'loot') ? 1.1 : .75 }; }
-  function placeLabel(l, cam) { l.e.style.left = ((l.x - cam.x) * 390 / 234) + 'px'; l.e.style.top = ((l.y - l.t * 24 - cam.y) * 843.3 / 506) + 'px'; l.e.style.opacity = l.t > l.life - .25 ? Math.max(0, (l.life - l.t) / .25) : 1; }
+  function placeLabel(l, cam) { l.e.style.left = ((l.x - cam.x) * cam.zoom * 390 / 234) + 'px'; l.e.style.top = ((l.y - l.t * 24 - cam.y) * cam.zoom * 843.3 / 506) + 'px'; l.e.style.opacity = l.t > l.life - .25 ? Math.max(0, (l.life - l.t) / .25) : 1; }
   let toastT; function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 1900); }
   function banner(title, sub) { const bi = $('bnIcon'); if (bi) bi.style.display = 'none'; $('bnTitle').textContent = title; $('bnSub').textContent = sub || ''; const b = $('banner'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
   function bigBanner(t, s, icon) { banner(t, s); const b = $('bnIcon'); if (b) { if (icon) { b.src = ASSETS.url(icon); b.style.display = 'inline-block'; } else b.style.display = 'none'; } }
-  function onMapEnter(M) { $('mapName').textContent = M.name; $('mapSub').textContent = M.safe ? '안전 지역' : M.id === 'field' ? '권장 Lv.1–12' : M.id === 'cave' ? '권장 Lv.7–10' : ''; isDirty = true; }
+  function onMapEnter(M) { $('mapName').textContent = M.name; $('mapSub').textContent = M.room ? '실내 · 안전 지역' : M.safe ? '안전 지역' : M.id === 'field' ? '권장 Lv.1–12' : M.id === 'cave' ? '권장 Lv.7–10' : ''; isDirty = true; }
   function awake(on) {
     if (on) { const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); banner('귀신의 해방', 'AWAKENING'); document.body.classList.remove('rhint'); G().flags.rUsed = 1; }
     document.body.classList.toggle('awake', on); lastT = null;
@@ -431,7 +436,7 @@ const UI = (() => {
         html = `<div style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">${nxt && nxt.offer ? `<div class="sm" style="color:#ffd27a">새 의뢰: ${esc(nxt.q.title)} — ${esc(DATA.npcs[nxt.q.giver].bld)}</div>` : ''}<b class="sm muted">진행 중</b>${act.map(card).join('') || '<div class="sm muted">진행 중인 퀘스트가 없어요</div>'}<b class="sm muted" style="margin-top:8px">완료</b>${done.map(([k]) => `<div class="sm muted">✓ ${esc(DATA.quests[k].title)}${g.quests[k].times > 1 ? ' ×' + g.quests[k].times : ''}</div>`).join('') || '<div class="sm muted">—</div>'}</div>`;
       } else if (tab === 'set') {
         const seg = (k, opts) => `<div class="row" style="gap:0">${opts.map(([v, n]) => `<button class="chip ${s[k] === v ? 'on' : ''}" data-set="${k}" data-v="${v}">${n}</button>`).join('')}</div>`;
-        html = `<div style="padding:12px 14px;display:flex;flex-direction:column;gap:2px">${[['피해량 표시', seg('dmgNum', [[1, '켬'], [0, '끔']])], ['화면 진동', seg('shake', [[1, '켬'], [0, '끔']])], ['버튼 크기', seg('uiScale', [[.9, '작게'], [1, '보통'], [1.1, '크게']])]]
+        html = `<div style="padding:12px 14px;display:flex;flex-direction:column;gap:2px">${[['피해량 표시', seg('dmgNum', [[1, '켬'], [0, '끔']])], ['화면 진동', seg('shake', [[1, '켬'], [0, '끔']])], ['실내 환경음', seg('ambient', [[1, '켬'], [0, '끔']])], ['버튼 크기', seg('uiScale', [[.9, '작게'], [1, '보통'], [1.1, '크게']])]]
           .map(([a, b]) => `<div class="row" style="padding:10px 0;border-bottom:1px solid #1e2028"><span style="font-size:14px">${a}</span><span style="margin-left:auto">${b}</span></div>`).join('')}
           <div class="xs muted" style="margin-top:10px;line-height:1.6">배경음·효과음은 아직 구현되지 않았어요. 그래픽 품질 설정과 스킬 버튼 위치 변경도 다음 버전 항목입니다.</div></div>`;
       } else {
@@ -448,7 +453,7 @@ const UI = (() => {
     bind(d, {
       '[data-tab]': el => { tab = el.dataset.tab; d.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b === el)); draw(); },
       '[data-track]': el => { G().track = el.dataset.track; isDirty = true; draw(); },
-      '[data-set]': el => { const k = el.dataset.set; G().settings[k] = +el.dataset.v; applyScale(); SAVE.auto('settings'); draw(); },
+      '[data-set]': el => { const k = el.dataset.set; G().settings[k] = +el.dataset.v; if (k === 'ambient') { if (G().settings.ambient && GAME.R.map?.room) INTERIORS.unlockSound(); GAME.syncRoomSound(); } applyScale(); SAVE.auto('settings'); draw(); },
       '[data-a=save]': () => { SAVE.write('manual'); toast('저장했어요'); },
       '[data-a=exp]': () => { const j = SAVE.exportJson(); const io = d.querySelector('#io');
         try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([j], { type: 'application/json' })); a.download = `pixelrpg_save_Lv${G().lv}.json`; a.click(); } catch (e) {}

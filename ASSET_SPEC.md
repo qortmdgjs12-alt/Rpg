@@ -55,12 +55,15 @@
 
 | 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
 |---|---|---|---|---|
-| `scene.chief` | `assets/external/interior_chief.png` | 촌장의 집 실내 배경. 390×420 이상 (세로 화면 상단 절반), 픽셀아트 권장. | 단일 이미지 | 현재: 기존 ZIP의 intro.jpg 일부를 잘라 사용. (941×1672) |
-| `scene.smith` | `assets/external/interior_smith.png` | 대장간 실내 배경. 390×420 이상 (세로 화면 상단 절반), 픽셀아트 권장. | 단일 이미지 | 현재: 기존 ZIP의 intro.jpg 일부를 잘라 사용. (941×1672) |
-| `scene.shop` | `assets/external/interior_shop.png` | 잡화점 실내 배경. 390×420 이상 (세로 화면 상단 절반), 픽셀아트 권장. | 단일 이미지 | 현재: 기존 ZIP의 intro.jpg 일부를 잘라 사용. (941×1672) |
-| `scene.alch` | `assets/external/interior_alch.png` | 연금술 공방 실내 배경. 390×420 이상 (세로 화면 상단 절반), 픽셀아트 권장. | 단일 이미지 | 현재: 기존 ZIP의 intro.jpg 일부를 잘라 사용. (941×1672) |
-| `scene.guild` | `assets/external/interior_guild.png` | 모험가 길드 실내 배경. 390×420 이상 (세로 화면 상단 절반), 픽셀아트 권장. | 단일 이미지 | 현재: 기존 ZIP의 intro.jpg 일부를 잘라 사용. (941×1672) |
+| `scene.chief` | `assets/external/interior_chief.png` | 촌장의 집 실내 맵 원본. 704×528, 4:3 비율. | 단일 이미지 | 외부 실내 맵 적용. |
+| `scene.smith` | `assets/external/interior_smith.png` | 대장간 실내 맵 원본. 704×528, 4:3 비율. | 단일 이미지 | 외부 실내 맵 적용. |
+| `scene.shop` | `assets/external/interior_shop.png` | 잡화점 실내 맵 원본. 704×528, 4:3 비율. | 단일 이미지 | 외부 실내 맵 적용. |
+| `scene.alch` | `assets/external/interior_alch.png` | 연금술 공방 실내 맵 원본. 704×528, 4:3 비율. | 단일 이미지 | 외부 실내 맵 적용. |
+| `scene.guild` | `assets/external/interior_guild.png` | 모험가 길드 실내 맵 원본. 704×528, 4:3 비율. | 단일 이미지 | 외부 실내 맵 적용. |
+| `npc.sprite.<id>` | `assets/external/npc_<id>_sprite.png` | 실내 NPC 전신 투명 PNG. 68×84 권장, 발은 하단 중앙. ID는 chief, smith, shop, alch, guild. | 1장 | 없으면 임시 실루엣 표시. |
 | `scene.title` | `assets/scenes/intro.jpg` | 타이틀 배경 941×1672 (기존 ZIP). | 단일 이미지 | 기존 에셋. |
+
+실내 맵의 배치와 충돌 좌표는 `js/interiors.js`에서 원본의 절반 크기(352×264)를 기준으로 지정한다.
 
 ## 스킬 아이콘
 
@@ -125,7 +128,7 @@
 | 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
 |---|---|---|---|---|
 | `map.town.ground` | `assets/external/map_town_ground.png` | 잿빛 갈대 마을 바닥 전체 그림. 크기는 map.json의 w×h와 같아야 함(1배 픽셀). 조명 포함. | 단일 이미지 | 현재: 절차 생성(임시 아님, 교체 가능). (368×480) |
-| `map.town.props` | `assets/external/map_town_props.png` | 잿빛 갈대 마을 오브젝트 아틀라스. map.json의 props 좌표([sx,sy,w,h,x,y,기준y])와 같은 배치로 그려야 함. | 단일 이미지 | 현재: 절차 생성. 건물 외형은 임시. (512×764) |
+| `map.town.props` | `assets/external/map_town_props.png` | 잿빛 갈대 마을 오브젝트 아틀라스. map.json의 props 좌표([sx,sy,w,h,x,y,기준y])와 같은 배치로 그려야 함. 건물 항목에는 외부 외관을 찾는 ID가 8번째 값으로 붙는다. | 단일 이미지 | 현재: 절차 생성. 건물 외형은 임시. (512×764) |
 | `map.field.ground` | `assets/external/map_field_ground.png` | 풀잎 들판 바닥 전체 그림. 크기는 map.json의 w×h와 같아야 함(1배 픽셀). 조명 포함. | 단일 이미지 | 현재: 절차 생성(임시 아님, 교체 가능). (480×1040) |
 | `map.field.props` | `assets/external/map_field_props.png` | 풀잎 들판 오브젝트 아틀라스. map.json의 props 좌표([sx,sy,w,h,x,y,기준y])와 같은 배치로 그려야 함. | 단일 이미지 | 현재: 절차 생성. 건물 외형은 임시. (512×1688) |
 | `map.cave.ground` | `assets/external/map_cave_ground.png` | 울음 동굴 바닥 전체 그림. 크기는 map.json의 w×h와 같아야 함(1배 픽셀). 조명 포함. | 단일 이미지 | 현재: 절차 생성(임시 아님, 교체 가능). (320×560) |
@@ -143,11 +146,11 @@
 
 | 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
 |---|---|---|---|---|
-| `bld.chief` | `assets/external/bld_chief.png` | 촌장의 집 외관. 약 96×80, 문은 아래 가운데. 투명 PNG. (제공되면 마을 props 아틀라스의 해당 건물 위에 덮어 그림) | 단일 이미지 | 현재: 마을 맵에 절차 생성 건물(임시). |
-| `bld.guild` | `assets/external/bld_guild.png` | 모험가 길드 외관. 약 96×80, 문은 아래 가운데. 투명 PNG. (제공되면 마을 props 아틀라스의 해당 건물 위에 덮어 그림) | 단일 이미지 | 현재: 마을 맵에 절차 생성 건물(임시). |
-| `bld.smith` | `assets/external/bld_smith.png` | 대장간 외관. 약 96×80, 문은 아래 가운데. 투명 PNG. (제공되면 마을 props 아틀라스의 해당 건물 위에 덮어 그림) | 단일 이미지 | 현재: 마을 맵에 절차 생성 건물(임시). |
-| `bld.shop` | `assets/external/bld_shop.png` | 잡화점 외관. 약 96×80, 문은 아래 가운데. 투명 PNG. (제공되면 마을 props 아틀라스의 해당 건물 위에 덮어 그림) | 단일 이미지 | 현재: 마을 맵에 절차 생성 건물(임시). |
-| `bld.alch` | `assets/external/bld_alch.png` | 연금술 공방 외관. 약 96×80, 문은 아래 가운데. 투명 PNG. (제공되면 마을 props 아틀라스의 해당 건물 위에 덮어 그림) | 단일 이미지 | 현재: 마을 맵에 절차 생성 건물(임시). |
+| `bld.chief` | `assets/external/bld_chief.png` | 촌장의 집 외관. 약 96×80, 문은 아래 가운데. 투명 PNG. (해당 마을 props 항목의 기존 외관을 대체) | 단일 이미지 | 외부 외관 적용 (96×80). 이미지가 없으면 마을 아틀라스를 사용. |
+| `bld.guild` | `assets/external/bld_guild.png` | 모험가 길드 외관. 약 96×80, 문은 아래 가운데. 투명 PNG. (해당 마을 props 항목의 기존 외관을 대체) | 단일 이미지 | 외부 외관 적용 (96×80). 이미지가 없으면 마을 아틀라스를 사용. |
+| `bld.smith` | `assets/external/bld_smith.png` | 대장간 외관. 약 96×80, 문은 아래 가운데. 투명 PNG. (해당 마을 props 항목의 기존 외관을 대체) | 단일 이미지 | 외부 외관 적용 (96×80). 이미지가 없으면 마을 아틀라스를 사용. |
+| `bld.shop` | `assets/external/bld_shop.png` | 잡화점 외관. 약 96×80, 문은 아래 가운데. 투명 PNG. (해당 마을 props 항목의 기존 외관을 대체) | 단일 이미지 | 외부 외관 적용 (96×80). 이미지가 없으면 마을 아틀라스를 사용. |
+| `bld.alch` | `assets/external/bld_alch.png` | 연금술 공방 외관. 약 96×80, 문은 아래 가운데. 투명 PNG. (해당 마을 props 항목의 기존 외관을 대체) | 단일 이미지 | 외부 외관 적용 (96×80). 이미지가 없으면 마을 아틀라스를 사용. |
 
 ## 이펙트
 

@@ -9,7 +9,7 @@ const GAME = (() => {
   let G = null;                  // 저장 데이터
   const R = { timers: [], map: null, maps: {}, mons: [], drops: [], fx: [], parts: [], nums: [], decals: [], ghosts: [], teles: [], waves: [], labels: [], boss: null };
   let H = null;                  // 플레이어 런타임
-  let cam = { x: 0, y: 0 }, shake = 0, hitstop = 0, slowT = 0, dark = 0, tGame = 0, fade = 0, fadeTo = null;
+  let cam = { x: 0, y: 0, zoom: 1 }, loadingMap = false, shake = 0, hitstop = 0, slowT = 0, dark = 0, tGame = 0, fade = 0, fadeTo = null;
   const rnd = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const DIRV = { d: [0, 1], u: [0, -1], l: [-1, 0], r: [1, 0] };
@@ -79,28 +79,67 @@ const GAME = (() => {
   // ---------------- map ----------------
   async function loadMapData(id) {
     if (R.maps[id]) return R.maps[id];
-    const j = await fetch(`assets/maps/${id}/map.json`).then(r => r.json());
+    if (id.startsWith('interior_')) return (R.maps[id] = INTERIORS.map(id.slice('interior_'.length)));
+    const response = await fetch(`assets/maps/${id}/map.json`);
+    if (!response.ok) throw new Error('맵을 불러오지 못했어요');
+    const j = await response.json();
     j.grid = j.coll.map(r => Array.from(r, c => c === '1'));
     R.maps[id] = j; return j;
   }
   async function enterMap(id, x, y, opt = {}) {
-    const M = await loadMapData(id);
-    R.map = M; G.map = id; H.x = x; H.y = y; H.vx = H.vy = 0;
-    R.timers = []; R.mons = []; R.drops = []; R.fx = []; R.parts = []; R.nums = []; R.decals = []; R.ghosts = []; R.teles = []; R.waves = []; R.boss = null;
-    clearLabels();
-    IMG.ground = ASSETS.get(`map.${id}.ground`).img; IMG.props = ASSETS.get(`map.${id}.props`).img;
-    if (!M.safe) for (const s of M.spawns) for (let i = 0; i < s.n; i++) spawnInZone(s);
-    if (M.elite && !recently('alpha', 120)) R.mons.push(mkMon('alpha', 10, M.elite.x, M.elite.y, { rage: true, zone: null }));
-    if (M.boss) R.bossDef = M.boss; else R.bossDef = null;
-    R.gateClosed = false;
-    UI.onMapEnter && UI.onMapEnter(M);
-    if (!opt.silent) { fade = 1; UI.banner && UI.banner(M.name, M.safe ? '안전 지역' : ''); }
-    SAVE.auto('map');
+    if (loadingMap) return;
+    loadingMap = true;
+    try {
+      let M = await loadMapData(id);
+      if (!M) {
+        const room = id.slice('interior_'.length);
+        id = 'town'; M = await loadMapData(id);
+        const door = M.doors.find(d => d.id === room);
+        [x, y] = door ? [door.sx, door.sy + 14] : M.respawn;
+      }
+      const fromRoom = R.map?.room;
+      if (id === 'town' && fromRoom && x === undefined) {
+        const door = M.doors.find(d => d.id === fromRoom);
+        [x, y] = door ? [door.sx, door.sy + 14] : M.respawn;
+      }
+      R.map = M; G.map = id; H.x = x; H.y = y; H.vx = H.vy = 0;
+      if (M.room) {
+        if (!Number.isFinite(x) || !Number.isFinite(y) || !boxFree(x, y, 5, 4)) [H.x, H.y] = M.respawn;
+        H.dir = 'u'; H.face = 1;
+      } else if (fromRoom) H.dir = 'd';
+      if (M.room || fromRoom) { H.st = 'idle'; H.queue = null; }
+      const density = M.room ? 2 : 1;
+      if (cv.width !== LW * density) {
+        cv.width = LW * density; cv.height = LH * density;
+        ctx.imageSmoothingEnabled = false;
+      }
+      R.timers = []; R.mons = []; R.drops = []; R.fx = []; R.parts = []; R.nums = []; R.decals = []; R.ghosts = []; R.teles = []; R.waves = []; R.boss = null;
+      clearLabels();
+      IMG.ground = M.background || ASSETS.get(`map.${id}.ground`).img;
+      IMG.props = ASSETS.get(`map.${id}.props`).img;
+      if (!M.safe) for (const s of M.spawns) for (let i = 0; i < s.n; i++) spawnInZone(s);
+      if (M.elite && !recently('alpha', 120)) R.mons.push(mkMon('alpha', 10, M.elite.x, M.elite.y, { rage: true, zone: null }));
+      R.bossDef = M.boss || null;
+      R.gateClosed = false;
+      UI.onMapEnter(M);
+      syncRoomSound();
+      if (!opt.silent) { fade = 1; UI.banner(M.name, M.safe ? '안전 지역' : ''); }
+      SAVE.auto('map');
+    } finally {
+      loadingMap = false;
+    }
+  }
+  function syncRoomSound() {
+    INTERIORS.syncSound(!document.hidden && G?.settings.ambient ? R.map?.room : null);
+  }
+  function travel(id, x, y) {
+    enterMap(id, x, y).catch(error => UI.toast(error.message));
   }
   function recently(key, sec) { const t = G.boss[key]; return t && (Date.now() - t) / 1000 < sec; }
   function blocked(x, y) {
     const M = R.map, c = M.cell;
     if (x < 0 || y < 0 || x >= M.w || y >= M.h) return true;
+    if (M.blocked) return M.blocked(x, y);
     const gx = (x / c) | 0, gy = (y / c) | 0;
     if (M.grid[gy] && M.grid[gy][gx]) return true;
     if (R.gateClosed && R.bossDef) { const g = R.bossDef.gate; if (x > g[0] && x < g[0] + g[2] && y > g[1] - 4 && y < g[1] + g[3]) return true; }
@@ -145,7 +184,7 @@ const GAME = (() => {
     if (b) { const dx = b.x - H.x, dy = b.y - H.y; if (Math.abs(dx) > Math.abs(dy) * 1.1) { H.dir = dx < 0 ? 'l' : 'r'; } else H.dir = dy < 0 ? 'u' : 'd'; if (H.dir === 'l' || H.dir === 'r') H.face = H.dir === 'l' ? -1 : 1; }
   }
   function press(k) {
-    if (!H || H.dead || UI.blocking()) return;
+    if (!H || H.dead || loadingMap || UI.blocking()) return;
     if (k === 'I') return interact();
     if (k === 'P') return usePotion();
     if (k === 'R') { if (!unlocked('R')) { UI.toast(`귀신의 해방은 ${DATA.unlock.R}레벨에 해금돼요`); return; } toggleR(); return; }
@@ -587,7 +626,12 @@ const GAME = (() => {
 
   // ---------------- interactables ----------------
   function nearInteract() {
-    if (!R.map || H.dead) return null;
+    if (!R.map || H.dead || loadingMap) return null;
+    if (R.map.room) {
+      const { exit, npc } = R.map;
+      if (Math.abs(H.x - exit.x) < 19 && H.y > exit.y - 14) return { kind: 'leave', label: '마을로 나가기' };
+      if (Math.hypot(H.x - npc.x, H.y - npc.y) < 24) return { kind: 'npc', npc, label: '대화' };
+    }
     for (const d of R.map.doors) if (H.x > d.x - 6 && H.x < d.x + d.w + 6 && H.y > d.y - 4 && H.y < d.y + d.h + 14) return { kind: 'door', d, label: d.name + ' 들어가기' };
     for (const n of R.map.nodes) {
       const dist = Math.hypot(H.x - (n.x + 9), H.y - (n.y + 14));
@@ -599,9 +643,27 @@ const GAME = (() => {
   }
   function interact() {
     const it = nearInteract(); if (!it) return;
-    if (it.kind === 'door') { UI.openBuilding(it.d.id); QUEST.on('talk', it.d.id); return; }
+    if (it.kind === 'door') {
+      const id = it.d.id;
+      const room = INTERIORS.map(id);
+      if (room) {
+        if (G.settings.ambient) INTERIORS.unlockSound();
+        travel(room.id, ...room.respawn);
+      } else {
+        talkToNpc(id);
+      }
+      return;
+    }
+    if (it.kind === 'npc') { talkToNpc(it.npc.id); return; }
+    if (it.kind === 'leave') {
+      travel('town');
+      return;
+    }
     if (it.kind === 'chest') openChest(it.n);
     if (it.kind === 'ore') { H.st = 'mine'; H.t = 0; H.mineNode = it.n; H.dir = H.x < it.n.x + 9 ? 'r' : 'l'; H.face = H.dir === 'l' ? -1 : 1; }
+  }
+  function talkToNpc(id) {
+    UI.openBuilding(id); QUEST.on('talk', id);
   }
   function finishMine() {
     const n = H.mineNode; if (!n) return;
@@ -612,6 +674,18 @@ const GAME = (() => {
     label(n.x + 11, n.y - 6, `광석 ×${ore}  철 ×${iron}`, 'loot'); UI.dirty();
   }
   function openChest(n) {
+    if (G.chests[n.id]) return;
+    if (n.reward) {
+      const { gold, mats, item } = n.reward;
+      if (item && G.inv.length >= 60) { UI.toast('가방이 가득 찼어요'); return; }
+      if (gold) pickup({ kind: 'gold', val: gold });
+      for (const [k, count] of Object.entries(mats || {})) pickup({ kind: 'mat', val: { k, n: count } });
+      if (item) pickup({ kind: 'item', val: makeItem(item) });
+      G.chests[n.id] = Date.now();
+      UI.toast('숨겨진 상자를 열었어요');
+      SAVE.auto('chest');
+      return;
+    }
     G.chests[n.id] = Date.now();
     const tier = n.tier || 1;
     const drop = (kind, val) => R.drops.push({ x: n.x + 9, y: n.y + 4, vx: rnd(-60, 60), vy: rnd(-70, -20), t: 0, kind, val });
@@ -756,13 +830,25 @@ const GAME = (() => {
   }
   function render() {
     const M = R.map; if (!M || !IMG.ground) return;
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#050507'; ctx.fillRect(0, 0, LW, LH);
-    cam.x = clamp(H.x - LW / 2, 0, Math.max(0, M.w - LW)); cam.y = clamp(H.y - LH * .56, -110, Math.max(0, M.h - LH) + 60);
-    if (R.boss && (!R.boss.dead || R.boss.dead < 2.4)) cam.y = Math.max(-150, Math.min(cam.y, R.boss.y - 232, H.y - 150));   // 보스 전체가 HUD 아래에 보이도록
+    const density = M.room ? 2 : 1;
+    const zoom = M.room ? 1.15 : 1;
+    ctx.setTransform(density, 0, 0, density, 0, 0);
+    ctx.fillStyle = '#050507'; ctx.fillRect(0, 0, LW, LH);
+    cam.zoom = zoom;
+    cam.x = clamp(H.x - LW / (2 * zoom), 0, Math.max(0, M.w - LW / zoom));
+    cam.y = M.room ? M.h / 2 - 234 / zoom : clamp(H.y - LH * .56, -110, Math.max(0, M.h - LH) + 60);
+    if (R.boss && (!R.boss.dead || R.boss.dead < 2.4)) cam.y = Math.max(-150, Math.min(cam.y, R.boss.y - 232, H.y - 150));
     let sx = 0, sy = 0; if (shake > 0) { sx = Math.round(rnd(-shake, shake)); sy = Math.round(rnd(-shake, shake) * .7); }
-    const ox = Math.round(-cam.x + sx), oy = Math.round(-cam.y + sy);
-    ctx.setTransform(1, 0, 0, 1, ox, oy);
-    ctx.drawImage(IMG.ground, 0, 0);
+    const ox = Math.round(-cam.x * zoom + sx), oy = Math.round(-cam.y * zoom + sy);
+    const worldScale = density * zoom;
+    const projectWorld = () => ctx.setTransform(worldScale, 0, 0, worldScale, density * ox, density * oy);
+    projectWorld();
+    if (M.room) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(IMG.ground, 0, 0, M.w, M.h);
+      ctx.imageSmoothingEnabled = false;
+      INTERIORS.drawEffects(ctx, M.effects, tGame, st().lowFx);
+    } else ctx.drawImage(IMG.ground, 0, 0);
     // decals
     for (const d of R.decals) { const a = Math.min(1, (d.life - d.t) / .6);
       if (d.crater) { pell(d.x, d.y, d.r, d.r * .45, '#0a0606', .55 * a); ring(d.x, d.y - 1, d.r, d.T ? '#5a1a10' : '#4a3a2a', 1, .45); if (d.T && d.t < 1) { ctx.globalAlpha = a * (1 - d.t); ring(d.x, d.y, d.r * .6, '#ff5a2a', 1, .45, 2); ctx.globalAlpha = 1; } continue; }
@@ -787,19 +873,37 @@ const GAME = (() => {
     const ents = [];
     for (const m of R.mons) ents.push({ y: m.y, m });
     ents.push({ y: H.y, h: 1 });
-    for (const p of M.props) if (p[5] < cam.y + LH + 20 && p[5] + p[3] > cam.y - 20) ents.push({ y: p[6], p });
+    if (M.npc) ents.push({ y: M.npc.y, npc: M.npc });
+    for (const p of M.props) {
+      const building = p[7];
+      const exterior = building ? ASSETS.get('bld.' + building).img : null;
+      const height = exterior?.height ?? p[3];
+      const top = exterior ? p[6] - height : p[5];
+      if (top < cam.y + LH + 20 && top + height > cam.y - 20) ents.push({ y: p[6], p, exterior, top });
+    }
     for (const n of M.nodes) ents.push({ y: n.y + 14, n });
     for (const d of R.drops) ents.push({ y: d.y + 6, d });
     ents.sort((a, b) => a.y - b.y);
     for (const m of R.mons) if (!m.dead || m.dead < (m.bw ? 1.6 : .5)) { if (m.bw && bossExt()) pell(m.x - m.face * 4, m.y, m.bw + 8, 7, '#000', .42); else pell(m.x, m.y, 11 * m.scale, 3 * m.scale, '#000', .4); }
-    pell(H.x, H.y, 17, 4, '#000', .45);
-    if (H.T) pell(H.x, H.y, 22, 6, '#5a0a0a', .35 + Math.sin(tGame * 14) * .08);
-    for (const g of R.ghosts) drawFrame(g.fr, g.x, g.y, g.flip, 1, 1, .45 * (1 - g.t / .22), tinted(g.fr.img, g.awakened ? 'ghostT' : 'ghostN'));
+    const heroScale = M.room ? .58 : 1;
+    pell(H.x, H.y, 17 * heroScale, 4 * heroScale, '#000', .45);
+    if (H.T) pell(H.x, H.y, 22 * heroScale, 6 * heroScale, '#5a0a0a', .35 + Math.sin(tGame * 14) * .08);
+    for (const g of R.ghosts) drawFrame(g.fr, g.x, g.y, g.flip, heroScale, heroScale, .45 * (1 - g.t / .22), tinted(g.fr.img, g.awakened ? 'ghostT' : 'ghostN'));
     for (const e of ents) {
-      if (e.p) { const p = e.p; ctx.drawImage(IMG.props, p[0], p[1], p[2], p[3], p[4], p[5], p[2], p[3]); continue; }
+      if (e.p) {
+        const [sx, sy, width, height, x] = e.p;
+        if (e.exterior) {
+          // Align the centered exterior doorway and base with the original prop.
+          ctx.drawImage(e.exterior, x + (width - e.exterior.width) / 2, e.top);
+        } else {
+          ctx.drawImage(IMG.props, sx, sy, width, height, x, e.top, width, height);
+        }
+        continue;
+      }
       if (e.n) { drawNode(e.n); continue; }
       if (e.d) { drawDrop(e.d); continue; }
       if (e.h) { drawHero(); continue; }
+      if (e.npc) { INTERIORS.drawNpc(ctx, e.npc, QUEST.npcMark(e.npc.id)); continue; }
       drawMon(e.m);
     }
     // waves
@@ -811,11 +915,11 @@ const GAME = (() => {
     for (const l of M.lights) { if (Math.abs(l.x - H.x) > 220 || Math.abs(l.y - H.y) > 330) continue; const f = 1 + Math.sin(tGame * 9 + l.x) * .04 + Math.sin(tGame * 23 + l.y) * .03; const r = l.r * f; ctx.globalAlpha = l.col[0] < .9 ? .14 : .22; ctx.drawImage(LS, l.x - r, l.y - r * .87, r * 2, r * 2 * .87); }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     if (dark > 0) {
-      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(4,2,4,${dark * .75})`; ctx.fillRect(0, 0, LW, LH); ctx.setTransform(1, 0, 0, 1, ox, oy);
+      ctx.setTransform(density, 0, 0, density, 0, 0); ctx.fillStyle = `rgba(4,2,4,${dark * .75})`; ctx.fillRect(0, 0, LW, LH); projectWorld();
       drawHero(); for (const o of R.fx) if (o.k === 'ring' && o.t >= 0) { const k = o.t / o.life, r = o.r0 + (o.r1 - o.r0) * (1 - Math.pow(1 - k, 2.2)); ring(o.x, o.y, r, o.col[Math.min(2, (k * 3) | 0)], 2); }
       if (R.boss && !R.boss.dead) drawMon(R.boss);
     }
-    for (const o of R.fx) if (o.k === 'runeflash') { const k = o.t / o.life; const f = heroFrame(); if (f) drawFrame(f, H.x, H.y, H.face < 0 && (H.dir === 'l' || H.dir === 'r'), 1, 1, (1 - k) * .6, tinted(f.img, 'white')); }
+    for (const o of R.fx) if (o.k === 'runeflash') { const k = o.t / o.life; const f = heroFrame(); if (f) drawFrame(f, H.x, H.y, H.dir === 'l', heroScale, heroScale, (1 - k) * .6, tinted(f.img, 'white')); }
     // numbers
     for (const n of R.nums) { const k = n.t / (n.tier >= 2 ? 1.1 : .8); let y = n.y - n.t * (n.tier >= 2 ? 18 : 28), x = n.x + n.vx * n.t;
       let s = [2, 2, 3, 3][Math.max(0, n.tier)] || 2, col = ['#efe7d2', '#ffe0a0', '#ffd27a', '#ffb060'][Math.max(0, n.tier)];
@@ -824,13 +928,14 @@ const GAME = (() => {
       if (n.crit) { if (n.t < .08) s += 1; if (n.t < .25) { ctx.fillStyle = H.T ? '#a01a10' : '#8a5a20'; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + n.t * 4; for (let j = 6; j < 12; j++) ctx.fillRect(Math.round(x + Math.cos(a) * j * 1.6), Math.round(y + 7 + Math.sin(a) * j), 1, 1); } } }
       ctx.globalAlpha = k > .75 ? (1 - k) / .25 : 1; pnum(n.v, x, Math.round(y), s, col, n.crit && H.T ? '#3a0404' : '#07060a'); ctx.globalAlpha = 1; }
     // fade
-    if (fade > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(0,0,0,${fade})`; ctx.fillRect(0, 0, LW, LH); }
+    if (fade > 0) { ctx.setTransform(density, 0, 0, density, 0, 0); ctx.fillStyle = `rgba(0,0,0,${fade})`; ctx.fillRect(0, 0, LW, LH); }
     for (const l of R.labels) UI.placeLabel(l, cam);
   }
   function drawHero() {
     const f = heroFrame(); if (!f) return;
     const side = H.dir === 'l' || H.dir === 'r';
     const flip = H.dir === 'l';
+    const scale = R.map.room ? .58 : 1;
     const offsetY = !f.external && !side && (H.st === 'atk' || H.st === 'q') ? (H.dir === 'u' ? -3 : 3) : 0;
     if (H.dead && !f.external) {
       const k = Math.min(1, H.dead / .6);
@@ -838,7 +943,7 @@ const GAME = (() => {
       return;
     }
     const flash = H.hurt > 0 && ((tGame * 30) | 0) % 2;
-    drawFrame(f, H.x, H.y + offsetY, flip, 1, 1, 1, flash ? tinted(f.img, 'white') : undefined);
+    drawFrame(f, H.x, H.y + offsetY, flip, scale, scale, 1, flash ? tinted(f.img, 'white') : undefined);
     if (H.st === 'mine' && H.mineNode) { if (((H.t * 8) | 0) % 2 === 0) sparks(H.mineNode.x + 11, H.mineNode.y + 6, H.face, 0, 1, false); }
   }
   function drawMon(m) {
@@ -945,11 +1050,11 @@ const GAME = (() => {
   function frame(now) {
     const el = Math.min(.1, (now - last) / 1000); last = now; acc += el;
     while (acc >= DT) {
-      acc -= DT; if (frozen || UI.paused()) { acc = 0; break; }
+      acc -= DT; if (frozen || loadingMap || UI.paused()) { acc = 0; break; }
       if (hitstop > 0) { hitstop--; shake *= .96; continue; }
       let dt = DT; if (slowT > 0) { slowT -= DT; dt *= .3; }
       update(dt); stepFx(dt);
-      if (fadeTo) { const e = fadeTo; fadeTo = null; enterMap(e.to, e.tx, e.ty); }
+      if (fadeTo) { const e = fadeTo; fadeTo = null; travel(e.to, e.tx, e.ty); }
     }
     render(); UI.tick(el);
     requestAnimationFrame(frame);
@@ -963,7 +1068,7 @@ const GAME = (() => {
   function inCombat() { return R.boss && !R.boss.dead || R.mons.some(m => m.aggro && !m.dead && Math.hypot(m.x - H.x, m.y - H.y) < 140); }
 
   return {
-    start, press, useMat, respawn, snapshot, calcStats, liveStats, itemStats, makeItem, equipped, buildInfo, legendFlags, inCombat, nearInteract, gainExp, toggleR, enterMap,
+    start, press, syncRoomSound, useMat, respawn, snapshot, calcStats, liveStats, itemStats, makeItem, equipped, buildInfo, legendFlags, inCombat, nearInteract, gainExp, toggleR, enterMap,
     get G() { return G; }, get H() { return H; }, get R() { return R; }, get cam() { return cam; }, get STATS() { return STATS; },
     LW, LH, unlocked, heroFrame, freeze: v => frozen = v, step: n => { for (let i = 0; i < n; i++) { update(DT); stepFx(DT); } render(); },
     dev: { spawn: (k, lv) => { const m = mkMon(k, lv, H.x + 60, H.y); m.aggro = true; R.mons.push(m); }, boss: () => { if (G.map !== 'field') return UI.toast('펜리는 풀잎 들판 북쪽 사냥터에 있어요'); delete G.boss.fenri; H.x = 240; H.y = 190; }, tg: () => H.tg = 100 },
