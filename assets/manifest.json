@@ -1156,6 +1156,40 @@
     }
    },
    "fallback": "code"
-  }
+  },
+  "hd2d.gwiwang.preview": {"file": "hd2d/gwiwang/gwiwang_turnaround_96.png"},
+  "hd2d.gwiwang.cutin": {"file": "hd2d/gwiwang/ultimate_cutin_reference.png"},
+  "hd2d.gwiwang.motion": {
+    "grid": { "frame": [96, 96], "pivot": [48, 90], "anims": {
+     "a1_d": {"row": 0, "frames": 6, "fps": 1, "loop": false},
+     "a1_u": {"row": 1, "frames": 6, "fps": 1, "loop": false},
+     "a1_s": {"row": 2, "frames": 6, "fps": 1, "loop": false},
+     "a2_d": {"row": 3, "frames": 6, "fps": 1, "loop": false},
+     "a2_u": {"row": 4, "frames": 6, "fps": 1, "loop": false},
+     "a2_s": {"row": 5, "frames": 6, "fps": 1, "loop": false},
+     "a3_d": {"row": 6, "frames": 6, "fps": 1, "loop": false},
+     "a3_u": {"row": 7, "frames": 6, "fps": 1, "loop": false},
+     "a3_s": {"row": 8, "frames": 6, "fps": 1, "loop": false},
+     "q_d": {"row": 9, "frames": 6, "fps": 1, "loop": false},
+     "q_u": {"row": 10, "frames": 6, "fps": 1, "loop": false},
+     "q_s": {"row": 11, "frames": 6, "fps": 1, "loop": false},
+     "w1_d": {"row": 12, "frames": 6, "fps": 1, "loop": false},
+     "w1_u": {"row": 13, "frames": 6, "fps": 1, "loop": false},
+     "w1_s": {"row": 14, "frames": 6, "fps": 1, "loop": false},
+     "w2_d": {"row": 15, "frames": 6, "fps": 1, "loop": false},
+     "w2_u": {"row": 16, "frames": 6, "fps": 1, "loop": false},
+     "w2_s": {"row": 17, "frames": 6, "fps": 1, "loop": false},
+     "w3_d": {"row": 18, "frames": 6, "fps": 1, "loop": false},
+     "w3_u": {"row": 19, "frames": 6, "fps": 1, "loop": false},
+     "w3_s": {"row": 20, "frames": 6, "fps": 1, "loop": false},
+     "e_d": {"row": 21, "frames": 6, "fps": 1, "loop": false},
+     "e_u": {"row": 22, "frames": 6, "fps": 1, "loop": false},
+     "e_s": {"row": 23, "frames": 6, "fps": 1, "loop": false},
+     "r_d": {"row": 24, "frames": 6, "fps": 1, "loop": false},
+     "r_u": {"row": 25, "frames": 6, "fps": 1, "loop": false},
+     "r_s": {"row": 26, "frames": 6, "fps": 1, "loop": false}
+    } }
+   },
+  "hd2d.gwiwang.motion_t": {"grid": "hd2d.gwiwang.motion"}
  }
 }

@@ -8,7 +8,7 @@ import { SpriteActor, baseTexture } from './sprites.js';
 import { pixelPerson } from './textures.js';
 import { HERO_CONST } from './sim.js';
 import { jobView } from './job-views.js';
-import { COMBO, TIMING } from './berserker.js';
+import { COMBO, DASH_STAGES, BARRAGE, TIMING, ULT_LEAP, ULT_REVEAL, visibleAwake } from './berserker.js';
 import { SHADOW_TIMES } from './shadow.js';
 
 export const CAMERA_PITCHES = [33, 40, 50];
@@ -76,24 +76,78 @@ function shadowFrame(H) {
   return frame((H.st === 'walk' ? 'walk_' : 'idle_') + dir, H.t2);
 }
 /** 본편 heroFrame() 의 외부 시트 분기를 그대로 옮김 (96×96, 기준점 48,90) */
+function motionColumn(H, a) {
+  const t = H.t;
+  switch (a.key) {
+    case 'A': {
+      const hits = COMBO[H.combo - 1].hits, first = hits[0];
+      if (H.combo === 3) {
+        if (t < first) return Math.floor(t / first * 3);
+        return t < first + .06 ? 3 : t < first + .15 ? 4 : 5;
+      }
+      const next = a.beat + 1;
+      if (a.beat >= 0 && t - hits[a.beat] < .028) return a.beat % 2 ? 4 : 2;
+      if (next >= hits.length) return 5;
+      return t < first / 2 ? 0 : next % 2 ? 3 : 1;
+    }
+    case 'Q': {
+      const [hit, end] = TIMING.Q;
+      return t < hit ? Math.floor(t / hit * 3) : Math.min(5, 3 + Math.floor((t - hit) / (end - hit) * 3));
+    }
+    case 'W': {
+      const [start, stop] = DASH_STAGES[a.motionStage];
+      if ((a.stopped && t >= start) || t >= stop) return 5;
+      if (t < start) return t < start - .035 ? 0 : 1;
+      return Math.min(4, 2 + Math.floor((t - start) / (stop - start) * 3));
+    }
+    case 'E':
+      if (H.hitDone) return t < TIMING.E[0] + .08 ? 4 : 5;
+      if (a.beat < 0) return 0;
+      if (t - (BARRAGE.start + a.beat * BARRAGE.step) >= .028) return 0;
+      return 1 + a.beat % 3;
+    case 'R':
+      if (t < ULT_LEAP) return t < ULT_LEAP - .09 ? 0 : 1;
+      if (t < TIMING.R[0]) return t < (ULT_LEAP + TIMING.R[0]) / 2 ? 2 : 3;
+      return t < ULT_REVEAL ? 4 : 5;
+    default: return 0;
+  }
+}
+
 function hanmaFrame(H) {
-  const sheet = H.T && ASSETS.get('hero_t').src === 'file' ? 'hero_t' : 'hero';
+  const awake = visibleAwake(H);
+  const sheet = awake && ASSETS.get('hero_t').src === 'file' ? 'hero_t' : 'hero';
   const frame = (animation, time, index) => ASSETS.frame(sheet, animation, time, { index });
   const dir = H.dir === 'u' ? 'u' : H.dir === 'd' ? 'd' : 's';
   if (H.dead) return frame('death', H.dead);
-  const key = H.action?.key;
+  const a = H.action, key = a?.key;
+  if (a) {
+    const motion = awake ? 'hd2d.gwiwang.motion_t' : 'hd2d.gwiwang.motion';
+    const clip = (key === 'A' ? 'a' + H.combo : key === 'W' ? 'w' + (a.motionStage + 1) : key.toLowerCase()) + '_' + dir;
+    const asset = ASSETS.get(motion);
+    if (asset.img?.width === 576 && asset.img.height === 2592 && asset.grid?.anims[clip]) {
+      const index = motionColumn(H, a);
+      return ASSETS.frame(motion, clip, 0, { index });
+    }
+  }
   if (key === 'A') {
-    const hit = COMBO[H.combo - 1].hit;
-    const column = H.t < hit * .55 ? 0 : H.t < hit ? 1 : H.t < hit + .1 ? 2 : 3;
+    const hits = COMBO[H.combo - 1].hits;
+    const recent = H.t - (hits[a.beat] ?? -1);
+    const column = H.combo === 3 && a.beat < 0 ? 1 : recent < .038 ? 2 : a.beat < hits.length - 1 ? 0 : 3;
     return frame('atk_' + dir, 0, column);
   }
-  if (key === 'Q' || key === 'E' || key === 'R') {
+  if (key === 'E') {
+    const recent = a.beat >= 0 ? H.t - (BARRAGE.start + a.beat * BARRAGE.step) : 1;
+    return frame('atk_' + dir, 0, H.hitDone ? 3 : recent < .035 ? 2 : 1);
+  }
+  if (key === 'Q' || key === 'R') {
     const [hit, end] = TIMING[key];
     const column = H.t < hit ? Math.floor(H.t / hit * 3) : Math.min(4, 3 + Math.floor((H.t - hit) / (end - hit) * 2));
     return dir === 's' || key === 'R' ? frame('skill', 0, column) : frame('atk_' + dir, 0, Math.min(3, column));
   }
   if (key === 'W') {
-    return H.t < TIMING.W[0] ? frame('atk_' + dir, 0, 0) : frame('dash', 0, Math.min(2, Math.floor((H.t - TIMING.W[0]) * 14)));
+    if (!a.charging || a.stopped) return frame('atk_' + dir, 0, a.stage < 0 ? 0 : 3);
+    const phase = H.t - DASH_STAGES[a.stage][0];
+    return frame('dash', 0, Math.min(2, Math.floor(phase * 22)));
   }
   if (H.hurt > 0) return frame('hurt', HERO_HURT_TIME - H.hurt);
   if (H.st === 'dash') return frame('dash', 0, Math.floor(H.t / .16 * 3));
@@ -167,32 +221,47 @@ export class View {
     // ---------- 영웅
     const hp = this.wpos(H.x, H.y); this.hero.root.position.copy(hp);
     this.jobId = sim.job.id;
+    this.hero.scale = this.jobId === 'hanma' ? 1.2 : 1;
     const f = heroFrame(H, this.jobId); this.hero.setFrame(f, H.dir === 'l');
-    if (H.hurt > 0 && ((S.tGame * 30) | 0) % 2) this.hero.flash = .016;
+    if (!this.fx.reduced && H.hurt > 0 && ((S.tGame * 30) | 0) % 2) this.hero.flash = .016;
     const a = H.action;
-    let lift = 0, lean = 0;
+    let lift = 0, lean = 0, stretch = 1;
     if (a?.key === 'R') {
-      const p = Math.max(0, Math.min(1, (H.t - .14) / (TIMING.R[0] - .14)));
-      lift = 5.6 * Math.sin(Math.PI * Math.pow(p, .7));
-      lean = (1 - p) * a.dx * -.18;
-    } else if (a?.key === 'W') lean = a.dx * (H.t < TIMING.W[0] ? .13 : -.25);
-    else if (a?.key === 'A') {
-      const hit = COMBO[H.combo - 1].hit;
-      const recoil = [.12, .21, .17][H.combo - 1];
-      lean = a.dx * (H.hitDone ? -recoil : .06) * Math.min(1, H.t / hit);
+      const p = Math.max(0, Math.min(1, (H.t - ULT_LEAP) / (TIMING.R[0] - ULT_LEAP)));
+      lift = 6 * Math.sin(Math.PI * Math.pow(p, .67));
+      lean = a.dx * -.26 * Math.sin(Math.PI * p);
+      if (H.hitDone) stretch = 1 + .09 * Math.max(0, 1 - (H.t - TIMING.R[0]) * 8);
+    } else if (a?.key === 'W') {
+      lean = a.dx * (a.charging && !a.stopped ? [-.22, -.33, -.4][a.stage] : .14);
+      stretch = a.charging && !a.stopped ? 1 + a.stage * .05 : 1;
+    } else if (a?.key === 'A') {
+      const hits = COMBO[H.combo - 1].hits;
+      if (H.combo === 3) {
+        const progress = H.t / hits[0];
+        stretch = H.t < hits[0] ? 1 + .16 * Math.sin(progress * Math.PI / 2) : 1 - .12 * Math.max(0, 1 - (H.t - hits[0]) * 11);
+        lean = a.dx * (H.t < hits[0] ? .1 : -.18);
+      } else {
+        const beat = H.t - (hits[a.beat] ?? -1);
+        lean = a.dx * -.08 + (a.beat % 2 ? 1 : -1) * .10 * Math.max(0, 1 - beat * 17);
+      }
+    } else if (a?.key === 'E') {
+      lean = a.dx * -.15 + (a.beat % 3 === 1 ? .08 : -.08);
+    } else if (a?.key === 'Q') {
+      lean = a.dx * (H.hitDone ? -.23 * Math.max(0, 1 - (H.t - TIMING.Q[0]) * 3) : .1);
     }
+    this.hero.tiltG.scale.x = stretch;
     this.heroLift = lift;
     this.hero.tiltG.position.y = lift;
     this.hero.tiltG.rotation.z = lean;
     this.hero.setOpacity(H.stealth > 0 ? .45 : 1);
     this.hero.update(dt);
     // 해방 시 붉은 광원 + 오라
-    const awake = H.T ? 1 : 0;
+    const awake = visibleAwake(H);
     this.heroLight.position.set(hp.x, hp.y + 1.2, hp.z + .4);
     this.heroLight.intensity += ((awake ? 6 : 0) + this.fx.heroLightPulse * 30 - this.heroLight.intensity) * Math.min(1, dt * 8);
     this.fillLight.position.set(hp.x, hp.y + 1.6, hp.z + 1.4);
     const JV = jobView(this.jobId); this.heroLight.color.setHex(JV.light);
-    if (H.T) this.fx.aura(hp, dt, 1, this.jobId);
+    if (awake) this.fx.aura(hp, dt, 1, this.jobId);
     if (this.hero.silMat) this.hero.silMat.uniforms.color.value.set(JV.sil);
     // ---------- 몬스터
     const seen = new Set();
@@ -209,11 +278,14 @@ export class View {
       const p = this.wpos(m.x, m.y); a.root.position.copy(p);
       let sx = 1, sy = 1;
       if (m.press > 0) { const k = Math.min(1, m.press / .8); sy *= 1 - .3 * k; sx *= 1 + .18 * k; }
-      if (m.flash > 0) { sx *= 1.05; sy *= .95; a.flash = .016; }
+      const squash = Math.min(1, (m.squash || 0) * 2.7);
+      sx *= 1 + .45 * squash; sy *= 1 - .5 * squash;
+      a.tiltG.rotation.z = m.face * squash * .19;
+      if (m.flash > 0) { sx *= 1.05; sy *= .95; if (!this.fx.reduced) a.flash = .016; }
       if (m.fear > 0 && !m.dead) a.root.position.x += (((S.tGame * 40) | 0) % 2 ? 1 : -1) * PX;
       if (m.tele > 0) a.root.position.x -= m.face * 2 * PX;
       a.tiltG.scale.set(sx, sy, 1);
-      const alpha = m.dead ? (m.boss ? (m.dead < 1.1 ? 1 : Math.max(0, 1 - (m.dead - 1.1) / .8)) : Math.max(0, 1 - m.dead / .9)) : 1;
+      const alpha = m.dead ? (m.boss ? (m.dead < 1.1 ? 1 : Math.max(0, 1 - (m.dead - 1.1) / .8)) : Math.max(0, 1 - m.dead / (m.crumbled ? .18 : .9))) : 1;
       if (m.dead && !m.boss) { a.root.position.y += Math.sin(Math.min(1, m.dead * 3) * Math.PI) * .35; a.tiltG.rotation.z = Math.min(1, m.dead * 2) * -m.face * .6; }
       a.setOpacity(alpha);
       a.tint = m.rage && !m.boss ? RAGE_TINT : null;
@@ -316,7 +388,7 @@ export class View {
   /** 카메라: 쿼터뷰 추적 + 맵 경계 + 진동 */
   updateCamera(sim, dt, shakeOn = true) {
     const W = this.W, c = W.map.cam, cam = this.engine.camera, H = sim.H, S = sim.S;
-    const a = H.action?.key === 'R' ? H.action : null;
+    const a = shakeOn && H.action?.key === 'R' && !H.dead ? H.action : null;
     const ease = 1 - Math.pow(.001, dt);
     this.pitch = this.first ? this.userPitch : THREE.MathUtils.lerp(this.pitch, this.userPitch, ease);
     const pitch = this.pitch * Math.PI / 180;

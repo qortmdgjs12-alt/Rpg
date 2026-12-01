@@ -82,7 +82,7 @@ for (const job of JOB_IDS) {
   assert.equal(p.fieldSpawns(MAPS.ruins.spawns).filter(m => m.rage).length, 2);
   for (let i = 0; i < 2; i++) {
     const raging = sim.spawnMon('wolf', 6, sim.H.x + 21, sim.H.y, { rage: true });
-    sim.H.cd.E = 0; sim.press('E'); advance(sim, 54);
+    sim.H.cd.E = 0; sim.press('E'); advance(sim, 100);
     assert(!raging.rage);
     sim.S.mons = [];
   }

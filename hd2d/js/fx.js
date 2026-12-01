@@ -267,6 +267,21 @@ export class FX {
         return;
       }
       case 'berserkImpact': return this.physicalImpact(e);
+      case 'berserkDash': {
+        const p = this.wpos(e.x, e.y);
+        this.dust(p, 5 + e.stage * 2, { big: 1.1 + e.stage * .2 });
+        return;
+      }
+      case 'collapse': {
+        const p = this.wpos(e.x, e.y);
+        this.debrisBurst(p, 12, true, .8);
+        for (let i = 0; i < this.pc(22); i++) {
+          this.norm.add({ x: p.x + rnd(-.4, .4), y: p.y + rnd(.1, .8), z: p.z + rnd(-.35, .35),
+            vx: e.dx * rnd(1, 4) + rnd(-1, 1), vy: rnd(.8, 3), vz: e.dy * rnd(1, 4) + rnd(-1, 1),
+            life: rnd(.5, 1.1), s: rnd(.2, .55), c0: CP('#b6a092'), c1: CP('#493c3a'), a: .72, drag: .95 });
+        }
+        return;
+      }
       case 'fist': {
         const p = this.wpos(e.x, e.y, e.combo === 1 ? 19 : e.combo === 2 ? 33 : 30); const T = e.T;
         this.sprite(p, this.burstTex, e.heavy ? 1.3 : .8, T ? '#ff9a4a' : '#efe7d2', .12, { sx: 1.3 });
@@ -336,20 +351,41 @@ export class FX {
   }
   physicalImpact(e) {
     const p = this.wpos(e.x, e.y), r = e.radius * PX;
-    const colors = e.T ? ['#fba666', '#9c251c', '#2c0b0b'] : ['#e4c7a4', '#9b795f', '#4c342a'];
-    const meteor = e.kind === 'meteor', stomp = e.kind === 'stomp';
-    this.ring(p, .16, r, colors, meteor ? .73 : .34, { hdr: 1.6 });
+    const meteor = e.kind === 'meteor', stomp = e.kind === 'stomp', gal = e.kind === 'gal';
+    const colors = meteor || gal ? ['#df6b4b', '#aa1e22', '#25060c']
+      : e.T ? ['#fba666', '#9c251c', '#2c0b0b'] : ['#e4c7a4', '#9b795f', '#4c342a'];
+    this.ring(p, .16, r, colors, meteor ? .73 : .34, { hdr: this.reduced ? 1 : 1.6 });
     this.dust(p, meteor ? 36 : stomp ? 20 : 11, { big: meteor ? 2.8 : 1.3, col: '#675249' });
     this.debrisBurst(p, meteor ? 27 : stomp ? 16 : 8, e.T, meteor ? 1.8 : 1.05);
     this.decal(p, r * 1.65, TX.crack(), meteor ? 4 : 1.8, { alpha: 1 });
-    if (e.T) this.decal(p, r * 1.65, TX.crackGlow(), 1.35, { add: true, color: '#b72c23', hdr: 2.1, pulse: meteor });
+    if (e.T || gal) this.decal(p, r * 1.65, TX.crackGlow(), 1.35,
+      { add: true, color: '#b72c23', hdr: this.reduced ? 1.25 : 2.1, pulse: meteor && !this.reduced });
+    if (gal) {
+      this.ring(p, .25, r * 1.3, ['#a42b21', '#55141a'], .45, { hdr: 1.2 });
+      this.dust(p, 15, { col: '#572026', big: 1.9 });
+    }
     if (!meteor) return;
     // 충돌 표면은 그대로 유지하고 바닥의 어두운 분화구와 갈라진 테두리만 그린다.
     this.decal(p, r * 1.36, TX.softDot(), 4, { color: '#170c0e', alpha: .9 });
     this.ring(p, r * .23, r * 1.32, colors, .54, { delay: .075, hdr: 1.25 });
     this.ring(p, r * .33, r * .88, ['#835546', '#3b2420'], .8, { hdr: 1 });
+    const sphere = new THREE.Mesh(this.domeGeo, new THREE.MeshBasicMaterial({
+      color: '#71131d', opacity: .62, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    }));
+    sphere.position.copy(p); sphere.renderOrder = 9;
+    this.item(sphere, .71, k => {
+      const size = r * (.24 + 1.08 * (1 - Math.pow(1 - k, 4)));
+      sphere.scale.set(size, size * 1.06, size);
+      sphere.material.opacity = (this.reduced ? .34 : .65) * (1 - k * k);
+    });
+    for (let i = 0; i < this.pc(23); i++) {
+      const angle = rnd(0, Math.PI * 2), speed = rnd(2, 8);
+      this.norm.add({ x: p.x, y: p.y + .14, z: p.z, vx: Math.cos(angle) * speed,
+        vy: rnd(1.8, 4.8), vz: Math.sin(angle) * speed, life: rnd(.5, 1.05), s: rnd(.8, 1.9),
+        c0: CP('#6b4340'), c1: CP('#2c2020'), a: .66, drag: .96, shrink: -1 });
+    }
     this.flash = Math.max(this.flash, .35);
-    this.heroLightPulse = 1;
+    this.heroLightPulse = this.reduced ? .3 : 1;
     const vertices = [];
     const bolts = this.pc(6);
     for (let i = 0; i < bolts; i++) {
@@ -365,7 +401,7 @@ export class FX {
     g.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
     const boltsMesh = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: C('#e92e21').multiplyScalar(2.1), transparent: true, depthWrite: false }));
     boltsMesh.position.copy(p);
-    this.item(boltsMesh, .36, k => { boltsMesh.material.opacity = (1 - k) * (.5 + .5 * Math.cos(k * 23) ** 2); });
+    this.item(boltsMesh, .36, k => { boltsMesh.material.opacity = (1 - k) * (this.reduced ? .42 : .5 + .5 * Math.cos(k * 23) ** 2); });
   }
   onFx(o) {
     if (o.k === 'ring') { const p = this.wpos(o.x, o.y); this.ring(p, o.r0 * PX, o.r1 * PX, o.col, o.life, { delay: Math.max(0, -o.t), hdr: 2.6 }); }
