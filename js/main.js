@@ -49,7 +49,7 @@ const MAIN = (() => {
     return new Promise(res => {
       const t = document.createElement('div'); t.id = 'title';
       t.innerHTML = `<div class="bg" style="background-image:url(${ASSETS.url('scene.title')})"></div>
-        <div class="story"><p>오래전, 이름 없는 용사가 세계를 삼키려던 고룡을 쓰러뜨렸다.</p><p>그 피가 스민 땅 아래 심연은 봉인되었고, 사람들은 전설을 잊었다.</p><p>수백 년이 흐른 지금 — 봉인이 갈라지고, 늑대들이 울기 시작했다.</p><p style="color:#ffd27a">그리고 한 격투가가 잿빛 갈대 마을에 닿는다.</p></div>
+        <div class="story"><p>오래전, 이름 없는 용사가 세계를 삼키려던 고룡을 쓰러뜨렸다.</p><p>그 피가 스민 땅 아래 심연은 봉인되었고, 사람들은 전설을 잊었다.</p><p>수백 년이 흐른 지금 — 봉인이 갈라지고, 늑대들이 울기 시작했다.</p><p style="color:#ffd27a">그리고 ${DATA.heroDisplay.name}가 잿빛 갈대 마을에 닿는다.</p></div>
         <div class="logo">픽셀 대륙 RPG</div><div style="position:relative;font-size:11px;letter-spacing:3px;color:#a7a294;margin-bottom:10px">CHRONICLES OF THE ABYSS</div>
         ${hasSave ? `<button class="btn gold bt" data-c>${SAVE.isDev() ? '개발자 모드로 계속' : '이어하기'}</button>` : ''}
         <button class="btn ${hasSave ? '' : 'gold'} bt" data-n>${hasSave ? '처음부터' : '모험 시작'}</button>

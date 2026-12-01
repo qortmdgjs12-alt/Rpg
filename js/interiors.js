@@ -79,15 +79,18 @@ const INTERIORS = (() => {
   }
 
   function drawNpc(ctx, npc, mark) {
-    const image = ASSETS.get('npc.sprite.' + npc.id).img;
+    const sprite = ASSETS.get('npc.sprite.' + npc.id);
+    const image = sprite.img;
     const { x, y, color } = npc;
     ctx.save();
     ctx.translate(x, y);
     ctx.fillStyle = 'rgba(8,6,12,.52)';
     ctx.beginPath(); ctx.ellipse(0, 0, 11, 3, 0, 0, Math.PI * 2); ctx.fill();
     if (image) {
-      const width = 42 * image.naturalWidth / image.naturalHeight;
-      ctx.drawImage(image, -width / 2, -42, width, 42);
+      const height = 42;
+      const scale = height / image.naturalHeight;
+      const [px, py] = sprite.e.pivot || [image.naturalWidth / 2, image.naturalHeight];
+      ctx.drawImage(image, -px * scale, -py * scale, image.naturalWidth * scale, height);
     } else {
       ctx.fillStyle = '#16131e'; ctx.fillRect(-8, -4, 16, 4);
       ctx.fillStyle = '#223047'; ctx.fillRect(-10, -25, 20, 23);
