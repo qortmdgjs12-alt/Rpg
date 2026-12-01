@@ -96,6 +96,7 @@ export class UI {
     if (land) { H = LAND_H; W = Math.round(H * iw / ih); }
     else { W = PORTRAIT.w; H = Math.round(W * ih / iw); if (H > 980) { W = Math.round(W * H / 980); H = 980; } }
     const s = Math.min(iw / W, ih / H);
+    this.stage.style.setProperty('--ui-scale', s);
     const wrap = $('wrap'); Object.assign(wrap.style, { width: iw + 'px', height: ih + 'px' });
     const sa = this.safeArea();
     for (const [k, v] of [['--sl', sa.l], ['--sr', sa.r], ['--st', sa.t], ['--sb', sa.b]]) this.stage.style.setProperty(k, (v / s).toFixed(1) + 'px');

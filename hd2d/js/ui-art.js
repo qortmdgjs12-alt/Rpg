@@ -6,7 +6,7 @@ let theme = {};
 
 export async function loadUIArt() {
   try {
-    const response = await fetch(new URL('theme.json?v=4.3.1', root));
+    const response = await fetch(new URL('theme.json?v=' + encodeURIComponent(window.HD2D_BUILD), root));
     if (response.ok) {
       const data = await response.json();
       if (data && typeof data === 'object' && !Array.isArray(data)) theme = data;
@@ -41,7 +41,9 @@ export function paintImage(img, src, fallback = '') {
 export function paintJobImage(img, job, kind, awake = false) {
   const file = theme[job.id]?.[kind]?.[state(awake)];
   const fallback = kind === 'art' ? job.art : job.portraits[Number(awake)];
-  paintImage(img, pathFor(file), ASSETS.url(fallback));
+  const url = pathFor(file);
+  const versioned = url && job.id === 'hanma' ? url + '?v=' + encodeURIComponent(window.HD2D_BUILD) : url;
+  paintImage(img, versioned, ASSETS.url(fallback));
 }
 
 export function paintSkill(img, id, key, awake, fallback) {
