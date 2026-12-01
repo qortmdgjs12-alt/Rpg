@@ -85,7 +85,7 @@ export function createProgression(sim, character, notify, persist) {
     sim.calcStats();
     sim.H.hp = sim.H.max;
     const unlocked = Object.entries(sim.job.unlock).filter(([, lv]) => lv > previous && lv <= character.lv).map(([key]) => sim.job.skills[key].name);
-    notify('banner', { title: 'Lv. ' + character.lv, sub: unlocked.length ? unlocked.join(' · ') + ' 해금' : '레벨 상승' });
+    notify('banner', { title: 'Lv. ' + character.lv, kind: 'landmark', sub: unlocked.length ? unlocked.join(' · ') + ' 해금' : '레벨 상승' });
   }
 
   function loot(m) {
@@ -117,7 +117,7 @@ export function createProgression(sim, character, notify, persist) {
     let taken = false;
     character.loot = character.loot.filter(d => {
       if (d.map !== map || Math.hypot(d.x - H.x, d.y - H.y) > 36 || !inv.hasSpace()) return true;
-      character.inv.push(d.item); toast('획득 · ' + d.item.name); taken = true; return false;
+      character.inv.push(d.item); notify('loot', { name: d.item.name, legend: !!d.item.legend }); taken = true; return false;
     });
     if (taken) { dirty(); checkpoint(true); }
   }

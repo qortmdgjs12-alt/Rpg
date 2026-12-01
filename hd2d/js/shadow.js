@@ -43,6 +43,7 @@ export const SHADOW_JOB = {
   },
 };
 export const shadowDrain = L => L.endless_night ? 4 : 6;
+export const SHADOW_POWER = { A: [.45, .45, .8], Q: [.65, .65, .65], W: [1.10] };
 export const SHADOW_TIMES = { A: [.09, .23, .38], Q: [.12, .23, .35, .44, .53] };
 
 export function createShadow({ hero, state, flags, aim, damage, free, inputDirection, emit, release }) {
@@ -119,7 +120,7 @@ export function createShadow({ hero, state, flags, aim, damage, free, inputDirec
     const area = !basic || a.step === 2;
     pulse(h.x + a.dx * 23, h.y + a.dy * 19, area ? 28 : 18, 'slash');
     for (const m of nearby(h, basic ? 43 : 61, area ? 24 : 16)) {
-      if (!direct(a, m, basic ? (area ? .8 : .45) : .65, area ? 2 : 1, basic || !a.once.has(m))) continue;
+      if (!direct(a, m, basic ? SHADOW_POWER.A[area ? 2 : 0] : SHADOW_POWER.Q[0], area ? 2 : 1, basic || !a.once.has(m))) continue;
       a.once.add(m);
       if (basic) {
         gain(4);
@@ -140,7 +141,7 @@ export function createShadow({ hero, state, flags, aim, damage, free, inputDirec
       const x = h.x + a.dx * step, y = h.y + a.dy * step * .85;
       if (!free(x, y, 5, 4, h) || (S.map.exits || []).some(e => x > e.x && x < e.x + e.w && y > e.y && y < e.y + e.h)) return endDash();
       h.x = x; h.y = y;
-      for (const m of nearby(h, 17, 18)) if (!a.once.has(m) && direct(a, m, 1.10, 2, false)) a.once.add(m);
+      for (const m of nearby(h, 17, 18)) if (!a.once.has(m) && direct(a, m, SHADOW_POWER.W[0], 2, false)) a.once.add(m);
     }
     if (Math.floor(h.t * 30) > Math.floor((h.t - dt) * 30)) pulse(av.x, av.y, 20, 'clone', { dir: av.dir });
     if (h.t >= .20) endDash();

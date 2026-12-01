@@ -56,7 +56,7 @@ const App = {
     const face = ASSETS.url('hd2d.gwiwang.cutin');
     if (face) document.getElementById('gwiwangFace').src = face;
     this.hasCutin = !!face;
-    const askJob = !this.save.job && !params.get('job');
+    const askJob = !this.lab && !params.get('job') && !params.get('bench');
     this.pendingSelection = askJob;
     const wantJob = params.get('job') || this.save.job || 'hanma';
     this.save.job = jobInfo(wantJob)?.playableHere ? wantJob : 'hanma';
@@ -104,7 +104,7 @@ const App = {
       console.warn('HD-2D character asset fallback:', missingSheets);
       this.ui.toast('일부 전투 스프라이트를 불러오지 못했어요.', 3500);
     }
-    if (askJob && !params.get('bench')) this.ui.openPicker(true);
+    if (askJob) this.ui.openPicker();
     if (this.lab && params.get('bench')) setTimeout(() => this.bench(+params.get('bench') || 15), 1500);
     window.HD2D = this;
   },
@@ -196,8 +196,10 @@ const App = {
     if (!first) this.ui.banner(M.name, M.sub);
   },
   get world() { return this.world_; },
-  async setJob(id) {
+  async setJob(id, mode) {
     if (!jobInfo(id)?.playableHere || this.busy) return;
+    const slot = this.lab ? null : this.inspectSlot(id);
+    if ((mode === 'new' && slot) || (mode === 'resume' && !slot)) return;
     if (id === this.sim.job.id) {
       this.pendingSelection = false; this.progress.checkpoint(true); this.persist(); this.ui.closePicker(); return;
     }
@@ -263,7 +265,7 @@ const App = {
         case 'num': ui.num(e); break;
         case 'label': ui.label(e); break;
         case 'toast': ui.toast(e.text); break;
-        case 'banner': ui.banner(e.title, e.sub); break;
+        case 'banner': ui.banner(e.title, e.sub, e.kind || (e.title === '늑대왕 펜리 처치' ? 'landmark' : '')); break;
         case 'bossbar': ui.bossBar(e.m); break;
         case 'awake': ui.awake(e.on); if (e.on) A.awake(); break;
         case 'interact': this.interact(e.target); break;
@@ -305,6 +307,7 @@ const App = {
           if (e.kind === 'meteor' || e.kind === 'wall' || e.kind === 'stomp' || e.kind === 'launch') A.quake();
           break;
         case 'bossSpawn': A.roar(); break;
+        case 'loot': if (e.legend) ui.banner('전설 장비 획득', e.name, 'landmark'); else ui.toast('획득 · ' + e.name); break;
       }
     }
     S.ev.length = 0;
@@ -324,7 +327,7 @@ const App = {
   frame(now) {
     requestAnimationFrame(t => this.frame(t));
     const el = Math.min(.1, (now - this.last) / 1000), ms = now - this.last; this.last = now;
-    if (!this.sim.H) return;
+    if (!this.sim.H || this.ui.pickerOpen) return;
     if (this.autopilot) this.autopilot(el);
     this.sim.S.settings.shake = this.save.settings.shake;
     this.fx.reduced = this.save.settings.reduceFlash;
