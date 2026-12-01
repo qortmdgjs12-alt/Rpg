@@ -224,7 +224,7 @@ const UI = (() => {
       const sets = b ? `${(L[b.id] ? 1 : 0) + (L[b.id + '_s'] ? 1 : 0)}/2` : '';
       const html = tab === 'eq' ? `
         <div style="position:relative;height:300px;background:radial-gradient(ellipse at 50% 55%,${b ? b.col + '55' : '#3a1012'} 0%,#1e0a0c 40%,transparent 72%)">
-          <img src="${ASSETS.url(art)}" alt="${esc(name)} 원화" style="position:absolute;left:76px;top:0;width:238px;height:296px;object-fit:cover;object-position:50% 0;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)">
+          <img src="${ASSETS.url(art)}" alt="${esc(name)} 원화" class="char-art">
           ${left}${right}
           <div style="position:absolute;left:236px;top:206px;width:84px;height:92px;background:#0c0d11;border:1px solid ${b ? b.col : '#3a3d46'};display:flex;flex-direction:column;align-items:center"><canvas id="mini" width="80" height="80" class="px" style="width:80px;height:80px"></canvas><div class="xs" style="color:#e8d49a;margin-top:-6px">인게임 외형</div></div>
         </div>
