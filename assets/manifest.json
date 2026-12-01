@@ -210,6 +210,114 @@
   "art.gwiwang": {
    "file": "portraits/gwiwang_full.jpg"
   },
+  "hero.ironblood": {
+   "file": "external/ironblood_sheet.png",
+   "grid": "hero"
+  },
+  "hero.ironblood_t": {
+   "file": "external/ironblood_awaken_sheet.png",
+   "grid": "hero"
+  },
+  "art.ironblood": {
+   "file": "external/ironblood_full.png",
+   "temp": "external/npc_guild.png"
+  },
+  "portrait.ironblood_n": {
+   "file": "external/ironblood_portrait_n.png",
+   "temp": "portraits/npc_guild.png"
+  },
+  "portrait.ironblood_t": {
+   "file": "external/ironblood_portrait_t.png",
+   "fallback": "alias:portrait.ironblood_n"
+  },
+  "icon.equip.ironblood.greatsword": {
+   "file": "external/icons/ironblood_greatsword.png",
+   "temp": "icons/ironblood/greatsword.svg"
+  },
+  "icon.equip.ironblood.plate": {
+   "file": "external/icons/ironblood_plate.png",
+   "temp": "icons/ironblood/plate.svg"
+  },
+  "icon.skill.ironblood.p_n": {
+   "file": "external/icons/ironblood_p_n.png",
+   "temp": "icons/ironblood/p.svg"
+  },
+  "icon.skill.ironblood.p_t": {
+   "file": "external/icons/ironblood_p_t.png",
+   "temp": "icons/ironblood/p.svg"
+  },
+  "icon.skill.ironblood.a_n": {
+   "file": "external/icons/ironblood_a_n.png",
+   "fallback": "alias:icon.equip.ironblood.greatsword"
+  },
+  "icon.skill.ironblood.a_t": {
+   "file": "external/icons/ironblood_a_t.png",
+   "fallback": "alias:icon.equip.ironblood.greatsword"
+  },
+  "icon.skill.ironblood.q_n": {
+   "file": "external/icons/ironblood_q_n.png",
+   "temp": "icons/ironblood/q.svg"
+  },
+  "icon.skill.ironblood.q_t": {
+   "file": "external/icons/ironblood_q_t.png",
+   "temp": "icons/ironblood/q.svg"
+  },
+  "icon.skill.ironblood.w_n": {
+   "file": "external/icons/ironblood_w_n.png",
+   "temp": "icons/ironblood/w.svg"
+  },
+  "icon.skill.ironblood.w_t": {
+   "file": "external/icons/ironblood_w_t.png",
+   "temp": "icons/ironblood/w.svg"
+  },
+  "icon.skill.ironblood.e_n": {
+   "file": "external/icons/ironblood_e_n.png",
+   "temp": "icons/ironblood/e.svg"
+  },
+  "icon.skill.ironblood.e_t": {
+   "file": "external/icons/ironblood_e_t.png",
+   "temp": "icons/ironblood/e.svg"
+  },
+  "icon.skill.ironblood.r_n": {
+   "file": "external/icons/ironblood_r_n.png",
+   "temp": "icons/ironblood/r.svg"
+  },
+  "icon.skill.ironblood.r_t": {
+   "file": "external/icons/ironblood_r_t.png",
+   "temp": "icons/ironblood/r.svg"
+  },
+  "icon.legend.holy_sword": {
+   "file": "external/icons/ironblood_holy_sword.png",
+   "fallback": "alias:icon.equip.ironblood.greatsword"
+  },
+  "icon.legend.holy_sword_s": {
+   "file": "external/icons/ironblood_holy_sword_s.png",
+   "fallback": "alias:icon.equip.legend"
+  },
+  "icon.legend.sword_judgment": {
+   "file": "external/icons/ironblood_sword_judgment.png",
+   "fallback": "alias:icon.equip.ironblood.greatsword"
+  },
+  "icon.legend.sword_judgment_s": {
+   "file": "external/icons/ironblood_sword_judgment_s.png",
+   "fallback": "alias:icon.equip.legend"
+  },
+  "icon.legend.immortal_guard": {
+   "file": "external/icons/ironblood_immortal_guard.png",
+   "fallback": "alias:icon.equip.ironblood.greatsword"
+  },
+  "icon.legend.immortal_guard_s": {
+   "file": "external/icons/ironblood_immortal_guard_s.png",
+   "fallback": "alias:icon.equip.legend"
+  },
+  "icon.legend.doomsday": {
+   "file": "external/icons/ironblood_doomsday.png",
+   "fallback": "alias:icon.equip.ironblood.greatsword"
+  },
+  "icon.legend.doomsday_s": {
+   "file": "external/icons/ironblood_doomsday_s.png",
+   "fallback": "alias:icon.equip.legend"
+  },
   "portrait.hero_n": {
    "file": "external/portrait_hero_n.png",
    "temp": "portraits/hero_n.png"

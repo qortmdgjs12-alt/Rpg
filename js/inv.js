@@ -10,6 +10,7 @@ const INV = (() => {
     const eq = G().eq; if (!eq.ring1) return 'ring1'; if (!eq.ring2) return 'ring2'; return 'ring1';
   }
   function equip(it) {
+    if (!JOBS.canEquip(JOBS.of(G()), it)) return null;
     const s = targetSlot(it); const prev = slotOf(it); if (prev) delete G().eq[prev];
     G().eq[s] = it.uid; it.isNew = false; after(); return s;
   }
@@ -54,7 +55,8 @@ const INV = (() => {
     after(); return { ok };
   }
   function canCraft(r) {
-    const g = G(); if (g.lv < r.lv) return { ok: false, why: `${r.lv}레벨 필요` };
+    const g = G(); if (!JOBS.of(g).recipes.includes(r)) return { ok: false, why: '이 직업의 제작법이 아니에요' };
+    if (g.lv < r.lv) return { ok: false, why: `${r.lv}레벨 필요` };
     for (const [k, n] of Object.entries(r.cost)) if ((g.mats[k] || 0) < n) return { ok: false, why: `${DATA.mats[k].name} 부족` };
     if (g.gold < r.gold) return { ok: false, why: '골드 부족' };
     if (!hasSpace(g)) return { ok: false, why: '가방이 가득 참' };
@@ -73,7 +75,7 @@ const INV = (() => {
     const p = G().presets[i]; if (!p.eq) return '저장된 프리셋이 없어요';
     if (GAME.inCombat()) return '전투 중에는 프리셋을 바꿀 수 없어요';
     const eq = {}; let missing = 0;
-    for (const [s, uid] of Object.entries(p.eq)) { if (byUid(uid)) eq[s] = uid; else missing++; }
+    for (const [s, uid] of Object.entries(p.eq)) { const item = byUid(uid); if (item && JOBS.canEquip(JOBS.of(G()), item)) eq[s] = uid; else missing++; }
     G().eq = eq; after(); return missing ? `없어진 장비 ${missing}개는 비워 두었어요` : null;
   }
   function sorted(list) { return list.slice().sort((a, b) => (b.legend ? 1 : 0) - (a.legend ? 1 : 0) || b.rar - a.rar || b.lv - a.lv || b.plus - a.plus); }

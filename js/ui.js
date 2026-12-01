@@ -5,6 +5,7 @@
 const UI = (() => {
   const $ = id => document.getElementById(id);
   const G = () => GAME.G;
+  const currentJob = () => JOBS.of(G());
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const SV = (d, s = 22, c = '#d8d0bc') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.7" aria-hidden="true">${d}</svg>`;
   const BACK = SV('<path d="M15 5l-7 7 7 7"/>', 18);
@@ -12,15 +13,21 @@ const UI = (() => {
   const fmt = n => Math.round(n).toLocaleString('en-US');
   const fmtStat = (k, v) => (DATA.statUnit[k] ? (Math.round(v * 10) / 10) + DATA.statUnit[k] : fmt(v));
   const iconOf = it => it.legend ? 'icon.legend.' + it.legend : 'icon.equip.' + DATA.bases[it.base].icon;
-  const skIcon = (k, T) => k === 'A' ? 'icon.equip.weapon' : `icon.skill.${DATA.skills[k].icon}_${T ? 't' : 'n'}`;
+  const skIcon = (k, T) => currentJob().id === 'ironblood'
+    ? `icon.skill.ironblood.${k.toLowerCase()}_${T ? 't' : 'n'}`
+    : k === 'A' ? 'icon.equip.weapon' : `icon.skill.${DATA.skills[k].icon}_${T ? 't' : 'n'}`;
   const rc = it => DATA.rarity[it.rar].col;
 
   // ---------------- HUD ----------------
   const POS = { A: [306, 688], Q: [206, 688], W: [229, 624], E: [289, 590], R: [358, 600], D: [258, 752], P: [196, 758], I: [232, 540], J: [86, 676] };
-  function layout() {
-    $('heroName').textContent = DATA.heroDisplay.name;
-    $('heroEpithet').textContent = DATA.heroDisplay.epithet;
-    $('por').alt = DATA.heroDisplay.name;
+  function layout(job = currentJob()) {
+    document.body.classList.toggle('ironblood', job.id === 'ironblood');
+    $('heroName').textContent = job.name;
+    $('heroEpithet').textContent = job.epithet;
+    $('por').alt = job.name;
+    $('resourceName').textContent = job.resource;
+    $('drainName').textContent = '▼ 해방 중 · ' + job.resource;
+    for (const key of 'AQWER') $('b' + key).setAttribute('aria-label', job.skills[key].name);
     $('heroTitle').textContent = COUPON.title;
     const place = (el, [x, y], w, h) => { el.style.left = (x - w / 2) + 'px'; el.style.top = (y - h / 2) + 'px'; };
     place($('bA'), POS.A, 84, 84); place($('bQ'), POS.Q, 56, 56); place($('bW'), POS.W, 56, 56); place($('bE'), POS.E, 56, 56);
@@ -34,26 +41,26 @@ const UI = (() => {
   let lastT = null, lastCd = {};
   function hud(el) {
     const g = G(), H = GAME.H; if (!H) return;
-    const T = H.T;
+    const T = H.T, job = currentJob();
     $('hpf').style.width = Math.max(0, g.hp / H.max * 100) + '%'; $('hpT').textContent = `${Math.max(0, Math.round(g.hp))}/${H.max}`;
     $('tgf').style.width = H.tg + '%'; $('tgT').textContent = H.tg | 0;
     $('lvT').textContent = 'Lv.' + g.lv; $('expf').style.width = (g.lv >= DATA.maxLv ? 100 : g.exp / DATA.expNeed(g.lv) * 100) + '%';
-    $('stackTxt').textContent = !T && H.stack ? `강자의 본능 ×${H.stack} (공속 +${H.stack * 5}%)` : '';
-    const L = GAME.legendFlags(); $('drainV').textContent = '−' + (5 * (L.eternal ? .6 : 1) * (L.eternal_s ? .5 : 1) * (L.moment ? 1.8 : 1)).toFixed(1);
+    $('stackTxt').textContent = job.id === 'ironblood' ? (H.guard > 0 ? (H.parry > 0 ? '정밀 방어' : '절대방벽') : '') : !T && H.stack ? `강자의 본능 ×${H.stack} (공속 +${H.stack * 5}%)` : '';
+    const L = GAME.legendFlags(); $('drainV').textContent = '−' + GAME.awakenDrain(L).toFixed(1);
     document.body.classList.toggle('drain', T); document.body.classList.toggle('low', T && H.tg < 25);
     const rLock = !GAME.unlocked('R'); document.body.classList.toggle('locked', rLock);
     $('bR').classList.toggle('lock', rLock); $('rTxt').textContent = rLock ? '잠금' : T ? 'ON' : 'OFF';
-    $('lockTag').innerHTML = `⛓<br>Lv.${DATA.unlock.R}`;
+    $('lockTag').innerHTML = `⛓<br>Lv.${job.unlock.R}`;
     if (lastT !== T || isDirty) {
       for (const k of 'QWE') $('b' + k).querySelector('img').src = ASSETS.url(qIconKey(k, T));
-      $('por').src = ASSETS.url(T ? 'portrait.hero_t' : 'portrait.hero_n'); $('porBg').style.background = T ? '#2a0a0c' : '#14161c';
-      const core = ['eternal', 'thousand', 'cleave', 'moment'].find(b => L[b]);
-      $('aIco').src = ASSETS.url(core ? 'icon.legend.' + core : 'icon.equip.weapon'); $('rIco').src = ASSETS.url(rLock ? 'icon.skill.r_n' : (L.eternal ? 'icon.skill.eternal_r' : 'icon.skill.r_t'));
+      $('por').src = ASSETS.url(job.portraits[T ? 1 : 0]); $('porBg').style.background = T ? '#2a0a0c' : '#14161c';
+      const core = job.builds.find(b => L[b]);
+      $('aIco').src = ASSETS.url(core ? 'icon.legend.' + core : skIcon('A', T)); $('rIco').src = ASSETS.url(L.eternal && !rLock ? 'icon.skill.eternal_r' : skIcon('R', !rLock));
       lastT = T;
     }
     for (const k of 'QWE') {
-      const b = $('b' + k), c = H.cd[k], lock = !GAME.unlocked(k), m = DATA.skills[k].cd * (T && k !== 'E' ? .75 : 1), on = c > .05;
-      b.classList.toggle('lock', lock); if (lock) b.querySelector('.lk').innerHTML = `⛓<br>Lv.${DATA.unlock[k]}`;
+      const b = $('b' + k), c = H.cd[k], lock = !GAME.unlocked(k), m = job.skills[k].cd * GAME.cdMul(k), on = c > .05;
+      b.classList.toggle('lock', lock); if (lock) b.querySelector('.lk').innerHTML = `⛓<br>Lv.${job.unlock[k]}`;
       if (lastCd[k] && !on) { b.classList.remove('ready'); void b.offsetWidth; b.classList.add('ready'); } lastCd[k] = on;
       b.classList.toggle('oncd', on && !lock);
       if (on) { const cd = b.querySelector('.cd'); cd.style.setProperty('--p', (c / m * 100) + '%'); cd.textContent = c < 3 ? c.toFixed(1) : Math.ceil(c); }
@@ -129,7 +136,7 @@ const UI = (() => {
   function bigBanner(t, s, icon) { banner(t, s); const b = $('bnIcon'); if (b) { if (icon) { b.src = ASSETS.url(icon); b.style.display = 'inline-block'; } else b.style.display = 'none'; } }
   function onMapEnter(M) { $('mapName').textContent = M.name; $('mapSub').textContent = M.room ? '실내 · 안전 지역' : M.safe ? '안전 지역' : M.id === 'field' ? '권장 Lv.1–12' : M.id === 'cave' ? '권장 Lv.7–10' : ''; isDirty = true; }
   function awake(on) {
-    if (on) { const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); banner('귀신의 해방', 'AWAKENING'); document.body.classList.remove('rhint'); G().flags.rUsed = 1; }
+    if (on) { const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); banner(currentJob().skills.R.name, 'AWAKENING'); document.body.classList.remove('rhint'); G().flags.rUsed = 1; }
     document.body.classList.toggle('awake', on); lastT = null;
   }
   function bossBar(m) { $('bossBar').classList.toggle('on', !!m); }
@@ -174,7 +181,7 @@ const UI = (() => {
       const flags = GAME.legendFlags(); const after = { ...flags, [it.legend]: true };
       legend = `<div style="border:1px solid ${B.col};padding:8px;background:#16120c"><div class="row"><b style="color:${B.col};font-size:12px">빌드 · ${B.name}</b><span class="xs muted">${B.tag}</span>${L.set ? '<span class="tag" style="background:#6a5a32;color:#efe7d2;margin-left:auto">세트</span>' : ''}</div>
         <div class="sm" style="line-height:1.55;margin-top:4px">${esc(L.eff)}</div>
-        ${!slot ? `<div class="xs" style="color:#ffd27a;margin-top:4px">장착하면 ${after[L.build] && after[L.build + '_s'] ? '빌드 완성 (2/2)' : '세트 1/2'} — ${skillChangeText(it.legend)}</div>` : ''}</div>`;
+        ${!slot ? `<div class="xs" style="color:#ffd27a;margin-top:4px">장착하면 ${after[L.build] && after[L.build + '_s'] ? '빌드 완성 (2/2)' : '세트 1/2'} — ${esc(skillChangeText(it.legend) || L.eff)}</div>` : ''}</div>`;
     }
     const sheet = document.createElement('div'); sheet.className = 'sheet'; sheet.style.setProperty('--rc', R.col);
     sheet.innerHTML = `<div class="row"><span class="tag" style="background:${R.col}">${R.name}</span><b style="font-size:14px;color:#efe7d2">${esc(it.name)}${it.plus ? ' +' + it.plus : ''}</b><span class="xs muted" style="margin-left:auto">Lv.${it.lv} · ${DATA.slotName[it.slot]}</span><button class="x" data-a="shut" aria-label="닫기" style="width:30px;height:30px">✕</button></div>
@@ -189,7 +196,7 @@ const UI = (() => {
     sheet.addEventListener('click', e => {
       const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; e.stopPropagation();
       if (a === 'shut') { sheet.remove(); return; }
-      if (a === 'eq') { INV.equip(it); toast(`${it.name} 장착`); }
+      if (a === 'eq') { toast(INV.equip(it) ? `${it.name} 장착` : '이 직업은 장착할 수 없어요'); }
       if (a === 'uneq') INV.unequip(slot);
       if (a === 'lock') it.lock = !it.lock;
       if (a === 'dis') { const got = INV.dismantle([it]); toast('분해: ' + Object.entries(got).map(([k, n]) => `${DATA.mats[k].name} ${n}`).join(', ')); sheet.remove(); }
@@ -203,8 +210,8 @@ const UI = (() => {
 
   // ---------------- 캐릭터 · 장비창 ----------------
   function openChar() {
-    const { name, epithet } = DATA.heroDisplay;
-    const subtitle = () => `${epithet} · 격투가 · Lv.${G().lv}`;
+    const { name, epithet, role, art } = currentJob();
+    const subtitle = () => `${epithet} · ${role} · Lv.${G().lv}`;
     const d = open(head(name, subtitle(), [['eq', '장비'], ['st', '능력치']], 'eq') + `<div class="pbody" id="cb"></div>`);
     let tab = 'eq', sel = null;
     const draw = () => {
@@ -217,7 +224,7 @@ const UI = (() => {
       const sets = b ? `${(L[b.id] ? 1 : 0) + (L[b.id + '_s'] ? 1 : 0)}/2` : '';
       const html = tab === 'eq' ? `
         <div style="position:relative;height:300px;background:radial-gradient(ellipse at 50% 55%,${b ? b.col + '55' : '#3a1012'} 0%,#1e0a0c 40%,transparent 72%)">
-          <img src="${ASSETS.url('art.gwiwang')}" alt="${esc(name)} 원화" style="position:absolute;left:76px;top:0;width:238px;height:296px;object-fit:cover;object-position:50% 0;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)">
+          <img src="${ASSETS.url(art)}" alt="${esc(name)} 원화" style="position:absolute;left:76px;top:0;width:238px;height:296px;object-fit:cover;object-position:50% 0;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)">
           ${left}${right}
           <div style="position:absolute;left:236px;top:206px;width:84px;height:92px;background:#0c0d11;border:1px solid ${b ? b.col : '#3a3d46'};display:flex;flex-direction:column;align-items:center"><canvas id="mini" width="80" height="80" class="px" style="width:80px;height:80px"></canvas><div class="xs" style="color:#e8d49a;margin-top:-6px">인게임 외형</div></div>
         </div>
@@ -245,10 +252,11 @@ const UI = (() => {
     draw();
   }
   function statsHtml(s) {
+    const job = currentJob();
     const ls = GAME.liveStats();
     const rows = [['체력', fmt(s.hp)], ['공격력', fmt(s.atk) + (GAME.H.T ? ` → ${fmt(ls.atk)} (해방)` : '')], ['방어력', fmt(s.def) + ` (받는 피해 −${Math.round(100 - 10000 / (100 + s.def))}%)`],
-      ['치명타 확률', (Math.round(s.crit * 10) / 10) + '%'], ['치명타 피해', Math.round(s.critDmg) + '%'], ['공격 속도', '+' + Math.round(s.aspd) + '%'], ['이동 속도', '+' + Math.round(s.move) + '%'], ['투기 획득', '+' + Math.round(s.tgRegen) + '%'],
-      ['해방 효과', '공격력 +50% · 공속 +30% · 이속 +20% · 받는 피해 −25%']];
+      ['치명타 확률', (Math.round(s.crit * 10) / 10) + '%'], ['치명타 피해', Math.round(s.critDmg) + '%'], ['공격 속도', '+' + Math.round(s.aspd) + '%'], ['이동 속도', '+' + Math.round(s.move) + '%'], [job.resource + ' 획득', '+' + Math.round(s.tgRegen) + '%'],
+      ['각성 효과', job.awakenStats]];
     const g = G();
     return `<div style="padding:14px;display:flex;flex-direction:column;gap:2px">${rows.map(([a, b]) => `<div class="row" style="padding:7px 0;border-bottom:1px solid #1e2028;font-size:13px"><span class="muted">${a}</span><span style="margin-left:auto;text-align:right">${b}</span></div>`).join('')}
       <div class="sm muted" style="margin-top:12px;line-height:1.7">경험치 ${fmt(g.exp)} / ${fmt(DATA.expNeed(g.lv))} · 처치 ${fmt(g.stats.kills || 0)} · 사망 ${g.stats.deaths || 0} · 펜리 처치 ${g.boss.fenriKills || 0} · 플레이 ${Math.floor((g.playTime || 0) / 60)}분</div></div>`;
@@ -294,8 +302,8 @@ const UI = (() => {
   function openLegendBox() {
     const g = G();
     if (!g.coupon?.box || g.lv < COUPON.boxLevel) return;
-    const d = open(head(COUPON.boxName, '한마 유지로의 전설 빌드 무기 1개 선택') + `<div class="pbody" style="padding:14px;display:flex;flex-direction:column;gap:8px">
-      ${COUPON.choices.map(k => {
+    const d = open(head(COUPON.boxName, currentJob().name + '의 전설 빌드 무기 1개 선택') + `<div class="pbody" style="padding:14px;display:flex;flex-direction:column;gap:8px">
+      ${COUPON.choices().map(k => {
         const gear = DATA.legend[k];
         return `<button class="opt" data-legend="${k}" style="align-items:center;padding:10px;text-align:left">
           <img src="${ASSETS.url('icon.legend.' + k)}" alt="" width="40" height="40" class="px">
@@ -324,7 +332,24 @@ const UI = (() => {
   }
 
   // ---------------- 스킬 트리 ----------------
+  function openIronSkills(job) {
+    const flags = GAME.legendFlags();
+    open(head('철혈 스킬', '불멸의 기사 · 전의') + `<div class="pbody" style="padding:12px 14px">
+      ${Object.entries(job.skills).map(([key, skill]) => {
+        const level = job.unlock[key] || 1, locked = key !== 'P' && !GAME.unlocked(key);
+        return `<div class="row" style="align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid #2a2c34">
+          <img class="px" width="40" height="40" src="${ASSETS.url(skIcon(key, GAME.H.T))}" alt="">
+          <div><b>${key} · ${esc(skill.name)}</b> <span class="xs muted">${locked ? 'Lv.' + level + ' 해금' : esc(skill.kind)}${skill.cd ? ' · ' + skill.cd + '초' : ''}</span>
+          <div class="sm muted" style="margin-top:3px;line-height:1.45">${esc(skill.desc)}</div></div>
+        </div>`;
+      }).join('')}
+      <div style="margin-top:12px"><b>전설 빌드</b>${job.builds.map(id => `<div style="margin-top:6px">
+        <span style="color:#ffd27a">${esc(DATA.legend[id].name)}</span> <span class="xs muted">${flags[id] ? (flags[id + '_s'] ? '세트 활성' : '핵심 활성') : '미장착'}</span>
+        <div class="xs muted">${esc(DATA.legend[id].eff)}</div></div>`).join('')}</div>
+    </div>`);
+  }
   function openSkill() {
+    if (currentJob().id === 'ironblood') return openIronSkills(currentJob());
     const d = open(head('스킬', '기본 · 각성 · 전설 변형') + `<div class="pbody" id="sb"></div>`);
     let sel = 'Q';
     const NODES = [ // key, x, y, base, variant(legend key)
@@ -357,15 +382,16 @@ const UI = (() => {
 
   // ---------------- 대장간 작업대 ----------------
   function openForge(fromNpc) {
+    const recipes = currentJob().recipes;
     const atSmith = fromNpc || (GAME.R.map && GAME.R.map.id === 'town');
     const d = open(head('대장간 작업대', atSmith ? '제작 · 강화 · 분해' : '<span style="color:#e06a5a">마을에서만 제작·강화할 수 있어요 (목록 보기)</span>', [['craft', '제작'], ['enh', '강화'], ['dis', '분해']], 'craft') + `<div class="pbody" id="fb"></div>`);
-    let tab = 'craft', rsel = DATA.recipes[0].id, isel = null, dsel = new Set(), msg = '';
+    let tab = 'craft', rsel = recipes[0].id, isel = null, dsel = new Set(), msg = '';
     const draw = () => {
       const g = G(); let html = '';
       if (tab === 'craft') {
-        const r = DATA.recipes.find(x => x.id === rsel), c = INV.canCraft(r);
+        const r = recipes.find(x => x.id === rsel), c = INV.canCraft(r);
         const out = r.out.legend ? DATA.legend[r.out.legend] : null;
-        const icon = r.out.legend ? 'icon.legend.' + r.out.legend : (r.out.base === '*' ? 'icon.equip.weapon' : 'icon.equip.' + DATA.bases[r.out.base].icon);
+        const icon = r.out.legend ? 'icon.legend.' + r.out.legend : (r.out.base === '*' ? skIcon('A', false) : 'icon.equip.' + DATA.bases[r.out.base].icon);
         html = `<div style="padding:12px 14px;background:linear-gradient(#1a1410,#0c0d11);border-bottom:1px solid #2a2c34">
           <div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap">${Object.entries(r.cost).map(([k, n]) => matTile(k, g.mats[k] || 0, n)).join('')}
             <div style="display:flex;flex-direction:column;align-items:center;width:56px"><div style="font:700 13px monospace;color:${g.gold >= r.gold ? '#e8c060' : '#e06a5a'};height:52px;display:flex;align-items:center">${r.gold}G</div><div class="xs muted">${fmt(g.gold)}</div></div>
@@ -375,7 +401,7 @@ const UI = (() => {
             ${out ? `<div class="sm" style="line-height:1.55;margin-top:4px;color:#e6dfcc">${esc(out.eff)}</div>` : ''}</div>
           <div class="row" style="margin-top:10px"><button class="btn gold" style="flex:1" data-a="craft" ${c.ok && atSmith ? '' : 'disabled'}>${atSmith ? (c.ok ? '제작' : esc(c.why)) : '마을 대장간에서 제작 가능'}</button></div>
           ${msg ? `<div class="sm" style="text-align:center;margin-top:6px;color:#9bd07a">${msg}</div>` : ''}</div>
-          <div style="padding:8px 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">${DATA.recipes.map(x => { const ok = INV.canCraft(x).ok; return `<button data-r="${x.id}" class="opt" style="padding:8px;${x.id === rsel ? 'border-color:#c9a253' : ''}"><span class="sm" style="color:${x.legend ? '#ffd27a' : '#e6dfcc'};text-align:left;flex:1">${esc(x.name)}</span><span class="xs" style="color:${g.lv < x.lv ? '#e06a5a' : ok ? '#9bd07a' : '#8a8c94'}">${g.lv < x.lv ? 'Lv.' + x.lv : ok ? '가능' : ''}</span></button>`; }).join('')}</div><div style="height:30px"></div>`;
+          <div style="padding:8px 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">${recipes.map(x => { const ok = INV.canCraft(x).ok; return `<button data-r="${x.id}" class="opt" style="padding:8px;${x.id === rsel ? 'border-color:#c9a253' : ''}"><span class="sm" style="color:${x.legend ? '#ffd27a' : '#e6dfcc'};text-align:left;flex:1">${esc(x.name)}</span><span class="xs" style="color:${g.lv < x.lv ? '#e06a5a' : ok ? '#9bd07a' : '#8a8c94'}">${g.lv < x.lv ? 'Lv.' + x.lv : ok ? '가능' : ''}</span></button>`; }).join('')}</div><div style="height:30px"></div>`;
       } else if (tab === 'enh') {
         const it = isel && INV.byUid(isel);
         let top = `<div class="sm muted" style="text-align:center;padding:30px 0">아래에서 강화할 장비를 고르세요</div>`;
@@ -401,7 +427,7 @@ const UI = (() => {
     bind(d, {
       '[data-tab]': el => { tab = el.dataset.tab; msg = ''; d.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b === el)); draw(); },
       '[data-r]': el => { rsel = el.dataset.r; msg = ''; draw(); },
-      '[data-a=craft]': () => { const r = INV.craft(DATA.recipes.find(x => x.id === rsel)); msg = r.err || `제작 완료: ${r.it.name}`; if (r.it && r.it.rar >= 4) bigBanner('전설 장비 제작', r.it.name, iconOf(r.it)); draw(); },
+      '[data-a=craft]': () => { const r = INV.craft(recipes.find(x => x.id === rsel)); msg = r.err || `제작 완료: ${r.it.name}`; if (r.it && r.it.rar >= 4) bigBanner('전설 장비 제작', r.it.name, iconOf(r.it)); draw(); },
       '[data-a=enh]': () => { const it = INV.byUid(isel); const r = INV.enhance(it); msg = r.err || (r.ok ? `강화 성공! +${it.plus}` : '강화 실패…'); if (r.ok) flashOk(); draw(); },
       '[data-a=dclr]': () => { dsel.clear(); draw(); },
       '[data-a=dgo]': () => { const got = INV.dismantle([...dsel].map(INV.byUid).filter(Boolean)); dsel.clear(); msg = '분해: ' + Object.entries(got).map(([k, n]) => `${DATA.mats[k].name} ${n}`).join(', '); draw(); },
@@ -434,10 +460,10 @@ const UI = (() => {
         opts += locked + `<button class="opt" data-a="close"><span class="mk">←</span><b>나가기</b></button>`;
       } else if (view === 'quest') {
         const q = DATA.quests[qid], s = QUEST.state(qid), kind = qs.find(x => x.id === qid)?.kind;
-        const rw = q.reward; const rwTxt = [rw.exp || rw.expLv ? `경험치 ${rw.exp || rw.expLv * G().lv}` : '', rw.gold ? `${rw.gold}G` : '', ...(rw.mats ? Object.entries(rw.mats).map(([k, n]) => `${DATA.mats[k].name} ×${n}`) : []), rw.item ? `${DATA.rarity[rw.item.rar].name} ${DATA.bases[rw.item.base].name}` : ''].filter(Boolean).join(' · ');
-        if (kind === 'turnin') { text = q.done; opts = `<button class="opt" data-a="complete" style="border-color:#9bd07a"><span class="mk" style="color:#9bd07a">✓</span><b>완료 보고</b><span class="xs" style="margin-left:auto;color:#e8d49a">${esc(rwTxt)}</span></button>`; }
-        else if (kind === 'offer') { text = q.desc; opts = `<div class="xs" style="color:#e8d49a">목표: ${esc(QUEST.objective(q, null))} · 보상: ${esc(rwTxt)}</div><button class="opt" data-a="accept" style="border-color:#c9a253"><span class="mk" style="color:#ffd27a">!</span><b>수락</b></button>`; }
-        else { text = q.desc; opts = `<div class="sm" style="color:#c7c0ad">진행: ${esc(QUEST.objective(q, s))}</div>`; }
+        const rw = q.reward; const rwTxt = [rw.exp || rw.expLv ? `경험치 ${rw.exp || rw.expLv * G().lv}` : '', rw.gold ? `${rw.gold}G` : '', ...(rw.mats ? Object.entries(rw.mats).map(([k, n]) => `${DATA.mats[k].name} ×${n}`) : []), rw.item ? `${DATA.rarity[rw.item.rar].name} ${DATA.bases[JOBS.itemFor(currentJob(), rw.item).base].name}` : ''].filter(Boolean).join(' · ');
+        if (kind === 'turnin') { text = JOBS.questText(currentJob(), q, 'done'); opts = `<button class="opt" data-a="complete" style="border-color:#9bd07a"><span class="mk" style="color:#9bd07a">✓</span><b>완료 보고</b><span class="xs" style="margin-left:auto;color:#e8d49a">${esc(rwTxt)}</span></button>`; }
+        else if (kind === 'offer') { text = JOBS.questText(currentJob(), q, 'desc'); opts = `<div class="xs" style="color:#e8d49a">목표: ${esc(QUEST.objective(q, null))} · 보상: ${esc(rwTxt)}</div><button class="opt" data-a="accept" style="border-color:#c9a253"><span class="mk" style="color:#ffd27a">!</span><b>수락</b></button>`; }
+        else { text = JOBS.questText(currentJob(), q, 'desc'); opts = `<div class="sm" style="color:#c7c0ad">진행: ${esc(QUEST.objective(q, s))}</div>`; }
         opts += `<button class="opt" data-a="back"><span class="mk">←</span><b>돌아가기</b></button>`;
       } else if (view === 'shop') {
         const items = DATA.shops[N.shop];
@@ -475,7 +501,7 @@ const UI = (() => {
         const card = ([k, v]) => { const q = DATA.quests[k], rw = q.reward;
           return `<div style="border:1px solid ${g.track === k ? '#c9a253' : '#2a2c34'};padding:10px;display:flex;flex-direction:column;gap:4px"><div class="row"><span class="tag" style="background:${q.main ? '#3a2a14' : '#22303a'};color:#e8d49a">${q.main ? '메인' : q.repeat ? '반복' : '서브'}</span><b style="font-size:13px">${esc(q.title)}</b><span class="xs muted" style="margin-left:auto">${esc(DATA.npcs[q.giver].name)}</span></div>
             <div class="sm" style="color:#c7c0ad">${esc(QUEST.objective(q, v))}</div>
-            <div class="row" style="gap:6px">${rw.gold ? `<span class="xs" style="color:#e8c060">${rw.gold}G</span>` : ''}${rw.exp || rw.expLv ? `<span class="xs" style="color:#b8d0ff">EXP ${rw.exp || rw.expLv * g.lv}</span>` : ''}${rw.mats ? Object.entries(rw.mats).map(([m, n]) => `<img src="${ASSETS.url('icon.mat.' + m)}" alt="${DATA.mats[m].name}" style="width:24px;height:24px"><span class="xs">×${n}</span>`).join('') : ''}${rw.item ? `<img src="${ASSETS.url('icon.equip.' + DATA.bases[rw.item.base].icon)}" alt="" style="width:24px;height:24px"><span class="xs" style="color:${DATA.rarity[rw.item.rar].col}">${DATA.rarity[rw.item.rar].name}</span>` : ''}
+            <div class="row" style="gap:6px">${rw.gold ? `<span class="xs" style="color:#e8c060">${rw.gold}G</span>` : ''}${rw.exp || rw.expLv ? `<span class="xs" style="color:#b8d0ff">EXP ${rw.exp || rw.expLv * g.lv}</span>` : ''}${rw.mats ? Object.entries(rw.mats).map(([m, n]) => `<img src="${ASSETS.url('icon.mat.' + m)}" alt="${DATA.mats[m].name}" style="width:24px;height:24px"><span class="xs">×${n}</span>`).join('') : ''}${rw.item ? `<img src="${ASSETS.url('icon.equip.' + DATA.bases[JOBS.itemFor(currentJob(), rw.item).base].icon)}" alt="" style="width:24px;height:24px"><span class="xs" style="color:${DATA.rarity[rw.item.rar].col}">${DATA.rarity[rw.item.rar].name}</span>` : ''}
             ${v.st === 'active' ? `<button class="chip" style="margin-left:auto" data-track="${k}">${g.track === k ? '추적 중' : '추적'}</button>` : ''}</div></div>`; };
         const nxt = QUEST.tracked();
         html = `<div style="padding:12px 14px;display:flex;flex-direction:column;gap:8px">${nxt && nxt.offer ? `<div class="sm" style="color:#ffd27a">새 의뢰: ${esc(nxt.q.title)} — ${esc(DATA.npcs[nxt.q.giver].bld)}</div>` : ''}<b class="sm muted">진행 중</b>${act.map(card).join('') || '<div class="sm muted">진행 중인 퀘스트가 없어요</div>'}<b class="sm muted" style="margin-top:8px">완료</b>${done.map(([k]) => `<div class="sm muted">✓ ${esc(DATA.quests[k].title)}${g.quests[k].times > 1 ? ' ×' + g.quests[k].times : ''}</div>`).join('') || '<div class="sm muted">—</div>'}</div>`;
@@ -496,6 +522,7 @@ const UI = (() => {
         html = `<div style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">
           <div class="sm muted">자동 저장: 30초마다, 지역 이동·레벨업·퀘스트·제작·장비 변경 시. ${SAVE.isDev() ? '<b style="color:#ffb0e0">지금은 개발자 저장 슬롯을 쓰고 있어요.</b>' : ''}</div>
           <button class="btn gold" data-a="save">지금 저장</button>
+          <button class="btn" data-a="roster">캐릭터 선택으로 돌아가기</button>
           <div class="row"><button class="btn" style="flex:1" data-a="exp">JSON 내보내기</button><button class="btn" style="flex:1" data-a="imp">JSON 불러오기</button></div>
           <div id="io"></div>
           <button class="btn" data-a="dev">${SAVE.isDev() ? '개발자 모드 끄기 (일반 저장으로)' : '개발자 모드 켜기 (별도 저장)'}</button>
@@ -527,6 +554,10 @@ const UI = (() => {
       '[data-track]': el => { G().track = el.dataset.track; isDirty = true; draw(); },
       '[data-set]': el => { const k = el.dataset.set; G().settings[k] = +el.dataset.v; if (k === 'ambient') { if (G().settings.ambient && GAME.R.map?.room) INTERIORS.unlockSound(); GAME.syncRoomSound(); } applyScale(); SAVE.auto('settings'); draw(); },
       '[data-a=save]': () => { toast(SAVE.write('manual') ? '저장했어요' : '저장하지 못했어요. 다른 화면의 변경이나 저장 공간을 확인해 주세요.'); },
+      '[data-a=roster]': () => {
+        if (SAVE.write('manual')) MAIN.showRoster();
+        else toast('저장하지 못했어요. 저장 상태를 확인해 주세요.');
+      },
       '[data-a=exp]': () => { const j = SAVE.exportJson(); const io = d.querySelector('#io');
         try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([j], { type: 'application/json' })); a.download = `pixelrpg_save_Lv${G().lv}.json`; a.click(); } catch (e) {}
         io.innerHTML = `<div class="xs muted">다운로드가 막힌 환경이면 아래 내용을 복사해 보관하세요.</div><textarea readonly>${esc(j)}</textarea><button class="btn" data-a="copy">복사</button>`; },
@@ -549,7 +580,7 @@ const UI = (() => {
         <div class="row"><span>레벨</span><input id="lvIn" type="number" min="1" max="50" value="${g.lv}" style="width:70px;height:36px;font-size:16px;background:#08080b;color:#e6dfcc;border:1px solid #3a3d46"><button class="btn" data-a="lv">적용</button></div>
         <div class="row" style="flex-wrap:wrap;gap:6px"><span style="width:100%">적 소환</span>${['pup', 'wolf', 'shade', 'alpha'].map(k => `<button class="chip" data-sp="${k}">${DATA.mons[k].name}</button>`).join('')}<button class="chip" data-a="boss">펜리 소환 (사냥터로 이동)</button></div>
         <div class="row" style="flex-wrap:wrap;gap:6px"><button class="chip" data-a="tg">투기 100</button><button class="chip" data-a="heal">체력 회복</button><button class="chip" data-a="gold">골드 +2000</button><button class="chip" data-a="mats">재료 +20</button></div>
-        <div class="row" style="flex-wrap:wrap;gap:6px"><span style="width:100%">전설 장비 지급</span>${Object.keys(DATA.legend).map(k => `<button class="chip" data-lg="${k}">${esc(DATA.legend[k].name)}</button>`).join('')}</div>
+        <div class="row" style="flex-wrap:wrap;gap:6px"><span style="width:100%">전설 장비 지급</span>${currentJob().builds.flatMap(k => [k, k + '_s']).map(k => `<button class="chip" data-lg="${k}">${esc(DATA.legend[k].name)}</button>`).join('')}</div>
         <div class="row"><span>타격감</span><div class="row" style="gap:0;margin-left:auto"><button class="chip ${g.settings.fx === 1 ? 'on' : ''}" data-fx="1">v1 (이전)</button><button class="chip ${g.settings.fx !== 1 ? 'on' : ''}" data-fx="2">v2</button></div></div>
         <div class="row"><span>스킬 전체 해금 (레벨 무시)</span><button class="chip ${g.devAll ? 'on' : ''}" data-a="all" style="margin-left:auto">${g.devAll ? '켬' : '끔'}</button></div>
         <div class="xs muted" style="line-height:1.6">에셋 상태: ${ASSETS.report().filter(r => r.src === 'file').length}개 외부 파일 적용 · ${ASSETS.report().filter(r => r.src !== 'file').length}개 임시/대체</div>`;
@@ -574,8 +605,8 @@ const UI = (() => {
     banner(`LEVEL ${lv}`, '레벨 업'); toast(`Lv.${lv} — 체력·공격력·방어력 상승, 스킬 위력 +3.5%`);
     isDirty = true;
     if (!unl) return;
-    if (unl === 'R') return awakenUnlock();
-    const S = DATA.skills[unl];
+    if (unl === 'R' && currentJob().id === 'hanma') return awakenUnlock();
+    const S = currentJob().skills[unl];
     const m = document.createElement('div'); m.className = 'modal';
     m.innerHTML = `<div class="card"><div class="xs" style="letter-spacing:3px;color:#c9a253">새 스킬 해금</div><img class="px" src="${ASSETS.url(skIcon(unl, false))}" alt="" style="width:96px;height:96px;border:2px solid #c9a253"><b style="font-size:20px">${esc(S.name)}</b><div class="sm" style="line-height:1.6;color:#c7c0ad">${esc(S.desc)}</div><div class="xs muted">${unl} 버튼에서 사용할 수 있어요</div><button class="btn gold" style="width:100%">확인</button></div>`;
     $('layer').appendChild(m); modal = m; m.querySelector('button').onclick = () => { m.remove(); modal = null; };

@@ -158,3 +158,17 @@
 |---|---|---|---|---|
 | `fx.hit` | `assets/external/fx_hit.png` | 타격 섬광 5프레임 32×32. | 32×32, 기준점 (16, 16)<br>play: 0행 5프레임 24fps 1회 | 현재: 코드로 그리는 픽셀 이펙트. |
 | `fx.shockwave` | `assets/external/fx_shockwave.png` | 지면 충격파 6프레임 64×32. | 64×32, 기준점 (32, 16)<br>play: 0행 6프레임 20fps 1회 | 현재: 코드로 그림. |
+
+## 철혈 교체 에셋
+
+임시 스프라이트는 `js/iron-art.js`에서 그리며, 외부 시트가 로드되면 별도 전투 코드 수정 없이 교체된다. 현재 초상·원화와 스킬 일부는 저장소 내 임시 그래픽을 사용한다.
+
+| manifest 키 | 교체 파일 | 규격 |
+|---|---|---|
+| `hero.ironblood` | `assets/external/ironblood_sheet.png` | 투명 576×1248 PNG. 96×96 프레임, 6열×13행, 발 기준점 (48,90). `hero`의 행·프레임 순서와 동일. 측면은 오른쪽을 향하고 왼쪽은 좌우 반전. |
+| `hero.ironblood_t` | `assets/external/ironblood_awaken_sheet.png` | 일반 시트와 같은 규격. 성기사 상태의 갑옷과 대검을 포함. |
+| `art.ironblood` | `assets/external/ironblood_full.png` | 캐릭터 선택·정보창용 전신 원화. 세로형 600×800 이상 권장. |
+| `portrait.ironblood_n`, `portrait.ironblood_t` | `assets/external/ironblood_portrait_n.png`, `assets/external/ironblood_portrait_t.png` | 일반·각성 HUD 초상. 정사각형 128×128 이상 권장. |
+| `icon.skill.ironblood.<키>_<상태>` | `assets/external/icons/ironblood_<키>_<상태>.png` | 투명 48×48 PNG. 키는 `p`, `a`, `q`, `w`, `e`, `r`, 상태는 일반 `n`과 각성 `t`. |
+| `icon.equip.ironblood.greatsword`, `icon.equip.ironblood.plate` | `assets/external/icons/ironblood_greatsword.png`, `assets/external/icons/ironblood_plate.png` | 투명 48×48 PNG. 대검, 판금갑옷. |
+| `icon.legend.<빌드>`, `icon.legend.<빌드>_s` | `assets/external/icons/ironblood_<빌드>.png`, `assets/external/icons/ironblood_<빌드>_s.png` | 투명 48×48 PNG. `holy_sword`, `sword_judgment`, `immortal_guard`, `doomsday` 각각 핵심 대검과 세트 장신구. |
