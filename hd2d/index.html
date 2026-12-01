@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta http-equiv="Cache-Control" content="no-cache">
-<script>window.HD2D_BUILD = "2.1.0";</script>
+<script>window.HD2D_BUILD = "3.0.0";</script>
 <title>Chronicles of the Abyss — HD-2D 기술 데모</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -52,12 +52,26 @@ button{font:inherit;color:inherit;cursor:pointer}
 #bA{position:absolute;width:84px;height:84px;border-radius:50%;padding:0;border:2px solid #6a6e78;background:radial-gradient(circle at 40% 35%,#2a2c34,#0d0e13 70%);box-shadow:0 0 0 1px #07060a,inset 0 0 0 4px #14151b;display:flex;align-items:center;justify-content:center;touch-action:none;pointer-events:auto}
 #bA img{width:48px;height:48px;image-rendering:pixelated}#bA.p{transform:scale(.94)}
 .awake #bA{border-color:#c9a253;box-shadow:0 0 0 1px #07060a,inset 0 0 0 4px #2a0808,0 0 16px 2px rgba(190,30,20,.65)}
-.safe .combat{opacity:.35;filter:grayscale(.6)}
+/* v3 버튼 상태: 사용 가능 = 선명한 아이콘 + 밝은 테두리 / 재사용 대기 = 어두운 원형 진행 + 숫자 / 비활성 = 회색 + 사선 + 자물쇠 */
+.sk,#bA,.round{background-color:#14151b}
+.sk,#bA{border-color:#8a8e98;box-shadow:0 0 0 1px #07060a,0 2px 0 #000,inset 0 0 0 2px rgba(255,255,255,.06)}
+.sk:not(.oncd):not(.off),#bA:not(.off){border-color:#d8c79a}
+.sk.oncd{border-color:#4a4d56}.sk.oncd img{filter:grayscale(.85) brightness(.45)!important}
+.sk .cd{background:conic-gradient(rgba(4,4,8,.86) var(--p),rgba(4,4,8,0) 0)!important;text-shadow:0 1px 2px #000}
+.off img{filter:grayscale(1) brightness(.42)!important}
+.off::after{content:'';position:absolute;inset:0;border-radius:50%;background:repeating-linear-gradient(-45deg,rgba(0,0,0,.45) 0 4px,transparent 4px 8px);pointer-events:none}
+#bR.off::after{border-radius:0;clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%)}
+.off .lk{display:block}.lk{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:15px;filter:drop-shadow(0 1px 1px #000);z-index:2;pointer-events:none}
+.safe .combat{opacity:1}
+#zoomBox{position:absolute;right:calc(12px + var(--sr));top:calc(146px + var(--st));display:flex;flex-direction:column;gap:4px;pointer-events:auto}
+#zoomBox button{width:30px;height:26px;padding:0;border:1px solid #5a5e66;background:rgba(13,14,18,.9);font:700 14px/1 sans-serif;color:#d8d0bc}
+.land #zoomBox{top:auto;right:auto;left:calc(12px + var(--sl));bottom:calc(150px + var(--sb));flex-direction:row}
+.port #zoomBox{top:calc(150px + var(--st))}
 .round{position:absolute;border-radius:50%;padding:0;border:1px solid #6a6e78;background:#0d0e13;display:flex;align-items:center;justify-content:center;touch-action:none;pointer-events:auto}
 #bI{width:64px;height:64px;border:2px solid #c9a253;background:radial-gradient(circle,#2a2418,#0d0e12 75%);display:none;flex-direction:column;font-size:11px;color:#e8d49a;line-height:1.1;text-align:center}
 #bI.on{display:flex;animation:pop .2s ease-out}@keyframes pop{0%{transform:scale(.6)}100%{transform:scale(1)}}
 #bP .n{position:absolute;right:-4px;bottom:-4px;font:10px/14px monospace}
-#joy{position:absolute;width:116px;height:116px;border-radius:50%;background:rgba(14,16,22,.38);border:1px solid rgba(216,208,188,.22);pointer-events:none}
+#joy{position:absolute;width:116px;height:116px;border-radius:50%;background:rgba(14,16,22,.5);border:1px solid rgba(216,208,188,.38);pointer-events:none}
 #knob{position:absolute;left:34px;top:34px;width:48px;height:48px;border-radius:50%;background:rgba(216,208,188,.16);border:1px solid rgba(216,208,188,.45)}
 #joyZone{position:absolute;left:0;bottom:0;width:200px;height:324px}
 #edge{position:absolute;inset:0;pointer-events:none;transition:box-shadow .25s}
@@ -122,7 +136,7 @@ input[type=range]{width:150px;accent-color:#c9a253}
 #porBtn:hover{filter:brightness(1.2)}
 /* 가로 모드 (모바일 가로·PC 16:9) */
 .land #status{top:calc(10px + var(--st))!important;left:calc(12px + var(--sl))!important}
-.land #demoTag{top:auto;bottom:8px;left:50%;transform:translateX(-50%)}
+.land #demoTag{top:auto;bottom:calc(6px + var(--sb));left:50%;transform:translateX(-50%) scale(.85);opacity:.75}   /* iOS 홈 인디케이터 위로 */
 .land #bSet{top:calc(10px + var(--st));right:calc(12px + var(--sr))}
 .land #fpsBox{top:calc(54px + var(--st));right:calc(12px + var(--sr))}
 .land #mapBox{top:calc(14px + var(--st));right:calc(62px + var(--sr))}
@@ -155,19 +169,19 @@ input[type=range]{width:150px;accent-color:#c9a253}
 { "imports": {
   "three": "./hd2d/vendor/three/three.module.min.js",
   "three/addons/": "./hd2d/vendor/three/addons/",
-  "./hd2d/js/main.js": "./hd2d/js/main.js?v=2.1.0",
-  "./hd2d/js/sim.js": "./hd2d/js/sim.js?v=2.1.0",
-  "./hd2d/js/maps.js": "./hd2d/js/maps.js?v=2.1.0",
-  "./hd2d/js/world.js": "./hd2d/js/world.js?v=2.1.0",
-  "./hd2d/js/engine.js": "./hd2d/js/engine.js?v=2.1.0",
-  "./hd2d/js/fx.js": "./hd2d/js/fx.js?v=2.1.0",
-  "./hd2d/js/view.js": "./hd2d/js/view.js?v=2.1.0",
-  "./hd2d/js/ui.js": "./hd2d/js/ui.js?v=2.1.0",
-  "./hd2d/js/audio.js": "./hd2d/js/audio.js?v=2.1.0",
-  "./hd2d/js/shaders.js": "./hd2d/js/shaders.js?v=2.1.0",
-  "./hd2d/js/sprites.js": "./hd2d/js/sprites.js?v=2.1.0",
-  "./hd2d/js/textures.js": "./hd2d/js/textures.js?v=2.1.0",
-  "./hd2d/js/job-views.js": "./hd2d/js/job-views.js?v=2.1.0"
+  "./hd2d/js/main.js": "./hd2d/js/main.js?v=3.0.0",
+  "./hd2d/js/sim.js": "./hd2d/js/sim.js?v=3.0.0",
+  "./hd2d/js/maps.js": "./hd2d/js/maps.js?v=3.0.0",
+  "./hd2d/js/world.js": "./hd2d/js/world.js?v=3.0.0",
+  "./hd2d/js/engine.js": "./hd2d/js/engine.js?v=3.0.0",
+  "./hd2d/js/fx.js": "./hd2d/js/fx.js?v=3.0.0",
+  "./hd2d/js/view.js": "./hd2d/js/view.js?v=3.0.0",
+  "./hd2d/js/ui.js": "./hd2d/js/ui.js?v=3.0.0",
+  "./hd2d/js/audio.js": "./hd2d/js/audio.js?v=3.0.0",
+  "./hd2d/js/shaders.js": "./hd2d/js/shaders.js?v=3.0.0",
+  "./hd2d/js/sprites.js": "./hd2d/js/sprites.js?v=3.0.0",
+  "./hd2d/js/textures.js": "./hd2d/js/textures.js?v=3.0.0",
+  "./hd2d/js/job-views.js": "./hd2d/js/job-views.js?v=3.0.0"
 } }
 </script>
 </head>
@@ -191,6 +205,7 @@ input[type=range]{width:150px;accent-color:#c9a253}
     </div>
   </div>
   <div id="fpsBox" hidden></div>
+  <div id="zoomBox"><button id="zIn" aria-label="가까이">＋</button><button id="zOut" aria-label="멀리">－</button></div>
   <button id="bSet" aria-label="설정"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d8d0bc" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   <div id="mapBox" class="abs sh" style="right:12px;top:100px;text-align:right"><div id="mapName" style="font-size:13px;font-weight:700;font-family:'Gowun Batang',serif"></div><div id="mapSub" style="font-size:10px;color:#a7a294;letter-spacing:1px"></div></div>
   <div id="bossBar"><div class="sh" style="font-size:12px;font-weight:700;color:#ffd27a">늑대왕 펜리</div><div class="bb" id="bossBb"><i id="bossF"></i></div></div>
@@ -198,11 +213,11 @@ input[type=range]{width:150px;accent-color:#c9a253}
     <div id="joyZone" class="hit"></div>
     <div id="joy"><div id="knob"></div></div>
     <div id="pad">
-      <button id="bA" class="combat" aria-label="기본 공격 (1)"><img alt=""><i class="kb">1</i></button>
-      <button id="bQ" class="sk combat" aria-label="공격 스킬 (2)"><img alt=""><div class="cd"></div><i class="kb">2</i></button>
-      <button id="bW" class="sk combat" aria-label="이동 스킬 (3)"><img alt=""><div class="cd"></div><i class="kb">3</i></button>
-      <button id="bE" class="sk combat" aria-label="특수 스킬 (4)"><img alt=""><div class="cd"></div><i class="kb">4</i></button>
-      <button id="bR" class="combat" aria-label="각성 (5)"><div class="in"><img alt=""></div><i class="kb">5</i></button>
+      <button id="bA" class="combat" aria-label="기본 공격 (1)"><img alt=""><i class="lk">🔒</i><i class="kb">1</i></button>
+      <button id="bQ" class="sk combat" aria-label="공격 스킬 (2)"><img alt=""><div class="cd"></div><i class="lk">🔒</i><i class="kb">2</i></button>
+      <button id="bW" class="sk combat" aria-label="이동 스킬 (3)"><img alt=""><div class="cd"></div><i class="lk">🔒</i><i class="kb">3</i></button>
+      <button id="bE" class="sk combat" aria-label="특수 스킬 (4)"><img alt=""><div class="cd"></div><i class="lk">🔒</i><i class="kb">4</i></button>
+      <button id="bR" class="combat" aria-label="각성 (5)"><div class="in"><img alt=""></div><i class="lk">🔒</i><i class="kb">5</i></button>
       <div id="rPill" class="abs"><span id="rTxt">OFF</span></div>
       <button id="bD" class="round" aria-label="회피 (Shift)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d8d0bc" stroke-width="1.8"><path d="M4 6l6 6-6 6M11 6l6 6-6 6"/></svg></button>
       <button id="bP" class="round" aria-label="회복 물약 (6)"><img alt="" style="width:32px;height:32px"><i class="kb">6</i></button>
@@ -218,14 +233,14 @@ input[type=range]{width:150px;accent-color:#c9a253}
 <div id="fade"></div>
 <div id="load"><div>HD-2D 데모 불러오는 중…</div><div style="width:200px;height:3px;background:#1a1b22"><i id="loadBar" style="display:block;height:3px;width:0;background:#c9a253"></i></div></div>
 </div></div>
-<script src="js/data.js?v=2.1.0"></script>
-<script src="js/arca-data.js?v=2.1.0"></script>
-<script src="js/jobs.js?v=2.1.0"></script>
-<script src="js/assets.js?v=2.1.0"></script>
-<script src="js/shared/combat-core.js?v=2.1.0"></script>
-<script src="js/iron-art.js?v=2.1.0"></script>
-<script src="js/arca-combat.js?v=2.1.0"></script>
-<script src="js/arca-art.js?v=2.1.0"></script>
+<script src="js/data.js?v=3.0.0"></script>
+<script src="js/arca-data.js?v=3.0.0"></script>
+<script src="js/jobs.js?v=3.0.0"></script>
+<script src="js/assets.js?v=3.0.0"></script>
+<script src="js/shared/combat-core.js?v=3.0.0"></script>
+<script src="js/iron-art.js?v=3.0.0"></script>
+<script src="js/arca-combat.js?v=3.0.0"></script>
+<script src="js/arca-art.js?v=3.0.0"></script>
 <script type="module">import './hd2d/js/main.js';</script>
 </body>
 </html>

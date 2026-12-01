@@ -127,6 +127,15 @@ export class UI {
     $('bSet').onclick = () => this.openSettings();
     $('fpsBox').onclick = () => this.openSettings();
     $('porBtn').onclick = () => this.openPicker();
+    // 시야 줌: PC 휠 · 모바일 핀치(게임 화면 위 두 손가락, 조이스틱·버튼 제외) · ＋/－ 버튼
+    const A = this.app;
+    st.addEventListener('wheel', e => { if (e.target.closest('.panel,#dlg')) return; e.preventDefault(); A.setZoom(A.view.userZoom * Math.exp(e.deltaY * .0012)); }, { passive: false });
+    $('zIn').onclick = () => A.setZoom(A.view.userZoom - .1); $('zOut').onclick = () => A.setZoom(A.view.userZoom + .1);
+    let pinch = null;
+    const onGame = t => { const el = document.elementFromPoint(t.clientX, t.clientY); return el && (el.id === 'gl' || el.id === 'labels' || el.id === 'hud' || el.closest('#labels')); };
+    st.addEventListener('touchstart', e => { if (e.touches.length === 2 && onGame(e.touches[0]) && onGame(e.touches[1])) { const [a, b] = e.touches; pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: A.view.userZoom }; } }, { passive: true });
+    st.addEventListener('touchmove', e => { if (!pinch || e.touches.length !== 2) return; const [a, b] = e.touches, d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); A.setZoom(pinch.z * pinch.d / Math.max(20, d)); e.preventDefault(); }, { passive: false });
+    st.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = null; }, { passive: true });
   }
 
   // ---------------------------------------------------------------- 캐릭터 선택
@@ -160,6 +169,12 @@ export class UI {
     $('lvT').textContent = 'Lv.' + S.lv;
     const cdBtn = (k, id) => { const b = $(id), c = H.cd[k], tot = Math.max(.01, J.skills[k].cd * COMBAT_CORE.cdMul(J.id, H, k, {}, typeof ARCA_COMBAT !== 'undefined' && ARCA_COMBAT.cooldown)); b.classList.toggle('oncd', c > 0); if (c > 0) { b.querySelector('.cd').textContent = Math.ceil(c); b.querySelector('.cd').style.setProperty('--p', (c / tot * 100).toFixed(0) + '%'); } if (b._was && c <= 0) { b.classList.remove('ready'); void b.offsetWidth; b.classList.add('ready'); } b._was = c > 0; };
     cdBtn('Q', 'bQ'); cdBtn('W', 'bW'); cdBtn('E', 'bE');
+    // 비활성: 안전 지역 · 쓰러짐 · 자원 부족(각성 최소치, 아르카 주문 비용)
+    const safe = !!S.map.safe || H.dead > 0;
+    for (const [k, id] of [['A', 'bA'], ['Q', 'bQ'], ['W', 'bW'], ['E', 'bE'], ['R', 'bR']]) {
+      const sk = J.skills[k], lack = k === 'R' ? (!H.T && H.tg < (J.awakenMin || 0)) : (sk && sk.cost ? H.tg < sk.cost : false);
+      $(id).classList.toggle('off', safe || lack);
+    }
     // 영웅 칭호 (머리 위 금색)
     const hp = this.lpos(H.x, H.y, 92, {}); this.title.style.left = hp.x + 'px'; this.title.style.top = hp.y + 'px'; this.title.hidden = !hp.vis || H.dead > 0;
     // 상호작용 힌트
@@ -227,6 +242,7 @@ export class UI {
     $('setBody').innerHTML = `
       <div class="srow"><span>그래픽 품질</span><div class="seg">${['low', 'mid', 'high'].map(k => `<button data-q="${k}" class="${s.preset === k ? 'on' : ''}">${{ low: '저사양', mid: '중간', high: '고품질' }[k]}</button>`).join('')}</div></div>
       <div class="srow"><span>해상도 <b id="resV">${Math.round(q.res * 100)}%</b> <i class="muted">(${A.engine.pixelRatio.toFixed(2)}x)</i></span><input id="sRes" type="range" min="35" max="100" step="5" value="${Math.round(q.res * 100)}"></div>
+      <div class="srow"><span>시야 <b id="zoomV">${A.view.userZoom.toFixed(2)}×</b></span><div class="seg">${[['1.3', '근거리'], ['1.7', '기본'], ['2.0', '원거리']].map(([v, l]) => `<button data-z="${v}" class="${Math.abs(A.view.userZoom - +v) < .02 ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div class="srow"><span>그림자 품질</span>${sel('sSh', [['off', '끄기'], ['low', '낮음 512'], ['mid', '중간 1024'], ['high', '높음 2048']], q.shadow)}</div>
       <div class="srow"><span>수면 반사</span>${sel('sRef', [['off', '끄기'], ['half', '절반'], ['full', '전체']], q.reflect)}</div>
       <div class="srow chk"><label><input type="checkbox" id="sPost" ${q.post ? 'checked' : ''}> 후처리</label><label><input type="checkbox" id="sBloom" ${q.bloom ? 'checked' : ''}> 빛 번짐</label><label><input type="checkbox" id="sDof" ${q.dof ? 'checked' : ''}> 심도</label></div>
@@ -239,6 +255,7 @@ export class UI {
     el.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { A.setPreset(b.dataset.q); this.openSettings(); });
     $('sRes').oninput = () => { $('resV').textContent = $('sRes').value + '%'; }; $('sRes').onchange = upd;
     ['sSh', 'sRef', 'sPost', 'sBloom', 'sDof'].forEach(id => $(id).onchange = upd);
+    el.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { A.setZoom(+b.dataset.z); this.openSettings(); });
     $('sFps').onchange = () => { s.fps = $('sFps').checked; A.persist(); A.toggleFps(s.fps); };
     $('sAuto').onchange = () => { s.auto = $('sAuto').checked; A.persist(); };
     $('sSfx').onchange = () => { s.sfx = $('sSfx').checked; A.persist(); };

@@ -15,6 +15,8 @@ import { UI } from './ui.js';
 import { Audio } from './audio.js';
 import { U } from './shaders.js';
 import { jobView } from './job-views.js';
+import { baseTexture } from './sprites.js';
+import * as TX from './textures.js';
 
 const SAVE_KEY = 'hd2dDemo.v1';
 const params = new URLSearchParams(location.search);
@@ -45,10 +47,16 @@ const App = {
     this.ui.icons();
     this.ui.bindInput(this.sim);
     this.view.onStrike = () => this.audio.clang();
+    this.view.userZoom = Math.max(1.3, Math.min(2, +(params.get('zoom') || this.save.settings.zoom || 1.7)));
     const q = this.save.settings.preset === 'custom' ? { ...PRESETS.mid, ...(this.save.settings.custom || {}) } : PRESETS[this.save.settings.preset];
     this.engine.apply(q, []);
     this.fx.particleScale = this.engine.q.particles;
     this.toggleFps(this.save.settings.fps);
+    // 로딩 화면에서 세 지역을 만들고 한 번씩 진입해 셰이더를 컴파일하고, 캐릭터·보스 시트와 이펙트 텍스처를 GPU 에 미리 올린다.
+    // → 첫 지역 이동(약 1.2초 정지)·첫 각성(시트 교체) 때의 순간 프레임 저하 제거
+    this.preloadTextures();
+    const ids = ['town', 'smithy', 'ruins'], start = params.get('map') || this.save.map || 'town';
+    for (const id of ids.filter(i => i !== start)) { await this.go(id, null, true); this.engine.render(this.world_.scene); bar.style.width = (72 + ids.indexOf(id) * 4) + '%'; await new Promise(r => setTimeout(r, 0)); }
     bar.style.width = '85%';
     await this.go(params.get('map') || this.save.map || 'town', null, true);
     bar.style.width = '100%';
@@ -58,6 +66,11 @@ const App = {
     if (askJob && !params.get('bench')) this.ui.openPicker(true);
     if (params.get('bench')) setTimeout(() => this.bench(+params.get('bench') || 15), 1500);
     window.HD2D = this;
+  },
+  preloadTextures() {
+    const r = this.engine.renderer, keys = ['hero', 'hero_t', 'hero.ironblood', 'hero.ironblood_t', 'hero.arca', 'hero.arca_t', 'boss.fenri', 'boss.fenri_enrage', 'wolf'];
+    for (const k of keys) { const o = ASSETS.get(k); if (o && o.img) try { r.initTexture(baseTexture(o.img)); } catch (e) { /* 무시 */ } }
+    for (const t of [TX.crack(), TX.crackGlow(), TX.softDot(), TX.petal(), TX.glow()]) try { r.initTexture(t); } catch (e) { /* 무시 */ }
   },
   getWorld(id) {
     if (!this.worlds[id]) { this.worlds[id] = BUILDERS[id](); this.engine.applyWorld(this.worlds[id], true); }
@@ -75,6 +88,7 @@ const App = {
     this.save.map = id; this.persist();
     // 셰이더 예열: 첫 렌더 전 컴파일 (전환 직후 끊김 방지)
     this.view.update(this.sim, 0, 0); this.view.updateCamera(this.sim, 1 / 60);
+    if (!W.warmed) { W.warmed = true; this.fx.prewarm(W, this.engine.renderer, this.engine.camera, this.sim.H.x, this.sim.H.y); this.view.ghost(this.sim.H); }
     try { this.engine.renderer.compile(W.scene, this.engine.camera); } catch (e) { /* 일부 드라이버 */ }
     this.busy = false;
     if (!first) await fadeTo(this.ui, 0, .3); else this.ui.fade(0);
@@ -158,8 +172,8 @@ const App = {
     this.fx.syncDynamic(this.sim, this.view);
     this.fx.update(el, this.sim);
     const g = this.engine.grade.uniforms;
-    g.uFocus.value = this.view.focusY ?? .5; g.uBand.value = this.ui.land ? .3 : .22; g.uAwakeCol.value.set(...jobView(this.sim.job.id).edge); g.uDark.value = this.sim.S.dark; g.uAwake.value += ((this.sim.H.T ? 1 : 0) - g.uAwake.value) * Math.min(1, el * 4); g.uFlash.value = this.fx.flash * .35;
-    this.engine.bloom.strength = .7 + this.fx.flash * 1.2 + (this.sim.H.T ? .15 : 0);
+    g.uFocus.value = this.view.focusY ?? .5; g.uBand.value = this.ui.land ? .34 : .26; g.uAwakeCol.value.set(...jobView(this.sim.job.id).edge); g.uDark.value = this.sim.S.dark; g.uAwake.value += ((this.sim.H.T ? 1 : 0) - g.uAwake.value) * Math.min(1, el * 4); g.uFlash.value = this.fx.flash * .35;
+    this.engine.bloom.strength = .42 + this.fx.flash * .9 + (this.sim.H.T ? .1 : 0);
     if (W.barrier) W.barrier.material.opacity += ((this.sim.S.gateClosed ? .55 : 0) - W.barrier.material.opacity) * Math.min(1, el * 4);
     if (W.rune) W.rune.mat.opacity = this.sim.S.boss && !this.sim.S.boss.dead ? .9 + Math.sin(t * 6) * .1 : .45;
     this.engine.render(W.scene);
@@ -188,6 +202,12 @@ const App = {
     this.fx.particleScale = this.engine.q.particles;
     this.save.settings.preset = preset; if (preset === 'custom') this.save.settings.custom = { ...this.engine.q, label: '사용자' };
     this.persist();
+  },
+  /** 시야 배율 (근 1.3 · 기본 1.7 · 원 2.0). 데모 설정에만 저장 */
+  setZoom(z) {
+    z = Math.max(1.3, Math.min(2.0, +z || 1.7)); this.view.userZoom = z;
+    this.save.settings.zoom = +z.toFixed(2); clearTimeout(this._zt); this._zt = setTimeout(() => this.persist(), 300);
+    const v = document.getElementById('zoomV'); if (v) v.textContent = z.toFixed(2) + '×';
   },
   toggleFps(v) { if (v === undefined) v = !this.save.settings.fps; this.save.settings.fps = v; document.getElementById('fpsBox').hidden = !v; this.persist(); },
   persist() { store.write(this.save); },

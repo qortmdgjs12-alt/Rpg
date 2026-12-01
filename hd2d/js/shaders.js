@@ -158,8 +158,8 @@ export function teleMaterial(col = '#ff3a2a') {
 export const GradeShader = {
   name: 'HD2DGrade',
   uniforms: {
-    tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(390, 844) }, uFocus: { value: .55 }, uBand: { value: .22 }, uBlur: { value: 1 }, uDof: { value: 1 },
-    uVig: { value: .9 }, uDark: { value: 0 }, uAwake: { value: 0 }, uLift: { value: new THREE.Vector3(.012, .014, .03) }, uSat: { value: 1.08 }, uFlash: { value: 0 }, uFade: { value: 0 }, uAwakeCol: { value: new THREE.Vector3(.45, .03, .02) },
+    tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(390, 844) }, uFocus: { value: .55 }, uBand: { value: .26 }, uBlur: { value: .55 }, uDof: { value: 1 },
+    uVig: { value: .55 }, uDark: { value: 0 }, uAwake: { value: 0 }, uLift: { value: new THREE.Vector3(.006, .006, .008) }, uSat: { value: 1.04 }, uFlash: { value: 0 }, uFade: { value: 0 }, uAwakeCol: { value: new THREE.Vector3(.45, .03, .02) },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
   fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uFocus, uBand, uBlur, uDof, uVig, uDark, uAwake, uSat, uFlash, uFade; uniform vec3 uLift, uAwakeCol; varying vec2 vUv;
@@ -176,10 +176,12 @@ export const GradeShader = {
       }
       float l = dot(c.rgb, vec3(.299, .587, .114));
       c.rgb = mix(vec3(l), c.rgb, uSat) + uLift;
+      float hl = smoothstep(.25, .9, l);   // 스플릿 톤: 밝은 곳은 따뜻하게, 어두운 곳은 살짝 차갑게
+      c.rgb *= mix(vec3(.97, .99, 1.03), vec3(1.04, 1.0, .94), hl);
       vec2 q = vUv - .5; q.x *= uRes.x / uRes.y * 1.6; float v = smoothstep(.35, .95, length(q));
       c.rgb *= 1. - v * .55 * uVig;
-      c.rgb = mix(c.rgb, c.rgb * vec3(.55, .2, .2), uDark * .5);
-      c.rgb += uAwakeCol * v * (uAwake * .55 + uDark * .4);
+      c.rgb = mix(c.rgb, c.rgb * vec3(.6, .35, .32), uDark * .35);
+      c.rgb += uAwakeCol * v * v * (uAwake * .35 + uDark * .25);   // 가장자리에만 은은하게
       c.rgb += vec3(1., .85, .7) * uFlash;
       c.rgb *= 1. - uFade;
       gl_FragColor = c;
