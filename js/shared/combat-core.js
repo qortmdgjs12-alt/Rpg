@@ -51,9 +51,9 @@ const COMBAT_CORE = (() => {
     if (opt.execute && m.hp / m.max < .35) raw *= 2;
     return { dmg: Math.max(1, Math.round(raw * 100 / (100 + m.def * 1.5))), crit };
   }
-  /** 아르카는 펜리 필수 페이즈(50%) 이전 구간을 한 번에 넘길 수 없다 (본편 damage 분기) */
+  /** 아르카와 HD-2D 귀왕은 펜리 필수 페이즈(50%)를 한 번의 큰 타격으로 건너뛸 수 없다. */
   function clampPhaseDamage(jobId, m, dmg) {
-    if (jobId !== 'arca' || !m.boss || !m.ai || m.ai.phase !== 1) return dmg;
+    if ((jobId !== 'hanma' && jobId !== 'arca') || !m.boss || !m.ai || m.ai.phase !== 1) return dmg;
     if (m.hp < m.max * .5) return 0;
     return Math.min(dmg, Math.max(1, m.hp - Math.ceil(m.max * .5) + 1));
   }

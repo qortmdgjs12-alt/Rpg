@@ -10,7 +10,7 @@ import { MAPS, toL, toW } from './maps.js';
 import { BUILDERS, animateWorld } from './world.js';
 import { Engine, PRESETS, summarize } from './engine.js';
 import { FX } from './fx.js';
-import { View } from './view.js';
+import { View, CAMERA_PITCHES } from './view.js';
 import { UI } from './ui.js';
 import { Audio } from './audio.js';
 import { U } from './shaders.js';
@@ -42,12 +42,14 @@ const App = {
     this.fx = new FX(this.engine);
     this.view = new View(this.engine, this.fx);
     this.audio = new Audio(this);
-    this.sim = createSim({ lv: 12, job: this.save.job });
+    this.sim = createSim({ lv: 12, job: this.save.job, hanmaBuild: this.save.settings.hanmaBuild,
+      ultCd: Math.max(0, ((this.save.hanmaUltUntil || 0) - Date.now()) / 1000) });
     this.ui = new UI(this);
     this.ui.icons();
     this.ui.bindInput(this.sim);
     this.view.onStrike = () => this.audio.clang();
     this.view.userZoom = Math.max(1.3, Math.min(2, +(params.get('zoom') || this.save.settings.zoom || 1.7)));
+    this.view.userPitch = CAMERA_PITCHES.includes(+this.save.settings.pitch) ? +this.save.settings.pitch : 33;
     const q = this.save.settings.preset === 'custom' ? { ...PRESETS.mid, ...(this.save.settings.custom || {}) } : PRESETS[this.save.settings.preset];
     this.engine.apply(q, []);
     this.fx.particleScale = this.engine.q.particles;
@@ -55,10 +57,11 @@ const App = {
     // 로딩 화면에서 세 지역을 만들고 한 번씩 진입해 셰이더를 컴파일하고, 캐릭터·보스 시트와 이펙트 텍스처를 GPU 에 미리 올린다.
     // → 첫 지역 이동(약 1.2초 정지)·첫 각성(시트 교체) 때의 순간 프레임 저하 제거
     this.preloadTextures();
-    const ids = ['town', 'smithy', 'ruins'], start = params.get('map') || this.save.map || 'town';
-    for (const id of ids.filter(i => i !== start)) { await this.go(id, null, true); this.engine.render(this.world_.scene); bar.style.width = (72 + ids.indexOf(id) * 4) + '%'; await new Promise(r => setTimeout(r, 0)); }
+    const ids = ['town', 'smithy', 'ruins'], requestedMap = params.get('map') || this.save.map;
+    const start = ids.includes(requestedMap) ? requestedMap : 'town';
+    for (const id of ids.filter(i => i !== start)) { await this.go(id, null, true, true); this.engine.render(this.world_.scene); bar.style.width = (72 + ids.indexOf(id) * 4) + '%'; await new Promise(r => setTimeout(r, 0)); }
     bar.style.width = '85%';
-    await this.go(params.get('map') || this.save.map || 'town', null, true);
+    await this.go(start, null, true);
     bar.style.width = '100%';
     document.getElementById('load').remove();
     this.last = performance.now(); requestAnimationFrame(t => this.frame(t));
@@ -76,7 +79,7 @@ const App = {
     if (!this.worlds[id]) { this.worlds[id] = BUILDERS[id](); this.engine.applyWorld(this.worlds[id], true); }
     return this.worlds[id];
   },
-  async go(id, at, first) {
+  async go(id, at, first, warm = false) {
     if (this.busy) return; this.busy = true;
     if (!first) { await fadeTo(this.ui, 1, .25); }
     const M = MAPS[id], W = this.getWorld(id);
@@ -85,7 +88,7 @@ const App = {
     this.sim.clearExit();
     this.view.setWorld(W, this.sim); this.fx.setScene(W); this.world_ = W;
     this.ui.clearWorldLabels(); this.ui.mapName(M); this.ui.bossBar(null);
-    this.save.map = id; this.persist();
+    if (!warm) { this.save.map = id; this.persist(); }
     // 셰이더 예열: 첫 렌더 전 컴파일 (전환 직후 끊김 방지)
     this.view.update(this.sim, 0, 0); this.view.updateCamera(this.sim, 1 / 60);
     if (!W.warmed) { W.warmed = true; this.fx.prewarm(W, this.engine.renderer, this.engine.camera, this.sim.H.x, this.sim.H.y); this.view.ghost(this.sim.H); }
@@ -96,7 +99,7 @@ const App = {
   },
   get world() { return this.world_; },
   setJob(id) {
-    if (!this.sim.setJob(id)) return;
+    if ((id === 'hanma' && id === this.sim.job.id) || !this.sim.setJob(id)) return;
     this.save.job = id; this.persist();
     this.ui.icons(); this.ui.awake(false); this.ui.toast(`${this.sim.job.name} — ${this.sim.job.role}`);
   },
@@ -153,6 +156,9 @@ const App = {
         case 'parry': A.clang(); break;
         case 'heal': ui.num({ x: e.x, y: e.y, h: 70, v: e.v, tier: -2 }); break;
         case 'colBurst': if (e.i === 0) A.quake(); break;
+        case 'ultCooldown': this.save.hanmaUltUntil = Date.now() + e.seconds * 1000; this.persist(); break;
+        case 'berserkWindup': if (e.key === 'W' || e.key === 'R') A.whoosh(); break;
+        case 'berserkImpact': if (e.kind === 'meteor' || e.kind === 'wall' || e.kind === 'stomp') A.quake(); break;
         case 'bossSpawn': A.roar(); break;
       }
     }
@@ -208,6 +214,16 @@ const App = {
     z = Math.max(1.3, Math.min(2.0, +z || 1.7)); this.view.userZoom = z;
     this.save.settings.zoom = +z.toFixed(2); clearTimeout(this._zt); this._zt = setTimeout(() => this.persist(), 300);
     const v = document.getElementById('zoomV'); if (v) v.textContent = z.toFixed(2) + '×';
+  },
+  setPitch(pitch) {
+    if (!CAMERA_PITCHES.includes(pitch)) return;
+    this.view.userPitch = this.save.settings.pitch = pitch;
+    this.persist();
+  },
+  setHanmaBuild(build) {
+    this.sim.setHanmaBuild(build);
+    this.save.settings.hanmaBuild = build;
+    this.persist();
   },
   toggleFps(v) { if (v === undefined) v = !this.save.settings.fps; this.save.settings.fps = v; document.getElementById('fpsBox').hidden = !v; this.persist(); },
   persist() { store.write(this.save); },

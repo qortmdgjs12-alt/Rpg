@@ -1,24 +1,23 @@
 /* =========================================================
    HD-2D 데모 — 게임 로직 (렌더링과 분리)
-   - 수치·판정은 본편 js/game.js 의 전투 코드를 그대로 옮겼다 (DATA 공유).
+   - 공통 수치·판정은 본편 DATA를 사용한다. 귀왕 리메이크는 berserker.js에서 관리한다.
    - 좌표는 본편과 같은 "논리 픽셀" 평면 (x, y). 렌더러가 3D 월드로 투영한다.
    - Three.js / DOM 을 전혀 참조하지 않는다. 렌더러·UI 는 sim.ev 이벤트를 소비한다.
    - v2: 직업은 본편 JOBS 카탈로그(js/jobs.js)에서 읽고, 공통 수식은 js/shared/combat-core.js,
          아르카 주문은 본편 ARCA_COMBAT(js/arca-combat.js)를 그대로 주입해 쓴다.
    ========================================================= */
 /* global DATA, JOBS, COMBAT_CORE, ARCA_COMBAT */
+import { createBerserker, hanmaJob, HANMA_BUILDS } from './berserker.js';
 export const DT = 1 / 60;
 const CC = globalThis.COMBAT_CORE;
 const { HERO_HURT: HERO_HURT_TIME } = CC.T;
-const BASIC_HIT_TIME = CC.T.HANMA.HIT, COLLAPSE_HIT_TIME = CC.T.HANMA.Q_HIT;
 const { BITE_HIT, ROAR_HIT } = CC.T.FENRI;
 const DIRV = CC.DIRV;
-/** HD-2D 데모 이동속도 배율 — 본편 기본 60 대비 +40% (본편 수치는 그대로) */
-export const MOVE_BONUS = 1.4;
+export const BASE_MOVE_SPEED = 105;
 /** 직업 어댑터: 본편 JOBS 항목에 HD-2D 쪽 플레이 가능 여부·자원 문구를 덧붙인다 */
 export const JOB_IDS = ['hanma', 'ironblood', 'arca', 'heukyeong'];
 export function jobInfo(id) {
-  const j = typeof JOBS !== 'undefined' && JOBS.get(id);
+  const j = id === 'hanma' ? hanmaJob() : JOBS.get(id);
   if (!j) return null;
   const hd2d = { hanma: 'ready', ironblood: 'ready', arca: 'experimental', heukyeong: 'planned' }[id] || 'planned';
   return { ...j, hd2d, playableHere: j.playable && hd2d !== 'planned' };
@@ -26,7 +25,7 @@ export function jobInfo(id) {
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-export const HERO_CONST = { BASIC_HIT_TIME, COLLAPSE_HIT_TIME, HERO_HURT_TIME, IRON: CC.T.IRON };
+export const HERO_CONST = { HERO_HURT_TIME, IRON: CC.T.IRON };
 
 export function createSim(opts = {}) {
   const S = {
@@ -38,9 +37,21 @@ export function createSim(opts = {}) {
   const V2 = () => S.settings.fx !== 1;
   const emit = (type, o = {}) => { o.type = type; S.ev.push(o); return o; };
   let H = null, STATS = null;
-  const LEG = {};   // 전설 빌드는 데모 범위 밖 — 분기 코드는 본편과 같은 형태로 남겨 둔다
-  let job = JOBS.get(opts.job && jobInfo(opts.job)?.playableHere ? opts.job : JOBS.defaultId);
-  const isIron = () => job.id === 'ironblood', isArca = () => job.id === 'arca';
+  const LEG = {};
+  const initialJob = jobInfo(opts.job);
+  let job = initialJob?.playableHere ? initialJob : jobInfo(JOBS.defaultId);
+  let hanmaBuild = HANMA_BUILDS.includes(opts.hanmaBuild) ? opts.hanmaBuild : '';
+  function syncBuild() {
+    for (const key in LEG) delete LEG[key];
+    if (job.id === 'hanma' && hanmaBuild) { LEG[hanmaBuild] = true; LEG[hanmaBuild + '_s'] = true; }
+  }
+  syncBuild();
+  const berserker = createBerserker({
+    hero: () => H, state: () => S, flags: () => LEG, stats: liveStats, job: () => job,
+    aim, hit: damage, free: (...a) => boxFree(...a), dispel, emit, later,
+    wave: w => S.waves.push(w), shake: shakeAdd, release: deq,
+  });
+  const isIron = () => job.id === 'ironblood', isArca = () => job.id === 'arca', isHanma = () => job.id === 'hanma';
   // 본편 ARCA_COMBAT 을 그대로 사용 — 판정·이펙트 데이터만 만들고 그리기는 렌더러 몫
   const arca = ARCA_COMBAT.create({
     hero: () => H, world: () => ({ mons: S.mons, map: { exits: S.map ? S.map.exits || [] : [] } }), flags: () => LEG,
@@ -54,11 +65,15 @@ export function createSim(opts = {}) {
   S.magic = arca.effects;
 
   // ---------------- stats ----------------
+  const awakenDrain = () => CC.awakenDrain(job.id, LEG, ARCA_COMBAT.drain);
   function calcStats() { const s = job.base(S.lv); STATS = s; if (H) H.max = s.hp; return s; }
   function liveStats() { return CC.liveStats(job.id, STATS, H, LEG, ARCA_COMBAT.powerScale); }
   function setJob(id) {
     const info = jobInfo(id); if (!info || !info.playableHere) return false;
-    job = JOBS.get(id); const keep = H ? { x: H.x, y: H.y, dir: H.dir } : null;
+    if (job.id === id && id === 'hanma') return true;
+    job = info; syncBuild(); const keep = H ? { x: H.x, y: H.y, dir: H.dir } : null;
+    for (const m of S.mons) m.wallImpact = null;
+    S.waves = S.waves.filter(w => !w.physical);
     newHero(); if (keep) Object.assign(H, keep);
     arca.reset(); S.magic = arca.effects; emit('job', { id }); emit('awake', { on: false });
     return true;
@@ -69,7 +84,7 @@ export function createSim(opts = {}) {
     S.map = map; S.mons = []; S.fx = []; S.waves = []; S.teles = []; S.timers = []; S.boss = null; S.gateClosed = false;
     S.npcs = (map.npcs || []).map(n => ({ ...n, x: n.x, y: n.y, vx: 0, vy: 0, face: n.face || 1, t: Math.random() * 3, st: 'idle', wp: 0, wait: rnd(.5, 2), act: null, actT: 0 }));
     if (!H) newHero();
-    H.x = x; H.y = y; H.vx = H.vy = 0; H.st = 'idle'; H.dir = map.startDir || 'u'; H.queue = null;
+    H.x = x; H.y = y; H.vx = H.vy = 0; H.st = 'idle'; H.dir = map.startDir || 'u'; H.queue = null; H.action = null; S.hitstop = S.slowT = S.shake = S.dark = 0;
     arca.reset();
     if (map.spawns) for (const s of map.spawns) spawnMon(s.kind, s.lv, s.x, s.y, { zone: s });
     emit('map', { id: map.id });
@@ -107,7 +122,7 @@ export function createSim(opts = {}) {
   // ---------------- hero ----------------
   function newHero() {
     H = { x: 0, y: 0, vx: 0, vy: 0, dir: 'u', face: 1, st: 'idle', t: 0, t2: 0, combo: 0, comboT: 0, stack: 0, stackT: 0, inv: 0, hurt: 0,
-      cd: { Q: 0, W: 0, E: 0 }, dashCd: 0, potCd: 0, T: false, tAwake: 0, queue: null, dead: 0, hits: 0, guard: 0, parry: 0, hitDone: false, max: 1, stun: 0, tg: 60, hp: 0 };
+      cd: { Q: 0, W: 0, E: 0 }, dashCd: 0, potCd: 0, T: false, tAwake: 0, queue: null, dead: 0, hits: 0, guard: 0, parry: 0, hitDone: false, max: 1, stun: 0, tg: 60, hp: 0, ultCd: H?.ultCd ?? opts.ultCd ?? 0, action: null };
     calcStats(); H.max = STATS.hp; H.hp = H.max;
   }
   function aim(range = 90) {
@@ -119,6 +134,10 @@ export function createSim(opts = {}) {
     if (!H || H.dead || S.paused) return;
     if (k === 'I') return emit('interact', { target: nearInteract() });
     if (S.map && S.map.safe && 'AQWER'.includes(k)) return;   // 마을·대장간에서는 전투 입력 무시 (본편과 같음)
+    if (isHanma()) {
+      if ('AQWER'.includes(k)) return berserker.start(k);
+      if (H.action) { if (k === 'D') H.queue = k; return; }
+    }
     if (k === 'R') { toggleR(); return; }
     if (H.st === 'dash' || H.st === 'q' || H.st === 'blink') { H.queue = k; return; }
     if (k === 'A') { if (H.st === 'atk') { H.queue = 'A'; return; } startAtk(); return; }
@@ -128,9 +147,9 @@ export function createSim(opts = {}) {
     if (isArca() && 'QWE'.includes(k)) { arca.cast(k); if (H.cd[k] > 0) emit('skill', { k, job: 'arca' }); return; }
     if (k === 'Q') startQ(); else if (k === 'W') startDash(true); else if (k === 'E') castE();
   }
-  function startAtk() { if (isArca()) { arca.basic(); emit('swing', { combo: 1, job: 'arca' }); return; } aim(); H.st = 'atk'; H.t = 0; H.hitDone = false; H.hit2 = false; H.combo = (H.comboT > 0 ? H.combo % 3 : 0) + 1; H.comboT = .7; emit('swing', { combo: H.combo }); }
+  function startAtk() { if (isHanma()) return berserker.start('A'); if (isArca()) { arca.basic(); emit('swing', { combo: 1, job: 'arca' }); return; } aim(); H.st = 'atk'; H.t = 0; H.hitDone = false; H.hit2 = false; H.combo = (H.comboT > 0 ? H.combo % 3 : 0) + 1; H.comboT = .7; emit('swing', { combo: H.combo }); }
   function cdMul(k) { return CC.cdMul(job.id, H, k, LEG, ARCA_COMBAT.cooldown); }
-  function startQ() { aim(); H.st = 'q'; H.t = 0; H.hitDone = false; H.cd.Q = job.skills.Q.cd * cdMul('Q'); H.qVariant = LEG.thousand ? 'flurry' : (LEG.moment && H.T ? 'moment' : 'collapse'); H.qHits = 0; emit('skill', { k: 'Q' }); }
+  function startQ() { aim(); H.st = 'q'; H.t = 0; H.hitDone = false; H.cd.Q = job.skills.Q.cd * cdMul('Q'); emit('skill', { k: 'Q' }); }
   function startDash(skill) {
     if (!skill && H.dashCd > 0) return;
     let dx = S.input.jx, dy = S.input.jy;
@@ -143,27 +162,12 @@ export function createSim(opts = {}) {
   }
   function castE() {
     H.cd.E = job.skills.E.cd; H.st = 'e'; H.t = 0;
-    if (isIron()) {   // 절대방벽: 1.4초 피해 55% 감소, 첫 0.22초 정밀 방어 → 반격
-      H.guard = LEG.immortal_guard ? 1.9 : CC.T.IRON.GUARD; H.parry = LEG.immortal_guard ? .35 : CC.T.IRON.PARRY;
-      addFx({ k: 'ring', x: H.x, y: H.y, t: 0, life: .36, r0: 14, r1: 36, col: ['#e2d192', '#869f97', '#3c5b63'] });
-      emit('guard', { x: H.x, y: H.y, dur: H.guard }); emit('skill', { k: 'E' });
-      return;
-    }
-    addFx({ k: 'press', x: H.x, y: H.y, t: 0, life: .7 });
-    if (V2()) { shakeAdd(5); S.hitstop = Math.max(S.hitstop, 6); S.dark = Math.max(S.dark, .4); }
-    emit('skill', { k: 'E' });
-    for (const m of S.mons) {
-      if (m.dead) continue; const d = m.bw ? edgeDist(m, H.x, H.y) : Math.hypot(m.x - H.x, (m.y - H.y) * 1.3);
-      if (d < DATA.skills.E.range) {
-        const dx = (m.x - H.x) / (d || 1), dy = (m.y - H.y) / (d || 1);
-        damage(m, DATA.skills.E.mult * DATA.skillGrow('E', S.lv), 1, V2() ? 60 : 10, dx, dy, false);
-        if (!m.boss || !m.phaseLock) { m.stun = Math.max(m.stun, m.boss ? .6 : 1.4); }
-        m.press = V2() ? .8 : 0; m.fear = V2() ? 1.6 : 0;
-        if (m.rage) dispel(m);
-      }
-    }
+    H.guard = LEG.immortal_guard ? 1.9 : CC.T.IRON.GUARD; H.parry = LEG.immortal_guard ? .35 : CC.T.IRON.PARRY;
+    addFx({ k: 'ring', x: H.x, y: H.y, t: 0, life: .36, r0: 14, r1: 36, col: ['#e2d192', '#869f97', '#3c5b63'] });
+    emit('guard', { x: H.x, y: H.y, dur: H.guard }); emit('skill', { k: 'E' });
   }
   function dispel(m) {
+    if (!m.rage || m.phaseLock || m.invuln > 0) return;
     if (m.boss) dispelBoss(m); else { m.rage = false; m.atk /= 1.25; m.spd /= 1.2; }
     addFx({ k: 'shatter', x: m.x, y: m.y, t: 0, life: .6 }); label(m.x, m.y, '광폭 해제', 'dispel', 44 * m.scale * (m.boss ? 2.4 : 1));
   }
@@ -196,6 +200,7 @@ export function createSim(opts = {}) {
     arca: { glow: ['#ede6ff', '#ba92f7', '#7242ba'], trail: ['#ede6ff', '#ba92f7', '#7242ba'] },
   };
   function toggleR(force) {
+    if (isHanma()) return force ? H.T && berserker.endAwake() : berserker.start('R');
     if (H.T) { H.T = false; addFx({ k: 'steam', x: H.x, y: H.y, t: 0, life: .6 }); emit('awake', { on: false }); return; }
     if (force) return;
     if (H.tg < job.awakenMin) { emit('toast', { text: `${job.resource} 부족 (${job.awakenMin} 이상 필요)` }); return; }
@@ -208,7 +213,7 @@ export function createSim(opts = {}) {
       addFx({ k: 'runeflash', t: 0, life: .16 });
       emit('crack', { x: H.x, y: H.y, n: 11, len: 30, T: true, crater: 16, job: job.id });
       emit('awakeBurst', { x: H.x, y: H.y, job: job.id });
-      if (!isArca()) for (const m of S.mons) { if (m.dead) continue; const d = Math.hypot(m.x - H.x, m.y - H.y); if (d < 70 && !m.boss) { m.vx += (m.x - H.x) / d * 140; m.vy += (m.y - H.y) / d * 90; m.stun = Math.max(m.stun, .5); } }
+      if (!isArca()) for (const m of S.mons) { if (m.dead) continue; const d = Math.hypot(m.x - H.x, m.y - H.y); if (d > 0 && d < 70 && !m.boss) { m.vx += (m.x - H.x) / d * 140; m.vy += (m.y - H.y) / d * 90; m.stun = Math.max(m.stun, .5); } }
     }
     emit('awake', { on: true });
   }
@@ -220,7 +225,7 @@ export function createSim(opts = {}) {
 
   // ---------------- combat (본편과 동일한 계산) ----------------
   function damage(m, mult, power, kb, dx, dy, canCrit = true, opt = {}) {
-    if (m.dead || (m.invuln > 0)) return 0;
+    if (m.dead || m.invuln > 0 || (isHanma() && m.phaseLock)) return 0;
     const s = liveStats();
     const roll = CC.rollDamage(s, mult, m, canCrit, opt), crit = roll.crit;
     const dmg = CC.clampPhaseDamage(job.id, m, roll.dmg);
@@ -240,6 +245,7 @@ export function createSim(opts = {}) {
     emit('num', { x: m.x + rnd(-4, 4), y: m.y, h: 34 * Math.min(1.6, m.scale) * (m.boss ? 2 : 1), v: dmg, tier: crit ? (H.T ? 3 : 2) : (power >= 3 ? 1 : 0), crit });
     if (crit && V2()) label(m.x, m.y, H.T && job.id === 'hanma' ? '귀신의 치명타' : '치명타', H.T ? 'critT' : 'crit', 34 * Math.min(1.6, m.scale) * (m.boss ? 2 : 1) + 22);
     if (isArca()) arca.onHit(opt, STATS.tgRegen || 0);
+    else if (isHanma()) berserker.onHit(power, opt);
     else CC.resourceOnHit(job.id, H, power, opt, STATS.tgRegen || 0);
     if (m.hp <= 0) kill(m, dx, dy);
     return dmg;
@@ -248,6 +254,7 @@ export function createSim(opts = {}) {
     m.dead = .001; m.vx += dx * (V2() ? 120 : 20); m.vy += dy * 60;
     if (V2()) { S.hitstop = Math.max(S.hitstop, m.boss ? 30 : 10); shakeAdd(m.boss ? 10 : 4); emit('dust', { x: m.x, y: m.y, p: 4 }); }
     if (!H.T) H.tg = Math.min(100, H.tg + 10);
+    if (isHanma()) berserker.onKill();
     S.stats.kills++; S.exp += m.D.exp(m.lv);
     label(H.x, H.y, `+${Math.round(m.D.exp(m.lv))} EXP`, 'exp', 84);
     emit('kill', { id: m.id, kind: m.kind, boss: m.boss });
@@ -264,17 +271,8 @@ export function createSim(opts = {}) {
 
   // ---------------- fx (논리 쪽: 타이밍·판정이 있는 것만) ----------------
   const addFx = o => { S.fx.push(o); emit('fx', { fx: o }); return o; };
-  const later = (sec, fn) => S.timers.push({ t: sec, fn });
+  function later(sec, fn) { S.timers.push({ t: sec, fn }); }
   function label(x, y, text, cls, h = 70) { emit('label', { x, y, h, text, cls }); }
-  function shockLine(x, y, str) {
-    const [fx, fy] = DIRV[H.dir], T = H.T, n = (T ? 6 : 4) + (LEG.cleave ? 2 : 0), step = T ? 15 : 14;
-    const sx = fx, sy = fy * .8;
-    for (let i = 0; i < n; i++) addFx({ k: 'col', x: x + sx * i * step, y: y + sy * i * step + rnd(-2, 2), t: -i * .035, life: .42, f: fx || 1, T, i, str });
-    addFx({ k: 'qhit', x, y, sx, sy, t: 0, n, step, T, once: new Set(), life: .35, w: (T ? 22 : 17) });
-    if (V2()) shakeAdd(4 + str * 1.5);
-  }
-  function fistFx(small) { const [fx, fy] = DIRV[H.dir]; emit('fist', { x: H.x + fx * 22, y: H.y + fy * 14, dir: H.dir, small, T: H.T, heavy: H.combo === 3 }); }
-
   // ---------------- update ----------------
   function update(dt) {
     S.tGame += dt;
@@ -282,12 +280,13 @@ export function createSim(opts = {}) {
     S.timers = S.timers.filter(t => !t.done);
     const M = S.map;
     for (const k in H.cd) H.cd[k] = Math.max(0, H.cd[k] - dt);
+    H.ultCd = Math.max(0, H.ultCd - dt);
     H.dashCd = Math.max(0, H.dashCd - dt); H.potCd = Math.max(0, H.potCd - dt);
     H.comboT -= dt; H.stackT -= dt; if (H.stackT <= 0) H.stack = 0; H.inv -= dt; H.hurt -= dt; H.t2 += dt; H.stun -= dt;
     if (isIron()) { H.guard = Math.max(0, H.guard - dt); H.parry = Math.max(0, H.parry - dt); }
     if (H.T) {
-      H.tAwake += dt; H.tg -= CC.awakenDrain(job.id, LEG, ARCA_COMBAT.drain) * dt;
-      if (H.tg <= 0) { H.tg = 0; toggleR(); emit('toast', { text: isArca() ? '마력이 바닥나 초월이 풀렸어요' : isIron() ? '전의가 바닥나 각성이 풀렸어요' : '투기가 바닥나 해방이 풀렸어요' }); }
+      H.tAwake += dt; H.tg -= awakenDrain() * dt;
+      if (H.tg <= 0) { H.tg = 0; toggleR(true); emit('toast', { text: isArca() ? '마력이 바닥나 초월이 풀렸어요' : isIron() ? '전의가 바닥나 각성이 풀렸어요' : '투기가 바닥나 해방이 풀렸어요' }); }
     }
     updateNpcs(dt);
     if (H.dead) { H.dead += dt; return updateMons(dt); }
@@ -296,8 +295,9 @@ export function createSim(opts = {}) {
     const kx = (+!!(K.ArrowRight || K.d || K.D)) - (+!!(K.ArrowLeft || K.a || K.A)), ky = (+!!(K.ArrowDown || K.s || K.S)) - (+!!(K.ArrowUp || K.w || K.W));
     if (kx || ky) { mx = kx; my = ky; }
     const md = Math.hypot(mx, my); if (md > 1) { mx /= md; my /= md; }
-    const s = liveStats(); const spd = 60 * MOVE_BONUS * (1 + s.move / 100) * (M.moveMul || 1);
-    if (H.stun > 0) { H.vx *= .8; H.vy *= .8; }
+    const s = liveStats(); const spd = BASE_MOVE_SPEED * (1 + s.move / 100) * (M.moveMul || 1);
+    if (H.action) berserker.tick(dt);
+    else if (H.stun > 0) { H.vx *= .8; H.vy *= .8; }
     else if (H.st === 'idle' || H.st === 'walk') {
       H.vx = mx * spd; H.vy = my * spd * .85; H.st = md > .15 ? 'walk' : 'idle';
       if (md > .15) { if (Math.abs(mx) > Math.abs(my)) { H.dir = mx < 0 ? 'l' : 'r'; H.face = mx < 0 ? -1 : 1; } else H.dir = my < 0 ? 'u' : 'd'; }
@@ -310,32 +310,22 @@ export function createSim(opts = {}) {
       if (!H.hitDone && H.t >= shape.hit) {
         H.hitDone = true; const [fx, fy] = DIRV[H.dir]; H.vx = fx * (heavy ? 50 : 25); H.vy = fy * (heavy ? 40 : 20);
         hitArc(shape.reach, shape.width, heavy ? 2 : 1, (heavy ? A.heavy : A.mult), heavy ? 95 : 55, null, { basic: true });
-        if (isIron()) emit('ironSlash', { x: H.x + fx * 13, y: H.y + fy * 13, angle: Math.atan2(fy, fx), reach: shape.reach - 13, width: shape.width, holy: H.T, heavy });
-        else fistFx();
+        emit('ironSlash', { x: H.x + fx * 13, y: H.y + fy * 13, angle: Math.atan2(fy, fx), reach: shape.reach - 13, width: shape.width, holy: H.T, heavy });
       }
       if (H.t >= shape.end) { H.st = 'idle'; deq(); }
     } else if (H.st === 'q') {
       H.t += dt; H.vx *= .6; H.vy *= .6;
-      const [fx, fy] = DIRV[H.dir];
-      if (isIron()) {
-        if (!H.hitDone && H.t >= CC.T.IRON.BLADE_RELEASE) { H.hitDone = true; ironBlade(job.skills.Q.mult * job.scaleSkill('Q', S.lv), job.skills.Q.range, [0], !!(H.T && LEG.doomsday)); }
-        if (H.t >= CC.T.IRON.Q_END) { H.st = 'idle'; deq(); }
-      } else {
-        if (!H.hitDone && H.t >= COLLAPSE_HIT_TIME) { H.hitDone = true; H.vx = fx * 90; H.vy = fy * 70; shockLine(H.x + fx * 14, H.y + fy * 10, H.T ? 2 : 1.4); }
-        if (H.t >= CC.T.HANMA.Q_END) { H.st = 'idle'; deq(); }
-      }
+      if (!H.hitDone && H.t >= CC.T.IRON.BLADE_RELEASE) { H.hitDone = true; ironBlade(job.skills.Q.mult * job.scaleSkill('Q', S.lv), job.skills.Q.range, [0], !!(H.T && LEG.doomsday)); }
+      if (H.t >= CC.T.IRON.Q_END) { H.st = 'idle'; deq(); }
     } else if (H.st === 'dash') {
       H.t += dt; const sk = H.skillDash; const v = sk ? 330 : 260; H.vx = H.ddx * v; H.vy = H.ddy * v * .85;
       if (((H.t * 60) | 0) % 2 === 0) emit('ghost', { x: H.x, y: H.y });
       if (sk) hitArc(26, isIron() ? 24 : 16, 2, job.skills.W.mult * job.scaleSkill('W', S.lv), 130, H.dashHit);
       const duration = sk ? (isIron() ? CC.T.IRON.DASH_SKILL : CC.T.HANMA.DASH_SKILL) : CC.T.HANMA.DASH;
-      if (H.t >= duration) {
-        const follow = sk && !isIron();   // 철혈 돌진은 후속 강타 없음 (본편과 같음)
-        H.st = follow ? 'atk' : 'idle'; if (follow) { H.t = .12; H.hitDone = true; H.combo = 3; }
-        H.vx *= .2; H.vy *= .2; deq();
-      }
+      if (H.t >= duration) { H.st = 'idle'; H.vx *= .2; H.vy *= .2; deq(); }
     } else if (H.st === 'e') { H.t += dt; H.vx = H.vy = 0; if (H.t > .35) { H.st = 'idle'; deq(); } }
-    moveBody(H, H.vx * dt, H.vy * dt);
+    const slices = H.st === 'walk' ? Math.max(1, Math.ceil(Math.hypot(H.vx, H.vy) * dt / 2)) : 1;
+    for (let i = 0; i < slices; i++) moveBody(H, H.vx * dt / slices, H.vy * dt / slices);
     if (!H.T && H.hp < H.max) H.hp = Math.min(H.max, H.hp + H.max * (M.safe ? .1 : .006) * dt);
     if (M.safe) H.tg = Math.min(100, H.tg + 4 * dt);   // 데모 편의: 안전 지역에서 투기 서서히 회복
     for (const e of M.exits || []) if (H.x > e.x && H.x < e.x + e.w && H.y > e.y && H.y < e.y + e.h) { if (!S.exitReq) { S.exitReq = e; emit('exit', { exit: e }); } }
@@ -346,7 +336,10 @@ export function createSim(opts = {}) {
     updateMons(dt);
     for (const w of S.waves) {
       w.t += dt; w.x += w.vx * dt; w.y += w.vy * dt;
-      if (w.mult) for (const m of S.mons) if (!m.dead && !w.once.has(m) && CC.waveTouches(m, w)) { w.once.add(m); damage(m, w.mult, 2, 90, Math.sign(w.vx) || 0, Math.sign(w.vy) * .5, true, { noStack: !isIron(), execute: w.execute }); }
+      if (w.physical && blocked(w.x, w.y)) { w.t = w.life; continue; }
+      if (w.mult) for (const m of S.mons) if (!m.dead && !w.once.has(m) && CC.waveTouches(m, w)) {
+        if (damage(m, w.mult, 2, 90, Math.sign(w.vx) || 0, Math.sign(w.vy) * .5, true, { noStack: !isIron(), execute: w.execute })) w.once.add(m);
+      }
     }
     S.waves = S.waves.filter(w => w.t < w.life);
     for (const tl of S.teles) { tl.t += dt; if (tl.t >= tl.dur && !tl.fired) { tl.fired = true; tl.onEnd && tl.onEnd(tl); } }
@@ -354,16 +347,7 @@ export function createSim(opts = {}) {
   }
   function deq() { if (H.queue) { const q = H.queue; H.queue = null; press(q); } }
   function stepFx(dt) {
-    for (const o of S.fx) {
-      o.t += dt;
-      if (o.k === 'col' && o.t >= 0 && !o.done) { o.done = true; if (V2()) emit('colBurst', { x: o.x, y: o.y, T: o.T, i: o.i }); }
-      if (o.k === 'qhit') {
-        for (let i = 0; i < o.n; i++) {
-          if (o.t < i * .035) continue; const cx = o.x + o.sx * i * o.step, cy = o.y + o.sy * i * o.step;
-          for (const m of S.mons) { if (m.dead || o.once.has(m)) continue; if (m.bw ? (Math.max(0, Math.abs(m.x - cx) - m.bw) < 12 && Math.max(0, Math.abs(m.y - cy) - m.bd) < o.w) : (Math.abs(m.x - cx) < 12 + 6 * (m.scale - 1) && Math.abs(m.y - cy) < o.w + 6 * (m.scale - 1))) { o.once.add(m); damage(m, DATA.skills.Q.mult * DATA.skillGrow('Q', S.lv), 3, 260, o.sx || (m.x - cx) / 30, o.sy || (m.y - cy) / 30, true); } }
-        }
-      }
-    }
+    for (const o of S.fx) o.t += dt;
     S.fx = S.fx.filter(o => o.t < o.life);
     S.shake *= Math.pow(.0005, dt); if (S.shake < .3) S.shake = 0;
     S.dark = Math.max(0, S.dark - dt * 2.4);
@@ -373,10 +357,17 @@ export function createSim(opts = {}) {
       const dt = isArca() && !m.dead ? frameDt * arca.tempo(m) : frameDt;   // 시간 왜곡
       m.flash -= dt; m.hitT -= dt; m.press -= dt; m.fear -= dt; m.t += dt; if (m.invuln) m.invuln -= dt;
       if (m.dead) { m.dead += dt; if (m.boss) { m.vx = m.vy = 0; continue; } m.x += m.vx * dt; m.y += m.vy * dt; m.vx *= .9; m.vy *= .9; continue; }
-      moveBody(m, m.vx * dt, m.vy * dt, 6, 4);
+      const ox = m.x, oy = m.y, sx = m.vx * dt, sy = m.vy * dt;
+      const slices = m.wallImpact ? Math.max(1, Math.ceil(Math.hypot(sx, sy) / 2)) : 1;
+      for (let i = 0; i < slices; i++) moveBody(m, m.vx * dt / slices, m.vy * dt / slices, 6, 4);
+      if (isHanma()) berserker.wallImpact(m, dt, ox, oy, sx, sy);
       m.vx *= Math.pow(.0009, dt); m.vy *= Math.pow(.0009, dt);
       if (m.boss) { bossAI(m, dt); continue; }
       if (m.stun > 0) { m.stun -= dt; continue; }
+      if (isHanma() && m.fear > 0) {
+        const dx = m.x - H.x, dy = m.y - H.y, d = Math.hypot(dx, dy) || 1;
+        moveBody(m, dx / d * m.spd * .65 * dt, dy / d * m.spd * .5 * dt, 6, 4); m.st = 'run'; continue;
+      }
       const dx = H.x - m.x, dy = H.y - m.y, d = Math.hypot(dx, dy) || 1;
       if (!m.aggro && !H.dead && d < (m.elite ? 120 : 84)) m.aggro = true;
       if (m.aggro && (H.dead || (m.zone && Math.hypot(m.x - m.home.x, m.y - m.home.y) > 240))) { m.aggro = false; m.hp = m.max; }
@@ -414,7 +405,7 @@ export function createSim(opts = {}) {
     if (H.hp <= 0) die();
   }
   function die() {
-    arca.reset(); H.guard = H.parry = 0;
+    arca.reset(); H.guard = H.parry = 0; H.action = null; H.queue = null;
     H.hp = 0; H.dead = .001; if (H.T) { H.T = false; emit('awake', { on: false }); } S.stats.deaths++;
     if (S.boss) { S.gateClosed = false; emit('bossbar', { m: null }); }
     emit('death', {});
@@ -553,8 +544,9 @@ export function createSim(opts = {}) {
   }
 
   return {
-    S, get H() { return H; }, get STATS() { return STATS; }, get job() { return job; }, setJob, liveStats, setMap, press, advance, usePotion, revive, nearInteract,
+    S, get H() { return H; }, get STATS() { return STATS; }, get job() { return job; }, setJob, liveStats, awakenDrain, setMap, press, advance, usePotion, revive, nearInteract,
     startBoss, spawnMon, toggleR, heroDirs: DIRV, edgeDist, blocked,
+    setHanmaBuild(id) { if (id === '' || HANMA_BUILDS.includes(id)) { hanmaBuild = id; syncBuild(); } },
     clearExit() { S.exitReq = null; },
     dev: { tg: () => { H.tg = 100; }, boss: () => { if (!S.boss && S.map.arena) { S.bossDone = false; startBoss(); } }, god: v => { S.godMode = v; }, hurtBoss: f => { if (S.boss) S.boss.hp = Math.max(1, S.boss.max * f); } },
   };

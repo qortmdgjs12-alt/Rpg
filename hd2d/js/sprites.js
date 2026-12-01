@@ -19,7 +19,7 @@ export function baseTexture(img) {
 }
 
 const SIL_VS = `uniform vec4 uFrame; varying vec2 vUv; void main(){ vUv = uFrame.xy + uv * uFrame.zw; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`;
-const SIL_FS = `uniform sampler2D map; uniform vec3 color; uniform float opacity; varying vec2 vUv; void main(){ vec4 t = texture2D(map, vUv); if (t.a < .5) discard; gl_FragColor = vec4(color, opacity); }`;
+const SIL_FS = `uniform sampler2D map; uniform vec3 color; uniform float opacity; uniform float readable; varying vec2 vUv; void main(){ vec4 t = texture2D(map, vUv); if (t.a < .5) discard; gl_FragColor = vec4(mix(color, t.rgb * .8 + color * .22, readable), opacity); }`;
 
 export class SpriteActor {
   /**
@@ -40,7 +40,7 @@ export class SpriteActor {
     this.mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: this.texture, alphaTest: .5, side: THREE.DoubleSide });
     this.flipG.add(this.mesh);
     if (o.silhouette) {
-      this.silMat = new THREE.ShaderMaterial({ uniforms: { map: { value: this.texture }, uFrame: { value: new THREE.Vector4(0, 0, 1, 1) }, color: { value: new THREE.Color(o.silhouette) }, opacity: { value: .38 } },
+      this.silMat = new THREE.ShaderMaterial({ uniforms: { map: { value: this.texture }, uFrame: { value: new THREE.Vector4(0, 0, 1, 1) }, color: { value: new THREE.Color(o.silhouette) }, opacity: { value: o.readable ? .88 : .38 }, readable: { value: o.readable ? 1 : 0 } },
         vertexShader: SIL_VS, fragmentShader: SIL_FS, transparent: true, depthWrite: false, depthFunc: THREE.GreaterDepth, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -40 });
       this.sil = new THREE.Mesh(planeGeo, this.silMat); this.sil.renderOrder = 20; this.flipG.add(this.sil);
     }
