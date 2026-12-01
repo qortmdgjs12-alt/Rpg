@@ -51,7 +51,7 @@ html,body{margin:0;height:100%;height:100dvh;overscroll-behavior:none;overflow:h
 .sk .cd{position:absolute;inset:auto 0 0;background:#000b;height:0}
 .sk span{position:relative;padding:0 3px}
 .sk.lock{filter:grayscale(1);opacity:.55}
-#s0{right:22px;bottom:96px}#s1{right:73px;bottom:73px}#s2{right:43px;bottom:154px}#s3{right:101px;bottom:128px}
+#s0{right:22px;bottom:96px}#s1{right:76px;bottom:78px}#s2{right:43px;bottom:154px}#s3{right:101px;bottom:128px}
 .sbar{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:10px}.sbar .slot{font-size:14px;min-height:58px}.sbar small{font-size:11px;opacity:.85}
 #bPot{right:142px;bottom:73px;width:48px;height:48px;font-size:11px;background:#4a1e24;display:flex;flex-direction:column;justify-content:center}#bPot b{font-weight:400;font-size:15px;color:#ffb0b0;line-height:1}
 #joyZone{position:fixed;left:0;bottom:0;width:min(48vw,calc(100vw - 212px));height:min(56dvh,340px);touch-action:none}
@@ -112,10 +112,12 @@ html,body{margin:0;height:100%;height:100dvh;overscroll-behavior:none;overflow:h
 .tbtn.sub{font-size:16px;min-height:44px;min-width:190px;background:#2b1d16cc;border-color:#8a6a4a;box-shadow:0 4px 0 #120b07}
 #skip{position:absolute;right:12px;top:calc(8vh + 10px);z-index:3;font-family:inherit;font-size:14px;color:#fff;background:#0009;border:1px solid #fff6;border-radius:18px;padding:6px 14px;cursor:pointer;min-height:38px}
 #cine.end #skip{display:none}
-#sel{overflow:auto;background:#0b0910}
+#sel{overflow:hidden;background:#0b0910}#selCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.selpan{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--sab));width:min(420px,calc(100% - 24px));text-align:center;padding:10px 14px 14px;z-index:2}
+.selpan .seldesc{margin:2px 0 10px;font-size:14px}.selpan .selbtns{justify-content:center}
 .selbg{position:fixed;inset:-30px;background:url(intro.jpg) 40% 60%/cover;filter:blur(7px) brightness(.32)}
-.selwrap{position:relative;max-width:560px;margin:0 auto;padding:14px 16px 26px;display:flex;flex-direction:column;align-items:center}
-.selh{margin:6px 0 0;font-weight:400;font-size:26px;color:#ffd76b;text-shadow:0 3px 0 #000;letter-spacing:2px}
+.selwrapX{position:relative;max-width:560px;margin:0 auto;padding:14px 16px 26px;display:flex;flex-direction:column;align-items:center}
+.selh{position:absolute;left:0;right:0;top:calc(14px + var(--sat));text-align:center;z-index:2;margin:0;font-weight:400;font-size:26px;color:#ffd76b;text-shadow:0 3px 0 #000;letter-spacing:2px}
 .stage{display:flex;align-items:center;gap:8px;margin-top:4px;touch-action:pan-y}
 .ped{position:relative;width:180px;height:232px;display:flex;align-items:flex-end;justify-content:center}
 .ped::before{content:'';position:absolute;left:50%;bottom:0;width:230px;height:230px;transform:translateX(-50%);background:radial-gradient(closest-side,#ffb35a50,transparent 75%)}
@@ -124,7 +126,7 @@ html,body{margin:0;height:100%;height:100dvh;overscroll-behavior:none;overflow:h
 .arr{font-family:inherit;width:54px;height:54px;border-radius:50%;background:#3d2a1f;border:3px solid #e8c15a;color:#ffd76b;font-size:20px;cursor:pointer;box-shadow:0 4px 0 #120b07;flex:none}
 .arr:active{transform:translateY(3px);box-shadow:0 1px 0 #120b07}
 .dots{display:flex;gap:8px;margin:10px 0 4px}.dots i{width:10px;height:10px;border-radius:50%;background:#5a4a3a}.dots i.on{background:#ffd76b;box-shadow:0 0 8px #ffd76b}
-.selname{font-size:32px;color:#ffd76b;text-shadow:0 3px 0 #000}
+.selname{font-size:28px;color:#ffd76b;text-shadow:0 3px 0 #000}
 .seldesc{font-size:15px;opacity:.92;text-align:center;margin:2px 0 10px;word-break:keep-all}
 .stats{width:100%;max-width:360px;display:grid;grid-template-columns:58px 1fr;gap:7px 10px;font-size:14px;background:#2b1d16d9;border:2px solid #6b4a32;border-radius:10px;padding:10px 12px}
 .stats .sb{height:10px;background:#1a110c;border-radius:5px;overflow:hidden;align-self:center}.stats .sb i{display:block;height:100%;background:linear-gradient(90deg,#e8c15a,#ff9a3c);transition:width .3s}
@@ -160,7 +162,7 @@ h3.sub{font-weight:400;color:var(--gold);font-size:17px;margin:12px 0 6px}h3.sub
 .prow{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;background:var(--pan2);border:2px solid #5a4030;border-radius:8px;padding:6px 10px;margin-bottom:5px;color:inherit;font-family:inherit;cursor:pointer;min-height:54px}
 .prow img{width:36px;height:36px;image-rendering:pixelated}.prow b{font-weight:400;font-size:15px}.prow small{display:block;font-size:12px;opacity:.8}.prow .r{text-align:right;font-size:12px;white-space:nowrap}.prow .r em{display:block;font-style:normal;color:var(--gold)}
 .prow.in{border-color:#7bd88f}.prow:disabled{opacity:.5;cursor:default}.prow.fu{border-color:#a07a2a}
-@media(max-width:360px){#hud .bar{width:110px}#hName{display:none}}
+@media(max-width:360px){.tabs button{padding:4px 9px;min-height:36px;font-size:13px}.tabs{gap:4px}#hud .bar{width:110px}#hName{display:none}}
 </style>
 </head>
 <body>
@@ -184,13 +186,8 @@ h3.sub{font-weight:400;color:var(--gold);font-size:17px;margin:12px 0 6px}h3.sub
 
 <div id="cine" class="scr on"><canvas id="cv2"></canvas><div class="bars"><i></i><i></i></div><div id="ctext"></div>
  <div id="ttl"><h1>픽셀 대륙</h1><p>전설의 귀환</p></div><div id="ttlBtns"></div><button id="skip">건너뛰기 ▶▶</button></div>
-<div id="sel" class="scr"><div class="selbg"></div><div class="selwrap">
- <h2 class="selh">직업 선택</h2>
- <div class="stage" id="stage"><button class="arr" id="selL" aria-label="이전 직업">◀</button><div class="ped"><canvas id="selPv" width="22" height="29"></canvas></div><button class="arr" id="selR" aria-label="다음 직업">▶</button></div>
- <div class="dots" id="selDots"></div><div class="selname" id="selName"></div><div class="seldesc" id="selDesc"></div>
- <div class="stats" id="selStats"></div><div class="chips" id="selSk"></div>
- <div class="selbtns"><button class="act" id="selBack">뒤로</button><button class="act big2" id="selGo">이 직업으로 시작</button></div>
-</div></div>
+<div id="sel" class="scr"><div class="selbg"></div><canvas id="selCv"></canvas><h2 class="selh">함께할 영웅을 고르세요</h2>
+ <div class="selpan pan"><div class="selname" id="selName"></div><div class="seldesc" id="selDesc"></div><div class="selbtns"><button class="act" id="selBack">뒤로</button><button class="act big2" id="selGo">모험 시작</button></div></div></div>
 <div class="modal" id="mDlg"><div class="box pan"><button class="close" data-close="mDlg">×</button><div id="dlgBody"></div></div></div>
 <div class="modal" id="mForge"><div class="box pan"><button class="close" data-close="mForge">×</button><h2>대장간</h2><div class="tabs"><button id="tCraft" class="on">제작</button><button id="tEnh">강화</button></div><div id="forgeBody"></div></div></div>
 <div class="modal" id="mShop"><div class="box pan"><button class="close" data-close="mShop">×</button><h2>잡화점</h2><div class="tabs"><button id="tBuy" class="on">구매</button><button id="tSell">판매</button></div><div id="shopBody"></div></div></div>
@@ -633,8 +630,8 @@ function chestReady(id){return!G.chest||!G.chest[id]||Date.now()-G.chest[id]>240
 function interNear(){const n=npcNear();if(n)return{n};if(P.sc==='world')return null;const m=INT[P.sc];let b=null,bd=24;
  for(let y=0;y<9;y++)for(let x=0;x<12;x++)if(m[y][x]==='X'){const id=P.sc+'_'+x+'_'+y;if(!chestReady(id))continue;const d=Math.hypot(x*TS+8-P.x,y*TS+10-P.y);if(d<bd){bd=d;b={c:id,x:x*TS+8,y:y*TS+8};}}return b;}
 function openChest(id,x,y){G.chest=G.chest||{};G.chest[id]=Date.now();const z=clamp(G.maxZ,0,4);const gold=ri(40,90)*(z+1);G.gold+=gold;const got=[gold+'G'];const r=Math.random();
- if(r<.4){const types=Object.keys(GT).filter(t=>GT[t].c&&GT[t].c.includes(G.cls));const tier=Math.random()<.1?Math.min(5,z+2):Math.min(4,z+1);const g=addGear(pick(types),tier,ri(1,4));got.push(gName(g));}
- else if(r<.55){const g=addGear(Math.random()<.3?'중갑옷':'갑옷',Math.min(4,z+1),ri(0,3));got.push(gName(g));}
+ if(r<.4){const types=Object.keys(GT).filter(t=>GT[t].c&&GT[t].c.includes(G.cls));const lt=LREQ.filter(l=>G.lvl>=l).length-1,tier=Math.min(5,Math.random()<.3?Math.min(z+1,lt+1):Math.min(z+1,lt));const g=addGear(pick(types),tier,ri(1,4));got.push(gName(g));}
+ else if(r<.55){const g=addGear(Math.random()<.3?'중갑옷':'갑옷',Math.min(4,z+1,LREQ.filter(l=>G.lvl>=l).length-1),ri(0,3));got.push(gName(g));}
  else{const p=pick(['중간 물약','큰 물약','분노의 물약','신속의 물약']);const k=ri(1,2);addI(p,k);got.push(p+' ×'+k);}
  if(Math.random()<.45){const m=pick(['강철 주괴','마력 수정','화약','톱니바퀴']);const k=ri(1,3);addI(m,k);got.push(m+' ×'+k);}
  for(let i=0;i<26;i++)parts.push({x,y:y-4,vx:rnd(-70,70),vy:rnd(-130,-30),g:260,life:rnd(.5,1),max:1,c:i%3?'#ffd76b':'#fff6c0',s:2});
@@ -1192,22 +1189,37 @@ $('ttlBtns').addEventListener('click',e=>{const b=e.target.closest('[data-t]');i
  if(v==='replay')playCine();});
 const CK=Object.keys(CLS);let selI=0;
 function showSel(){$('cine').classList.remove('on');$('sel').classList.add('on');renderSel();}
-function renderSel(){const k=CK[selI],C=CLS[k];$('selName').textContent=C.n;$('selDesc').textContent=C.d;$('selDots').innerHTML=CK.map((x,i)=>`<i class="${i===selI?'on':''}"></i>`).join('');
- const st=[['체력',C.hp/150],['공격',C.am/1.3],['속도',C.spd/82],['사거리',C.rng/130],['연타',.24/C.rate]];
- $('selStats').innerHTML=st.map(([n,v])=>`<span>${n}</span><div class="sb"><i style="width:${Math.round(clamp(v,.12,1)*100)}%"></i></div>`).join('');
- $('selSk').innerHTML=SK[k].map((x,i)=>`<span class="${i<4?'on':''}">${x[0]}</span>`).join('')+'<span>+ 조합기 4개</span>';}
-function selTick(){if(!$('sel').classList.contains('on'))return;const g=$('selPv').getContext('2d');g.clearRect(0,0,22,29);const seq=[[0,0],[2,0],[1,0],[2,1]];const[d,f]=seq[Math.floor(time/1.8)%4];const img=heroSpr[CK[selI]][d][Math.floor(time*6)%4];g.save();if(f){g.translate(22,0);g.scale(-1,1);}g.drawImage(img,0,0);g.restore();}
-$('selL').onclick=()=>{selI=(selI+4)%5;renderSel();};$('selR').onclick=()=>{selI=(selI+1)%5;renderSel();};
+const SELP={war:{r:[.075,.565,.33,.72]},rog:{r:[.36,.575,.6,.72]},mag:{r:[.655,.575,.885,.72]},arc:{sp:[.24,.795]},pir:{sp:[.76,.795]}};
+const SELORD=['war','arc','rog','pir','mag'];let selRects={};
+function renderSel(){const k=CK[selI],C=CLS[k];$('selName').textContent=C.n;$('selDesc').textContent=C.d;}
+function selTick(){if(!$('sel').classList.contains('on'))return;const cv=$('selCv'),w=innerWidth,h=innerHeight;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
+ const g=cv.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,w,h);if(!IMG.naturalWidth)return;const iw=IMG.naturalWidth,ih=IMG.naturalHeight;
+ const panH=$('.selpan')?0:0,pan=document.querySelector('.selpan').getBoundingClientRect(),avail=pan.top-50;
+ const sc=Math.min(w/(iw*.86),avail/(ih*.44));const ox=w/2-.48*iw*sc,oy=pan.top-10-.84*ih*sc;
+ const y0=.40,y1=.84;g.drawImage(IMG,0,y0*ih,iw,(y1-y0)*ih,ox,oy+y0*ih*sc,iw*sc,(y1-y0)*ih*sc);
+ const gr=g.createLinearGradient(0,oy+y0*ih*sc,0,oy+(y0+.05)*ih*sc);gr.addColorStop(0,'#0b0910');gr.addColorStop(1,'rgba(11,9,16,0)');g.fillStyle=gr;g.fillRect(ox,oy+y0*ih*sc,iw*sc,.05*ih*sc);
+ const gb=g.createLinearGradient(0,oy+(y1-.06)*ih*sc,0,oy+y1*ih*sc);gb.addColorStop(0,'rgba(11,9,16,0)');gb.addColorStop(1,'#0b0910');g.fillStyle=gb;g.fillRect(ox,oy+(y1-.06)*ih*sc,iw*sc,.06*ih*sc+1);
+ const P2=(u,v)=>[ox+u*iw*sc,oy+v*ih*sc];
+ g.globalCompositeOperation='lighter';{const[x,y]=P2(.4,.575);const r=.16*iw*sc*(1+.05*Math.sin(time*11));const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'rgba(255,130,40,.25)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2);}g.globalCompositeOperation='source-over';
+ const ps=Math.max(2,Math.round(.11*ih*sc/29));selRects={};
+ for(const k of SELORD){const S0=SELP[k];if(S0.r){const[a0,b0]=P2(S0.r[0],S0.r[1]),[a1,b1]=P2(S0.r[2],S0.r[3]);selRects[k]=[a0,b0,a1,b1];}
+  else{const[x,y]=P2(S0.sp[0],S0.sp[1]);const bob=Math.round(Math.sin(time*2+(k==='pir'?1:0))*1);const fr=CK[selI]===k?Math.floor(time*5)%4:0;const im=heroSpr[k][0][fr];
+   g.fillStyle='#0007';g.beginPath();g.ellipse(x,y,9*ps,2.5*ps,0,0,6.283);g.fill();g.drawImage(im,Math.round(x-11*ps),Math.round(y-28*ps+bob),22*ps,29*ps);selRects[k]=[x-11*ps,y-28*ps,x+11*ps,y];}}
+ // 선택 외 어둡게
+ const k=CK[selI],rr=selRects[k];if(rr){const cx=(rr[0]+rr[2])/2,cy=(rr[1]+rr[3])/2,rad=Math.max(rr[2]-rr[0],rr[3]-rr[1])*.75;
+  g.save();g.beginPath();g.rect(0,0,w,h);g.ellipse(cx,cy,rad,rad*1.05,0,0,6.283,true);g.fillStyle='rgba(8,6,16,.5)';g.fill('evenodd');g.restore();
+  const fy=rr[3]-2,pul=1+.08*Math.sin(time*5),ew=(rr[2]-rr[0])*.42*pul;g.strokeStyle='#ffd76b';g.lineWidth=2;g.beginPath();g.ellipse(cx,fy,ew,ew*.22,0,0,6.283);g.stroke();
+  g.fillStyle='#ffd76b';const ty=rr[1]-10+Math.sin(time*4)*3;g.beginPath();g.moveTo(cx-7,ty-8);g.lineTo(cx+7,ty-8);g.lineTo(cx,ty);g.closePath();g.fill();}}
+$('selCv').addEventListener('pointerdown',e=>{for(const k of SELORD){const r=selRects[k];if(r&&e.clientX>=r[0]-6&&e.clientX<=r[2]+6&&e.clientY>=r[1]-6&&e.clientY<=r[3]+6){selI=CK.indexOf(k);renderSel();return;}}});
 $('selBack').onclick=()=>{$('sel').classList.remove('on');$('cine').classList.add('on');endCine();};
 $('selGo').onclick=()=>{const k=CK[selI];G=fresh(k);addGear(CLS[k].base,0);G.newI={};$('sel').classList.remove('on');startGame();};
-{let sx=null;$('stage').addEventListener('pointerdown',e=>{sx=e.clientX;});$('stage').addEventListener('pointerup',e=>{if(sx!==null&&Math.abs(e.clientX-sx)>40){selI=(selI+(e.clientX<sx?1:4))%5;renderSel();}sx=null;});}
 if(load())endCine();
 
 // ================= 입력 =================
 const SKEY={Digit1:0,Digit2:1,Digit3:2,Digit4:3,KeyK:0,KeyL:1,KeyU:2,KeyI:3};
 const anyModal=()=>document.querySelector('.modal.on');
 addEventListener('keydown',e=>{if($('cine').classList.contains('on')){if(e.code==='Escape'||e.code==='Space'||e.code==='Enter'){if(!cineEnd)endCine();else{const b=$('ttlBtns').querySelector('.tbtn');if(b&&e.code==='Enter')b.click();}}return;}
- if($('sel').classList.contains('on')){if(e.code==='ArrowLeft'||e.code==='KeyA')$('selL').click();if(e.code==='ArrowRight'||e.code==='KeyD')$('selR').click();if(e.code==='Enter')$('selGo').click();return;}
+ if($('sel').classList.contains('on')){const oi=SELORD.indexOf(CK[selI]);if(e.code==='ArrowLeft'||e.code==='KeyA'){selI=CK.indexOf(SELORD[(oi+4)%5]);renderSel();}if(e.code==='ArrowRight'||e.code==='KeyD'){selI=CK.indexOf(SELORD[(oi+1)%5]);renderSel();}if(e.code==='Enter')$('selGo').click();return;}
  if(e.code==='Escape'){document.querySelectorAll('.modal').forEach(m=>{if(m.id!=='mStart')m.classList.remove('on');});return;}if(anyModal())return;keys[e.code]=true;
  if(SKEY[e.code]!==undefined)useSkill(SKEY[e.code]);if(e.code==='ShiftLeft'||e.code==='ShiftRight')dash();if(e.code==='KeyQ')quickPot();if((e.code==='KeyJ'||e.code==='Space'||e.code==='KeyE')&&!e.repeat)atkTap=true;
  if((e.code==='KeyB'||e.code==='KeyC')&&G)openBag('bag');if(e.code==='KeyV'&&G)openSkillPick(0);if(e.code==='KeyN'&&G)openQuest();if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();});
