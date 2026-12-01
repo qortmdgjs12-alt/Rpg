@@ -15,7 +15,7 @@ html,body{margin:0;height:100%;background:#050507;overflow:hidden;overscroll-beh
 body{font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#e6dfcc}
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
 #stage{position:relative;width:390px;height:844px;transform-origin:center center;overflow:hidden;background:#0b0d0c;flex:none}
-#gl{position:absolute;left:0;top:0;width:390px;height:844px;display:block}
+#gl{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 .sh{text-shadow:1px 0 0 #07060a,-1px 0 0 #07060a,0 1px 0 #07060a,0 -1px 0 #07060a}
 .notch{clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px)}
 .abs{position:absolute}.muted{color:#8a8c94}.xs{font-size:10px}
@@ -29,9 +29,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .drain #tgf::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(-60deg,transparent 0 6px,rgba(255,210,140,.35) 6px 9px);animation:flow .5s linear infinite}
 @keyframes flow{to{transform:translateX(-10.4px)}}
 #drainTxt{display:none;color:#ff9a6a}.drain #drainTxt{display:inline}
-.sk{position:absolute;width:56px;height:56px;border-radius:50%;padding:0;border:2px solid #5a5e66;background:#0b0c10;overflow:hidden;box-shadow:0 0 0 1px #07060a,0 2px 0 #000;touch-action:none;pointer-events:auto}
-.sk img{width:48px;height:48px;display:block;margin:2px auto 0;image-rendering:pixelated}
-.sk .cd{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font:700 19px monospace;color:#fff;background:conic-gradient(rgba(4,4,8,.78) var(--p),rgba(4,4,8,.25) 0)}
+.sk{position:absolute;width:56px;height:56px;border-radius:50%;padding:0;border:2px solid #5a5e66;background:#0b0c10;overflow:visible;box-shadow:0 0 0 1px #07060a,0 2px 0 #000;touch-action:none;pointer-events:auto}
+.sk img{width:48px;height:48px;display:block;margin:2px auto 0;image-rendering:pixelated;border-radius:50%}
+.sk .cd{position:absolute;inset:0;border-radius:50%;display:none;align-items:center;justify-content:center;font:700 19px monospace;color:#fff;background:conic-gradient(rgba(4,4,8,.78) var(--p),rgba(4,4,8,.25) 0)}
 .sk.oncd .cd{display:flex}.sk.oncd img{filter:grayscale(.6) brightness(.7)}
 .sk.ready{animation:ready .3s ease-out}
 @keyframes ready{0%{box-shadow:0 0 0 1px #07060a,0 0 0 6px rgba(239,231,210,.7)}100%{box-shadow:0 0 0 1px #07060a,0 0 0 14px rgba(239,231,210,0)}}
@@ -54,14 +54,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 #bP .n{position:absolute;right:-4px;bottom:-4px;font:10px/14px monospace}
 #joy{position:absolute;width:116px;height:116px;border-radius:50%;background:rgba(14,16,22,.38);border:1px solid rgba(216,208,188,.22);pointer-events:none}
 #knob{position:absolute;left:34px;top:34px;width:48px;height:48px;border-radius:50%;background:rgba(216,208,188,.16);border:1px solid rgba(216,208,188,.45)}
-#joyZone{position:absolute;left:0;top:520px;width:200px;height:324px}
+#joyZone{position:absolute;left:0;bottom:0;width:200px;height:324px}
 #edge{position:absolute;inset:0;pointer-events:none;transition:box-shadow .25s}
 .awake #edge{box-shadow:inset 0 0 60px 8px rgba(120,10,12,.55)}
 .low #edge{animation:edgep .7s ease-in-out infinite}@keyframes edgep{50%{box-shadow:inset 0 0 70px 14px rgba(200,20,10,.7)}}
 .banner{position:absolute;left:0;right:0;text-align:center;opacity:0;pointer-events:none}
 .banner.go{animation:ban 1.8s ease-out}
 @keyframes ban{0%{opacity:0;letter-spacing:16px}12%{opacity:1;letter-spacing:4px}75%{opacity:1}100%{opacity:0}}
-#toast{position:absolute;left:50%;top:236px;transform:translateX(-50%);background:rgba(10,10,14,.92);border:1px solid #3a3d46;padding:8px 12px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:340px;text-align:center;z-index:60}
+#toast{position:absolute;left:50%;top:28%;transform:translateX(-50%);background:rgba(10,10,14,.92);border:1px solid #3a3d46;padding:8px 12px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:340px;text-align:center;z-index:60}
 #toast.on{opacity:1}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .lb{position:absolute;left:0;top:0;transform:translate(-50%,-100%);font-weight:900;font-size:13px;white-space:nowrap;text-shadow:1px 0 0 #07060a,-1px 0 0 #07060a,0 1px 0 #07060a,0 -1px 0 #07060a,0 2px 0 #07060a;will-change:transform}
@@ -72,7 +72,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hint{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;font-weight:700;color:#efe7d2;background:rgba(10,10,16,.78);border:1px solid #c9a253;padding:3px 8px;text-shadow:none}
 .hint span{font-size:10px;color:#e8d49a;font-weight:500}
 .mbar{position:absolute;left:0;top:0;width:36px;height:4px;background:#07060a;padding:1px}.mbar i{display:block;height:100%;background:#a02a24}.mbar.rage i{background:#e0562a}
-#bossBar{position:absolute;left:40px;right:40px;top:186px;display:none;flex-direction:column;gap:3px;align-items:center}
+#bossBar{position:absolute;left:40px;right:40px;top:186px;margin:0 auto;max-width:520px;display:none;flex-direction:column;gap:3px;align-items:center}
 #bossBar.on{display:flex}
 #bossBar .bb{width:100%;height:10px;background:#07060a;border:1px solid #6a5a32;padding:1px}
 #bossBar .bb i{display:block;height:100%;background:linear-gradient(#e0562a 0 1px,#8e2622 1px);transition:width .1s}
@@ -104,6 +104,47 @@ input[type=range]{width:150px;accent-color:#c9a253}
 #death{position:absolute;inset:0;z-index:75;background:radial-gradient(circle,rgba(60,4,4,.55),rgba(0,0,0,.9));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;pointer-events:auto}
 #death div{font-family:'Gowun Batang',serif;font-size:26px;color:#e06a5a}
 #load{position:absolute;inset:0;z-index:100;background:#050507;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;font-size:12px;color:#8a8c94}
+
+/* ---------- v2: 앵커 배치 (세로 390×844 기준값을 오른쪽·아래 기준으로 환산) ---------- */
+#joy{position:absolute;left:28px;bottom:110px;width:116px;height:116px}
+#pad{position:absolute;right:0;bottom:0;width:180px;height:350px;transform-origin:100% 100%}
+#bA{left:76px;top:160px}#bQ{left:6px;top:196px}#bW{left:12px;top:122px}#bE{left:66px;top:84px}#bR{left:106px;top:6px}
+#rPill{left:112px;top:72px}#bD{left:120px;top:266px;width:44px;height:44px}#bP{left:16px;top:274px;width:40px;height:40px}
+#bI{right:26px;bottom:360px}
+.kb{position:absolute;right:-2px;bottom:-2px;min-width:16px;height:16px;font:700 10px/14px monospace;font-style:normal;text-align:center;color:#e6dfcc;background:#141419;border:1px solid #6a6e78;display:none;pointer-events:none}
+#bR .kb{right:6px;bottom:4px}
+.pc .kb{display:block}
+#porBtn:hover{filter:brightness(1.2)}
+/* 가로 모드 (모바일 가로·PC 16:9) */
+.land #status{top:12px}
+.land #demoTag{top:auto;bottom:8px;left:50%;transform:translateX(-50%)}
+.land #bSet{top:12px;right:12px}
+.land #fpsBox{top:56px;right:12px}
+.land #mapBox{top:16px;right:62px}
+.land #bossBar{top:16px;left:30%;right:30%}
+.land #joyZone{width:42%;height:78%}
+.land #joy{left:44px;bottom:36px}
+.land #pad{transform:scale(.86)}
+.land #bI{right:178px;bottom:34px}
+.land .banner{top:22%!important}
+.land #dlg{left:50%;right:auto;width:600px;transform:translateX(-50%);padding-bottom:14px}
+.land #dlg .por{right:-160px;bottom:10px;width:150px;height:188px}
+.land .card{max-height:400px}
+.card.wide{width:min(720px,92%)}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.pick{position:relative;text-align:left;padding:8px;background:#14161c;border:1px solid #3a3d46;display:flex;flex-direction:column;gap:4px;min-height:150px}
+.pick img{width:100%;height:96px;object-fit:cover;object-position:top;background:#0c0d11}
+.pick b{font-size:14px;color:#efe7d2}.pick small{font-size:10px;color:#a7a294}
+.pick.on{border-color:#c9a253;box-shadow:0 0 0 1px #c9a253}
+.pick:disabled{opacity:.45}
+.pick .tag{position:absolute;right:6px;top:6px;font-size:9px;font-weight:700;padding:1px 5px;background:#c9a253;color:#140e08}
+.pick .tag.exp{background:#7242ba;color:#fff}.pick .tag.wip{background:#3a3d46;color:#c7c0ad}
+.job-ironblood #tgf{background:linear-gradient(90deg,#3a5a6a,#9dd4dd)}
+.job-arca #tgf{background:linear-gradient(90deg,#3a1a6a,#b38bf1)}
+.job-ironblood.awake #bA,.job-ironblood.awake .sk{border-color:#c9a253}
+.job-arca.awake #bA,.job-arca.awake .sk{border-color:#8a62ca}
+.job-ironblood.awake #edge{box-shadow:inset 0 0 60px 8px rgba(200,160,60,.35)}
+.job-arca.awake #edge{box-shadow:inset 0 0 60px 8px rgba(110,60,190,.45)}
 </style>
 <script type="importmap">
 { "imports": {
@@ -121,35 +162,38 @@ input[type=range]{width:150px;accent-color:#c9a253}
 <div id="hud">
   <div class="abs" style="left:0;top:0;right:0;height:170px;background:linear-gradient(rgba(6,6,10,.55),transparent)"></div>
   <div id="demoTag">HD-2D TECH DEMO</div>
-  <div class="abs" style="left:12px;top:54px;display:flex;gap:8px;align-items:flex-start">
-    <div class="notch" style="position:relative;width:56px;height:56px;background:#5a5e66"><div class="notch" style="position:absolute;inset:1px;background:#14161c"><img id="por" alt="" style="position:absolute;left:1px;top:1px;width:53px;height:53px;image-rendering:pixelated"></div></div>
+  <div id="status" class="abs" style="left:12px;top:54px;display:flex;gap:8px;align-items:flex-start">
+    <div id="porBtn" class="notch hit" title="캐릭터 선택" style="position:relative;width:56px;height:56px;background:#5a5e66;cursor:pointer;pointer-events:auto"><div class="notch" style="position:absolute;inset:1px;background:#14161c"><img id="por" alt="" style="position:absolute;left:1px;top:1px;width:53px;height:53px;image-rendering:pixelated"></div></div>
     <div style="display:flex;flex-direction:column;gap:3px;width:172px">
       <div class="sh" style="display:flex;align-items:baseline;gap:6px"><span id="lvT" style="font:11px monospace;color:#c9a253"></span><b id="heroName" style="font-size:13px"></b><span id="hpT" style="margin-left:auto;font:10px monospace;color:#c7c0ad"></span></div>
       <div id="heroEpithet" class="sh" style="font-size:10px;line-height:11px;color:#e8cc94"></div>
       <div class="bar"><i id="hpf" style="background:linear-gradient(#c8463a 0 1px,#8e2622 1px)"></i></div>
-      <div style="display:flex;align-items:center;gap:5px"><div id="tg"><div id="tgf"></div></div><span class="sh" style="font:10px monospace;color:#d08a5a;min-width:42px">투기 <span id="tgT"></span></span></div>
-      <div class="sh xs" style="height:13px"><span id="drainTxt">▼ 해방 중 · 투기 −5/s</span></div>
+      <div style="display:flex;align-items:center;gap:5px"><div id="tg"><div id="tgf"></div></div><span class="sh" style="font:10px monospace;color:#d08a5a;min-width:42px"><span id="resName">투기</span> <span id="tgT"></span></span></div>
+      <div class="sh xs" style="height:13px"><span id="drainTxt"></span><span id="stateTxt" style="color:#bfe0ea"></span></div>
     </div>
   </div>
   <div id="fpsBox" hidden></div>
   <button id="bSet" aria-label="설정"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d8d0bc" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-  <div class="abs sh" style="right:12px;top:100px;text-align:right"><div id="mapName" style="font-size:13px;font-weight:700;font-family:'Gowun Batang',serif"></div><div id="mapSub" style="font-size:10px;color:#a7a294;letter-spacing:1px"></div></div>
+  <div id="mapBox" class="abs sh" style="right:12px;top:100px;text-align:right"><div id="mapName" style="font-size:13px;font-weight:700;font-family:'Gowun Batang',serif"></div><div id="mapSub" style="font-size:10px;color:#a7a294;letter-spacing:1px"></div></div>
   <div id="bossBar"><div class="sh" style="font-size:12px;font-weight:700;color:#ffd27a">늑대왕 펜리</div><div class="bb" id="bossBb"><i id="bossF"></i></div></div>
   <div id="ctrl">
     <div id="joyZone" class="hit"></div>
-    <div id="joy" style="left:28px;top:618px"><div id="knob"></div></div>
-    <button id="bA" class="combat" aria-label="기본 공격" style="left:286px;top:654px"><img alt=""></button>
-    <button id="bQ" class="sk combat" aria-label="Q 파쇄권" style="left:216px;top:690px"><img alt=""><div class="cd"></div></button>
-    <button id="bW" class="sk combat" aria-label="W 귀신보" style="left:222px;top:616px"><img alt=""><div class="cd"></div></button>
-    <button id="bE" class="sk combat" aria-label="E 절대적인 위압" style="left:276px;top:578px"><img alt=""><div class="cd"></div></button>
-    <button id="bR" class="combat" aria-label="R 귀신의 해방" style="left:316px;top:500px"><div class="in"><img alt=""></div></button>
-    <div id="rPill" class="abs" style="left:322px;top:566px"><span id="rTxt">OFF</span></div>
-    <button id="bD" class="round" aria-label="회피" style="left:330px;top:760px;width:44px;height:44px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d8d0bc" stroke-width="1.8"><path d="M4 6l6 6-6 6M11 6l6 6-6 6"/></svg></button>
-    <button id="bP" class="round" aria-label="회복 물약" style="left:226px;top:768px;width:40px;height:40px"><img alt="" style="width:32px;height:32px"></button>
-    <button id="bI" class="round" aria-label="상호작용" style="left:300px;top:420px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e8d49a" stroke-width="1.8"><path d="M7 11V5a2 2 0 0 1 4 0v5M11 10V4a2 2 0 0 1 4 0v6M15 10V6a2 2 0 0 1 4 0v8a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-3l-2-4a2 2 0 0 1 3-2l1 2"/></svg><span id="bIt"></span></button>
+    <div id="joy"><div id="knob"></div></div>
+    <div id="pad">
+      <button id="bA" class="combat" aria-label="기본 공격 (1)"><img alt=""><i class="kb">1</i></button>
+      <button id="bQ" class="sk combat" aria-label="공격 스킬 (2)"><img alt=""><div class="cd"></div><i class="kb">2</i></button>
+      <button id="bW" class="sk combat" aria-label="이동 스킬 (3)"><img alt=""><div class="cd"></div><i class="kb">3</i></button>
+      <button id="bE" class="sk combat" aria-label="특수 스킬 (4)"><img alt=""><div class="cd"></div><i class="kb">4</i></button>
+      <button id="bR" class="combat" aria-label="각성 (5)"><div class="in"><img alt=""></div><i class="kb">5</i></button>
+      <div id="rPill" class="abs"><span id="rTxt">OFF</span></div>
+      <button id="bD" class="round" aria-label="회피 (Shift)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d8d0bc" stroke-width="1.8"><path d="M4 6l6 6-6 6M11 6l6 6-6 6"/></svg></button>
+      <button id="bP" class="round" aria-label="회복 물약 (6)"><img alt="" style="width:32px;height:32px"><i class="kb">6</i></button>
+    </div>
+    <button id="bI" class="round" aria-label="상호작용 (F)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e8d49a" stroke-width="1.8"><path d="M7 11V5a2 2 0 0 1 4 0v5M11 10V4a2 2 0 0 1 4 0v6M15 10V6a2 2 0 0 1 4 0v8a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-3l-2-4a2 2 0 0 1 3-2l1 2"/></svg><span id="bIt"></span></button>
   </div>
 </div>
 <div id="dlg" hidden><img id="dlgPor" class="por" alt=""><div class="box" onclick="window.HD2D&&HD2D.ui.dlgNext()"><span id="dlgName" class="nm"></span><span id="dlgSub" class="sub"></span><div id="dlgTxt" class="tx"></div><div id="dlgCh"></div><div id="dlgMore" class="more"></div></div></div>
+<div id="picker" class="panel" hidden><div class="card wide"><h2>캐릭터 선택</h2><div id="pickBody" class="picks"></div><div class="xs muted" style="margin-top:8px">데모 전용 선택 — 본편 캐릭터 슬롯(pxrpg3.*)과 무관합니다.</div></div></div>
 <div id="settings" class="panel" hidden><div class="card"><h2>그래픽 · 성능</h2><div id="setBody"></div></div></div>
 <div id="death" hidden><div>쓰러졌다</div><button class="btn gold" id="deathBtn" style="width:200px">다시 일어서기</button></div>
 <div id="toast"></div>
@@ -157,7 +201,13 @@ input[type=range]{width:150px;accent-color:#c9a253}
 <div id="load"><div>HD-2D 데모 불러오는 중…</div><div style="width:200px;height:3px;background:#1a1b22"><i id="loadBar" style="display:block;height:3px;width:0;background:#c9a253"></i></div></div>
 </div></div>
 <script src="js/data.js"></script>
+<script src="js/arca-data.js"></script>
+<script src="js/jobs.js"></script>
 <script src="js/assets.js"></script>
+<script src="js/shared/combat-core.js"></script>
+<script src="js/iron-art.js"></script>
+<script src="js/arca-combat.js"></script>
+<script src="js/arca-art.js"></script>
 <script type="module" src="hd2d/js/main.js"></script>
 </body>
 </html>

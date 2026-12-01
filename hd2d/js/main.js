@@ -5,7 +5,7 @@
    ========================================================= */
 /* global ASSETS, DATA */
 import * as THREE from 'three';
-import { createSim } from './sim.js';
+import { createSim, jobInfo } from './sim.js';
 import { MAPS, toL, toW } from './maps.js';
 import { BUILDERS, animateWorld } from './world.js';
 import { Engine, PRESETS, summarize } from './engine.js';
@@ -14,6 +14,7 @@ import { View } from './view.js';
 import { UI } from './ui.js';
 import { Audio } from './audio.js';
 import { U } from './shaders.js';
+import { jobView } from './job-views.js';
 
 const SAVE_KEY = 'hd2dDemo.v1';
 const params = new URLSearchParams(location.search);
@@ -27,14 +28,19 @@ const App = {
   async boot() {
     const bar = document.getElementById('loadBar');
     await ASSETS.load(p => { bar.style.width = (p * 70).toFixed(0) + '%'; });
-    this.save = Object.assign({ settings: { preset: guessPreset(), fps: true, auto: false, sfx: true }, map: 'town', bench: [] }, store.load() || {});
+    const loaded = store.load();
+    this.save = Object.assign({ settings: { preset: guessPreset(), fps: true, auto: false, sfx: true }, map: 'town', bench: [], job: null }, loaded || {});
+    const askJob = !this.save.job && !params.get('job');
+    const wantJob = params.get('job') || this.save.job || 'hanma';
+    this.save.job = jobInfo(wantJob)?.playableHere ? wantJob : 'hanma';
     if (params.get('q') && PRESETS[params.get('q')]) this.save.settings.preset = params.get('q');
     this.engine = new Engine(document.getElementById('gl'), document.getElementById('stage'));
     this.fx = new FX(this.engine);
     this.view = new View(this.engine, this.fx);
     this.audio = new Audio(this);
-    this.sim = createSim({ lv: 12 });
+    this.sim = createSim({ lv: 12, job: this.save.job });
     this.ui = new UI(this);
+    this.ui.icons();
     this.ui.bindInput(this.sim);
     this.view.onStrike = () => this.audio.clang();
     const q = this.save.settings.preset === 'custom' ? { ...PRESETS.mid, ...(this.save.settings.custom || {}) } : PRESETS[this.save.settings.preset];
@@ -47,6 +53,7 @@ const App = {
     document.getElementById('load').remove();
     this.last = performance.now(); requestAnimationFrame(t => this.frame(t));
     if (params.get('boss')) setTimeout(() => { this.sim.S.mons.forEach(m => { m.hp = 0; m.dead = 2.3; }); this.sim.dev.boss(); }, 300);
+    if (askJob && !params.get('bench')) this.ui.openPicker(true);
     if (params.get('bench')) setTimeout(() => this.bench(+params.get('bench') || 15), 1500);
     window.HD2D = this;
   },
@@ -72,6 +79,11 @@ const App = {
     if (!first) this.ui.banner(M.name, M.sub);
   },
   get world() { return this.world_; },
+  setJob(id) {
+    if (!this.sim.setJob(id)) return;
+    this.save.job = id; this.persist();
+    this.ui.icons(); this.ui.awake(false); this.ui.toast(`${this.sim.job.name} — ${this.sim.job.role}`);
+  },
   press(k) {
     if (this.ui.dlg) { if (k === 'I' || k === 'A') this.ui.dlgNext(); return; }
     if (k === 'P') return this.sim.usePotion();
@@ -119,6 +131,10 @@ const App = {
         case 'hit': A.hit(e.power, e.crit); break;
         case 'roar': A.roar(); break;
         case 'dash': A.whoosh(); break;
+        case 'job': ui.icons(); break;
+        case 'ironSlash': A.whoosh(); break;
+        case 'blade': A.whoosh(); break;
+        case 'parry': A.clang(); break;
         case 'heal': ui.num({ x: e.x, y: e.y, h: 70, v: e.v, tier: -2 }); break;
         case 'colBurst': if (e.i === 0) A.quake(); break;
         case 'bossSpawn': A.roar(); break;
@@ -137,9 +153,10 @@ const App = {
     this.view.update(this.sim, el, t);
     const hp = this.view.updateCamera(this.sim, el, true);
     animateWorld(W, t, el, hp);
+    this.fx.syncDynamic(this.sim, this.view);
     this.fx.update(el, this.sim);
     const g = this.engine.grade.uniforms;
-    g.uFocus.value = this.view.focusY ?? .5; g.uDark.value = this.sim.S.dark; g.uAwake.value += ((this.sim.H.T ? 1 : 0) - g.uAwake.value) * Math.min(1, el * 4); g.uFlash.value = this.fx.flash * .35;
+    g.uFocus.value = this.view.focusY ?? .5; g.uBand.value = this.ui.land ? .3 : .22; g.uAwakeCol.value.set(...jobView(this.sim.job.id).edge); g.uDark.value = this.sim.S.dark; g.uAwake.value += ((this.sim.H.T ? 1 : 0) - g.uAwake.value) * Math.min(1, el * 4); g.uFlash.value = this.fx.flash * .35;
     this.engine.bloom.strength = .7 + this.fx.flash * 1.2 + (this.sim.H.T ? .15 : 0);
     if (W.barrier) W.barrier.material.opacity += ((this.sim.S.gateClosed ? .55 : 0) - W.barrier.material.opacity) * Math.min(1, el * 4);
     if (W.rune) W.rune.mat.opacity = this.sim.S.boss && !this.sim.S.boss.dead ? .9 + Math.sin(t * 6) * .1 : .45;
@@ -172,7 +189,12 @@ const App = {
   },
   toggleFps(v) { if (v === undefined) v = !this.save.settings.fps; this.save.settings.fps = v; document.getElementById('fpsBox').hidden = !v; this.persist(); },
   persist() { store.write(this.save); },
-  onResize() { if (this.engine) this.engine.resize(390, 844); },
+  onResize(W = 390, H = 844, scale = 1) {
+    if (!this.engine) return;
+    this.engine.maxDpr = Math.min(2, scale * (window.devicePixelRatio || 1));
+    this.engine.setPixelRatio(); this.engine.resize(W, H);
+    if (this.world_) for (const p of this.world_.particles) if (p.material.uniforms.uPR) p.material.uniforms.uPR.value = this.engine.pixelRatio;
+  },
   /** 성능 측정: 자동 조작(이동·공격·스킬)으로 N초간 프레임 시간을 기록 */
   bench(sec = 15) {
     return new Promise(res => {
@@ -187,7 +209,7 @@ const App = {
           const rec = this.benchRec.slice(30); this.benchRec = null;
           const r = summarize(rec);
           const gl = this.engine.renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
-          Object.assign(r, { map: S.map.name, label: this.save.settings.preset === 'custom' ? '사용자' : this.engine.q.label, preset: this.save.settings.preset, pr: +this.engine.pixelRatio.toFixed(2), w: Math.round(390 * this.engine.pixelRatio), h: Math.round(844 * this.engine.pixelRatio),
+          Object.assign(r, { job: this.sim.job.id, orient: this.ui.land ? 'landscape' : 'portrait', map: S.map.name, label: this.save.settings.preset === 'custom' ? '사용자' : this.engine.q.label, preset: this.save.settings.preset, pr: +this.engine.pixelRatio.toFixed(2), w: Math.round(this.ui.W * this.engine.pixelRatio), h: Math.round(this.ui.H * this.engine.pixelRatio),
             gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown', calls: this.engine.renderer.info.render.calls, tris: this.engine.renderer.info.render.triangles, at: new Date().toISOString().slice(0, 16).replace('T', ' ') });
           this.save.bench = (this.save.bench || []).concat([r]).slice(-20); this.persist();
           window.__bench = r; console.log('[HD2D bench]', JSON.stringify(r));

@@ -64,9 +64,12 @@ export class SpriteActor {
     if (this.sil) { this.sil.scale.copy(this.mesh.scale); this.sil.position.copy(this.mesh.position); this.silMat.uniforms.uFrame.value.set(t.offset.x, t.offset.y, t.repeat.x, t.repeat.y); }
     this.fw = f.sw * k;
   }
+  /** 프레임 이미지가 바뀌면(철혈 무기 합성 캔버스 등) 액터별로 캐시한 텍스처로 교체 — 재업로드·해제 반복 방지 */
   swapImage(img) {
-    const t = baseTexture(img).clone(); t.repeat.copy(this.texture.repeat); t.offset.copy(this.texture.offset);
-    this.texture.dispose(); this.texture = t; this.mat.map = t; this.mat.emissiveMap = t; this.mesh.customDepthMaterial.map = t;
+    this.texCache = this.texCache || new Map([[this.texture.image, this.texture]]);
+    let t = this.texCache.get(img);
+    if (!t) { t = baseTexture(img).clone(); this.texCache.set(img, t); }
+    this.texture = t; this.mat.map = t; this.mat.emissiveMap = t; this.mesh.customDepthMaterial.map = t;
     if (this.silMat) this.silMat.uniforms.map.value = t;
     this.iw = img.width; this.ih = img.height;
   }

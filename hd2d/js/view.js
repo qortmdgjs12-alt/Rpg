@@ -1,17 +1,59 @@
 /* =========================================================
    뷰 — sim 상태를 읽어 3D 액터·카메라를 갱신한다 (로직 변경 없음)
    ========================================================= */
-/* global ASSETS, DATA */
+/* global ASSETS, DATA, IRON_ART, ARCA_ART */
 import * as THREE from 'three';
 import { PX, toW } from './maps.js';
 import { SpriteActor, baseTexture } from './sprites.js';
 import { pixelPerson } from './textures.js';
 import { HERO_CONST } from './sim.js';
+import { jobView } from './job-views.js';
 
 const { BASIC_HIT_TIME, COLLAPSE_HIT_TIME, HERO_HURT_TIME } = HERO_CONST;
 
+/** 직업별 프레임 공급자. 철혈·아르카는 본편 IRON_ART / ARCA_ART 를 그대로 호출한다 */
+export function heroFrame(H, jobId = 'hanma') {
+  if (jobId === 'ironblood') return ironFrame(H);
+  if (jobId === 'arca') return arcaFrame(H);
+  return hanmaFrame(H);
+}
+/** 본편 heroFrame() 철혈 분기 이식 — 대검 타격 프레임(정면 4번째, 후면·측면 3번째 칸) */
+function ironFrame(H) {
+  const IRON = HERO_CONST.IRON;
+  const dir = H.dir === 'd' ? 'd' : H.dir === 'u' ? 'u' : 's';
+  const frame = (name, time, column) => IRON_ART.frame(name, time, H.T, undefined, column);
+  if (H.dead) return frame('death', H.dead, Math.min(5, Math.floor(H.dead * 8)));
+  if (H.st === 'atk') {
+    const hit = IRON.HIT[Number(H.combo === 3)];
+    let column = H.t < hit / 2 ? 0 : 1;
+    if (dir === 'd' && H.t >= hit * .78) column = 2;
+    if (H.hitDone) column = dir === 'd' || H.t >= hit + .12 ? 3 : 2;
+    return frame('atk_' + dir, 0, column);
+  }
+  if (H.st === 'q') {
+    const released = H.hitDone;
+    if (dir !== 's') return frame('atk_' + dir, 0, released ? (dir === 'd' || H.t >= .32 ? 3 : 2) : H.t < .10 ? 0 : 1);
+    if (H.t >= .31) return frame('skill', 0, 4);
+    return frame('skill', 0, released ? 2 : H.t < .1 ? 0 : 1);
+  }
+  if (H.st === 'dash') { const column = Math.min(2, Math.floor(H.t * 14)); return dir === 's' ? frame('dash', 0, column) : frame('walk_' + dir, 0, column * 2); }
+  if (H.hurt > 0) return frame('hurt', HERO_HURT_TIME - H.hurt, H.hurt > .15 ? 0 : 1);
+  if (H.st === 'e') return dir === 's' ? frame('skill', 0, 0) : frame('idle_' + dir, 0);
+  return frame((H.st === 'walk' ? 'walk_' : 'idle_') + dir, H.t2);
+}
+/** 본편 heroFrame() 아르카 분기 이식 (전용 시트가 없으면 ARCA_ART 의 임시 픽셀 프레임) */
+function arcaFrame(H) {
+  const dir = H.dir === 'd' ? 'd' : H.dir === 'u' ? 'u' : 's';
+  const frame = (name, time, column) => ARCA_ART.frame(name, time, H.T, column);
+  if (H.dead) return frame('death', H.dead, Math.min(5, Math.floor(H.dead * 8)));
+  if (H.st === 'atk') return frame('atk_' + dir, 0, H.hitDone ? H.t > .24 ? 3 : 2 : H.t > .055 ? 1 : 0);
+  if (H.st === 'q' || H.st === 'e') return frame('skill', 0, Math.min(4, Math.floor(H.t * 12)));
+  if (H.st === 'dash' || H.st === 'blink') return frame('dash', 0, Math.min(2, Math.floor(H.t * 18)));
+  if (H.hurt > 0) return frame('hurt', 0, H.hurt > .15 ? 0 : 1);
+  return frame((H.st === 'walk' ? 'walk_' : 'idle_') + dir, H.t2);
+}
 /** 본편 heroFrame() 의 외부 시트 분기를 그대로 옮김 (96×96, 기준점 48,90) */
-export function heroFrame(H) {
+function hanmaFrame(H) {
   const sheet = H.T && ASSETS.get('hero_t').src === 'file' ? 'hero_t' : 'hero';
   const frame = (animation, time, index) => ASSETS.frame(sheet, animation, time, { index });
   const dir = H.dir === 'u' ? 'u' : H.dir === 'd' ? 'd' : 's';
@@ -92,7 +134,8 @@ export class View {
     const S = sim.S, H = sim.H, W = this.W;
     // ---------- 영웅
     const hp = this.wpos(H.x, H.y); this.hero.root.position.copy(hp);
-    const f = heroFrame(H); this.hero.setFrame(f, H.dir === 'l');
+    this.jobId = sim.job.id;
+    const f = heroFrame(H, this.jobId); this.hero.setFrame(f, H.dir === 'l');
     if (H.hurt > 0 && ((S.tGame * 30) | 0) % 2) this.hero.flash = .016;
     this.hero.update(dt);
     // 해방 시 붉은 광원 + 오라
@@ -100,7 +143,9 @@ export class View {
     this.heroLight.position.set(hp.x, hp.y + 1.2, hp.z + .4);
     this.heroLight.intensity += ((awake ? 6 : 0) + this.fx.heroLightPulse * 30 - this.heroLight.intensity) * Math.min(1, dt * 8);
     this.fillLight.position.set(hp.x, hp.y + 1.6, hp.z + 1.4);
-    if (H.T) this.fx.aura(hp, dt);
+    const JV = jobView(this.jobId); this.heroLight.color.setHex(JV.light);
+    if (H.T) this.fx.aura(hp, dt, 1, this.jobId);
+    if (this.hero.silMat) this.hero.silMat.uniforms.color.value.set(JV.sil);
     // ---------- 몬스터
     const seen = new Set();
     for (const m of S.mons) {
@@ -136,10 +181,10 @@ export class View {
     this.ghosts = this.ghosts.filter(g => { if (g.t >= .25) { g.m.removeFromParent(); g.m.material.map.dispose(); g.m.material.dispose(); return false; } return true; });
   }
   ghost(H) {
-    const f = heroFrame(H); if (!f) return;
+    const f = heroFrame(H, this.jobId); if (!f) return;
     const tex = baseTexture(f.img).clone(); const iw = f.img.width, ih = f.img.height;
     tex.repeat.set(f.sw / iw, f.sh / ih); tex.offset.set(f.sx / iw, 1 - (f.sy + f.sh) / ih);
-    const mat = new THREE.MeshBasicMaterial({ map: tex, color: H.T ? new THREE.Color(2.2, .25, .15) : new THREE.Color(.8, .85, 1.2), transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, alphaTest: .3, side: THREE.DoubleSide });
+    const JV = jobView(this.jobId); const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(...(H.T ? JV.ghost : JV.ghostN)), transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, alphaTest: .3, side: THREE.DoubleSide });
     const m = new THREE.Mesh(this.hero.mesh.geometry, mat);
     m.matrixAutoUpdate = false; this.hero.mesh.updateWorldMatrix(true, false); m.matrix.copy(this.hero.mesh.matrixWorld); m.renderOrder = 15;
     this.W.scene.add(m); this.ghosts.push({ m, t: 0 });
@@ -194,11 +239,15 @@ export class View {
     const W = this.W, c = W.map.cam, cam = this.engine.camera, H = sim.H, S = sim.S;
     if (cam.fov !== c.fov) { cam.fov = c.fov; cam.updateProjectionMatrix(); }
     const hp = this.wpos(H.x, H.y);
-    const tx = Math.max(c.minX, Math.min(c.maxX, hp.x)), tz = Math.max(c.minZ, Math.min(c.maxZ, hp.z));
+    // 세로: 가로 시야 폭 c.width 보장. 가로(16:9 이상): 16:9 기준 폭 c.wide 로 거리를 정하고, 더 넓은 화면은 그만큼 더 보여 준다.
+    const land = cam.aspect > 1, th = Math.tan(cam.fov * Math.PI / 360);
+    const dist = c.dist || (land ? (c.wide / 2) / (th * 16 / 9) : (c.width / 2) / (th * cam.aspect));
+    let tx;
+    if (land && c.area) { const hw = dist * th * cam.aspect * .92, lo = c.area[0] + hw, hi = c.area[1] - hw; tx = lo > hi ? (c.area[0] + c.area[1]) / 2 : Math.max(lo, Math.min(hi, hp.x)); }
+    else tx = Math.max(c.minX, Math.min(c.maxX, hp.x));
+    const tz = Math.max(c.minZ, Math.min(c.maxZ, hp.z));
     const target = new THREE.Vector3(tx, hp.y * .6 + .9, tz + .6);
     const pitch = c.pitch * Math.PI / 180, yaw = (c.yaw || 0) * Math.PI / 180;
-    // 세로 화면에서도 가로 시야 폭(c.width m)을 보장하도록 거리 계산
-    const dist = c.dist || (c.width / 2) / (Math.tan(cam.fov * Math.PI / 360) * cam.aspect);
     const off = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist);
     if (this.first) { this.camLook.copy(target); this.first = false; }
     this.camLook.lerp(target, 1 - Math.pow(.001, dt));
@@ -207,7 +256,9 @@ export class View {
     cam.lookAt(this.camLook);
     // 그림자 카메라를 주인공 주변에 맞춤 (텍셀 단위 스냅으로 떨림 방지)
     if (W.moon && W.moon.isDirectionalLight) {
-      const L = W.moon, size = L.shadow.mapSize.x || 1024, texel = 38 / size;
+      const L = W.moon, half = Math.max(19, Math.ceil(dist * th * cam.aspect * 1.25)), sc = L.shadow.camera;
+      if (sc.right !== half) { sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.updateProjectionMatrix(); }
+      const size = L.shadow.mapSize.x || 1024, texel = half * 2 / size;
       const fx = Math.round(this.camLook.x / texel) * texel, fz = Math.round(this.camLook.z / texel) * texel;
       L.target.position.set(fx, 0, fz); L.position.set(fx + W.moonDir.x, W.moonDir.y, fz + W.moonDir.z);
     }

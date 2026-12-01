@@ -159,10 +159,10 @@ export const GradeShader = {
   name: 'HD2DGrade',
   uniforms: {
     tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(390, 844) }, uFocus: { value: .55 }, uBand: { value: .22 }, uBlur: { value: 1 }, uDof: { value: 1 },
-    uVig: { value: .9 }, uDark: { value: 0 }, uAwake: { value: 0 }, uLift: { value: new THREE.Vector3(.012, .014, .03) }, uSat: { value: 1.08 }, uFlash: { value: 0 }, uFade: { value: 0 },
+    uVig: { value: .9 }, uDark: { value: 0 }, uAwake: { value: 0 }, uLift: { value: new THREE.Vector3(.012, .014, .03) }, uSat: { value: 1.08 }, uFlash: { value: 0 }, uFade: { value: 0 }, uAwakeCol: { value: new THREE.Vector3(.45, .03, .02) },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uFocus, uBand, uBlur, uDof, uVig, uDark, uAwake, uSat, uFlash, uFade; uniform vec3 uLift; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uFocus, uBand, uBlur, uDof, uVig, uDark, uAwake, uSat, uFlash, uFade; uniform vec3 uLift, uAwakeCol; varying vec2 vUv;
     void main(){
       vec4 c = texture2D(tDiffuse, vUv);
       if (uDof > .5) {
@@ -179,7 +179,7 @@ export const GradeShader = {
       vec2 q = vUv - .5; q.x *= uRes.x / uRes.y * 1.6; float v = smoothstep(.35, .95, length(q));
       c.rgb *= 1. - v * .55 * uVig;
       c.rgb = mix(c.rgb, c.rgb * vec3(.55, .2, .2), uDark * .5);
-      c.rgb += vec3(.45, .03, .02) * v * (uAwake * .55 + uDark * .4);
+      c.rgb += uAwakeCol * v * (uAwake * .55 + uDark * .4);
       c.rgb += vec3(1., .85, .7) * uFlash;
       c.rgb *= 1. - uFade;
       gl_FragColor = c;

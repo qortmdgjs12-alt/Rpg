@@ -1,45 +1,77 @@
 /* =========================================================
    HUD · 터치 입력 · 대화 · 설정 · 성능 표시 (DOM)
-   본편과 같은 390×844 세로 스테이지, 같은 버튼 배치·키 매핑을 따른다.
+   v2: 세로(390×844 기준)·가로(높이 430 기준, 16:9 이상 확장) 두 배치. 버튼은 화면 모서리에 앵커.
+   키: 1 기본 공격 · 2 공격 스킬 · 3 이동 스킬 · 4 특수 스킬 · 5 각성 · 6 물약 · WASD/방향키 이동
    ========================================================= */
-/* global ASSETS, DATA */
+/* global ASSETS, DATA, JOBS, COMBAT_CORE */
 import * as THREE from 'three';
 import { toW, PX } from './maps.js';
+import { jobView } from './job-views.js';
+import { jobInfo, JOB_IDS } from './sim.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/** 물리 키 → 논리 키 (Shift 상태와 무관하게 이동 키가 눌린 채 남지 않도록 code 기준) */
+const CODE = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight' };
+export const KEYMAP = {
+  Digit1: 'A', Numpad1: 'A', Digit2: 'Q', Numpad2: 'Q', Digit3: 'W', Numpad3: 'W', Digit4: 'E', Numpad4: 'E', Digit5: 'R', Numpad5: 'R', Digit6: 'P', Numpad6: 'P',
+  KeyZ: 'A', Space: 'A', KeyQ: 'Q', KeyE: 'E', KeyR: 'R', ShiftLeft: 'D', ShiftRight: 'D', KeyF: 'I', Enter: 'I', NumpadEnter: 'I',
+};
+export const PORTRAIT = { w: 390, h: 844 }, LAND_H = 430;
 
 export class UI {
   constructor(app) {
     this.app = app; this.labels = []; this.bars = new Map(); this.v = new THREE.Vector3();
-    this.stage = $('stage'); this.layer = $('labels');
+    this.stage = $('stage'); this.layer = $('labels'); this.W = 390; this.H = 844;
     this.title = document.createElement('div'); this.title.className = 'lb earned-title hero-title'; this.title.textContent = '한림고등학교최고아웃풋'; this.layer.appendChild(this.title);
     this.hint = document.createElement('div'); this.hint.className = 'lb hint'; this.layer.appendChild(this.hint); this.hint.hidden = true;
-    this.icons();
-    this.fit(); addEventListener('resize', () => this.fit());
+    const fine = matchMedia('(pointer: fine)'); const pc = () => document.body.classList.toggle('pc', fine.matches || !('ontouchstart' in window));
+    pc(); fine.addEventListener && fine.addEventListener('change', pc);
+    this.fit(); addEventListener('resize', () => this.fit()); addEventListener('orientationchange', () => setTimeout(() => this.fit(), 120));
   }
+  get job() { return this.app.sim.job; }
+  /** 직업에 맞춰 초상·이름·자원·아이콘 갱신 (본편 manifest 키 규칙: icon.skill.<job>.<k>_<n|t>) */
   icons() {
+    const J = this.job, V = jobView(J.id), T = this.app.sim.H && this.app.sim.H.T;
     const set = (sel, key) => { const el = document.querySelector(sel); if (el) el.src = ASSETS.url(key); };
-    set('#bA img', 'icon.equip.weapon'); set('#bQ img', 'icon.skill.q_n'); set('#bW img', 'icon.skill.w_n'); set('#bE img', 'icon.skill.e_n'); set('#bR img', 'icon.skill.r_n'); set('#bP img', 'icon.mat.potion');
-    $('por').src = ASSETS.url('portrait.hero_n');
-    $('heroName').textContent = DATA.heroDisplay.name; $('heroEpithet').textContent = DATA.heroDisplay.epithet;
+    for (const k of ['A', 'Q', 'W', 'E', 'R']) set(`#b${k} img`, V.icon(k, T));
+    set('#bP img', 'icon.mat.potion');
+    $('por').src = ASSETS.url(J.portraits ? J.portraits[T ? 1 : 0] : 'portrait.hero_n');
+    $('heroName').textContent = J.name; $('heroEpithet').textContent = J.epithet || '';
+    $('resName').textContent = J.resource || '투기';
+    for (const id of JOB_IDS) document.body.classList.toggle('job-' + id, id === J.id);
+    for (const [k, b] of [['Q', 'bQ'], ['W', 'bW'], ['E', 'bE'], ['R', 'bR']]) $(b).setAttribute('aria-label', `${J.skills[k].name} (${{ Q: 2, W: 3, E: 4, R: 5 }[k]})`);
+    $('bA').setAttribute('aria-label', `${J.skills.A.name} (1)`);
   }
   awake(on) {
     document.body.classList.toggle('awake', on);
-    const set = (sel, k) => { document.querySelector(sel).src = ASSETS.url(k); };
-    const s = on ? 't' : 'n'; set('#bQ img', 'icon.skill.q_' + s); set('#bW img', 'icon.skill.w_' + s); set('#bE img', 'icon.skill.e_' + s); set('#bR img', 'icon.skill.r_' + s);
-    $('por').src = ASSETS.url(on ? 'portrait.hero_t' : 'portrait.hero_n'); $('rTxt').textContent = on ? 'ON' : 'OFF';
+    this.icons(); $('rTxt').textContent = on ? 'ON' : 'OFF';
   }
-  fit() { const s = Math.min(innerWidth / 390, innerHeight / 844); this.scale = s; this.stage.style.transform = `scale(${s})`; this.app.onResize && this.app.onResize(); }
+  /** 화면 비율에 맞춰 논리 스테이지 크기를 정한다. 세로: 폭 390 기준, 가로: 높이 430 기준(16:9 → 764×430, 더 넓으면 가로 확장) */
+  fit() {
+    const iw = innerWidth, ih = innerHeight, land = iw > ih;
+    let W, H;
+    if (land) { H = LAND_H; W = Math.round(Math.max(H * 4 / 3, H * iw / ih)); }
+    else { W = PORTRAIT.w; H = Math.round(Math.max(PORTRAIT.h * .82, W * ih / iw)); if (H > 980) { W = Math.round(W * H / 980); H = 980; } }
+    const s = Math.min(iw / W, ih / H);
+    this.W = W; this.H = H; this.scale = s; this.land = land;
+    Object.assign(this.stage.style, { width: W + 'px', height: H + 'px', transform: `scale(${s})` });
+    document.body.classList.toggle('land', land);
+    this.app.onResize && this.app.onResize(W, H, s, land);
+  }
 
   // ---------------------------------------------------------------- 입력
   bindInput(sim) {
     const IN = sim.S.input, st = this.stage;
-    const local = e => { const r = st.getBoundingClientRect(), s = r.width / 390; return [(e.clientX - r.left) / s, (e.clientY - r.top) / s]; };
-    const J = [86, 676];
+    const local = e => { const r = st.getBoundingClientRect(), s = r.width / this.W; return [(e.clientX - r.left) / s, (e.clientY - r.top) / s]; };
+    let J = [0, 0];
     const moveJoy = ([x, y]) => { let dx = x - J[0], dy = y - J[1]; const d = Math.hypot(dx, dy), m = 40; if (d > m) { dx *= m / d; dy *= m / d; } IN.jx = dx / m; IN.jy = dy / m; $('knob').style.transform = `translate(${dx}px,${dy}px)`; };
     const z = $('joyZone'); let joyId = null;
-    z.addEventListener('pointerdown', e => { joyId = e.pointerId; z.setPointerCapture(e.pointerId); moveJoy(local(e)); this.app.audio.unlock(); });
+    z.addEventListener('pointerdown', e => {
+      const r = $('joy').getBoundingClientRect(), sr = st.getBoundingClientRect(), s = sr.width / this.W;
+      J = [(r.left + r.width / 2 - sr.left) / s, (r.top + r.height / 2 - sr.top) / s];
+      joyId = e.pointerId; z.setPointerCapture(e.pointerId); moveJoy(local(e)); this.app.audio.unlock();
+    });
     z.addEventListener('pointermove', e => { if (e.pointerId === joyId) moveJoy(local(e)); });
     const end = e => { if (e.pointerId === joyId) { joyId = null; IN.jx = IN.jy = 0; $('knob').style.transform = ''; } };
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => z.addEventListener(t, end));
@@ -48,35 +80,55 @@ export class UI {
     btn('bA', 'A'); btn('bQ', 'Q'); btn('bW', 'W'); btn('bE', 'E'); btn('bR', 'R'); btn('bD', 'D'); btn('bP', 'P'); btn('bI', 'I');
     addEventListener('keydown', e => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-      this.app.audio.unlock(); IN.keys[e.key] = 1;
-      if (this.dlg) { if (['Enter', ' ', 'f', 'F', 'z', 'Z', 'Escape'].includes(e.key)) { e.preventDefault(); this.dlgNext(); } return; }
-      const m = { z: 'A', Z: 'A', ' ': 'A', q: 'Q', Q: 'Q', w: 'W', W: 'W', e: 'E', E: 'E', r: 'R', R: 'R', Shift: 'D', f: 'I', F: 'I', Enter: 'I', '1': 'P' }[e.key];
-      if (e.key === 'Escape') { this.closeSettings(); return; }
+      this.app.audio.unlock();
+      const mk = CODE[e.code]; if (mk) IN.keys[mk] = 1;
+      if (this.dlg) { if (['Enter', 'Space', 'KeyF', 'KeyZ', 'Digit1', 'Escape'].includes(e.code)) { e.preventDefault(); this.dlgNext(); } return; }
+      if (e.key === 'Escape') { this.closeSettings(); this.closePicker(); return; }
       if (e.key === 'F2' || e.key === '`') { this.app.toggleFps(); return; }
+      if (!$('settings').hidden || !$('picker').hidden) return;
+      const m = KEYMAP[e.code];
       if (m && !e.repeat) { this.app.press(m); if (m === 'A') IN.hold = true; }
-      if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
+      if (m || mk || e.code === 'Space') e.preventDefault();
     });
-    addEventListener('keyup', e => { IN.keys[e.key] = 0; if (['z', 'Z', ' '].includes(e.key)) IN.hold = false; });
+    addEventListener('keyup', e => { const mk = CODE[e.code]; if (mk) IN.keys[mk] = 0; if (KEYMAP[e.code] === 'A') IN.hold = false; });
     addEventListener('blur', () => { IN.keys = {}; IN.hold = false; IN.jx = IN.jy = 0; });
-    document.addEventListener('touchmove', e => { if (!e.target.closest('.scroll')) e.preventDefault(); }, { passive: false });
+    document.addEventListener('touchmove', e => { if (!e.target.closest('.scroll,.card')) e.preventDefault(); }, { passive: false });
     addEventListener('contextmenu', e => e.preventDefault());
     $('bSet').onclick = () => this.openSettings();
     $('fpsBox').onclick = () => this.openSettings();
+    $('porBtn').onclick = () => this.openPicker();
   }
+
+  // ---------------------------------------------------------------- 캐릭터 선택
+  openPicker(first) {
+    const A = this.app, cur = A.sim.job.id; A.sim.S.paused = true;
+    $('pickBody').innerHTML = JOB_IDS.map(id => {
+      const j = jobInfo(id), tag = j.hd2d === 'ready' ? '' : j.hd2d === 'experimental' ? '<i class="tag exp">실험</i>' : '<i class="tag wip">준비 중</i>';
+      const art = j.art ? ASSETS.url(j.art) : '';
+      return `<button class="pick ${id === cur ? 'on' : ''}" data-j="${id}" ${j.playableHere ? '' : 'disabled'}>${tag}${art ? `<img src="${art}" alt="">` : '<div style="height:96px;background:#0c0d11"></div>'}<b>${esc(j.name)}</b><small>${esc(j.role || '')}${j.epithet ? ' · ' + esc(j.epithet) : ''}</small><small>${j.skills ? esc(['Q', 'W', 'E', 'R'].map(k => j.skills[k].name).join(' · ')) : '본편 준비 중 — 확장 슬롯만 연결됨'}</small></button>`;
+    }).join('');
+    $('picker').hidden = false;
+    $('pickBody').querySelectorAll('[data-j]').forEach(b => b.onclick = () => { A.setJob(b.dataset.j); this.closePicker(); });
+    if (first) this.toast('캐릭터를 고르세요 · 언제든 왼쪽 위 초상을 눌러 바꿀 수 있어요', 2600);
+  }
+  closePicker() { if ($('picker').hidden) return; $('picker').hidden = true; if (!this.dlg && $('settings').hidden) this.app.sim.S.paused = false; }
 
   // ---------------------------------------------------------------- 프레임마다
   project(world, out) {
     const cam = this.app.engine.camera; this.v.copy(world).project(cam);
-    out.x = (this.v.x + 1) / 2 * 390; out.y = (1 - this.v.y) / 2 * 844; out.vis = this.v.z < 1; return out;
+    out.x = (this.v.x + 1) / 2 * this.W; out.y = (1 - this.v.y) / 2 * this.H; out.vis = this.v.z < 1; return out;
   }
   lpos(x, y, h, out = {}) { const [X, Z] = toW(x, y); const W = this.app.world; return this.project(this.v.set(X, W.map.heightAt(X, Z) + h * PX, Z), out); }
   tick(sim, dt) {
     const H = sim.H, S = sim.S;
     $('hpf').style.width = (100 * H.hp / H.max).toFixed(1) + '%'; $('hpT').textContent = `${Math.ceil(H.hp)}/${H.max}`;
     $('tgf').style.width = H.tg.toFixed(1) + '%'; $('tgT').textContent = Math.floor(H.tg);
+    const J = sim.job;
+    $('drainTxt').textContent = H.T ? `▼ ${jobView(J.id).awakeWord} 중 · ${J.resource} −${COMBAT_CORE.awakenDrain(J.id, {}, typeof ARCA_COMBAT !== 'undefined' && ARCA_COMBAT.drain).toFixed(0)}/s ` : '';
+    $('stateTxt').textContent = J.id === 'ironblood' && H.guard > 0 ? (H.parry > 0 ? '정밀 방어' : '절대방벽') : J.id === 'arca' && H.stack && H.stackT > 0 ? `마력 공명 ×${H.stack}` : '';
     document.body.classList.toggle('drain', H.T); document.body.classList.toggle('low', H.hp / H.max < .25 && !H.dead);
     $('lvT').textContent = 'Lv.' + S.lv;
-    const cdBtn = (k, id) => { const b = $(id), c = H.cd[k], tot = DATA.skills[k].cd * (H.T && k !== 'E' ? .75 : 1); b.classList.toggle('oncd', c > 0); if (c > 0) { b.querySelector('.cd').textContent = Math.ceil(c); b.querySelector('.cd').style.setProperty('--p', (c / tot * 100).toFixed(0) + '%'); } if (b._was && c <= 0) { b.classList.remove('ready'); void b.offsetWidth; b.classList.add('ready'); } b._was = c > 0; };
+    const cdBtn = (k, id) => { const b = $(id), c = H.cd[k], tot = Math.max(.01, J.skills[k].cd * COMBAT_CORE.cdMul(J.id, H, k, {}, typeof ARCA_COMBAT !== 'undefined' && ARCA_COMBAT.cooldown)); b.classList.toggle('oncd', c > 0); if (c > 0) { b.querySelector('.cd').textContent = Math.ceil(c); b.querySelector('.cd').style.setProperty('--p', (c / tot * 100).toFixed(0) + '%'); } if (b._was && c <= 0) { b.classList.remove('ready'); void b.offsetWidth; b.classList.add('ready'); } b._was = c > 0; };
     cdBtn('Q', 'bQ'); cdBtn('W', 'bW'); cdBtn('E', 'bE');
     // 영웅 칭호 (머리 위 금색)
     const hp = this.lpos(H.x, H.y, 92, {}); this.title.style.left = hp.x + 'px'; this.title.style.top = hp.y + 'px'; this.title.hidden = !hp.vis || H.dead > 0;
@@ -151,7 +203,7 @@ export class UI {
       <div class="srow chk"><label><input type="checkbox" id="sFps" ${s.fps ? 'checked' : ''}> FPS 표시</label><label><input type="checkbox" id="sAuto" ${s.auto ? 'checked' : ''}> 자동 품질</label><label><input type="checkbox" id="sSfx" ${s.sfx ? 'checked' : ''}> 효과음</label></div>
       <div class="srow"><button class="btn gold" id="sBench">성능 측정 (15초)</button><button class="btn" id="sClose">닫기</button></div>
       <div class="bench scroll">${B.length ? B.slice(-6).reverse().map(b => `<div><b>${esc(b.map)} · ${esc(b.label)}</b> ${b.w}×${b.h}@${b.pr}x — 평균 <b>${b.avgFps.toFixed(1)}</b> FPS · 1% ${b.low1Fps.toFixed(1)} · p95 ${b.p95Ms.toFixed(1)}ms · 30미만 ${(b.under30 * 100).toFixed(0)}%<br><i class="muted">${esc(b.gpu || '')} · ${esc(b.at)}</i></div>`).join('') : '<i class="muted">측정 기록 없음</i>'}</div>
-      <div class="srow dev"><span class="muted">테스트</span><button class="btn" data-go="town">마을</button><button class="btn" data-go="smithy">대장간</button><button class="btn" data-go="ruins">폐허</button><button class="btn" id="sBoss">펜리 소환</button><button class="btn" id="sTg">투기 100</button></div>
+      <div class="srow dev"><span class="muted">테스트</span><button class="btn" data-go="town">마을</button><button class="btn" data-go="smithy">대장간</button><button class="btn" data-go="ruins">폐허</button><button class="btn" id="sBoss">펜리 소환</button><button class="btn" id="sTg">자원 100</button><button class="btn" id="sJob">캐릭터</button></div>
       <div class="xs muted" style="margin-top:6px">데모 저장 키 <code>hd2dDemo.v1</code> — 본편 <code>pxrpg3.save</code>/<code>pxrpg3.dev</code> 와 분리. <a href="./" style="color:#e8d49a">본편으로 ▸</a></div>`;
     const upd = () => A.applyQuality({ res: +$('sRes').value / 100, shadow: $('sSh').value, reflect: $('sRef').value, post: $('sPost').checked, bloom: $('sBloom').checked, dof: $('sDof').checked }, 'custom');
     el.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { A.setPreset(b.dataset.q); this.openSettings(); });
@@ -163,10 +215,11 @@ export class UI {
     $('sBench').onclick = () => { this.closeSettings(); A.bench(15); };
     $('sClose').onclick = () => this.closeSettings();
     el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { this.closeSettings(); A.go(b.dataset.go); });
+    $('sJob').onclick = () => { this.closeSettings(); this.openPicker(); };
     $('sBoss').onclick = () => { this.closeSettings(); A.go('ruins').then(() => { A.sim.S.mons.forEach(m => { m.hp = 0; m.dead = 2.3; }); A.sim.dev.boss(); }); };
-    $('sTg').onclick = () => { A.sim.dev.tg(); this.toast('투기 100'); };
+    $('sTg').onclick = () => { A.sim.dev.tg(); this.toast(A.sim.job.resource + ' 100'); };
   }
-  closeSettings() { $('settings').hidden = true; if (!this.dlg) this.app.sim.S.paused = false; }
+  closeSettings() { $('settings').hidden = true; if (!this.dlg && $('picker').hidden) this.app.sim.S.paused = false; }
   fps(st, eng) {
     if (!st) return; const q = eng.q, r = eng.renderer.info.render;
     $('fpsBox').innerHTML = `<b class="${st.avgFps < 30 ? 'bad' : st.avgFps < 50 ? 'mid' : 'ok'}">${st.avgFps.toFixed(0)}</b> FPS · 1% ${st.low1Fps.toFixed(0)} · ${st.avgMs.toFixed(1)}ms<br>DC ${r.calls} · ${(r.triangles / 1000).toFixed(0)}k tri · ${esc(this.app.save.settings.preset === 'custom' ? '사용자' : q.label)} ${eng.pixelRatio.toFixed(2)}x`;

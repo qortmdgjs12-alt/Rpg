@@ -74,3 +74,21 @@
 ## 5. 사운드 (선택)
 
 현재 효과음은 WebAudio 로 합성한다. 교체 시 `assets/hd2d/sfx/` 에 OGG/MP3(44.1 kHz, 모노, −14 LUFS 내외): `hit_light`, `hit_heavy`, `crit`, `anvil_clang`, `roar`, `whoosh`, `awaken`, `quake`, 환경음 루프 `amb_town_night`, `amb_forge`, `amb_ruins_wind`.
+
+## 6. v2 — 직업 확장 (본편 manifest 키를 그대로 사용)
+
+HD-2D 데모는 본편 manifest 의 직업 키를 그대로 읽는다. 본편에 파일을 넣으면 데모에도 자동으로 반영된다.
+
+| 직업 | 키 | 상태 (main `97c79f3`) | HD-2D 에서 |
+|---|---|---|---|
+| 철혈 | `hero.ironblood`, `hero.ironblood_t`, `portrait.ironblood_*`, `icon.skill.ironblood.*`, `art.ironblood` | 외부 시트·초상·아이콘 적용됨 | 전용 시트로 플레이 |
+| 아르카 | `hero.arca`, `hero.arca_t`, `portrait.arca_*`, `icon.skill.arca.*`, `art.arca` | 시트 없음 → `ARCA_ART` 임시 픽셀, SVG 아이콘 | 임시 그림으로 실험 플레이. 시트(96×96, 기준점 48,90, 한마 유지로와 같은 13행 배열)가 들어오면 바로 반영 |
+| 흑영 | `hero.heukyeong`, `hero.heukyeong_t`, `portrait.heukyeong_*`, `icon.skill.heukyeong.*`, `art.heukyeong` *(제안)* | 카탈로그에 「준비 중」 | 선택 화면에 준비 중으로 표시. 같은 규격의 시트·아이콘·스킬 데이터가 필요 |
+
+추가로 HD-2D 에서만 쓰는 3D 이펙트 교체 슬롯(선택):
+
+| 파일 | 규격 | 용도 |
+|---|---|---|
+| `assets/hd2d/fx/iron_slash_arc.png` | 256×128 가산 혼합, 왼쪽 → 오른쪽 호 | 대검술 참격 (현재 링 지오메트리) |
+| `assets/hd2d/fx/iron_blade_wave.png` | 128×64 가산 혼합 | 천공참 검기 |
+| `assets/hd2d/fx/arca_orb.png`, `arca_rune_circle.png` | 64², 512² 알파 | 마력탄, 중력 붕괴·시간 왜곡 장판 (현재 셰이더 원) |

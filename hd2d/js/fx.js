@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { PX, ZK, toW } from './maps.js';
 import * as TX from './textures.js';
 import { teleMaterial } from './shaders.js';
+import { jobView } from './job-views.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const C = s => new THREE.Color(s);
@@ -71,13 +72,16 @@ export class FX {
     this.domeGeo = new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
     this.burstTex = this.makeBurst(); this.fangTex = this.makeFang();
     this.heroLightPulse = 0; this.flash = 0;
-    this.particleScale = 1;
+    this.particleScale = 1; this.blades = new Map(); this.magic = new Map(); this.guard = null;
   }
   setScene(W) { this.W = W; W.scene.add(this.root); this.clear(); }
   clear() {
     for (const it of this.items) it.obj.removeFromParent(); this.items = [];
     for (const [, v] of this.teles) v.removeFromParent(); this.teles.clear();
     this.add.p.length = 0; this.norm.p.length = 0; this.debris = [];
+    for (const m of (this.blades || new Map()).values()) m.removeFromParent(); this.blades = new Map();
+    for (const m of (this.magic || new Map()).values()) if (m !== true) m.removeFromParent(); this.magic = new Map();
+    if (this.guard) { this.guard.m.removeFromParent(); this.guard = null; }
   }
   wpos(x, y, h = 0) { const [X, Z] = toW(x, y); return new THREE.Vector3(X, (this.W ? this.W.map.heightAt(X, Z) : 0) + h * PX, Z); }
   pc(n) { return Math.max(1, Math.round(n * this.particleScale)); }
@@ -125,13 +129,80 @@ export class FX {
     for (let i = 0; i < this.pc(n); i++) this.debris.push({ x: p.x + rnd(-.15, .15), y: p.y + .1, z: p.z + rnd(-.15, .15), vx: rnd(-2, 2) * power, vy: rnd(3, 6.5) * power, vz: rnd(-1.5, 1.5) * power, rx: rnd(0, 6), ry: rnd(0, 6), vr: rnd(-12, 12), s: rnd(.6, 1.8), t: 0, life: rnd(.9, 1.6), floor: p.y, T });
   }
   /** 검붉은 투기 오라 (해방 중 매 프레임) */
-  aura(p, dt, intensity = 1) {
+  aura(p, dt, intensity = 1, jobId = 'hanma') {
+    const V = jobView(jobId);
     const n = Math.random() < dt * 60 * .9 * this.particleScale ? 2 : 0;
     for (let i = 0; i < n; i++) {
       const a = rnd(0, 6.28), r = rnd(.15, .55);
-      this.add.add({ x: p.x + Math.cos(a) * r, y: p.y + rnd(0, 1.6), z: p.z + Math.sin(a) * r * .6, vx: rnd(-.2, .2), vy: rnd(.8, 2.2), vz: rnd(-.2, .2), g: -1, life: rnd(.4, .9), s: rnd(.25, .5) * intensity, c0: C(['#ffd27a', '#ff6a2a', '#c02a1a'][i % 3]), c1: C('#3a0606'), hdr: 2.4, fadeIn: true });
-      this.norm.add({ x: p.x + Math.cos(a) * r * .8, y: p.y + rnd(.1, 1.2), z: p.z + Math.sin(a) * r * .5, vx: rnd(-.3, .3), vy: rnd(.6, 1.6), vz: rnd(-.2, .2), g: -.5, life: rnd(.5, 1), s: rnd(.5, .9), c0: C('#2a0406'), c1: C('#000000'), a: .55, shrink: -.6, fadeIn: true });
+      this.add.add({ x: p.x + Math.cos(a) * r, y: p.y + rnd(0, 1.6), z: p.z + Math.sin(a) * r * .6, vx: rnd(-.2, .2), vy: rnd(.8, 2.2), vz: rnd(-.2, .2), g: -1, life: rnd(.4, .9), s: rnd(.25, .5) * intensity, c0: C(V.aura[i % 3]), c1: C(jobId === 'hanma' ? '#3a0606' : V.aura[2]), hdr: 2.4, fadeIn: true });
+      this.norm.add({ x: p.x + Math.cos(a) * r * .8, y: p.y + rnd(.1, 1.2), z: p.z + Math.sin(a) * r * .5, vx: rnd(-.3, .3), vy: rnd(.6, 1.6), vz: rnd(-.2, .2), g: -.5, life: rnd(.5, 1), s: rnd(.5, .9), c0: C(V.smoke), c1: C('#000000'), a: jobId === 'hanma' ? .55 : .3, shrink: -.6, fadeIn: true });
     }
+  }
+
+  /** 철혈 대검 참격: 지면과 평행한 반원 호(3D) — 방향·폭은 본편 판정 값 그대로 */
+  slashArc(e) {
+    const p = this.wpos(e.x, e.y, 22), r = Math.max(.6, e.reach * PX * 1.1), span = Math.min(2.6, 1.2 + e.width / 18);
+    const g = new THREE.RingGeometry(r * .55, r, 28, 1, -span / 2, span); g.rotateX(-Math.PI / 2);
+    const col = e.holy ? '#ffdd83' : '#b9e2e8';
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: C(col).multiplyScalar(2.6), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    m.position.copy(p); m.rotation.y = -Math.atan2(Math.sin(e.angle) * ZK, Math.cos(e.angle)); m.renderOrder = 13;
+    this.item(m, e.heavy ? .26 : .2, k => { m.material.opacity = (1 - k) * (k < .15 ? k / .15 : 1); m.scale.setScalar(.85 + k * .25); m.rotation.z = 0; });
+    this.sparks(p, Math.cos(e.angle), Math.sin(e.angle), e.heavy ? 12 : 6, [col, '#ffffff'], 5);
+    if (e.heavy) this.ring(this.wpos(e.x, e.y), .2, 1.3, [col, '#6a8a98', '#2a3a44'], .3);
+  }
+  /** 절대방벽: 반투명 돔 + 정밀 방어 구간(0.22초)은 밝은 테두리 */
+  guardDome(e) {
+    const dome = new THREE.Mesh(this.domeGeo, new THREE.MeshBasicMaterial({ color: C('#a8d8e0').multiplyScalar(1.6), transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    dome.renderOrder = 12; this.root.add(dome); this.guard = { m: dome, t: 0, dur: e.dur };
+  }
+  /** 철혈 검기(천공참)·아르카 주문은 sim 상태를 매 프레임 따라 그린다 */
+  syncDynamic(sim, view) {
+    const S = sim.S, live = new Set();
+    for (const w of S.waves) {
+      if (!w.blade) continue; live.add(w);
+      let m = this.blades.get(w);
+      if (!m) {
+        const g = new THREE.RingGeometry(.35, .62, 20, 1, -1.1, 2.2); g.rotateX(-Math.PI / 2);
+        m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: C(w.col).multiplyScalar(3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+        m.renderOrder = 13; m.scale.setScalar(w.w / 23 * 1.6); this.root.add(m); this.blades.set(w, m);
+      }
+      m.position.copy(this.wpos(w.x, w.y, 20)); m.rotation.y = -Math.atan2(w.vy * ZK, w.vx); m.material.opacity = 1 - Math.pow(w.t / w.life, 2);
+      if (Math.random() < .7) this.add.add({ x: m.position.x, y: m.position.y, z: m.position.z, vx: 0, vy: .5, vz: 0, life: .3, s: .25, c0: C(w.col), hdr: 2.5 });
+    }
+    for (const [w, m] of this.blades) if (!live.has(w)) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); this.blades.delete(w); }
+    // 절대방벽 돔: 영웅을 따라다님
+    if (this.guard) {
+      const G = this.guard, H = sim.H; G.t += 1 / 60;
+      G.m.position.copy(this.wpos(H.x, H.y)); const k = Math.min(1, G.t / .12);
+      G.m.scale.set(1.1 * k, 1.5 * k, .9 * k); G.m.material.opacity = H.parry > 0 ? .55 : H.guard > 0 ? .22 : 0;
+      if (H.guard <= 0) { G.m.removeFromParent(); G.m.material.dispose(); this.guard = null; }
+    }
+    // 아르카: 마력탄(구체)·중력장·시간 왜곡(지면 원)·섬광
+    const E = S.magic; if (!E) return;
+    const seen = new Set();
+    const get = (o, make) => { seen.add(o); let m = this.magic.get(o); if (!m) { m = make(); this.root.add(m); this.magic.set(o, m); } return m; };
+    for (const o of E.orbs) {
+      const m = get(o, () => { const s = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: C('#c8a8ff').multiplyScalar(3) })); s.renderOrder = 13; return s; });
+      m.position.copy(this.wpos(o.x, o.y, 26)); m.scale.setScalar(o.radius * PX * .8);
+      this.add.add({ x: m.position.x, y: m.position.y, z: m.position.z, vx: 0, vy: .3, vz: 0, life: .35, s: .35, c0: C('#ba92f7'), c1: C('#3a1a6a'), hdr: 2.5 });
+    }
+    for (const z of E.zones) {
+      const col = z.kind === 'time' || z.kind === 'timeEcho' ? '#8ad8ff' : z.kind === 'meteor' ? '#ffb070' : '#b38bf1';
+      const m = get(z, () => { const d = new THREE.Mesh(this.discGeo, teleMaterial(col)); d.renderOrder = 4; return d; });
+      const r = z.radius * PX; m.position.copy(this.wpos(z.x, z.y)); m.position.y += .04; m.scale.set(r, 1, r);
+      m.material.uniforms.uP.value = z.kind === 'time' ? .5 + .5 * Math.sin(z.t * 6) : Math.min(1, z.t / (z.damageAt || z.life));
+      if (z.kind !== 'time' && Math.random() < .6) { const a = rnd(0, 6.28); this.add.add({ x: m.position.x + Math.cos(a) * r, y: m.position.y + .1, z: m.position.z + Math.sin(a) * r, vx: -Math.cos(a) * r * 2, vy: .6, vz: -Math.sin(a) * r * 2, life: .45, s: .25, c0: C(col), hdr: 2.5 }); }
+    }
+    for (const f of E.flashes) {
+      if (seen.has(f)) continue; seen.add(f);
+      if (!this.magic.has(f)) {
+        this.magic.set(f, true);
+        const p = this.wpos(f.x, f.y, f.kind === 'blink' ? 30 : 10);
+        if (f.kind === 'blink') { this.sprite(p, this.burstTex, 1.6, '#c8a8ff', .3, { grow: .8 }); this.sprite(this.wpos(f.tx, f.ty, 30), this.burstTex, 1.4, '#e0c8ff', .3, { grow: .6 }); }
+        else { this.sprite(p, this.burstTex, f.radius * PX * 2.5, f.meteor ? '#ffb070' : '#ba92f7', .3, { grow: .5 }); this.ring(this.wpos(f.x, f.y), .2, f.radius * PX * 1.3, f.meteor ? ['#ffe0b0', '#ff7a2a', '#5a1a0a'] : ['#ede6ff', '#ba92f7', '#3a1a6a'], .35); if (f.meteor || f.radius > 20) { this.debrisBurst(p, 10, f.meteor, 1); this.flash = Math.max(this.flash, .12); } }
+      }
+    }
+    for (const [o, m] of this.magic) if (!seen.has(o)) { if (m !== true) { m.removeFromParent(); if (m.material.dispose) m.material.dispose(); } this.magic.delete(o); }
   }
 
   // ---------------------------------------------------------- sim 이벤트
@@ -140,7 +211,7 @@ export class FX {
       case 'fx': return this.onFx(e.fx);
       case 'hit': {
         const p = this.wpos(e.x, e.y, e.h); const [dX, dZ] = [e.dx, e.dy * ZK];
-        const cols = e.T ? ['#fff0c0', '#ff7a2a', '#c02a1a'] : ['#ffffff', '#ffd27a', '#c08a44'];
+        const cols = jobView(e.job).hit[e.T ? 't' : 'n'];
         this.sparks(p, dX, dZ, 8 + e.power * 5 + (e.crit ? 12 : 0), cols, e.crit ? 8 : 6);
         this.sprite(p, this.burstTex, (e.crit ? 1.5 : 1.0) * (e.boss ? 1.4 : 1), e.T ? '#ffb060' : '#ffffff', e.crit ? .16 : .11);
         if (e.power >= 2) this.ring(this.wpos(e.x, e.y), .2, e.crit ? 1.6 : 1.1, e.T ? ['#ffd27a', '#ff5a2a', '#7a0c10'] : ['#ffffff', '#d8d0bc', '#6a6e78'], .3);
@@ -165,21 +236,24 @@ export class FX {
       case 'crack': {
         const p = this.wpos(e.x, e.y);
         this.decal(p, 3.6, TX.crack(), 2.6, { alpha: 1 });
-        this.decal(p, 3.6, TX.crackGlow(), 2.0, { add: true, color: '#ff4a1a', hdr: 3, pulse: true });
+        this.decal(p, 3.6, TX.crackGlow(), 2.0, { add: true, color: jobView(e.job).crack, hdr: 3, pulse: true });
         this.debrisBurst(p, 16, true, 1.3);
         return;
       }
       case 'awakeBurst': {
-        const p = this.wpos(e.x, e.y);
-        for (let i = 0; i < this.pc(70); i++) { const a = rnd(0, 6.28), s = rnd(1, 4); this.add.add({ x: p.x + rnd(-.25, .25), y: p.y + rnd(0, 1), z: p.z + rnd(-.2, .2), vx: Math.cos(a) * s * .6, vy: rnd(2, 7), vz: Math.sin(a) * s * .4, g: 2, life: rnd(.5, 1.2), s: rnd(.2, .45), c0: C(['#ffd27a', '#ff7a2a', '#c02a1a', '#5a0a0a'][i % 4]), c1: C('#2a0404'), hdr: 3 }); }
-        for (let i = 0; i < this.pc(26); i++) { const a = rnd(0, 6.28); this.norm.add({ x: p.x, y: p.y + .2, z: p.z, vx: Math.cos(a) * rnd(2, 5), vy: rnd(.2, 1.4), vz: Math.sin(a) * rnd(1.5, 3.5), life: rnd(.6, 1.1), s: rnd(1, 1.8), c0: C('#1a0204'), a: .7, drag: .92, shrink: -1 }); }
+        const p = this.wpos(e.x, e.y), V = jobView(e.job), pal = [...V.aura, V.smoke];
+        for (let i = 0; i < this.pc(70); i++) { const a = rnd(0, 6.28), s = rnd(1, 4); this.add.add({ x: p.x + rnd(-.25, .25), y: p.y + rnd(0, 1), z: p.z + rnd(-.2, .2), vx: Math.cos(a) * s * .6, vy: rnd(2, 7), vz: Math.sin(a) * s * .4, g: 2, life: rnd(.5, 1.2), s: rnd(.2, .45), c0: C(pal[i % 4]), c1: C(V.smoke), hdr: 3 }); }
+        for (let i = 0; i < this.pc(26); i++) { const a = rnd(0, 6.28); this.norm.add({ x: p.x, y: p.y + .2, z: p.z, vx: Math.cos(a) * rnd(2, 5), vy: rnd(.2, 1.4), vz: Math.sin(a) * rnd(1.5, 3.5), life: rnd(.6, 1.1), s: rnd(1, 1.8), c0: C(V.smoke), a: e.job === 'hanma' || !e.job ? .7 : .35, drag: .92, shrink: -1 }); }
         // 검붉은 기둥
-        const col = new THREE.Mesh(new THREE.CylinderGeometry(.5, .9, 6, 16, 1, true), new THREE.MeshBasicMaterial({ color: C('#ff3a1a').multiplyScalar(2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, map: TX.radial('rgba(255,255,255,1)', 'rgba(255,255,255,0)', 64) }));
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(.5, .9, 6, 16, 1, true), new THREE.MeshBasicMaterial({ color: C(V.column).multiplyScalar(2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, map: TX.radial('rgba(255,255,255,1)', 'rgba(255,255,255,0)', 64) }));
         col.position.copy(p); col.position.y += 3; col.renderOrder = 11;
         this.item(col, .6, k => { col.scale.set(1 + k * 1.6, 1 - k * .3, 1 + k * 1.6); col.material.opacity = (1 - k) * .9; });
         this.heroLightPulse = 1;
         return;
       }
+      case 'ironSlash': return this.slashArc(e);
+      case 'guard': return this.guardDome(e);
+      case 'parry': { const p = this.wpos(e.x, e.y, 34); this.sprite(p, this.burstTex, 2.2, '#fff0b3', .22, { grow: .6 }); this.sparks(p, 0, 1, 26, ['#ffffff', '#ffe08a', '#c9a765'], 6); this.flash = Math.max(this.flash, .2); return; }
       case 'dust': return this.dust(this.wpos(e.x, e.y), (e.p || 1) * 2 + 2, { big: e.p >= 3 ? 1.5 : 1 });
       case 'bite': {
         const p = this.wpos(e.x, e.y, 22);

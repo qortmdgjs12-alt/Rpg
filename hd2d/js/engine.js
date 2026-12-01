@@ -38,12 +38,13 @@ export class Engine {
     this.maxDpr = Math.min(2, window.devicePixelRatio || 1);
   }
   get pixelRatio() { return Math.max(.4, this.maxDpr * this.q.res); }
+  setPixelRatio() { this.renderer.setPixelRatio(this.pixelRatio); this.composer.setPixelRatio(this.pixelRatio); }
   apply(q, worlds) {
     const prevShadow = this.q.shadow;
     this.q = { ...this.q, ...q };
-    const r = this.renderer;
-    r.setPixelRatio(this.pixelRatio); this.composer.setPixelRatio(this.pixelRatio);
+    this.setPixelRatio();
     this.resize(this.size.w, this.size.h);
+    const r = this.renderer;
     const sh = SHADOW_SIZES[this.q.shadow];
     r.shadowMap.enabled = sh > 0; r.shadowMap.type = this.q.shadow === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     this.bloom.enabled = this.q.bloom; this.grade.uniforms.uDof.value = this.q.dof ? 1 : 0;
