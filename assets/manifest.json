@@ -1158,7 +1158,7 @@
    "fallback": "code"
   },
   "hd2d.gwiwang.preview": {"file": "hd2d/gwiwang/gwiwang_turnaround_96.png"},
-  "hd2d.gwiwang.cutin": {"file": "hd2d/gwiwang/ultimate_cutin_reference.png"},
+  "hd2d.gwiwang.cutin": {"file": "hd2d/ui/v431/portraits/hanma_roar_reference.webp", "temp": "hd2d/gwiwang/ultimate_cutin_reference.png"},
   "hd2d.gwiwang.base_candidate": {"file": "external/gwiwang_v421_base.png", "grid": "hero", "deferred": "gwiwang"},
   "hd2d.gwiwang.base_candidate_t": {"file": "external/gwiwang_v421_base_awaken.png", "grid": "hero", "deferred": "gwiwang"},
   "hd2d.gwiwang.motion": {

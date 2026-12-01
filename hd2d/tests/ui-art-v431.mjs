@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { pause, withBrowser } from './browser-harness.mjs';
 
 const origin = process.env.HD2D_TEST_ORIGIN || 'http://127.0.0.1:3014';
@@ -55,7 +55,8 @@ await withBrowser(async ({ send, run, mobile, errors, ws }) => {
   })()` });
   if (snapshots) await mkdir(folder, { recursive: true });
   await send('Page.navigate', { url: origin + '/hd2d/?q=low' });
-  const ready = '!!window.HD2D && !HD2D.busy && window.HD2D_BUILD==="4.3.1"';
+  const { build } = JSON.parse(await readFile(new URL('../version.json', import.meta.url), 'utf8'));
+  const ready = `!!window.HD2D && !HD2D.busy && window.HD2D_BUILD===${JSON.stringify(build)}`;
   await check(ready);
   await check("document.querySelector('#pickBackdrop').complete && document.querySelector('#pickBackdrop').naturalWidth===960");
   assert.equal([...seen].filter(p => p.includes('/v431/backgrounds/')).length, 1);
@@ -162,8 +163,8 @@ await withBrowser(async ({ send, run, mobile, errors, ws }) => {
   assert.equal(await run('HD2D.progress.character.gold'),balance-30);
   await tap('#progressClose');
   await send('Fetch.enable',{patterns:[
-    {urlPattern:'*/v431/characters/hanma_n.webp'},
-    {urlPattern:'*/v431/portraits/hanma_n.webp'},
+    {urlPattern:'*/v431/characters/hanma_n.webp*'},
+    {urlPattern:'*/v431/portraits/hanma_n.webp*'},
     {urlPattern:'*/v431/backgrounds/hanma-mobile.webp'},
     {urlPattern:'*/v431/skills/hanma_a_n.png'},
     {urlPattern:'*/v431/frames/panel.svg'},
@@ -176,5 +177,5 @@ await withBrowser(async ({ send, run, mobile, errors, ws }) => {
   assert.equal(await run('HD2D.progress.character.gold'),balance-30);
   assert.equal(await run("localStorage.getItem('pxrpg3.save')"),'main-marker');
   assert.deepEqual(errors,[]);
-  console.log('HD-2D 4.3.1: theme and fallbacks; mobile and desktop WebP; safe-zone feedback; ' + tested.length + ' combat taps across four jobs; equipment, skills, shop and save reload');
+  console.log('HD-2D ' + build + ': theme and fallbacks; mobile and desktop WebP; safe-zone feedback; ' + tested.length + ' combat taps across four jobs; equipment, skills, shop and save reload');
 });
