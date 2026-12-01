@@ -194,7 +194,16 @@ const App = {
     try { this.engine.renderer.compile(W.scene, this.engine.camera); } catch (e) { /* 일부 드라이버 */ }
     if (!first) await fadeTo(this.ui, 0, .3); else this.ui.fade(0);
     this.sim.S.paused = paused; this.busy = false;
+    if (!warm) this.updateMusic();
     if (!first) this.ui.banner(M.name, M.sub);
+  },
+  updateMusic() {
+    if (this.ui.pickerOpen || this.pendingSelection) return this.audio.selectMusic('title');
+    const { S, H } = this.sim;
+    const map = S.map?.id;
+    if (!map) return;
+    const boss = S.boss && !S.boss.dead && S.gateClosed && !H.dead;
+    this.audio.selectMusic(boss ? 'boss' : map === 'town' ? 'village' : map === 'ruins' ? 'ruins' : 'interior');
   },
   get world() { return this.world_; },
   async setJob(id, mode) {
@@ -270,7 +279,7 @@ const App = {
         case 'label': ui.label(e); break;
         case 'toast': ui.toast(e.text); break;
         case 'banner': ui.banner(e.title, e.sub, e.kind || (e.title === '늑대왕 펜리 처치' ? 'landmark' : '')); break;
-        case 'bossbar': ui.bossBar(e.m); break;
+        case 'bossbar': ui.bossBar(e.m); this.updateMusic(); break;
         case 'awake': ui.awake(e.on); if (e.on) A.awake(); break;
         case 'interact': this.interact(e.target); break;
         case 'exit': if (!this.busy) this.go(e.exit.to, [...e.exit.at, e.exit.dir || 'u']); break;
@@ -299,8 +308,10 @@ const App = {
         case 'ultCooldown':
           this.progress.character.ultUntil = Date.now() + e.seconds * 1000; this.progress.checkpoint(true); break;
         case 'berserkWindup': if (e.key === 'W' || e.key === 'R') A.whoosh(); break;
-        case 'fist': A.fist(e.hand, e.heavy); break;
-        case 'berserkDash': A.whoosh(); break;
+        case 'fist':
+          if (!A.clip(e.heavy ? 'clap' : e.hand > 0 ? 'punch_right' : 'punch_left')) A.fist(e.hand, e.heavy);
+          break;
+        case 'berserkDash': if (!A.clip('charge')) A.whoosh(); break;
         case 'berserkImpact':
           if (e.kind === 'gal') {
             this.galUntil = performance.now() + 460;
@@ -308,7 +319,8 @@ const App = {
             this.gal.classList.toggle('steady', this.save.settings.reduceFlash);
             A.fist(0, true);
           }
-          if (e.kind === 'meteor' || e.kind === 'wall' || e.kind === 'stomp' || e.kind === 'launch') A.quake();
+          if (e.kind === 'meteor') { if (!A.clip('awakening_blast')) A.quake(); }
+          else if (e.kind === 'wall' || e.kind === 'stomp' || e.kind === 'launch') A.quake();
           break;
         case 'bossSpawn': A.roar(); break;
         case 'loot': if (e.legend) ui.banner('전설 장비 획득', e.name, 'landmark'); else ui.toast('획득 · ' + e.name); break;
