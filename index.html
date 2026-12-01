@@ -14,7 +14,8 @@
    LAYOUT: 좌상단 상태·퀘스트, 우상단 미니맵, 좌하단 조이스틱, 우하단 스킬 아크 */
 :root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);--pan:#2b1d16;--pan2:#3d2a1f;--gold:#e8c15a;--ink:#fff6e3;--hp:#e5484d;--xp:#7ad36b;--ess:#6fd3ff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-html,body{margin:0;height:100%;height:100dvh;overscroll-behavior:none;overflow:hidden;background:#111;font-family:Jua,system-ui,sans-serif;color:var(--ink);touch-action:none}
+button,.btn,.tbtn,.act,.cell,.arr{touch-action:manipulation}
+html,body{-webkit-text-size-adjust:100%;margin:0;height:100%;height:100dvh;overscroll-behavior:none;overflow:hidden;background:#111;font-family:Jua,system-ui,sans-serif;color:var(--ink);touch-action:none}
 #c{position:fixed;inset:0;image-rendering:pixelated;image-rendering:crisp-edges}
 #tx{position:fixed;inset:0;pointer-events:none}
 .pan{background:var(--pan);border:3px solid var(--gold);box-shadow:0 0 0 3px #1a110c,0 6px 0 #0008;border-radius:6px}
@@ -196,6 +197,7 @@ h3.sub{font-weight:400;color:var(--gold);font-size:17px;margin:12px 0 6px}h3.sub
 <div class="modal" id="mQuest"><div class="box pan"><button class="close" data-close="mQuest">×</button><h2>퀘스트</h2><div id="questBody"></div></div></div>
 
 <script>
+{let lastTE=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTE<350&&!(e.target.closest&&e.target.closest('.box')))e.preventDefault();lastTE=n;},{passive:false});document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});['gesturestart','gesturechange'].forEach(v=>document.addEventListener(v,e=>e.preventDefault(),{passive:false}));}
 try{if(/KAKAOTALK/i.test(navigator.userAgent)&&window.top===window.self){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);}}catch(e){}
 {
 // ================= 기본 =================
@@ -1188,9 +1190,9 @@ $('ttlBtns').addEventListener('click',e=>{const b=e.target.closest('[data-t]');i
  if(v==='new'){if(load()&&!confirm('저장된 진행이 있어요. 새로 시작하면 지워져요. 계속할까요?'))return;showSel();}
  if(v==='replay')playCine();});
 const CK=Object.keys(CLS);let selI=0;
-function showSel(){$('cine').classList.remove('on');$('sel').classList.add('on');renderSel();}
+function showSel(){if(!SELORD.includes(CK[selI]))selI=CK.indexOf('war');$('cine').classList.remove('on');$('sel').classList.add('on');renderSel();}
 const SELP={war:{r:[.075,.565,.33,.72]},rog:{r:[.36,.575,.6,.72]},mag:{r:[.655,.575,.885,.72]},arc:{sp:[.24,.795]},pir:{sp:[.76,.795]}};
-const SELORD=['war','arc','rog','pir','mag'];let selRects={};
+const SELORD=['war','rog','mag'];let selRects={};
 function renderSel(){const k=CK[selI],C=CLS[k];$('selName').textContent=C.n;$('selDesc').textContent=C.d;}
 function selTick(){if(!$('sel').classList.contains('on'))return;const cv=$('selCv'),w=innerWidth,h=innerHeight;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
  const g=cv.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,w,h);if(!IMG.naturalWidth)return;const iw=IMG.naturalWidth,ih=IMG.naturalHeight;
@@ -1219,7 +1221,7 @@ if(load())endCine();
 const SKEY={Digit1:0,Digit2:1,Digit3:2,Digit4:3,KeyK:0,KeyL:1,KeyU:2,KeyI:3};
 const anyModal=()=>document.querySelector('.modal.on');
 addEventListener('keydown',e=>{if($('cine').classList.contains('on')){if(e.code==='Escape'||e.code==='Space'||e.code==='Enter'){if(!cineEnd)endCine();else{const b=$('ttlBtns').querySelector('.tbtn');if(b&&e.code==='Enter')b.click();}}return;}
- if($('sel').classList.contains('on')){const oi=SELORD.indexOf(CK[selI]);if(e.code==='ArrowLeft'||e.code==='KeyA'){selI=CK.indexOf(SELORD[(oi+4)%5]);renderSel();}if(e.code==='ArrowRight'||e.code==='KeyD'){selI=CK.indexOf(SELORD[(oi+1)%5]);renderSel();}if(e.code==='Enter')$('selGo').click();return;}
+ if($('sel').classList.contains('on')){const oi=Math.max(0,SELORD.indexOf(CK[selI])),nL=SELORD.length;if(e.code==='ArrowLeft'||e.code==='KeyA'){selI=CK.indexOf(SELORD[(oi+nL-1)%nL]);renderSel();}if(e.code==='ArrowRight'||e.code==='KeyD'){selI=CK.indexOf(SELORD[(oi+1)%nL]);renderSel();}if(e.code==='Enter')$('selGo').click();return;}
  if(e.code==='Escape'){document.querySelectorAll('.modal').forEach(m=>{if(m.id!=='mStart')m.classList.remove('on');});return;}if(anyModal())return;keys[e.code]=true;
  if(SKEY[e.code]!==undefined)useSkill(SKEY[e.code]);if(e.code==='ShiftLeft'||e.code==='ShiftRight')dash();if(e.code==='KeyQ')quickPot();if((e.code==='KeyJ'||e.code==='Space'||e.code==='KeyE')&&!e.repeat)atkTap=true;
  if((e.code==='KeyB'||e.code==='KeyC')&&G)openBag('bag');if(e.code==='KeyV'&&G)openSkillPick(0);if(e.code==='KeyN'&&G)openQuest();if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();});
