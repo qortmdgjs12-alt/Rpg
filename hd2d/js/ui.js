@@ -192,6 +192,8 @@ export class UI {
     $('bJournal').onclick = () => this.openProgress('journal');
     $('bSkills').onclick = () => this.openProgress('skills');
     $('progressClose').onclick = () => this.closeProgress();
+    // v4.4.3 좌측 메뉴: 장비·가방·스킬·퀘스트·설정·캐릭터 선택 사이를 바로 이동
+    for (const nav of document.querySelectorAll('[data-nav]')) nav.onclick = () => this.navigate(nav.dataset.nav);
     const gl = $('gl');
     let aimPointer = null;
     gl.addEventListener('pointerdown', e => { if (this.aiming && e.isPrimary) aimPointer = e.pointerId; });
@@ -247,9 +249,17 @@ export class UI {
     this.progressPanel = { type, options };
     this.app.sim.S.paused = true;
     if ($('progressPanel').hidden) this.app.audio.sfx('ui_open', { vol: .7 });
-    $('progressPanel').hidden = false; renderProgress(this);
-    $('progressPanel').querySelector('.card').scrollTop = 0;
+    $('progressBody').replaceChildren();
+    $('progressPanel').hidden = false;
+    paintBackdrop($('progressBackdrop'), this.job.id);
+    renderProgress(this);
     this.syncOverlay();
+  }
+  navigate(to) {
+    if (to === 'picker') { this.closeProgress(); this.closeSettings(); this.openPicker(); return; }
+    if (to === 'settings') { this.closeProgress(); this.openSettings(); return; }
+    if (!$('settings').hidden) this.closeSettings();
+    this.openProgress(to);
   }
   closeProgress() {
     if (!this.progressPanel) return;
@@ -303,33 +313,34 @@ export class UI {
     paintBackdrop($('pickBackdrop'), id);
     if (art) shell.style.setProperty('--picker-accent', art.accent);
     else shell.style.removeProperty('--picker-accent');
-    const identity = `<h3>${PICK_NAMES[id]}</h3><div class="epithet">${esc(j.name === PICK_NAMES[id] ? j.role : j.name + ' · ' + j.role)} / ${esc(j.epithet)}</div>`;
     const stats = j.base(1), quest = slot?.track && A.progress.definitions[slot.track];
     const progress = slot ? `Lv.${slot.lv} · ${(slot.boss?.fenriKills || 0) ? '펜리 ' + slot.boss.fenriKills + '회 토벌' : quest?.title || '완료한 의뢰 ' + Object.values(slot.quests).filter(q => q.st === 'done').length + '개'}` : 'Lv.1 · 새 캐릭터';
     const detail = $('pickBody').querySelector('.pickDetail')?.scrollTop || 0;
+    const skill = j.skills[key];
+    // v4.4.3: 좌측 이름·소개·능력치 / 중앙 원화 / 우측 전투 기술·외형 / 하단 직업과 시작
     $('pickBody').innerHTML = `<div class="pickLayout" data-house="${id}">
-      ${art ? `<aside class="pickIdentity scroll"><div class="pickPortrait"><img alt="${esc(j.name)} 초상화"></div>
-        ${identity}<div class="pickWeapon"><span>무기</span><b>${esc(DATA.bases[j.weapon].name)}</b></div>
-        <p class="pickProgress">${esc(progress)}</p></aside>` : ''}
+      <aside class="pickIdentity scroll">${art ? `<div class="pickPortrait"><img alt="${esc(j.name)} 초상화"></div>` : ''}
+        <small class="epithet">${esc(j.epithet)}</small>
+        <h3>${PICK_NAMES[id]}</h3>
+        <div class="pickRole">${awake ? esc(V.awakeWord) : '일반'} · ${esc(j.name === PICK_NAMES[id] ? j.role : j.name + ' · ' + j.role)}</div>
+        <p>${FIGHT_STYLE[id]}</p>
+        <div class="pickTraits" aria-label="1레벨 기본 능력치"><div>체력<b>${stats.hp}</b></div><div>공격력<b>${stats.atk}</b></div><div>방어력<b>${stats.def}</b></div><div>무기<b>${esc(DATA.bases[j.weapon].name)}</b></div></div>
+        <p class="pickProgress">${esc(progress)}</p></aside>
       <div class="pickExhibit">${art ? '' : '<img class="pickFace" alt="">'}<img class="pickFull" alt="${esc(j.name)} 전신 원화"></div>
       <section class="pickDetail scroll" aria-label="선택 직업 정보">
-        ${art ? '<h4>직업 설명</h4>' : identity}
-        <p>${FIGHT_STYLE[id]}</p>
-        <div class="pickTraits" aria-label="1레벨 기본 능력치"><div>체력<b>${stats.hp}</b></div><div>공격력<b>${stats.atk}</b></div><div>방어력<b>${stats.def}</b></div></div>
-        ${art ? '<h4>주요 스킬</h4>' : ''}
-        <div class="pickSkills" aria-label="전투 스킬">${['A','Q','W','E','R'].map(k => `<button data-skill="${k}" aria-label="${esc(j.skills[k].name)}" aria-pressed="${key === k}"><img alt=""></button>`).join('')}</div>
-        <div class="pickSkillName">${esc(j.skills[key].name)} · Lv.${j.unlock[key] || 1}</div>
-        ${art ? '<h4>외형 미리보기</h4>' : ''}
-        <div class="pickForms">${[false, true].map(form => `<button class="btn" data-form="${Number(form)}" aria-pressed="${awake === form}">
+        <h4>전투 기술</h4>
+        <div class="pickSkills" aria-label="전투 스킬">${['A','Q','W','E','R'].map(k => `<button data-skill="${k}" aria-label="${esc(j.skills[k].name)}" aria-pressed="${key === k}"><img alt=""><i>${k === 'A' ? '1' : { Q: 2, W: 3, E: 4, R: 5 }[k]}</i></button>`).join('')}</div>
+        <div class="pickSkillName">${esc(skill.name)} <small>Lv.${j.unlock[key] || 1}</small></div>
+        <p class="pickSkillDesc">${esc((skill.desc || '').replace('키보드 Q는', '키보드 2는'))}</p>
+        <div class="pickForms" role="group" aria-label="외형">${[false, true].map(form => `<button class="btn" data-form="${Number(form)}" aria-pressed="${awake === form}">
           <canvas ${awake === form ? 'id="pickSprite"' : ''} data-preview="${Number(form)}" width="96" height="96" aria-hidden="true"></canvas>
           <span>${form ? V.awakeWord : '일반'}</span></button>`).join('')}</div>
-        ${art ? '' : `<p class="pickProgress">${esc(progress)}</p>`}
       </section>
       <div class="pickFooter">
         <nav class="pickTabs" aria-label="직업">${JOB_IDS.map(k => {
           return `<button data-j="${k}" data-house="${k}" aria-pressed="${id === k}"><img alt=""><span>${PICK_NAMES[k]}</span></button>`;
         }).join('')}</nav>
-        <div class="pickActions"><button class="btn ${slot ? '' : 'gold'}" data-launch="new" ${slot ? 'disabled' : ''}>게임 시작</button><button class="btn ${slot ? 'gold' : ''}" data-launch="resume" ${slot ? '' : 'disabled'}>이어하기</button></div>
+        <div class="pickActions"><button class="btn ${slot ? 'gold' : ''}" data-launch="resume" ${slot ? '' : 'disabled'}>이어하기</button><button class="btn ${slot ? '' : 'gold'}" data-launch="new" ${slot ? 'disabled' : ''}>게임 시작</button></div>
       </div></div>`;
     const body = $('pickBody');
     paintJobImage(body.querySelector('.pickPortrait img, .pickFace'), j, 'portraits', awake);
@@ -492,23 +503,27 @@ export class UI {
   openSettings() {
     const A = this.app, q = A.engine.q, s = A.save.settings;
     const el = $('settings'); this.cancelAim(); if (el.hidden) A.audio.sfx('ui_open', { vol: .7 }); el.hidden = false; A.sim.S.paused = true; this.syncOverlay();
+    paintBackdrop($('settingsBackdrop'), this.job.id);
+    $('settingsCrumb').textContent = 'CHARACTER / ' + this.job.name;
+    for (const nav of el.querySelectorAll('[data-nav]')) nav.setAttribute('aria-current', nav.dataset.nav === 'settings' ? 'page' : 'false');
+    paintMenu(el);
     const sel = (id, opts, v) => `<select id="${id}">${opts.map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
     const B = A.save.bench || [];
     $('setBody').innerHTML = `
+      <fieldset><legend>사운드</legend>
+      <div class="srow sound-row"><label for="sBgm">배경음악 <b id="sBgmV">${Math.round(A.audio.prefs.bgmVol * 100)}</b></label><input id="sBgm" type="range" min="0" max="100" step="1" value="${Math.round(A.audio.prefs.bgmVol * 100)}"></div>
+      <div class="srow sound-row"><label for="sSfxVol">효과음 <b id="sSfxV">${Math.round(A.audio.prefs.sfxVol * 100)}</b></label><input id="sSfxVol" type="range" min="0" max="100" step="1" value="${Math.round(A.audio.prefs.sfxVol * 100)}"></div>
+      <div class="srow chk"><label><input type="checkbox" id="sMute" ${A.audio.prefs.mute ? 'checked' : ''}> 음소거</label><label><input type="checkbox" id="sSfx" ${s.sfx ? 'checked' : ''}> 효과음</label><button class="btn" id="sIntro">오프닝 다시 보기</button></div></fieldset>
+      <fieldset><legend>조작</legend>
+      <div class="srow"><span>시야 <b id="zoomV">${A.view.userZoom.toFixed(2)}×</b></span><div class="seg">${[['1.3', '근거리'], ['1.7', '기본'], ['2.0', '원거리']].map(([v, l]) => `<button data-z="${v}" class="${Math.abs(A.view.userZoom - +v) < .02 ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+      <div class="srow"><span>카메라 각도</span><div class="seg">${CAMERA_PITCHES.map(v => `<button data-pitch="${v}" class="${A.view.userPitch === v ? 'on' : ''}">${v}°</button>`).join('')}</div></div>
+      <p class="sectionNote">이동 WASD / 방향키 · 공격과 스킬 1–5 · 물약 6 · 회피 Shift · 상호작용 F · 두 손가락으로 시야 조절</p></fieldset>
       <fieldset><legend>그래픽</legend><div class="srow"><span>그래픽 품질</span><div class="seg">${['low', 'mid', 'high'].map(k => `<button data-q="${k}" class="${s.preset === k ? 'on' : ''}">${{ low: '저사양', mid: '중간', high: '고품질' }[k]}</button>`).join('')}</div></div>
       <div class="srow"><span>해상도 <b id="resV">${Math.round(q.res * 100)}%</b> <i class="muted">(${A.engine.pixelRatio.toFixed(2)}x)</i></span><input id="sRes" type="range" min="35" max="100" step="5" value="${Math.round(q.res * 100)}"></div>
       <div class="srow"><span>그림자 품질</span>${sel('sSh', [['off', '끄기'], ['low', '낮음 512'], ['mid', '중간 1024'], ['high', '높음 2048']], q.shadow)}</div>
       <div class="srow"><span>수면 반사</span>${sel('sRef', [['off', '끄기'], ['half', '절반'], ['full', '전체']], q.reflect)}</div>
       <div class="srow chk"><label><input type="checkbox" id="sPost" ${q.post ? 'checked' : ''}> 후처리</label><label><input type="checkbox" id="sBloom" ${q.bloom ? 'checked' : ''}> 빛 번짐</label><label><input type="checkbox" id="sDof" ${q.dof ? 'checked' : ''}> 심도</label></div>
       <div class="srow chk"><label><input type="checkbox" id="sFps" ${s.fps ? 'checked' : ''}> FPS 표시</label><label><input type="checkbox" id="sAuto" ${s.auto ? 'checked' : ''}> 자동 품질</label></div></fieldset>
-      <fieldset><legend>조작</legend>
-      <div class="srow"><span>시야 <b id="zoomV">${A.view.userZoom.toFixed(2)}×</b></span><div class="seg">${[['1.3', '근거리'], ['1.7', '기본'], ['2.0', '원거리']].map(([v, l]) => `<button data-z="${v}" class="${Math.abs(A.view.userZoom - +v) < .02 ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-      <div class="srow"><span>카메라 각도</span><div class="seg">${CAMERA_PITCHES.map(v => `<button data-pitch="${v}" class="${A.view.userPitch === v ? 'on' : ''}">${v}°</button>`).join('')}</div></div>
-      <p class="sectionNote">이동 WASD / 방향키 · 공격과 스킬 1–5 · 물약 6 · 회피 Shift · 상호작용 F · 두 손가락으로 시야 조절</p></fieldset>
-      <fieldset><legend>사운드</legend>
-      <div class="srow sound-row"><label for="sBgm">배경음악 <b id="sBgmV">${Math.round(A.audio.prefs.bgmVol * 100)}</b></label><input id="sBgm" type="range" min="0" max="100" step="1" value="${Math.round(A.audio.prefs.bgmVol * 100)}"></div>
-      <div class="srow sound-row"><label for="sSfxVol">효과음 <b id="sSfxV">${Math.round(A.audio.prefs.sfxVol * 100)}</b></label><input id="sSfxVol" type="range" min="0" max="100" step="1" value="${Math.round(A.audio.prefs.sfxVol * 100)}"></div>
-      <div class="srow chk"><label><input type="checkbox" id="sMute" ${A.audio.prefs.mute ? 'checked' : ''}> 음소거</label><label><input type="checkbox" id="sSfx" ${s.sfx ? 'checked' : ''}> 효과음</label><button class="btn" id="sIntro">오프닝 다시 보기</button></div></fieldset>
       <fieldset><legend>기타</legend>
       <div class="srow chk"><label><input type="checkbox" id="sCutin" ${s.cutin ? 'checked' : ''}> 귀왕 컷인</label><label><input type="checkbox" id="sShake" ${s.shake ? 'checked' : ''}> 카메라 진동</label><label><input type="checkbox" id="sReduceFlash" ${s.reduceFlash ? 'checked' : ''}> 섬광 줄이기</label></div>
       ${A.sim.job.id === 'hanma' ? `<div class="srow"><label for="sHanmaLook">귀왕 외형</label>${sel('sHanmaLook', [['legacy', '기존 외형'], ['candidate', '신규 외형']], s.hanmaLook)}</div>` : ''}

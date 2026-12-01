@@ -1,6 +1,7 @@
 // HD-2D v4.4.2 — main 의 v4.4.0 오디오 검증 시나리오를 통합 엔진으로 옮기고 v4.4.2 항목을 더했다.
 // 실행: 저장소 루트에서 python3 -m http.server 3016 --bind 127.0.0.1 후 node hd2d/tests/audio-v442.mjs
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { pause, withBrowser } from './browser-harness.mjs';
 
 const origin = process.env.HD2D_TEST_ORIGIN || 'http://127.0.0.1:3016';
@@ -32,7 +33,7 @@ await withBrowser(async ({ send, run, errors, ws }) => {
     localStorage.setItem('pxrpg3.save', 'unchanged');
   })()` });
   await send('Page.navigate', { url: origin + '/hd2d/?q=low' });
-  const ready = '!!window.HD2D && !HD2D.busy && HD2D.ui.pickerOpen && window.HD2D_BUILD==="4.4.2"';
+  const ready = `!!window.HD2D && !HD2D.busy && HD2D.ui.pickerOpen && window.HD2D_BUILD===${JSON.stringify(JSON.parse(readFileSync(new URL("../version.json", import.meta.url), "utf8")).build)}`;
   await check(ready);
   // 기존 사용자는 타이틀·인트로 없이 선택창. 입력 전에는 음원 요청 없음
   assert(await run("!document.getElementById('title44') && !HD2D.intro.active && HD2D.audio.want==='title' && !HD2D.audio.ctx"));

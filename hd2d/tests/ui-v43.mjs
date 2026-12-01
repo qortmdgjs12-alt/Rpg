@@ -45,7 +45,7 @@ await withBrowser(async ({ send, run, mobile, errors }) => {
   const rawArca=await run("localStorage.getItem('hd2dDemo.v4.arca')");
   for(const [id,role] of Object.entries({hanma:'격투가',ironblood:'중갑 전사',arca:'원거리 마법사',heukyeong:'암살자'})) {
     await click(`[data-j="${id}"]`);
-    await check(`document.querySelector('.epithet').textContent.includes('${role}') && document.querySelector('.pickFull').complete && document.querySelector('.pickFull').naturalWidth>0`);
+    await check(`document.querySelector('.pickIdentity').textContent.includes('${role}') && document.querySelector('.pickFull').complete && document.querySelector('.pickFull').naturalWidth>0`);
     const pixels=await run("Array.from(document.querySelector('#pickSprite').getContext('2d').getImageData(0,0,96,96).data).reduce((a,b,i)=>a+(i%4===3&&b>0),0)");
     assert(pixels>100);
     await click('[data-form="1"]'); assert(await run("document.querySelector('[data-form=\"1\"]').getAttribute('aria-pressed')==='true'"));
@@ -107,18 +107,20 @@ await withBrowser(async ({ send, run, mobile, errors }) => {
   await run("HD2D.sim.S.mons=[];HD2D.sim.S.boss=null;HD2D.sim.S.gateClosed=false;HD2D.ui.bossBar(null)");
   await click('#bBag'); await snap('04-inventory');
   const menuZoom=await run('HD2D.view.userZoom');
-  await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:400,y:239,deltaX:0,deltaY:240});
-  await check("document.querySelector('#progressPanel .card').scrollTop>0");
+  const detailPoint=await run("(()=>{const r=document.querySelector('#progressPanel .itemDetail').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
+  await send('Input.dispatchMouseEvent',{type:'mouseWheel',...detailPoint,deltaX:0,deltaY:240});
+  await check("[...document.querySelectorAll('#progressPanel .scroll')].some(el=>el.scrollTop>0)");
   await touch('touchStart',[a,b]);await touch('touchMove',[{...a,x:296},{...b,x:479}]);await touch('touchEnd',[]);
   assert.equal(await run('HD2D.view.userZoom'),menuZoom);
-  await run("document.querySelector('#progressPanel .card').scrollTop=0");
-  assert.equal(await run("document.querySelectorAll('.ledger .slot').length"),9);
+  await run("document.querySelectorAll('#progressPanel .scroll').forEach(el=>el.scrollTop=0)");
+  assert(await run("document.querySelectorAll('.ledger .itemPick').length>0"));
   await click('.itemPick[data-id="3"]');
   assert(await run("document.querySelector('.itemDetail').textContent.includes('고유 효과') && document.querySelector('.itemDetail').textContent.includes('세트 효과')"));
   await click('[data-act=equip]');
   assert.equal(await run('HD2D.progress.character.eq.weapon'),3);
   await click('#progressClose');
   await click('#bGear'); await snap('05-equipment');
+  assert.equal(await run("document.querySelectorAll('.ledger .slot').length"),9);
   await click('[data-act=unequip]'); assert(await run('!HD2D.progress.character.eq.weapon'));
   await click('.itemPick[data-id="3"]'); await click('[data-act=equip]'); await click('#progressClose');
   await click('#bSkills'); const before=await run("document.querySelector('.skillLedger').textContent");
@@ -149,7 +151,7 @@ await withBrowser(async ({ send, run, mobile, errors }) => {
   assert(await run('!HD2D.progress.inv.byUid(5)')); await click('#progressClose');
   if (snapshots) await check("!document.querySelector('#toast').classList.contains('on')");
   await click('#bSet');
-  assert.equal(await run("Array.from(document.querySelectorAll('#settings legend'),e=>e.textContent).join('/')"),'그래픽/조작/사운드/기타');
+  assert.equal(await run("Array.from(document.querySelectorAll('#settings legend'),e=>e.textContent).join('/')"),'사운드/조작/그래픽/기타');
   await snap('11-settings');
   await click('[data-pitch="40"]'); assert.equal(await run('HD2D.view.userPitch'),40);
   await click('[data-z="1.3"]'); assert.equal(await run('HD2D.view.userZoom'),1.3);
