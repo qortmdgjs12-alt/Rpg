@@ -286,6 +286,7 @@ export class UI {
     $('picker').hidden = false;
     this.renderPicker();
     this.syncOverlay();
+    A.updateMusic();
     $('pickBody').querySelector('[data-j][aria-pressed="true"]')?.focus({ preventScroll: true });
   }
 
@@ -353,7 +354,7 @@ export class UI {
 
   closePicker() {
     if ($('picker').hidden || this.app.pendingSelection) return;
-    $('picker').hidden = true; this.syncOverlay();
+    $('picker').hidden = true; this.syncOverlay(); this.app.updateMusic();
     if (!this.dlg && !this.progressPanel && $('settings').hidden) this.app.sim.S.paused = false;
   }
 
@@ -501,6 +502,8 @@ export class UI {
       <div class="srow"><span>카메라 각도</span><div class="seg">${CAMERA_PITCHES.map(v => `<button data-pitch="${v}" class="${A.view.userPitch === v ? 'on' : ''}">${v}°</button>`).join('')}</div></div>
       <p class="sectionNote">이동 WASD / 방향키 · 공격과 스킬 1–5 · 물약 6 · 회피 Shift · 상호작용 F · 두 손가락으로 시야 조절</p></fieldset>
       <fieldset><legend>사운드</legend>
+      <div class="srow"><label for="sBgm">배경 음악 <output id="bgmLevel" for="sBgm">${A.audio.musicVolume}%</output></label>
+        <input id="sBgm" type="range" min="0" max="100" step="1" value="${A.audio.musicVolume}"></div>
       <div class="srow chk"><label><input type="checkbox" id="sSfx" ${s.sfx ? 'checked' : ''}> 효과음</label></div></fieldset>
       <fieldset><legend>기타</legend>
       <div class="srow chk"><label><input type="checkbox" id="sCutin" ${s.cutin ? 'checked' : ''}> 귀왕 컷인</label><label><input type="checkbox" id="sShake" ${s.shake ? 'checked' : ''}> 카메라 진동</label><label><input type="checkbox" id="sReduceFlash" ${s.reduceFlash ? 'checked' : ''}> 섬광 줄이기</label></div>
@@ -518,6 +521,12 @@ export class UI {
     el.querySelectorAll('[data-pitch]').forEach(b => b.onclick = () => { A.setPitch(+b.dataset.pitch); this.openSettings(); });
     $('sFps').onchange = () => { s.fps = $('sFps').checked; A.persist(); A.toggleFps(s.fps); };
     $('sAuto').onchange = () => { s.auto = $('sAuto').checked; A.persist(); };
+    $('sBgm').oninput = () => {
+      const value = Number($('sBgm').value);
+      $('bgmLevel').textContent = value + '%';
+      A.audio.setMusicVolume(value);
+    };
+    $('sBgm').onchange = () => A.persist();
     $('sSfx').onchange = () => { s.sfx = $('sSfx').checked; A.persist(); };
     for (const [id, key] of [['sCutin', 'cutin'], ['sShake', 'shake'], ['sReduceFlash', 'reduceFlash']]) {
       $(id).onchange = () => { s[key] = $(id).checked; A.persist(); };
