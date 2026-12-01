@@ -1,0 +1,34 @@
+{
+  "duration": 30,
+  "music": "../music/intro.mp3",
+  "scenes": [
+    {
+      "at": 0,
+      "image": "kingdom.webp",
+      "text": "오래전, 대륙은 하나의 왕관 아래 평화를 누렸다."
+    },
+    {
+      "at": 5,
+      "image": "darkness.webp",
+      "text": "그러나 심연에서 깨어난 고대의 용이 하늘을 불태웠다.",
+      "dragon": true
+    },
+    {
+      "at": 11,
+      "image": "hero.webp",
+      "text": "모든 희망이 사라질 때, 이름 없는 용사가 검을 들었다."
+    },
+    {
+      "at": 17,
+      "image": "battle.webp",
+      "text": "용사는 마지막 일격으로 용을 쓰러뜨렸다. 그러나 심연은 사라지지 않았다.",
+      "dragon": true,
+      "defeat": true
+    },
+    {
+      "at": 23,
+      "image": "ruins.webp",
+      "text": "오랜 세월이 흐른 지금, 다시 어둠이 움직인다. 이제 너의 이야기가 시작된다."
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+/* v4.4 타이틀·오프닝 — 스테이지(논리 좌표) 안에 그려져 가로·세로 배치에 맞춰 함께 확대된다 */
+.title44,.intro44{position:absolute;inset:0;z-index:120;overflow:hidden;background:#050407;color:#efe7d2;pointer-events:auto;transition:opacity .45s}
+.title44.out,.intro44.out{opacity:0;pointer-events:none}
+.t44bg{position:absolute;inset:-6%;background-size:cover;background-position:center;filter:brightness(.42) saturate(.85);animation:t44drift 26s ease-in-out infinite alternate}
+@keyframes t44drift{from{transform:scale(1.04) translate(-1.5%,0)}to{transform:scale(1.12) translate(1.5%,-1%)}}
+.t44logo{position:absolute;left:0;right:0;top:20%;text-align:center;text-shadow:0 2px 14px #000,0 0 30px rgba(120,60,20,.5)}
+.t44logo h1{margin:0;font:700 clamp(30px,7vmin,52px)/1.15 'Gowun Batang',serif;letter-spacing:4px;color:#f2deb0}
+.t44logo p{margin:8px 0 0;font:600 13px/1 'Gowun Batang',serif;letter-spacing:6px;color:#c9b38a;text-transform:uppercase}
+.t44menu{position:absolute;left:0;right:0;bottom:calc(14% + var(--sb,0px));display:flex;flex-direction:column;align-items:center;gap:10px}
+.t44menu .btn{min-width:220px;height:46px;font-size:16px}
+.t44menu .t44intro{min-width:160px;height:36px;font-size:13px;background:rgba(20,18,26,.75)}
+.t44menu small{font-size:11px;color:#a7a294;text-shadow:0 1px 3px #000}
+.port .t44logo{top:24%}.port .i44sub{font-size:16px;bottom:calc(14% + var(--sb,0px))}.t44bg{filter:brightness(.36) saturate(.85)}.port .t44menu{bottom:calc(18% + var(--sb,0px))}
+.i44shot{position:absolute;inset:0;overflow:hidden;transition:opacity .9s}
+.i44img{position:absolute;inset:-4%;background-size:cover;background-position:center;will-change:transform;filter:saturate(.92) contrast(1.04)}
+.i44dragon{position:absolute;left:0;top:4%;width:min(46%,440px);opacity:0;will-change:transform;filter:drop-shadow(0 0 18px rgba(255,80,40,.25)) drop-shadow(0 0 2px #000)}
+.i44fog{position:absolute;inset:-20% -30%;pointer-events:none;opacity:.55;mix-blend-mode:screen;background:radial-gradient(40% 30% at 30% 70%,rgba(140,150,170,.28),transparent 70%),radial-gradient(35% 25% at 70% 60%,rgba(120,120,140,.22),transparent 70%);animation:i44fog 22s linear infinite alternate}
+.i44fog.b{opacity:.35;animation-duration:31s;animation-direction:alternate-reverse;background:radial-gradient(45% 28% at 60% 80%,rgba(160,140,130,.22),transparent 70%),radial-gradient(30% 22% at 20% 40%,rgba(110,120,150,.2),transparent 70%)}
+@keyframes i44fog{from{transform:translateX(-6%)}to{transform:translateX(6%)}}
+.i44embers{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.i44flash{position:absolute;inset:0;background:radial-gradient(circle at 55% 45%,#fff6dc,rgba(255,200,140,.5) 40%,transparent 75%);opacity:0;pointer-events:none}
+.i44bar{position:absolute;left:0;right:0;height:9%;background:#000}.i44bar.top{top:0}.i44bar.bot{bottom:0}
+.i44sub{position:absolute;left:6%;right:6%;bottom:calc(10.5% + var(--sb,0px));margin:0;padding:6px 14px;text-align:center;font:600 17px/1.55 'Gowun Batang',serif;background:linear-gradient(90deg,transparent,rgba(0,0,0,.55) 18%,rgba(0,0,0,.55) 82%,transparent);color:#f4ead2;text-shadow:0 1px 3px #000,0 0 12px #000;opacity:0;word-break:keep-all}
+.i44card{position:absolute;left:0;right:0;top:34%;text-align:center;opacity:0;text-shadow:0 2px 14px #000}
+.i44card h1{margin:0;font:700 clamp(28px,6.5vmin,46px)/1.2 'Gowun Batang',serif;letter-spacing:4px;color:#f2deb0}
+.i44card p{margin:6px 0 0;font:600 12px 'Gowun Batang',serif;letter-spacing:6px;color:#c9b38a}
+.i44black{position:absolute;inset:0;background:#000;pointer-events:none}
+.i44skip{position:absolute;right:calc(14px + var(--sr,0px));top:calc(12px + var(--st,0px));z-index:3;height:34px;padding:0 14px;font-size:13px;background:rgba(10,10,14,.72);border:1px solid #6a5a3a}
+.intro44.reduce .i44img{transform:none!important}
+.picker-intro{margin-left:auto;margin-right:8px}
+.sound-row input[type=range]{width:150px}
