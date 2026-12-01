@@ -203,6 +203,10 @@
    },
    "fallback": "wolfScaled"
   },
+  "boss.fenri_enrage": {
+   "file": "external/boss_fenri_enrage.png",
+   "grid": "boss.fenri"
+  },
   "art.gwiwang": {
    "file": "portraits/gwiwang_full.jpg"
   },

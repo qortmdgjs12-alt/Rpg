@@ -25,7 +25,8 @@
 | 키 | 넣을 파일 | 규격 | 프레임 배열 | 현재 |
 |---|---|---|---|---|
 | `wolf` | `assets/external/mon_wolf.png` | 늑대 계열 공용(들개·타락한 늑대·그림자 늑대·우두머리는 크기와 색조로 구분). 오른쪽을 보는 방향, 프레임 64×48, 기준점(32,44). | 64×48, 기준점 (32, 44)<br>idle: 0행 4프레임 5fps<br>run: 1행 6프레임 12fps<br>bite: 2행 4프레임 12fps 1회<br>hurt: 3행 2프레임 10fps 1회<br>death: 4행 5프레임 10fps 1회 | 현재: 대기1·달리기2·피격1 프레임. |
-| `boss.fenri` | `assets/external/boss_fenri.png` | 늑대왕 펜리 전용 시트. 오른쪽을 보는 방향, 프레임 160×112, 기준점(80,104). 일반 늑대보다 2배 이상 큰 체구, 갈기와 흉터. | 160×112, 기준점 (80, 104)<br>idle: 0행 4프레임 5fps<br>run: 1행 6프레임 12fps<br>bite: 2행 5프레임 14fps 1회<br>charge: 3행 4프레임 14fps<br>roar: 4행 5프레임 10fps 1회<br>enrage: 5행 4프레임 8fps<br>hurt: 6행 2프레임 10fps 1회<br>death: 7행 8프레임 8fps 1회 | 현재: 전용 그림 없음 → 늑대 스프라이트를 2.1배로 키우고 색을 바꾼 임시 표시. |
+| `boss.fenri` | `assets/external/boss_fenri.png` | 늑대왕 펜리 전용 시트. 오른쪽을 보는 방향, 프레임 160×112, 기준점(80,104). 일반 늑대보다 2배 이상 큰 체구, 갈기와 흉터. | 160×112, 기준점 (80, 104)<br>idle: 0행 4프레임 5fps<br>run: 1행 6프레임 12fps<br>bite: 2행 5프레임 14fps 1회<br>charge: 3행 4프레임 14fps<br>roar: 4행 5프레임 10fps 1회<br>enrage: 5행 4프레임 8fps<br>hurt: 6행 2프레임 10fps 1회<br>death: 7행 8프레임 8fps 1회 | **✅ 외부 이미지 적용됨** (1280×896) |
+| `boss.fenri_enrage` | `assets/external/boss_fenri_enrage.png` | 펜리 광폭화 전용 시트. boss_fenri.png와 같은 행·프레임·기준점·fps. 광폭 중에만 쓰이고, 절대적인 위압으로 광폭이 해제되면 일반 시트로 돌아감. 변신 순간(enrage 행)은 일반 시트에서 재생. | boss.fenri와 같음 | **✅ 외부 이미지 적용됨** (1280×896) |
 
 ## 원화
 

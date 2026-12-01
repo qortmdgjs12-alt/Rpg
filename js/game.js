@@ -127,6 +127,7 @@ const GAME = (() => {
       st: 'idle', t: Math.random() * 2, face: -1, flash: 0, stun: 0, press: 0, fear: 0, rage: !!o.rage, dead: 0, tele: 0, biteCd: 1 + Math.random() * 2,
       home: { x, y }, zone: o.zone, aggro: false, wander: 0, wx: x, wy: y, elite: !!D.elite, boss: !!D.boss, hitT: 0 };
     if (m.rage) { m.atk *= 1.25; m.spd *= 1.2; }
+    if (m.boss) { m.bw = 50; m.bd = 14; m.headX = 50; m.anim = 'idle'; m.animT0 = 0; }
     return m;
   }
 
@@ -172,13 +173,13 @@ const GAME = (() => {
     addFx({ k: 'press', x: H.x, y: H.y, t: 0, life: .7 });
     if (V2()) { shakeAdd(5); hitstop = Math.max(hitstop, 6); dark = Math.max(dark, .4); }
     for (const m of R.mons) {
-      if (m.dead) continue; const d = Math.hypot(m.x - H.x, (m.y - H.y) * 1.3);
+      if (m.dead) continue; const d = m.bw ? edgeDist(m, H.x, H.y) : Math.hypot(m.x - H.x, (m.y - H.y) * 1.3);
       if (d < DATA.skills.E.range) {
         const dx = (m.x - H.x) / (d || 1), dy = (m.y - H.y) / (d || 1);
         damage(m, DATA.skills.E.mult * DATA.skillGrow('E', G.lv), 1, V2() ? 60 : 10, dx, dy, false);
         if (!m.boss || !m.phaseLock) { m.stun = Math.max(m.stun, m.boss ? .6 : 1.4); }
         m.press = V2() ? .8 : 0; m.fear = V2() ? 1.6 : 0;
-        if (m.rage) { m.rage = false; m.atk /= 1.25; m.spd /= 1.2; addFx({ k: 'shatter', x: m.x, y: m.y - 14 * m.scale, t: 0, life: .6 }); label(m.x, m.y - 44 * m.scale, '광폭 해제', 'dispel'); QUEST.on('dispel'); if (m.boss) { m.rageCd = 15; m.stun = 2; } }
+        if (m.rage) { if (m.boss) dispelBoss(m); else { m.rage = false; m.atk /= 1.25; m.spd /= 1.2; } addFx({ k: 'shatter', x: m.x, y: m.y - 14 * m.scale, t: 0, life: .6 }); label(m.x, m.y - 44 * m.scale, '광폭 해제', 'dispel'); QUEST.on('dispel'); }
       }
     }
   }
@@ -272,10 +273,11 @@ const GAME = (() => {
   }
   function shakeAdd(a) { if (st().shake) shake = Math.min(10, Math.max(shake, a)); }
   function inBox(m, reach, half, ox = 0, oy = 0) {
-    const [dx, dy] = DIRV[H.dir];
-    const rx = m.x - (H.x + ox), ry = (m.y - (H.y + oy));
+    const [dx, dy] = DIRV[H.dir], hx = H.x + ox, hy = H.y + oy;
+    let tx = m.x, ty = m.y, big = 8 * (m.scale - 1);
+    if (m.bw) { tx = clamp(hx, m.x - m.bw, m.x + m.bw); ty = clamp(hy, m.y - m.bd, m.y + m.bd); big = 4; }   // 큰 몸통: 가장 가까운 몸통 지점까지
+    const rx = tx - hx, ry = ty - hy;
     const f = rx * dx + ry * dy * 1.15, side = Math.abs(rx * dy - ry * dx);
-    const big = 8 * (m.scale - 1);
     return f > -6 - big && f < reach + big && side < half + big;
   }
   function hitArc(reach, half, power, mult, kb, once, opt = {}) {
@@ -408,7 +410,7 @@ const GAME = (() => {
     R.drops = R.drops.filter(d => !d.done);
     for (const w of R.waves) {
       w.t += dt; w.x += w.vx * dt; w.y += w.vy * dt;
-      for (const m of R.mons) if (!m.dead && !w.once.has(m) && Math.hypot(m.x - w.x, m.y - w.y) < w.w + 6 * m.scale) { w.once.add(m); damage(m, w.mult, 2, 90, Math.sign(w.vx) || 0, Math.sign(w.vy) * .5, true, { noStack: true }); }
+      for (const m of R.mons) if (!m.dead && !w.once.has(m) && (m.bw ? edgeDist(m, w.x, w.y) < w.w : Math.hypot(m.x - w.x, m.y - w.y) < w.w + 6 * m.scale)) { w.once.add(m); damage(m, w.mult, 2, 90, Math.sign(w.vx) || 0, Math.sign(w.vy) * .5, true, { noStack: true }); }
     }
     R.waves = R.waves.filter(w => w.t < w.life);
     for (const tl of R.teles) { tl.t += dt; if (tl.t >= tl.dur && !tl.fired) { tl.fired = true; tl.onEnd && tl.onEnd(tl); } }
@@ -423,7 +425,7 @@ const GAME = (() => {
     const M = R.map;
     for (const m of R.mons) {
       m.flash -= dt; m.hitT -= dt; m.press -= dt; m.fear -= dt; m.t += dt; if (m.invuln) m.invuln -= dt;
-      if (m.dead) { m.dead += dt; m.x += m.vx * dt; m.y += m.vy * dt; m.vx *= .9; m.vy *= .9; continue; }
+      if (m.dead) { m.dead += dt; if (m.boss) { m.vx = m.vy = 0; continue; } m.x += m.vx * dt; m.y += m.vy * dt; m.vx *= .9; m.vy *= .9; continue; }
       moveBody(m, m.vx * dt, m.vy * dt, 6, 4);
       m.vx *= Math.pow(.0009, dt); m.vy *= Math.pow(.0009, dt);
       if (m.boss) { bossAI(m, dt); continue; }
@@ -448,7 +450,7 @@ const GAME = (() => {
       }
       for (const o of R.mons) { if (o === m || o.dead) continue; const ox = m.x - o.x, oy = m.y - o.y, od = Math.hypot(ox, oy); if (od < 16 && od > 0) moveBody(m, ox / od * 20 * dt, oy / od * 20 * dt, 6, 4); }
     }
-    R.mons = R.mons.filter(m => !(m.dead > 2.2));
+    R.mons = R.mons.filter(m => !(m.dead > (m.boss ? 2.4 : 2.2)));
   }
   function hurtHero(raw, src) {
     if (H.inv > 0 || H.dead) return;
@@ -472,66 +474,85 @@ const GAME = (() => {
   }
 
   // ---------------- boss: 늑대왕 펜리 ----------------
+  // 애니메이션: play()로 시작 시점을 기록 → 1회성 동작(bite·roar·hurt·enrage)은 각자의 시계로 재생
+  const play = (m, name) => { m.anim = name; m.animT0 = tGame; };
+  const bossExt = () => ASSETS.get('boss.fenri').src === 'file';
+  // 시트 타이밍(ASSET_SPEC): bite 5f@14 → 3번째 프레임(입 벌림) = 0.21s, roar 5f@10 → 3번째 프레임(포효 파동) = 0.30s
+  const BITE_HIT = 3 / 14, ROAR_HIT = 3 / 10;
   function startBoss() {
-    const b = R.bossDef; const m = mkMon('fenri', 12, b.x, b.y - 10, { zone: null });
-    m.aggro = true; m.ai = { cd: { charge: 2.5, combo: 1, roar: 7, summon: 12 }, busy: 0, phase: 1 }; m.rageCd = 0;
+    const b = R.bossDef; const m = mkMon('fenri', 12, b.x, b.y + 30, { zone: null });
+    m.aggro = true; m.ai = { cd: { charge: 2.5, combo: 1, roar: 7, summon: 12 }, phase: 1 }; m.rageCd = 0; m.face = 1;
     R.mons.push(m); R.boss = m; R.gateClosed = true;
     UI.bossBar(m); UI.bigBanner('늑대왕 펜리', '사냥터의 문이 닫혔다');
     dark = .5; shakeAdd(6);
-    tele({ shape: 'circle', x: m.x, y: m.y, r: 60, dur: 1.1, onEnd: () => roarHit(m, 60) });
-    m.busy = 1.2; m.anim = 'roar';
+    roarAt(m, 60, 1.1);
   }
   function tele(o) { o.t = 0; R.teles.push(o); return o; }
+  function roarAt(m, r, dur, then) {   // 경고 dur초 → 포효. 포효 프레임이 판정 순간에 맞도록 미리 재생 시작
+    m.busy = dur + .35; play(m, 'idle');
+    later(Math.max(0, dur - ROAR_HIT - 1 / 60), () => { if (!m.dead) play(m, 'roar'); });
+    tele({ shape: 'circle', x: m.x, y: m.y, r, dur, onEnd: () => { if (m.dead) return; roarHit(m, r); then && then(); } });
+  }
   function roarHit(m, r) {
     addFx({ k: 'ring', x: m.x, y: m.y, t: 0, life: .5, r0: 8, r1: r + 10, col: ['#efe7d2', '#8a7a66', '#3a3028'] }); shakeAdd(6);
-    if (Math.hypot(H.x - m.x, (H.y - m.y) * 1.2) < r && !H.dead && H.inv <= 0) { hurtHero(m.atk * .9, m); H.stun = .7; label(H.x, H.y - 70, '기절', 'dispel'); }
+    if (Math.hypot(H.x - m.x, (H.y - m.y) * 1.2) < r && !H.dead && H.inv <= 0) { R.lastBossHit = { kind: 'roar', anim: m.anim, at: tGame - m.animT0 }; hurtHero(m.atk * .9, m); H.stun = .7; label(H.x, H.y - 70, '기절', 'dispel'); }
   }
+  const edgeDist = (m, x, y) => Math.hypot(Math.max(0, Math.abs(x - m.x) - (m.bw || 0)), Math.max(0, Math.abs(y - m.y) - (m.bd || 0)) * 1.1);
   function bossAI(m, dt) {
-    const A = m.ai, dx = H.x - m.x, dy = H.y - m.y, d = Math.hypot(dx, dy) || 1;
-    if (H.dead) { m.st = 'idle'; return; }
+    const A = m.ai, dx = H.x - m.x, dy = H.y - m.y, d = edgeDist(m, H.x, H.y);
+    if (H.dead) { if (m.anim !== 'idle') play(m, 'idle'); return; }
     for (const k in A.cd) A.cd[k] -= dt * (m.rage ? 1.4 : 1);
     if (m.rageCd > 0) { m.rageCd -= dt; if (m.rageCd <= 0 && A.phase === 2 && !m.rage) enrage(m); }
-    // phase transition at 50% — 필수 페이즈: 위압으로 건너뛸 수 없음
+    // 50% 페이즈 전환 — 필수 페이즈: 위압으로 건너뛸 수 없음 (무적·기절 무시)
     if (A.phase === 1 && m.hp < m.max * .5) {
-      A.phase = 2; m.busy = 1.6; m.invuln = 1.6; m.phaseLock = true; m.anim = 'roar'; m.stun = 0;
+      A.phase = 2; m.invuln = 1.6; m.phaseLock = true; m.stun = 0; m.charge = null;
       UI.bigBanner('펜리가 분노한다', '광폭화 — 위압으로 끌 수 있다');
-      tele({ shape: 'circle', x: m.x, y: m.y, r: 80, dur: 1.2, onEnd: () => { roarHit(m, 80); summon(m, 3); enrage(m); m.phaseLock = false; } });
+      roarAt(m, 80, 1.2, () => { summon(m, 3); enrage(m); m.phaseLock = false; });
       return;
     }
-    if (m.stun > 0) { m.stun -= dt; m.anim = 'hurt'; return; }
+    if (m.stun > 0) { m.stun -= dt; if (m.anim !== 'hurt') play(m, 'hurt'); return; }
     if (m.busy > 0) { m.busy -= dt; if (m.charge) chargeStep(m, dt); return; }
-    m.face = dx < 0 ? -1 : 1; m.anim = 'run';
+    if (Math.abs(dx) > 12) m.face = dx < 0 ? -1 : 1;
     const spd = m.spd * (m.rage ? 1.35 : 1);
-    if (A.cd.summon <= 0 && A.phase === 2 && R.mons.filter(x => !x.dead && !x.boss).length < 3) { A.cd.summon = 16; m.busy = 1; m.anim = 'roar'; tele({ shape: 'circle', x: m.x, y: m.y, r: 40, dur: .8, onEnd: () => summon(m, 3) }); return; }
-    if (A.cd.roar <= 0 && d < 90) { A.cd.roar = 9; m.busy = 1.2; m.anim = 'roar'; tele({ shape: 'circle', x: m.x, y: m.y, r: 76, dur: 1.0, onEnd: () => roarHit(m, 76) }); return; }
-    if (A.cd.charge <= 0 && d > 50) {
-      A.cd.charge = 6; m.busy = 1.4; m.anim = 'charge';
-      const ang = Math.atan2(dy, dx);
-      const t = tele({ shape: 'rect', x: m.x, y: m.y, ang, len: 170, w: 30, dur: .8, onEnd: () => { m.charge = { ang, t: 0, hit: false }; } });
+    if (A.cd.summon <= 0 && A.phase === 2 && R.mons.filter(x => !x.dead && !x.boss).length < 3) { A.cd.summon = 16; roarAt(m, 46, .8, () => summon(m, 3)); return; }
+    if (A.cd.roar <= 0 && d < 70) { A.cd.roar = 9; roarAt(m, 86, 1.0); return; }
+    if (A.cd.charge <= 0 && d > 40) {
+      A.cd.charge = 6; m.busy = 1.45; play(m, 'idle');
+      const ang = Math.atan2(dy, dx); m.face = Math.cos(ang) < 0 ? -1 : 1;
+      tele({ shape: 'rect', x: m.x, y: m.y, ang, len: 190, w: 2 * m.bd + 12, dur: .8, onEnd: () => { if (m.dead) return; m.charge = { ang, t: 0, hit: false }; play(m, 'charge'); } });
       return;
     }
-    if (A.cd.combo <= 0 && d < 46) {
-      A.cd.combo = 3.4; m.busy = 1.35; m.anim = 'bite';
+    if (A.cd.combo <= 0 && d < 22) {
+      A.cd.combo = 3.4; m.busy = 1.4; play(m, 'idle');
       for (let i = 0; i < 3; i++) later(i * .42, () => {
-        if (m.dead || H.dead) return;
-        const a = Math.atan2(H.y - m.y, H.x - m.x); m.face = Math.cos(a) < 0 ? -1 : 1;
-        const cx = m.x + Math.cos(a) * 26, cy = m.y + Math.sin(a) * 18;
-        tele({ shape: 'circle', x: cx, y: cy, r: 26, dur: .38, onEnd: () => { if (m.dead) return; m.x += Math.cos(a) * 8; m.y += Math.sin(a) * 6; addFx({ k: 'bite', x: cx, y: cy, t: 0, life: .18 }); if (Math.hypot(H.x - cx, (H.y - cy) * 1.2) < 28) hurtHero(m.atk * .7, m); } });
+        if (m.dead || H.dead || m.stun > 0) return;
+        if (Math.abs(H.x - m.x) > 8) m.face = H.x < m.x ? -1 : 1;
+        const cx = m.x + m.face * m.headX, cy = m.y + clamp(H.y - m.y, -10, 10);
+        later(.38 - BITE_HIT, () => { if (!m.dead && m.stun <= 0) play(m, 'bite'); });
+        tele({ shape: 'circle', x: cx, y: cy, r: 28, dur: .38, onEnd: () => { if (m.dead || m.stun > 0) return; moveBody(m, m.face * 8, 0, 24, 8); addFx({ k: 'bite', x: cx, y: cy - 12, t: 0, life: .18 }); if (Math.hypot(H.x - cx, (H.y - cy) * 1.2) < 30) { R.lastBossHit = { kind: 'bite', anim: m.anim, at: tGame - m.animT0 }; hurtHero(m.atk * .7, m); } } });
       });
       return;
     }
-    if (d > 34) moveBody(m, dx / d * spd * dt, dy / d * spd * .8 * dt, 10, 6); else m.anim = 'idle';
+    // 머리가 플레이어 쪽을 향하도록 접근
+    const tx = H.x - m.face * (m.bw - 4), ty = H.y, ex = tx - m.x, ey = ty - m.y, el = Math.hypot(ex, ey);
+    if (d > 10 && el > 4) { moveBody(m, ex / el * spd * dt, ey / el * spd * .8 * dt, 24, 8); if (m.anim !== 'run') play(m, 'run'); }
+    else if (m.anim !== 'idle') play(m, 'idle');
   }
   function chargeStep(m, dt) {
     const c = m.charge; c.t += dt; const v = 300;
-    const ox = m.x, oy = m.y; moveBody(m, Math.cos(c.ang) * v * dt, Math.sin(c.ang) * v * .8 * dt, 10, 6);
-    if (((c.t * 60) | 0) % 3 === 0) dust(m.x, m.y, 1);
-    if (!c.hit && Math.hypot(H.x - m.x, (H.y - m.y) * 1.2) < 26) { c.hit = true; hurtHero(m.atk * 1.4, m); H.vx += Math.cos(c.ang) * 200; }
-    if (c.t > .5 || (Math.abs(m.x - ox) + Math.abs(m.y - oy) < .5)) { m.charge = null; m.busy = .3; if (V2()) shakeAdd(4); }
+    const ox = m.x, oy = m.y; moveBody(m, Math.cos(c.ang) * v * dt, Math.sin(c.ang) * v * .8 * dt, 24, 8);
+    if (((c.t * 60) | 0) % 3 === 0) dust(m.x - m.face * 30, m.y, 1);
+    if (!c.hit && Math.abs(H.x - m.x) < m.bw && Math.abs(H.y - m.y) < m.bd + 8) { c.hit = true; R.lastBossHit = { kind: 'charge', anim: m.anim, at: tGame - m.animT0 }; hurtHero(m.atk * 1.4, m); H.vx += Math.cos(c.ang) * 200; }
+    if (c.t > .5 || (Math.abs(m.x - ox) + Math.abs(m.y - oy) < .5)) { m.charge = null; m.busy = .3; play(m, 'idle'); if (V2()) shakeAdd(4); }
   }
-  function enrage(m) { if (m.dead) return; m.rage = true; m.atk *= 1.3; label(m.x, m.y - 80, '광폭화', 'dispel'); dark = Math.max(dark, .3); }
+  function enrage(m) {
+    if (m.dead) return; m.rage = true; m.atk *= 1.3;
+    play(m, 'enrage'); m.busy = Math.max(m.busy || 0, .5); m.enrageT = tGame;   // 일반 시트의 enrage 행(변신) → 이후 광폭 시트
+    label(m.x, m.y - 80, '광폭화', 'dispel'); dark = Math.max(dark, .3);
+  }
+  function dispelBoss(m) { m.rage = false; m.atk /= 1.3; m.rageCd = 15; m.stun = 2; play(m, 'hurt'); }
   function summon(m, n) {
-    for (let i = 0; i < n; i++) { const a = i / n * 6.28 + rnd(0, 1); const x = m.x + Math.cos(a) * 50, y = m.y + Math.sin(a) * 34; if (boxFree(x, y, 6, 4)) { const w = mkMon('wolf', 9, x, y, { zone: null }); w.aggro = true; R.mons.push(w); dust(x, y, 3); } }
+    for (let i = 0; i < n; i++) { const a = i / n * 6.28 + rnd(0, 1); const x = m.x + Math.cos(a) * 80, y = m.y + Math.sin(a) * 40; if (boxFree(x, y, 6, 4)) { const w = mkMon('wolf', 9, x, y, { zone: null }); w.aggro = true; R.mons.push(w); dust(x, y, 3); } }
   }
 
   // ---------------- loot ----------------
@@ -654,8 +675,13 @@ const GAME = (() => {
     return ASSETS.frame('hero', null, H.t2, { atlasName: `idle_${dv}_${suf}`, fps: 2.2, ...P });
   }
   function monFrame(m) {
-    if (m.boss && ASSETS.get('boss.fenri').src === 'file') {
-      const a = m.dead ? 'death' : m.hitT > 0 ? 'hurt' : (m.anim || 'idle'); return { f: ASSETS.frame('boss.fenri', a, m.t), ext: true };
+    if (m.boss && bossExt()) {
+      // 시트 선택: 변신 동작(enrage 행)은 일반 시트에서 재생 → 광폭 중에는 광폭 시트 → 위압으로 해제되면 즉시 일반 시트
+      const a = m.dead ? 'death' : (m.anim || 'idle');
+      const t = m.dead ? m.dead : tGame - (m.animT0 || 0);
+      const enr = ASSETS.get('boss.fenri_enrage').src === 'file';
+      const sheet = m.rage && enr && !(a === 'enrage' && t < .5) ? 'boss.fenri_enrage' : 'boss.fenri';
+      return { f: ASSETS.frame(sheet, a, t), ext: true, sheet };
     }
     const ext = ASSETS.get('wolf').src === 'file';
     if (ext) { const a = m.dead ? 'death' : m.hitT > 0 || m.stun > .2 ? 'hurt' : m.tele > 0 ? 'bite' : m.st; return { f: ASSETS.frame('wolf', a, m.t), ext: true }; }
@@ -666,6 +692,7 @@ const GAME = (() => {
     const M = R.map; if (!M || !IMG.ground) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#050507'; ctx.fillRect(0, 0, LW, LH);
     cam.x = clamp(H.x - LW / 2, 0, Math.max(0, M.w - LW)); cam.y = clamp(H.y - LH * .56, -110, Math.max(0, M.h - LH) + 60);
+    if (R.boss && (!R.boss.dead || R.boss.dead < 2.4)) cam.y = Math.max(-150, Math.min(cam.y, R.boss.y - 232, H.y - 150));   // 보스 전체가 HUD 아래에 보이도록
     let sx = 0, sy = 0; if (shake > 0) { sx = Math.round(rnd(-shake, shake)); sy = Math.round(rnd(-shake, shake) * .7); }
     const ox = Math.round(-cam.x + sx), oy = Math.round(-cam.y + sy);
     ctx.setTransform(1, 0, 0, 1, ox, oy);
@@ -698,7 +725,7 @@ const GAME = (() => {
     for (const n of M.nodes) ents.push({ y: n.y + 14, n });
     for (const d of R.drops) ents.push({ y: d.y + 6, d });
     ents.sort((a, b) => a.y - b.y);
-    for (const m of R.mons) if (!m.dead || m.dead < .5) pell(m.x, m.y, 11 * m.scale, 3 * m.scale, '#000', .4);
+    for (const m of R.mons) if (!m.dead || m.dead < (m.bw ? 1.6 : .5)) { if (m.bw && bossExt()) pell(m.x - m.face * 4, m.y, m.bw + 8, 7, '#000', .42); else pell(m.x, m.y, 11 * m.scale, 3 * m.scale, '#000', .4); }
     pell(H.x, H.y, 17, 4, '#000', .45);
     if (H.T) pell(H.x, H.y, 22, 6, '#5a0a0a', .35 + Math.sin(tGame * 14) * .08);
     for (const g of R.ghosts) drawFrame(g.fr, g.x, g.y, H.face < 0, 1, 1, .45 * (1 - g.t / .22), tinted(g.fr.img, H.T ? 'ghostT' : 'ghostN'));
@@ -747,15 +774,17 @@ const GAME = (() => {
   }
   function drawMon(m) {
     const { f, ext } = monFrame(m); if (!f) return;
-    let sxx = m.scale, syy = m.scale, ox = 0;
+    const big = m.boss && ext;              // 전용 보스 시트는 1:1로 그림 (임시 늑대만 2.1배 확대)
+    let sxx = big ? 1 : m.scale, syy = big ? 1 : m.scale, ox = 0;
     if (m.press > 0) { const k = Math.min(1, m.press / .8); syy *= 1 - .4 * k; sxx *= 1 + .22 * k; }
     if (m.flash > 0 && V2()) { sxx *= 1.08; syy *= .92; }
     if (m.fear > 0 && V2()) ox = ((tGame * 40) | 0) % 2 ? 1 : -1;
     if (m.tele > 0) ox += m.face * -2;
-    if (m.boss && m.anim === 'roar') { syy *= 1 + Math.sin(tGame * 30) * .02; }
-    const a = m.dead ? Math.max(0, 1 - m.dead / .9) : 1;
+    if (m.boss && m.anim === 'roar' && !big) { syy *= 1 + Math.sin(tGame * 30) * .02; }
+    if (big && m.flash > 0 && V2()) { sxx = 1.03; syy = .97; }
+    const a = m.dead ? (big ? (m.dead < 1.1 ? 1 : Math.max(0, 1 - (m.dead - 1.1) / .8)) : Math.max(0, 1 - m.dead / .9)) : 1;
     if (m.dead && V2() && !ext) { syy *= .8; sxx *= 1.15; }
-    const wy = m.y - (m.dead && V2() ? Math.sin(Math.min(1, m.dead * 3) * 3.14) * 10 : 0);
+    const wy = m.y - (m.dead && V2() && !big ? Math.sin(Math.min(1, m.dead * 3) * 3.14) * 10 : 0);
     const flip = ext ? m.face < 0 : m.face < 0;
     const tint = !ext && m.D.tint ? tinted(f.img, m.D.tint) : null;
     drawFrame(f, m.x + ox, wy, flip, sxx, syy, a, tint || undefined);
@@ -763,7 +792,7 @@ const GAME = (() => {
     if (m.boss && !ext && !m.dead) {   // temp boss: red eyes + mane embers to read as "king"
       for (let i = 0; i < 6; i++) { const t = (tGame * 2 + i * .17) % 1; ctx.fillStyle = i % 2 ? '#3a0a10' : '#8a1a1a'; ctx.fillRect(Math.round(m.x - 14 + i * 5 - m.face * 6), Math.round(m.y - 52 - t * 10), 2, 2); }
     }
-    if (m.rage && !m.dead) for (let i = 0; i < 5; i++) { const t = (tGame * 3 + i * .2) % 1; ctx.fillStyle = i % 2 ? '#ff5a2a' : '#a01a10'; ctx.fillRect(Math.round(m.x - 8 * m.scale + i * 4 * m.scale), Math.round(m.y - 22 * m.scale - t * 12), 1, 2); }
+    if (m.rage && !m.dead && !big) for (let i = 0; i < 5; i++) { const t = (tGame * 3 + i * .2) % 1; ctx.fillStyle = i % 2 ? '#ff5a2a' : '#a01a10'; ctx.fillRect(Math.round(m.x - 8 * m.scale + i * 4 * m.scale), Math.round(m.y - 22 * m.scale - t * 12), 1, 2); }
     if (m.press > 0 && V2() && !m.dead) for (let i = 0; i < 4; i++) { const t = ((tGame * 5 + i * .27) % 1); ctx.fillStyle = i % 2 ? '#2a1a30' : '#5a4a66'; ctx.fillRect(Math.round(m.x - 9 + i * 6), Math.round(m.y - 46 * m.scale + t * 18), 1, 5); }
     if (m.fear > 0 && V2() && !m.dead) { ctx.fillStyle = '#07060a'; ctx.fillRect(m.x - 2, m.y - 40 * m.scale, 4, 9); ctx.fillStyle = '#ffd27a'; ctx.fillRect(m.x - 1, m.y - 40 * m.scale + 1, 2, 5); ctx.fillRect(m.x - 1, m.y - 40 * m.scale + 7, 2, 1); }
     if (!m.dead && !m.boss && (m.hp < m.max || m.aggro)) { const w = 20 * Math.min(1.4, m.scale); ctx.fillStyle = '#07060a'; ctx.fillRect(m.x - w / 2, m.y - 30 * m.scale, w, 3); ctx.fillStyle = m.rage ? '#e0562a' : m.elite ? '#c9a253' : '#a02a24'; ctx.fillRect(m.x - w / 2 + 1, m.y - 30 * m.scale + 1, Math.max(0, (w - 2) * m.hp / m.max), 1); }
@@ -828,7 +857,7 @@ const GAME = (() => {
     for (const o of R.fx) { o.t += dt;
       if (o.k === 'col' && o.t >= 0 && !o.done) { o.done = true; if (V2()) { R.decals.push({ crater: 1, x: o.x, y: o.y, r: o.T ? 8 : 6, t: 0, life: 2.2, T: o.T, pts: [] }); R.decals.push({ pts: walk(o.x, o.y, rnd(0, 6.28), 16), t: 0, life: 2, c1: o.T ? '#1a0606' : '#0e0a08', c2: o.T ? '#ff6a2a' : '#a08a6a' }); debris(o.x, o.y, o.T ? 7 : 5, o.T); dust(o.x, o.y, 2); } }
       if (o.k === 'qhit') { for (let i = 0; i < o.n; i++) { if (o.t < i * .035) continue; const cx = o.x + o.sx * i * o.step, cy = o.y + o.sy * i * o.step;
-        for (const m of R.mons) { if (m.dead || o.once.has(m)) continue; if (Math.abs(m.x - cx) < 12 + 6 * (m.scale - 1) && Math.abs(m.y - cy) < o.w + 6 * (m.scale - 1)) { o.once.add(m); damage(m, DATA.skills.Q.mult * DATA.skillGrow('Q', G.lv), 3, 260, o.sx || (m.x - cx) / 30, o.sy || (m.y - cy) / 30, true); } } } }
+        for (const m of R.mons) { if (m.dead || o.once.has(m)) continue; if (m.bw ? (Math.max(0, Math.abs(m.x - cx) - m.bw) < 12 && Math.max(0, Math.abs(m.y - cy) - m.bd) < o.w) : (Math.abs(m.x - cx) < 12 + 6 * (m.scale - 1) && Math.abs(m.y - cy) < o.w + 6 * (m.scale - 1))) { o.once.add(m); damage(m, DATA.skills.Q.mult * DATA.skillGrow('Q', G.lv), 3, 260, o.sx || (m.x - cx) / 30, o.sy || (m.y - cy) / 30, true); } } } }
     }
     R.fx = R.fx.filter(o => o.t < o.life);
     for (const p of R.parts) { p.t += dt; p.vy += p.g * dt; if (p.drag) { p.vx *= p.drag; p.vy *= p.drag; } p.x += p.vx * dt; p.y += p.vy * dt; if (p.floor && p.y > p.floor) { p.y = p.floor; p.vy *= -.3; p.vx *= .5; } }
