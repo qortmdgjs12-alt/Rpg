@@ -517,6 +517,286 @@
    "file": "external/portrait_hero_t.png",
    "temp": "portraits/hero_t.png"
   },
+  "npc.sheet.smith": {
+   "file": "external/npc_smith_sheet.png",
+   "grid": {
+    "frame": [
+     96,
+     96
+    ],
+    "pivot": [
+     48,
+     90
+    ],
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 4,
+      "fps": 4
+     },
+     "walk": {
+      "row": 1,
+      "frames": 6,
+      "fps": 10
+     },
+     "hammer": {
+      "row": 2,
+      "frames": 6,
+      "fps": 10
+     },
+     "heat": {
+      "row": 3,
+      "frames": 4,
+      "fps": 6
+     },
+     "inspect": {
+      "row": 4,
+      "frames": 4,
+      "fps": 5
+     }
+    }
+   }
+  },
+  "npc.sheet.chief": {
+   "file": "external/npc_chief_sheet.png",
+   "grid": {
+    "frame": [
+     96,
+     96
+    ],
+    "pivot": [
+     48,
+     90
+    ],
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 4,
+      "fps": 4
+     },
+     "walk": {
+      "row": 1,
+      "frames": 6,
+      "fps": 10
+     },
+     "talk": {
+      "row": 2,
+      "frames": 4,
+      "fps": 5
+     }
+    }
+   }
+  },
+  "npc.sheet.shop": {
+   "file": "external/npc_shop_sheet.png",
+   "grid": {
+    "frame": [
+     96,
+     96
+    ],
+    "pivot": [
+     48,
+     90
+    ],
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 4,
+      "fps": 4
+     },
+     "walk": {
+      "row": 1,
+      "frames": 6,
+      "fps": 10
+     },
+     "talk": {
+      "row": 2,
+      "frames": 4,
+      "fps": 5
+     }
+    }
+   }
+  },
+  "npc.sheet.alch": {
+   "file": "external/npc_alch_sheet.png",
+   "grid": {
+    "frame": [
+     96,
+     96
+    ],
+    "pivot": [
+     48,
+     90
+    ],
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 4,
+      "fps": 4
+     },
+     "walk": {
+      "row": 1,
+      "frames": 6,
+      "fps": 10
+     },
+     "talk": {
+      "row": 2,
+      "frames": 4,
+      "fps": 5
+     }
+    }
+   }
+  },
+  "npc.sheet.guild": {
+   "file": "external/npc_guild_sheet.png",
+   "grid": {
+    "frame": [
+     96,
+     96
+    ],
+    "pivot": [
+     48,
+     90
+    ],
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 4,
+      "fps": 4
+     },
+     "walk": {
+      "row": 1,
+      "frames": 6,
+      "fps": 10
+     },
+     "talk": {
+      "row": 2,
+      "frames": 4,
+      "fps": 5
+     }
+    }
+   }
+  },
+  "npc.sheet.guard": {
+   "file": "external/npc_guard_sheet.png",
+   "grid": {
+    "frame": [
+     48,
+     64
+    ],
+    "pivot": [
+     24,
+     62
+    ],
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 2,
+      "fps": 1.5
+     },
+     "walk": {
+      "row": 1,
+      "frames": 4,
+      "fps": 7
+     },
+     "look": {
+      "row": 2,
+      "frames": 2,
+      "fps": 2
+     }
+    }
+   }
+  },
+  "npc.sheet.villagerA": {
+   "file": "external/npc_villager_a.png",
+   "grid": {
+    "frame": [
+     48,
+     64
+    ],
+    "pivot": [
+     24,
+     62
+    ],
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 2,
+      "fps": 1.5
+     },
+     "walk": {
+      "row": 1,
+      "frames": 4,
+      "fps": 7
+     },
+     "look": {
+      "row": 2,
+      "frames": 2,
+      "fps": 2
+     }
+    }
+   }
+  },
+  "npc.sheet.villagerB": {
+   "file": "external/npc_villager_b.png",
+   "grid": {
+    "frame": [
+     48,
+     64
+    ],
+    "pivot": [
+     24,
+     62
+    ],
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 2,
+      "fps": 1.5
+     },
+     "walk": {
+      "row": 1,
+      "frames": 4,
+      "fps": 7
+     },
+     "look": {
+      "row": 2,
+      "frames": 2,
+      "fps": 2
+     }
+    }
+   }
+  },
+  "npc.sheet.villagerC": {
+   "file": "external/npc_villager_c.png",
+   "grid": {
+    "frame": [
+     48,
+     64
+    ],
+    "pivot": [
+     24,
+     62
+    ],
+    "anims": {
+     "idle": {
+      "row": 0,
+      "frames": 2,
+      "fps": 1.5
+     },
+     "walk": {
+      "row": 1,
+      "frames": 4,
+      "fps": 7
+     },
+     "look": {
+      "row": 2,
+      "frames": 2,
+      "fps": 2
+     }
+    }
+   }
+  },
   "npc.chief": {
    "file": "external/npc_chief.png",
    "fallback": "nameCard",

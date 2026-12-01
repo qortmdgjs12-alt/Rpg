@@ -7,20 +7,22 @@ const ASSETS = (() => {
   const IMG = {};          // key -> {img, src:'file'|'temp'|'fallback', rect, atlas, grid}
   const cache = {};        // path -> Promise<HTMLImageElement|null>
   let M = null, ATLAS = {};
-  const loadImg = p => cache[p] || (cache[p] = new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = 'assets/' + p; }));
-  const loadJson = p => fetch('assets/' + p).then(r => r.ok ? r.json() : null).catch(() => null);
+  const assetUrl = (path, version) => 'assets/' + path + (version ? (path.includes('?') ? '&' : '?') + 'v=' + encodeURIComponent(version) : '');
+  const loadImg = p => cache[p] || (cache[p] = new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = p; }));
+  const loadJson = (p, force) => fetch(p, force ? { cache: 'no-store' } : undefined).then(r => r.ok ? r.json() : null).catch(() => null);
 
-  async function load(onProgress) {
-    M = await loadJson('manifest.json');
+  async function load(onProgress, { version } = {}) {
+    const url = path => assetUrl(path, version);
+    M = await loadJson(url('manifest.json'), !!version);
     if (!M) throw new Error('manifest.json 을 불러오지 못했습니다');
     const keys = Object.keys(M.images); let done = 0;
     await Promise.all(keys.map(async k => {
       const e = M.images[k];
       let img = null, src = null;
-      if (e.file && M.probeExternal !== false) { img = await loadImg(e.file); if (img) src = 'file'; }
-      if (!img && e.temp) { img = await loadImg(e.temp); if (img) src = 'temp'; }
+      if (e.file && M.probeExternal !== false) { img = await loadImg(url(e.file)); if (img) src = 'file'; }
+      if (!img && e.temp) { img = await loadImg(url(e.temp)); if (img) src = 'temp'; }
       let atlas = null;
-      if (src === 'temp' && e.atlas) atlas = ATLAS[e.atlas] || (ATLAS[e.atlas] = await loadJson(e.atlas));
+      if (src === 'temp' && e.atlas) atlas = ATLAS[url(e.atlas)] || (ATLAS[url(e.atlas)] = await loadJson(url(e.atlas)));
       IMG[k] = { img, src: src || 'fallback', rect: src === 'temp' ? e.rect : null, atlas, grid: src === 'file' ? resolveGrid(e.grid) : null, e };
       done++; onProgress && onProgress(done / keys.length);
     }));

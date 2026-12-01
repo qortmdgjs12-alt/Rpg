@@ -18,12 +18,12 @@
 | `hero`, `hero_t` | `assets/external/hero_sheet.png`, `hero_awaken_sheet.png` | 기존 ASSET_SPEC 그대로 (96×96, 기준점 48,90, 13행) | **재사용 중** |
 | `boss.fenri`, `boss.fenri_enrage` | `assets/external/boss_fenri*.png` | 기존 그대로 (160×112, 기준점 80,104, 8행) | **재사용 중** |
 | `wolf` | `assets/external/mon_wolf.png` | 기존 ASSET_SPEC 의 늑대 시트(64×48, 기준점 32,44). 없으면 임시 아틀라스 | 임시 아틀라스 사용 중 |
-| `npc.sheet.smith` *(신규)* | `assets/external/npc_smith_sheet.png` | 바르크 전용 동작 시트. 프레임 96×96, 기준점 (48,90), 오른쪽을 보는 방향. 행: idle 4f@4 / walk 6f@10 / hammer 6f@10(4번째 프레임 = 모루 타격) / heat 4f@6 / inspect 4f@5 | **없음 → 임시 모션** |
-| `npc.sheet.<id>` *(신규)* | `assets/external/npc_<id>_sheet.png` | chief·shop·alch·guild 공용 규격. 행: idle 4f / walk 6f / talk 4f | 없음 → 단일 전신 이미지 |
-| `npc.sheet.guard` *(신규)* | `assets/external/npc_guard_sheet.png` | 마을 경비병. 48×64, 기준점 (24,62). 행: idle 2f@1.5 / walk 4f@7 / look 2f@2 (창 포함) | 절차 생성 픽셀 임시 |
-| `npc.sheet.villagerA` / `villagerB` / `villagerC` *(신규)* | `assets/external/npc_villager_a.png` 등 | 꽃 파는 소녀·늙은 어부·수습 연금술사. 규격은 경비병과 같음 | 절차 생성 픽셀 임시 |
+| `npc.sheet.smith` *(신규)* | `assets/external/npc_smith_sheet.png` | 바르크 전용 동작 시트. 프레임 96×96, 기준점 (48,90), 오른쪽을 보는 방향. 행: idle 4f@4 / walk 6f@10 / hammer 6f@10(4번째 프레임 = 모루 타격) / heat 4f@6 / inspect 4f@5 | v4.1 적용. 4번 프레임에서 모루 불티·금속음. |
+| `npc.sheet.<id>` *(신규)* | `assets/external/npc_<id>_sheet.png` | chief·shop·alch·guild 공용 규격. 행: idle 4f / walk 6f / talk 4f | v4.1 적용. 작업 포즈는 런타임 보완. |
+| `npc.sheet.guard` *(신규)* | `assets/external/npc_guard_sheet.png` | 마을 경비병. 48×64, 기준점 (24,62). 행: idle 2f@1.5 / walk 4f@7 / look 2f@2 (창 포함) | v4.1 적용. 해당 시트가 없으면 절차 생성 픽셀. |
+| `npc.sheet.villagerA` / `villagerB` / `villagerC` *(신규)* | `assets/external/npc_villager_a.png` 등 | 꽃 파는 소녀·늙은 어부·수습 연금술사. 규격은 경비병과 같음 | v4.1 적용. 해당 시트가 없으면 절차 생성 픽셀. |
 
-교체 방법: `assets/manifest.json` 에 아래처럼 항목을 추가하면 `hd2d/js/view.js` 의 `npcSource()` 가 자동으로 시트를 사용한다. 전용 시트가 있으면 망치·흔들림 같은 임시 모션은 꺼진다.
+교체 방법: `assets/manifest.json` 에 아래처럼 항목을 추가하면 `hd2d/js/view.js` 의 `npcSource()` 가 자동으로 시트를 사용한다. 전용 시트가 있으면 등록된 애니메이션 행을 사용한다. 모루 불티, 선반 정리, 약 제조 등은 월드 소품과 런타임 효과를 함께 사용한다.
 
 ```json
 "npc.sheet.smith": { "file": "external/npc_smith_sheet.png",
@@ -118,3 +118,11 @@ HD-2D 데모는 본편 manifest 의 직업 키를 그대로 읽는다. 본편에
 - 아르카와 흑영 각 27종을 기존 외부 에셋 로더에 등록했다. 일반·각성 시트 네 장은 각각 576×1248이며 96×96 셀 58개를 사용한다. 6열×13행의 미사용 셀은 투명하다. 두 직업 모두 피벗은 (48,90)이며 오른쪽 측면을 왼쪽에 반전한다.
 - 아르카 전신은 1152×1536이며 기존 3:4 비율과 최소 크기를 충족한다. 흑영 전신은 720×960이다. 초상 네 장은 256×256, 장비·스킬 아이콘은 48×48이다.
 - 흑영의 파일명과 내부 매핑, 아이콘 중복 네 쌍은 [ASSET_SPEC.md](ASSET_SPEC.md#흑영-교체-에셋-hd-2d-v40)에 기록했다.
+
+## v4.1 실환경 자산
+
+- 첨부 환경 GLB 14종을 `assets/hd2d/models/`에서 읽는다. 두 개의 중복 내장 아틀라스를 공유 무손실 WebP로 이동하고 `EXT_texture_webp`를 명시했다. 메시·UV·재질 설정과 노드 이름은 보존했다. Three.js r180 GLTFLoader와 같은 버전의 유틸리티를 쓴다.
+- 마을의 주택·길드·분수·등·나무·계단·소품, 대장간 셸·화로·가구, 폐허 소품을 기존 정적 배치와 정렬했다. `light_anchor`, `water_level`, `fire_anchor`, `anvil_top` 등은 동적 조명·수면·불티의 위치를 제공한다. 모델 교체 이후에도 통행 판정은 맵 데이터에서 관리한다.
+- `assets/hd2d/tex/`의 원본 PNG 17종을 보존한다. 다섯 PBR 세트는 512×512 WebP 사본을 우선 읽어 모바일 전송량을 줄인다. 색상은 sRGB, 노멀·ORM은 선형이며 ORM의 R/G/B는 AO/거칠기/금속성이다. 꽃과 꽃잎은 첨부 PNG 그대로 읽는다.
+- NPC 시트 9종은 `npc.sheet.*`로 적용했다. 대장장이의 망치 4번 프레임은 10fps 기준 0.30초에 맞춘다. 5인 NPC는 96×96, 피벗 (48,90), 경비·주민은 48×64, 피벗 (24,62)다. 머리 방향은 측면 좌우 반전을 쓴다. 바르크의 시트와 기존 초상은 머리색이 조금 다르다.
+- 흑영 각성 스킬 아이콘과 장신구 아이콘의 중복 네 쌍은 [ASSET_SPEC.md](ASSET_SPEC.md#흑영-교체-에셋-hd-2d-v40)에 기록되어 있다.
