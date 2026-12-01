@@ -182,6 +182,9 @@ export class UI {
       st.addEventListener(name, e => e.preventDefault(), { passive: false });
     }
     $('bSet').onclick = () => this.openSettings();
+    // 메뉴·대화·선택창 버튼 선택음 (전투 버튼 제외)
+    document.addEventListener('click', e => { const b = e.target.closest('.panel button, #dlg button, #pickerIntro'); if (b && !b.disabled && b.id !== 'sIntro') this.app.audio.sfx('ui_click', { vol: .8 }); }, true);
+    if ($('pickerIntro')) $('pickerIntro').onclick = () => { this.app.replayIntro(); };
     $('bBag').onclick = () => this.openProgress('bag');
     $('bGear').onclick = () => this.openProgress('equipment');
     $('pickerClose').onclick = () => this.closePicker();
@@ -243,6 +246,7 @@ export class UI {
     this.cancelAim();
     this.progressPanel = { type, options };
     this.app.sim.S.paused = true;
+    if ($('progressPanel').hidden) this.app.audio.sfx('ui_open', { vol: .7 });
     $('progressPanel').hidden = false; renderProgress(this);
     $('progressPanel').querySelector('.card').scrollTop = 0;
     this.syncOverlay();
@@ -283,6 +287,7 @@ export class UI {
     this.cancelAim(); A.sim.S.paused = true;
     this.pickState = { id: A.sim.job.id, awake: false, key: 'A' };
     $('pickerClose').hidden = A.pendingSelection;
+    if ($('picker').hidden) A.audio.sfx('ui_open', { vol: .7 });
     $('picker').hidden = false;
     this.renderPicker();
     this.syncOverlay();
@@ -486,7 +491,7 @@ export class UI {
   // ---------------------------------------------------------------- 설정·성능
   openSettings() {
     const A = this.app, q = A.engine.q, s = A.save.settings;
-    const el = $('settings'); this.cancelAim(); el.hidden = false; A.sim.S.paused = true; this.syncOverlay();
+    const el = $('settings'); this.cancelAim(); if (el.hidden) A.audio.sfx('ui_open', { vol: .7 }); el.hidden = false; A.sim.S.paused = true; this.syncOverlay();
     const sel = (id, opts, v) => `<select id="${id}">${opts.map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
     const B = A.save.bench || [];
     $('setBody').innerHTML = `
@@ -501,7 +506,9 @@ export class UI {
       <div class="srow"><span>카메라 각도</span><div class="seg">${CAMERA_PITCHES.map(v => `<button data-pitch="${v}" class="${A.view.userPitch === v ? 'on' : ''}">${v}°</button>`).join('')}</div></div>
       <p class="sectionNote">이동 WASD / 방향키 · 공격과 스킬 1–5 · 물약 6 · 회피 Shift · 상호작용 F · 두 손가락으로 시야 조절</p></fieldset>
       <fieldset><legend>사운드</legend>
-      <div class="srow chk"><label><input type="checkbox" id="sSfx" ${s.sfx ? 'checked' : ''}> 효과음</label></div></fieldset>
+      <div class="srow sound-row"><label for="sBgm">배경음악 <b id="sBgmV">${Math.round(A.audio.prefs.bgmVol * 100)}</b></label><input id="sBgm" type="range" min="0" max="100" step="5" value="${Math.round(A.audio.prefs.bgmVol * 100)}"></div>
+      <div class="srow sound-row"><label for="sSfxVol">효과음 <b id="sSfxV">${Math.round(A.audio.prefs.sfxVol * 100)}</b></label><input id="sSfxVol" type="range" min="0" max="100" step="5" value="${Math.round(A.audio.prefs.sfxVol * 100)}"></div>
+      <div class="srow chk"><label><input type="checkbox" id="sMute" ${A.audio.prefs.mute ? 'checked' : ''}> 음소거</label><label><input type="checkbox" id="sSfx" ${s.sfx ? 'checked' : ''}> 효과음</label><button class="btn" id="sIntro">오프닝 다시 보기</button></div></fieldset>
       <fieldset><legend>기타</legend>
       <div class="srow chk"><label><input type="checkbox" id="sCutin" ${s.cutin ? 'checked' : ''}> 귀왕 컷인</label><label><input type="checkbox" id="sShake" ${s.shake ? 'checked' : ''}> 카메라 진동</label><label><input type="checkbox" id="sReduceFlash" ${s.reduceFlash ? 'checked' : ''}> 섬광 줄이기</label></div>
       ${A.sim.job.id === 'hanma' ? `<div class="srow"><label for="sHanmaLook">귀왕 외형</label>${sel('sHanmaLook', [['legacy', '기존 외형'], ['candidate', '신규 외형']], s.hanmaLook)}</div>` : ''}
@@ -519,6 +526,12 @@ export class UI {
     $('sFps').onchange = () => { s.fps = $('sFps').checked; A.persist(); A.toggleFps(s.fps); };
     $('sAuto').onchange = () => { s.auto = $('sAuto').checked; A.persist(); };
     $('sSfx').onchange = () => { s.sfx = $('sSfx').checked; A.persist(); };
+    // 음량·음소거는 hd2dDemo.v4.sound 에 즉시 저장 (캐릭터 선택 전에도 유지)
+    $('sBgm').oninput = () => { $('sBgmV').textContent = $('sBgm').value; A.audio.setPref('bgmVol', +$('sBgm').value / 100); };
+    $('sSfxVol').oninput = () => { $('sSfxV').textContent = $('sSfxVol').value; A.audio.setPref('sfxVol', +$('sSfxVol').value / 100); };
+    $('sSfxVol').onchange = () => A.audio.sfx('ui_click');
+    $('sMute').onchange = () => A.audio.setPref('mute', $('sMute').checked);
+    $('sIntro').onclick = () => { this.closeSettings(); A.replayIntro(); };
     for (const [id, key] of [['sCutin', 'cutin'], ['sShake', 'shake'], ['sReduceFlash', 'reduceFlash']]) {
       $(id).onchange = () => { s[key] = $(id).checked; A.persist(); };
     }

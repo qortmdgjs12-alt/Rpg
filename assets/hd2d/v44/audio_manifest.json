@@ -1,0 +1,181 @@
+{
+  "version": "4.4.0-candidate",
+  "music": {
+    "boss": {
+      "file": "music/boss.mp3",
+      "loop": true,
+      "duration_seconds": 14.616
+    },
+    "interior": {
+      "file": "music/interior.mp3",
+      "loop": true,
+      "duration_seconds": 26.712
+    },
+    "intro": {
+      "file": "music/intro.mp3",
+      "loop": false,
+      "duration_seconds": 30.06
+    },
+    "ruins": {
+      "file": "music/ruins.mp3",
+      "loop": true,
+      "duration_seconds": 17.208
+    },
+    "title": {
+      "file": "music/title.mp3",
+      "loop": true,
+      "duration_seconds": 25.308
+    },
+    "village": {
+      "file": "music/village.mp3",
+      "loop": true,
+      "duration_seconds": 22.896
+    }
+  },
+  "sfx": {
+    "arca_awake": {
+      "file": "sfx/arca_awake.wav",
+      "duration_seconds": 1.5
+    },
+    "awakening_blast": {
+      "file": "sfx/awakening_blast.wav",
+      "duration_seconds": 1.5
+    },
+    "barrage": {
+      "file": "sfx/barrage.wav",
+      "duration_seconds": 0.19
+    },
+    "blink": {
+      "file": "sfx/blink.wav",
+      "duration_seconds": 0.25
+    },
+    "charge": {
+      "file": "sfx/charge.wav",
+      "duration_seconds": 0.28
+    },
+    "charge_impact": {
+      "file": "sfx/charge_impact.wav",
+      "duration_seconds": 0.34
+    },
+    "clap": {
+      "file": "sfx/clap.wav",
+      "duration_seconds": 0.55
+    },
+    "collapse": {
+      "file": "sfx/collapse.wav",
+      "duration_seconds": 0.85
+    },
+    "dagger": {
+      "file": "sfx/dagger.wav",
+      "duration_seconds": 0.25
+    },
+    "death": {
+      "file": "sfx/death.wav",
+      "duration_seconds": 1.1
+    },
+    "dodge": {
+      "file": "sfx/dodge.wav",
+      "duration_seconds": 0.23
+    },
+    "forge": {
+      "file": "sfx/forge.wav",
+      "duration_seconds": 0.5
+    },
+    "gravity": {
+      "file": "sfx/gravity.wav",
+      "duration_seconds": 0.85
+    },
+    "heal": {
+      "file": "sfx/heal.wav",
+      "duration_seconds": 0.5
+    },
+    "heartbeat": {
+      "file": "sfx/heartbeat.wav",
+      "duration_seconds": 0.78
+    },
+    "iron_awake": {
+      "file": "sfx/iron_awake.wav",
+      "duration_seconds": 1.1
+    },
+    "legendary": {
+      "file": "sfx/legendary.wav",
+      "duration_seconds": 1.65
+    },
+    "levelup": {
+      "file": "sfx/levelup.wav",
+      "duration_seconds": 1.2
+    },
+    "loot": {
+      "file": "sfx/loot.wav",
+      "duration_seconds": 0.5
+    },
+    "mana_bolt": {
+      "file": "sfx/mana_bolt.wav",
+      "duration_seconds": 0.36
+    },
+    "parry": {
+      "file": "sfx/parry.wav",
+      "duration_seconds": 0.72
+    },
+    "punch_left": {
+      "file": "sfx/punch_left.wav",
+      "duration_seconds": 0.14
+    },
+    "punch_right": {
+      "file": "sfx/punch_right.wav",
+      "duration_seconds": 0.17
+    },
+    "quest_complete": {
+      "file": "sfx/quest_complete.wav",
+      "duration_seconds": 0.9
+    },
+    "shadow_awake": {
+      "file": "sfx/shadow_awake.wav",
+      "duration_seconds": 0.85
+    },
+    "shadow_step": {
+      "file": "sfx/shadow_step.wav",
+      "duration_seconds": 0.28
+    },
+    "sword_hit": {
+      "file": "sfx/sword_hit.wav",
+      "duration_seconds": 0.5
+    },
+    "sword_swing": {
+      "file": "sfx/sword_swing.wav",
+      "duration_seconds": 0.25
+    },
+    "time_warp": {
+      "file": "sfx/time_warp.wav",
+      "duration_seconds": 1.1
+    },
+    "ui_click": {
+      "file": "sfx/ui_click.wav",
+      "duration_seconds": 0.09
+    },
+    "ui_open": {
+      "file": "sfx/ui_open.wav",
+      "duration_seconds": 0.24
+    },
+    "wolf_roar": {
+      "file": "sfx/wolf_roar.wav",
+      "duration_seconds": 1.2
+    }
+  },
+  "event_mapping_suggestions": {
+    "fist": "punch_left/punch_right by hand; heavy clap only when confirmed third A combo",
+    "berserkWindup": "charge for W; heartbeat for R cutin",
+    "berserkDash": "charge",
+    "berserkImpact": "collapse for Q, charge_impact for W, awakening_blast for R (confirm actual key)",
+    "ironSlash": "sword_swing",
+    "parry": "parry",
+    "blade": "dagger for heukyeong; sword_swing for ironblood",
+    "dash": "dodge/blink/shadow_step by job and context",
+    "roar": "wolf_roar",
+    "bossSpawn": "wolf_roar + boss track",
+    "loot": "legendary if legend else loot",
+    "banner": "levelup only on level increase",
+    "heal": "heal",
+    "death": "death"
+  }
+}

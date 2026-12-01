@@ -17,6 +17,8 @@ import { View, CAMERA_PITCHES, HANMA_CANDIDATE_SHEETS, hanmaCandidateAvailable }
 import { UI } from './ui.js';
 import { loadUIArt } from './ui-art.js';
 import { Audio } from './audio.js';
+import { SoundDirector, musicFor } from './sound-map.js';
+import { Intro } from './intro.js';
 import { U } from './shaders.js';
 import { jobView } from './job-views.js';
 import { baseTexture } from './sprites.js';
@@ -66,6 +68,13 @@ const App = {
     this.fx = new FX(this.engine);
     this.view = new View(this.engine, this.fx);
     this.audio = new Audio(this);
+    this.sound = new SoundDirector(this);
+    this.intro = new Intro(this);
+    // 첫 터치·키 입력에서 오디오 잠금 해제 (iOS Safari 자동재생 제한). 이미 해제됐으면 재개만 한다
+    const unlock = () => { this.audio.unlock(); if (this.audio.ctx) this.sound.preloadJob(this.sim.job.id); };
+    for (const t of ['pointerdown', 'keydown']) document.addEventListener(t, unlock, { capture: true, passive: true });
+    // 첫 방문 = HD-2D v4 설정·직업 슬롯·v1 설정이 모두 없음 → 타이틀과 오프닝. 기존 사용자는 강제하지 않는다
+    this.firstVisit = !current && !legacy && !['hanma', 'ironblood', 'arca', 'heukyeong'].some(id => localStorage.getItem(slotKey(id)));
     this.createCharacter(this.save.job);
     this.ui = new UI(this);
     this.ui.icons();
@@ -105,7 +114,12 @@ const App = {
       console.warn('HD-2D character asset fallback:', missingSheets);
       this.ui.toast('일부 전투 스프라이트를 불러오지 못했어요.', 3500);
     }
-    if (askJob) this.ui.openPicker();
+    if (askJob) {
+      const forced = params.get('intro') === '1';
+      if ((this.firstVisit && !this.audio.prefs.introSeen) || forced) {
+        this.intro.title({ showIntroButton: false, onStart: () => this.playIntro(() => this.ui.openPicker()), onIntro: () => {} });
+      } else this.ui.openPicker();
+    }
     if (this.lab && params.get('bench')) setTimeout(() => this.bench(+params.get('bench') || 15), 1500);
     window.HD2D = this;
   },
@@ -197,6 +211,20 @@ const App = {
     if (!first) this.ui.banner(M.name, M.sub);
   },
   get world() { return this.world_; },
+  /** 오프닝 재생 — 게임 상태를 바꾸지 않는다. 끝나면 after() */
+  playIntro(after) {
+    const S = this.sim.S, paused = S.paused;
+    S.paused = true; this.ui.cancelAim();
+    this.intro.play(() => {
+      this.audio.setPref('introSeen', true);
+      if (!this.ui.pickerOpen) S.paused = paused;
+      after && after();
+    });
+  },
+  replayIntro() {
+    if (this.intro.active || this.busy) return;
+    this.playIntro();
+  },
   async setJob(id, mode) {
     if (!jobInfo(id)?.playableHere || this.busy) return;
     const slot = this.lab ? null : this.inspectSlot(id);
@@ -208,6 +236,7 @@ const App = {
     this.pendingSelection = false;
     this.createCharacter(id);
     this.save.job = id; this.persist();
+    if (this.audio.ctx) this.sound.preloadJob(id);
     this.ui.closePicker(); this.ui.icons(); this.ui.awake(false);
     const map = this.progress.character.map;
     const start = Object.hasOwn(MAPS, map) ? map : 'town';
@@ -262,16 +291,17 @@ const App = {
     open({ name: n.name, sub: n.bld, portrait: ASSETS.url(n.portrait), lines: [n.hello], choices: choices.length ? choices : null });
   },
   handleEvents() {
-    const S = this.sim.S, ui = this.ui, fx = this.fx, A = this.audio;
+    const S = this.sim.S, ui = this.ui, fx = this.fx;
     for (const e of S.ev) {
       fx.onEvent(e, this.view);
+      this.sound.event(e);   // v4.4: 이벤트당 효과음 하나 (파일 우선, 실패 시 기존 합성음)
       switch (e.type) {
         case 'num': ui.num(e); break;
         case 'label': ui.label(e); break;
         case 'toast': ui.toast(e.text); break;
         case 'banner': ui.banner(e.title, e.sub, e.kind || (e.title === '늑대왕 펜리 처치' ? 'landmark' : '')); break;
         case 'bossbar': ui.bossBar(e.m); break;
-        case 'awake': ui.awake(e.on); if (e.on) A.awake(); break;
+        case 'awake': ui.awake(e.on); break;
         case 'interact': this.interact(e.target); break;
         case 'exit': if (!this.busy) this.go(e.exit.to, [...e.exit.at, e.exit.dir || 'u']); break;
         case 'death': {
@@ -285,32 +315,18 @@ const App = {
         case 'ghost': this.view.ghost(this.sim.H, Number.isFinite(e.x) ? e : undefined); break;
         case 'shadowFx':
           if (e.kind === 'clone') this.view.ghost(this.sim.H, e);
-          if (e.kind === 'ambush') A.whoosh();
           break;
-        case 'hit': if (!e.meleeBeat) A.hit(e.power, e.crit); break;
-        case 'roar': A.roar(); break;
-        case 'dash': A.whoosh(); break;
         case 'job': ui.icons(); break;
-        case 'ironSlash': A.whoosh(); break;
-        case 'blade': A.whoosh(); break;
-        case 'parry': A.clang(); break;
         case 'heal': ui.refreshProgress(); ui.num({ x: e.x, y: e.y, h: 70, v: e.v, tier: -2 }); break;
-        case 'colBurst': if (e.i === 0) A.quake(); break;
         case 'ultCooldown':
           this.progress.character.ultUntil = Date.now() + e.seconds * 1000; this.progress.checkpoint(true); break;
-        case 'berserkWindup': if (e.key === 'W' || e.key === 'R') A.whoosh(); break;
-        case 'fist': A.fist(e.hand, e.heavy); break;
-        case 'berserkDash': A.whoosh(); break;
         case 'berserkImpact':
           if (e.kind === 'gal') {
             this.galUntil = performance.now() + 460;
             this.gal.hidden = false;
             this.gal.classList.toggle('steady', this.save.settings.reduceFlash);
-            A.fist(0, true);
           }
-          if (e.kind === 'meteor' || e.kind === 'wall' || e.kind === 'stomp' || e.kind === 'launch') A.quake();
           break;
-        case 'bossSpawn': A.roar(); break;
         case 'loot': if (e.legend) ui.banner('전설 장비 획득', e.name, 'landmark'); else ui.toast('획득 · ' + e.name); break;
       }
     }
@@ -331,7 +347,9 @@ const App = {
   frame(now) {
     requestAnimationFrame(t => this.frame(t));
     const el = Math.min(.1, (now - this.last) / 1000), ms = now - this.last; this.last = now;
-    if (!this.sim.H || this.ui.pickerOpen) return;
+    const covered = this.intro.active || !!this.intro.titleEl?.isConnected;
+    if (this.sim.H) this.audio.music(this.intro.active ? 'intro' : covered || this.ui.pickerOpen ? 'title' : musicFor(this));
+    if (!this.sim.H || this.ui.pickerOpen || covered) return;
     if (this.autopilot) this.autopilot(el);
     this.sim.S.settings.shake = this.save.settings.shake;
     this.fx.reduced = this.save.settings.reduceFlash;
@@ -459,3 +477,4 @@ function fadeTo(ui, v, dur) {
   return new Promise(res => { const el = document.getElementById('fade'); el.style.transition = `opacity ${dur}s`; requestAnimationFrame(() => { el.style.opacity = v; setTimeout(res, dur * 1000 + 30); }); });
 }
 App.boot().catch(e => { console.error(e); const l = document.getElementById('load'); if (l) l.innerHTML = `<div style="color:#e06a5a;padding:20px;text-align:center">데모를 불러오지 못했습니다<br><small>${String(e.message || e)}</small></div>`; });
+
