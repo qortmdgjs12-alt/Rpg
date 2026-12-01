@@ -59,7 +59,9 @@ function arcaFrame(H) {
   return frame((H.st === 'walk' ? 'walk_' : 'idle_') + dir, H.t2);
 }
 function shadowFrame(H) {
-  const sheet = H.T ? 'hero.heukyeong_t' : 'hero.heukyeong';
+  const normal = 'hero.heukyeong';
+  const sheet = H.T && !ASSETS.isTemp(normal + '_t') ? normal + '_t' : normal;
+  if (ASSETS.isTemp(sheet)) return hanmaFrame(H);
   const dir = H.dir === 'u' ? 'u' : H.dir === 'd' ? 'd' : 's';
   const frame = (name, t, index) => ASSETS.frame(sheet, name, t, { index });
   if (H.dead) return frame('death', H.dead);
@@ -117,7 +119,7 @@ export function monFrame(m, tGame) {
    없으면 단일 전신 이미지에 임시 모션(흔들림·찌그러짐·3D 망치)을 입힌다. */
 function npcSource(n) {
   const sheet = ASSETS.get('npc.sheet.' + (n.sheetId || n.kind));
-  if (sheet && sheet.src === 'file' && sheet.grid) return { kind: 'sheet', key: 'npc.sheet.' + (n.sheetId || n.kind) };
+  if (sheet && sheet.src === 'file' && sheet.grid) return { kind: 'sheet', img: sheet.img, key: 'npc.sheet.' + (n.sheetId || n.kind) };
   const single = ASSETS.get('npc.sprite.' + n.kind);
   if (single && single.img) { const pv = single.e.pivot || [single.img.width / 2, single.img.height - 1]; return { kind: 'single', img: single.img, f: { img: single.img, sx: 0, sy: 0, sw: single.img.width, sh: single.img.height, px: pv[0], py: pv[1] } }; }
   const pp = pixelPerson(n.kind); return { kind: 'pixel', pp, img: pp.canvas };
@@ -125,23 +127,25 @@ function npcSource(n) {
 
 export class View {
   constructor(engine, fx) {
-    this.engine = engine; this.fx = fx; this.actors = new Map(); this.camPos = new THREE.Vector3(); this.camLook = new THREE.Vector3(); this.first = true;
+    this.engine = engine; this.fx = fx; this.actors = new Map(); this.npcActors = new Map(); this.camPos = new THREE.Vector3(); this.camLook = new THREE.Vector3(); this.first = true;
     this.heroLight = new THREE.PointLight(0xff3a1a, 0, 6, 2); this.heroLight.userData.always = true;
     this.fillLight = new THREE.PointLight(0xe6ddd0, 1.0, 4.5, 2); this.fillLight.userData.always = true;   // 캐릭터 가독성용 보조광
     this.ghosts = []; this.userZoom = 1.7; this.bossZoom = .18; this.zoom = 0; this.userPitch = 33; this.pitch = 33;
   }
   setWorld(W, sim) {
     for (const a of this.actors.values()) a.dispose(); this.actors.clear();
+    this.hammer?.removeFromParent();
+    for (const a of this.npcActors.values()) a.dispose(); this.npcActors.clear();
+    this.hero?.dispose();
     for (const g of this.ghosts) this.removeGhost(g); this.ghosts = [];
     this.W = W; W.scene.add(this.heroLight, this.fillLight);
     const hero = ASSETS.get('hero');
     this.hero = new SpriteActor(hero.img, { silhouette: '#e8b860', readable: true, blob: .42 }); W.scene.add(this.hero.root);
-    this.hammer = this.makeHammer();
+    this.hammer ??= this.makeHammer();
     this.first = true;
-    this.npcActors = new Map();
     for (const n of sim.S.npcs) {
       const src = npcSource(n);
-      const sc = src.kind === 'single' ? .78 : 1;
+      const sc = src.kind === 'single' ? .78 : src.kind === 'sheet' && src.img.width >= 576 ? .90 : 1;
       const a = new SpriteActor(src.img, { silhouette: '#8ab0ff', blob: .36, scale: sc }); a.src = src; W.scene.add(a.root);
       if (src.kind === 'single') a.setFrame(src.f, false);
       if (n.kind === 'smith') { a.root.add(this.hammer); this.hammer.visible = false; }
@@ -250,22 +254,42 @@ export class View {
       const idx = list[Math.floor(n.t * fps) % list.length];
       a.setFrame({ sx: idx * pp.frame[0], sy: 0, sw: pp.frame[0], sh: pp.frame[1], px: pp.pivot[0], py: pp.pivot[1] }, flip);
     } else if (a.src.kind === 'sheet') {
-      a.setFrame(ASSETS.frame(a.src.key, n.st === 'walk' ? 'walk' : n.act ? n.act.kind : 'idle', n.actT || n.t), flip);
+      const act = S.talking === n ? 'talk' : n.st === 'walk' ? 'walk' : n.act?.kind || 'idle';
+      const grid = ASSETS.get(a.src.key).grid;
+      const anim = grid.anims[act] ? act : act === 'chat' ? (grid.anims.talk ? 'talk' : 'look') : 'idle';
+      const clock = S.talking === n ? t : n.act && !walking ? n.actT : n.t;
+      a.setFrame(ASSETS.frame(a.src.key, anim, clock, { alt: 'idle' }), flip);
     } else {
       a.setFrame(a.src.f, flip);
       if (walking) { bob = Math.abs(Math.sin(n.t * 9)) * .07; rz = Math.sin(n.t * 9) * .05; }
       else { sy = 1 + Math.sin(n.t * 2.2) * .012; }
     }
     // 작업 모션 (임시) — 망치질·화로 살피기·점검
-    if (n.kind === 'smith') this.smithMotion(n, a, p, dt, t);
+    if (n.kind === 'smith') this.smithMotion(n, a, S.talking === n, dt);
+    if (n.act && S.talking !== n && ['stock', 'brew', 'read', 'chat'].includes(n.act.kind)) {
+      const cycle = n.actT * (n.act.kind === 'stock' ? 4.5 : 2.8);
+      rz += (flip ? -1 : 1) * Math.sin(cycle) * .045;
+      sy *= 1 - Math.max(0, Math.sin(cycle)) * .032;
+      if (n.act.kind === 'brew' && this.W.anchors.brew && !S.paused && Math.random() < dt * 3) {
+        this.fx.sparks(this.W.anchors.brew, 0, 0, 2, ['#a8c8a2', '#73938a'], .9);
+      }
+      if (n.act.kind === 'stock' && this.W.anchors.stock) this.W.anchors.stock.position.y = this.W.anchors.stock.userData.baseY + .085 * Math.max(0, Math.sin(cycle));
+    }
     if (n.act && n.act.kind === 'look') rz += Math.sin(n.actT * 3) * .03;
     if (n.act && n.act.kind === 'inspect') { sy *= 1 - .03 * Math.abs(Math.sin(n.actT * 4)); }
     if (!a.motion) { a.root.position.y += bob; a.tiltG.rotation.z = rz; a.tiltG.scale.set(sx, sy, 1); }
     a.update(dt);
   }
-  smithMotion(n, a, p, dt) {
+  smithMotion(n, a, talking, dt) {
     const hm = this.hammer; a.motion = false;
-    if (n.act && n.act.kind === 'hammer' && a.src.kind !== 'sheet') {
+    const act = talking ? null : n.act?.kind;
+    if (act !== 'hammer') a.lastStrike = -1;
+    if (act === 'hammer' && a.src.kind === 'sheet') {
+      hm.visible = false; a.tint = null;
+      const frame = Math.floor((n.actT + 1e-6) * 10);
+      const cycle = Math.floor(frame / 6);
+      if (frame % 6 >= 3 && cycle !== a.lastStrike) { a.lastStrike = cycle; this.anvilStrike(n); }
+    } else if (act === 'hammer') {
       a.motion = true; hm.visible = true;
       const cyc = (n.actT % .7) / .7;                     // 들기 0~.55 → 내려치기 .55~.68 → 반동
       const up = cyc < .55 ? cyc / .55 : cyc < .68 ? 1 - (cyc - .55) / .13 : 0;
@@ -274,17 +298,20 @@ export class View {
       const strike = Math.floor((n.actT + .7 - .68 * .7) / .7);
       if (strike !== a.lastStrike && cyc >= .68) {
         a.lastStrike = strike;
-        const anv = this.W.anchors.anvil; if (anv) {
-          this.fx.sparks(anv, n.face, 0, 22, ['#ffffff', '#ffd27a', '#ff7a2a'], 4.5);
-          this.fx.sprite(anv.clone().add(new THREE.Vector3(0, .05, 0)), this.fx.burstTex, .7, '#ffd27a', .1);
-          this.onStrike && this.onStrike(anv);
-        }
+        this.anvilStrike(n);
       }
-    } else if (n.act && n.act.kind === 'heat' && a.src.kind !== 'sheet') {
+    } else if (act === 'heat' && a.src.kind !== 'sheet') {
       a.motion = true; hm.visible = false; a.tint = HEAT_TINT;
       a.tiltG.rotation.z = Math.sin(n.actT * 2.2) * .03; a.tiltG.scale.set(1, 1 + Math.sin(n.actT * 6) * .01, 1);
       if (Math.random() < dt * 6) { const fp = this.W.anchors.forge; if (fp) this.fx.sparks(fp, 1, .3, 3, ['#ffd27a', '#ff6a20'], 2); }
     } else { hm.visible = false; a.tint = null; }
+  }
+  anvilStrike(n) {
+    const p = this.W.anchors.anvil;
+    if (!p) return;
+    this.fx.sparks(p, n.face, 0, 15, ['#ffffff', '#ffd27a', '#ff7a2a'], 4.5);
+    this.fx.sprite(p.clone().add(new THREE.Vector3(0, .05, 0)), this.fx.burstTex, .57, '#ffd27a', .1);
+    this.onStrike?.(p);
   }
   /** 카메라: 쿼터뷰 추적 + 맵 경계 + 진동 */
   updateCamera(sim, dt, shakeOn = true) {

@@ -82,5 +82,12 @@ export class SpriteActor {
     const tr = a < .999; this.mat.transparent = tr; this.mat.opacity = a; this.mat.depthWrite = !tr; this.mat.needsUpdate = true;
     if (this.blob) this.blob.visible = a > .2;
   }
-  dispose() { this.mat.dispose(); this.mesh.customDepthMaterial.dispose(); if (this.silMat) this.silMat.dispose(); this.root.removeFromParent(); }
+  dispose() {
+    this.mat.dispose();
+    this.mesh.customDepthMaterial.dispose();
+    this.silMat?.dispose();
+    if (this.texCache) for (const t of this.texCache.values()) t.dispose();
+    else this.texture.dispose();
+    this.root.removeFromParent();
+  }
 }

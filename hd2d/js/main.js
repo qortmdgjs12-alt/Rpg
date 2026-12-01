@@ -9,6 +9,7 @@ import { createSim, jobInfo } from './sim.js';
 import { PROFILE_KEY, LEGACY_KEY, createProgression, freshCharacter } from './progression.js';
 import { MAPS, toL, toW } from './maps.js';
 import { BUILDERS, animateWorld } from './world.js';
+import { loadEnvironment, setSurfaceQuality, environmentStatus } from './environment.js';
 import { Engine, PRESETS, summarize } from './engine.js';
 import { FX } from './fx.js';
 import { View, CAMERA_PITCHES } from './view.js';
@@ -33,7 +34,11 @@ const App = {
     if (await staleBuild()) return;
     const tag = document.getElementById('buildTag'); if (tag) tag.textContent = 'v' + (window.HD2D_BUILD || '?');
     const bar = document.getElementById('loadBar');
-    await ASSETS.load(p => { bar.style.width = (p * 70).toFixed(0) + '%'; });
+    const environment = loadEnvironment();
+    await ASSETS.load(p => { bar.style.width = (p * 64).toFixed(0) + '%'; }, { version: window.HD2D_BUILD });
+    await environment;
+    this.environment = environmentStatus;
+    if (environmentStatus.fallback.length) console.warn('HD-2D scenery fallback:', environmentStatus.fallback);
     const legacy = store.load(LEGACY_KEY), current = store.load(PROFILE_KEY);
     const preferences = current || legacy || {};
     this.save = {
@@ -57,6 +62,7 @@ const App = {
     this.view.userZoom = Math.max(1.3, Math.min(2, +(params.get('zoom') || this.save.settings.zoom || 1.7)));
     this.view.userPitch = CAMERA_PITCHES.includes(+this.save.settings.pitch) ? +this.save.settings.pitch : 33;
     const q = this.save.settings.preset === 'custom' ? { ...PRESETS.mid, ...(this.save.settings.custom || {}) } : PRESETS[this.save.settings.preset];
+    setSurfaceQuality(q);
     this.engine.apply(q, []);
     this.fx.particleScale = this.engine.q.particles;
     this.toggleFps(this.save.settings.fps);
@@ -65,7 +71,7 @@ const App = {
     this.preloadTextures();
     const ids = ['town', 'smithy', 'ruins'];
     const requestedMap = this.lab ? params.get('map') : this.progress.character.map;
-    const start = ids.includes(requestedMap) ? requestedMap : 'town';
+    const start = Object.hasOwn(MAPS, requestedMap) ? requestedMap : 'town';
     for (const id of ids.filter(i => i !== start)) {
       await this.go(id, null, true, true); this.engine.render(this.world_.scene);
       bar.style.width = (72 + ids.indexOf(id) * 4) + '%';
@@ -79,6 +85,11 @@ const App = {
     addEventListener('pagehide', () => this.progress?.checkpoint(true));
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.progress?.checkpoint(true); });
     if (this.lab && params.get('boss')) setTimeout(() => { this.sim.S.mons.forEach(m => { m.hp = 0; m.dead = 2.3; }); this.sim.dev.boss(); }, 300);
+    const missingSheets = ['hero.arca', 'hero.arca_t', 'hero.heukyeong', 'hero.heukyeong_t'].filter(id => ASSETS.isTemp(id));
+    if (missingSheets.length) {
+      console.warn('HD-2D character asset fallback:', missingSheets);
+      this.ui.toast('일부 전투 스프라이트를 불러오지 못했어요.', 3500);
+    }
     if (askJob && !params.get('bench')) this.ui.openPicker(true);
     if (this.lab && params.get('bench')) setTimeout(() => this.bench(+params.get('bench') || 15), 1500);
     window.HD2D = this;
@@ -168,15 +179,16 @@ const App = {
     const S = this.sim.S;
     const open = o => {
       S.paused = true;
-      this.ui.dialog({ ...o, onEnd: () => { S.paused = false; S.talking = null; } });
+      this.ui.dialog({ ...o, onEnd: () => { S.paused = false; if (S.talking) S.talking.face = S.talking.faceBeforeTalk; S.talking = null; } });
     };
-    if (t.kind === 'npc' && t.npc.kind === 'smith') {
+    if (t.kind === 'npc') {
       S.talking = t.npc;
-      return this.talkTo('smith', open);
+      t.npc.faceBeforeTalk = t.npc.face;
+      t.npc.face = this.sim.H.x < t.npc.x ? -1 : 1;
+      if (DATA.npcs[t.npc.kind]) return this.talkTo(t.npc.kind, open);
+      return open({ name: t.npc.name, lines: t.npc.lines });
     }
-    if (t.kind === 'npc') { S.talking = t.npc; return open({ name: t.npc.name, lines: t.npc.lines }); }
-    if (t.kind === 'enter') return this.go(t.obj.to, [0, 3.5, 'u']);
-    if (t.kind === 'door') return this.talkTo(t.obj.bld.npc, open);
+    if (t.kind === 'enter') return this.go(t.obj.to);
     if (t.kind === 'read') return open({ name: '이정표', lines: [t.obj.text] });
     if (t.kind === 'tablet') {
       if (S.boss && !S.boss.dead) return this.ui.toast('펜리와의 전투가 진행 중이에요');
@@ -258,7 +270,7 @@ const App = {
     this.fx.update(el, this.sim);
     const g = this.engine.grade.uniforms;
     g.uFocus.value = this.view.focusY ?? .5; g.uBand.value = this.ui.land ? .34 : .26; g.uAwakeCol.value.set(...jobView(this.sim.job.id).edge); g.uDark.value = this.sim.S.dark; g.uAwake.value += ((this.sim.H.T ? 1 : 0) - g.uAwake.value) * Math.min(1, el * 4); g.uFlash.value = this.fx.flash * .35;
-    this.engine.bloom.strength = .42 + this.fx.flash * .9 + (this.sim.H.T ? .1 : 0);
+    this.engine.bloom.strength = .33 + this.fx.flash * .9 + (this.sim.H.T ? .1 : 0);
     if (W.barrier) W.barrier.material.opacity += ((this.sim.S.gateClosed ? .55 : 0) - W.barrier.material.opacity) * Math.min(1, el * 4);
     if (W.rune) W.rune.mat.opacity = this.sim.S.boss && !this.sim.S.boss.dead ? .9 + Math.sin(t * 6) * .1 : .45;
     this.engine.render(W.scene);
@@ -283,6 +295,7 @@ const App = {
   },
   setPreset(k) { this.save.settings.preset = k; this.applyQuality(PRESETS[k], k); },
   applyQuality(q, preset) {
+    setSurfaceQuality(q);
     this.engine.apply(q, Object.values(this.worlds));
     this.fx.particleScale = this.engine.q.particles;
     this.save.settings.preset = preset; if (preset === 'custom') this.save.settings.custom = { ...this.engine.q, label: '사용자' };
@@ -335,17 +348,29 @@ const App = {
 /** GitHub Pages 는 파일을 약 10분 캐시한다. 배포 직후 옛 HTML·모듈이 섞이지 않도록
     version.json(캐시 없이)과 페이지의 빌드 번호를 비교해 다르면 한 번만 새 주소로 다시 연다. */
 async function staleBuild() {
+  const url = new URL('hd2d/version.json', document.baseURI);
+  url.searchParams.set('t', Date.now());
+  let build;
   try {
-    const r = await fetch('hd2d/version.json?t=' + Date.now(), { cache: 'no-store' });
-    if (!r.ok) return false;
-    const { build } = await r.json(), mine = window.HD2D_BUILD;
-    if (!build || build === mine) return false;
-    const key = 'hd2dReload:' + build;
-    if (sessionStorage.getItem(key)) return false;
-    sessionStorage.setItem(key, '1');
-    const u = new URL(location.href); u.searchParams.set('_v', build); location.replace(u.toString());
-    return true;
-  } catch (e) { return false; }
+    const r = await fetch(url, { cache: 'no-store' });
+    if (r.ok) ({ build } = await r.json());
+  } catch { return false; } // Offline play can continue with the current release.
+  const mine = window.HD2D_BUILD;
+  if (!/^\d+\.\d+\.\d+$/.test(build) || build.localeCompare(mine, 'en', { numeric: true }) <= 0) return false;
+  const next = new URL(location.href);
+  const attempts = next.searchParams.get('_v') === build ? Number(next.searchParams.get('_refresh') || 0) : 0;
+  next.searchParams.set('_v', build);
+  next.searchParams.set('_refresh', attempts + 1);
+  next.searchParams.set('_ts', Date.now());
+  if (attempts < 2) location.replace(next);
+  else {
+    const message = document.getElementById('load');
+    const retry = document.createElement('a');
+    retry.textContent = '최신 버전 다시 불러오기';
+    retry.href = next.href;
+    message.replaceChildren(document.createTextNode('새 버전을 배포하는 중입니다. 잠시 뒤 다시 연결해 주세요.'), retry);
+  }
+  return true;
 }
 function guessPreset() {
   const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);

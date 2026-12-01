@@ -570,10 +570,35 @@ export function createSim(opts = {}) {
         const sp = (n.speed || 26) * dt;
         const ox = n.x, oy = n.y;
         const nx = n.x + dx / d * sp, ny = n.y + dy / d * sp * .85;
-        if (Math.hypot(nx - H.x, (ny - H.y) * 1.4) > 10) { n.x = nx; n.y = ny; }
-        n.st = (Math.abs(n.x - ox) + Math.abs(n.y - oy) > 0.01) ? 'walk' : 'idle';
+        const away = (x, y) => Math.hypot(x - H.x, (y - H.y) * 1.4) > 13;
+        if (boxFree(nx, ny, 4, 3, n) && away(nx, ny)) { n.x = nx; n.y = ny; }
+        else if (away(nx, ny)) {
+          if (boxFree(nx, n.y, 4, 3, n) && away(nx, n.y)) n.x = nx;
+          if (boxFree(n.x, ny, 4, 3, n) && away(n.x, ny)) n.y = ny;
+        }
+        n.st = Math.abs(n.x - ox) + Math.abs(n.y - oy) > .01 ? 'walk' : 'idle';
+        n.stuck = n.st === 'walk' || !away(nx, ny) ? 0 : (n.stuck || 0) + dt;
+        if (n.stuck > .65) {
+          if (n.ai === 'wander') n.goal = null;
+          else n.wp = (n.wp + 1) % n.path.length;
+          n.stuck = 0; n.wait = .4;
+        }
         if (Math.abs(dx) > 1) n.face = dx < 0 ? -1 : 1;
         n.dirY = Math.abs(dy) > Math.abs(dx) ? (dy < 0 ? 'u' : 'd') : 's';
+      }
+    }
+    if (S.map.id === 'town') {
+      for (const [i, a] of S.npcs.entries()) {
+        if (a.ai !== 'wander' || a.act || a.chatAt > S.tGame) continue;
+        for (let j = i + 1; j < S.npcs.length; j++) {
+          const b = S.npcs[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (b.ai !== 'wander' || b.act || b.chatAt > S.tGame || d < 12 || d > 36) continue;
+          a.face = a.x < b.x ? 1 : -1; b.face = -a.face;
+          for (const n of [a, b]) {
+            n.act = { kind: 'chat', dur: 2.5 }; n.actT = 0; n.st = 'chat'; n.chatAt = S.tGame + 12;
+          }
+          break;
+        }
       }
     }
   }

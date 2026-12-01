@@ -50,16 +50,16 @@ export const TOWN = {
   bounds: bounds(-17, -15.2, 17, 13), BLD: TOWN_BLD, doorPos,
   get colliders() { return this._c || (this._c = townColliders()); },
   exits: [{ ...rect(16.2, -1.6, 17.5, 2.6), to: 'ruins', at: [0, 8.6], label: '폐허 전투 구역' }],
-  interacts: Object.entries(TOWN_BLD).map(([id, b]) => { const [X, Z] = doorPos(b); const off = b.door === 'front' ? [0, .55] : b.door === 'east' ? [.55, 0] : [-.55, 0]; const [x, y] = toL(X + off[0], Z + off[1]); return { id, kind: b.enter ? 'enter' : 'door', x, y, r: 30, label: b.enter ? '들어가기' : '문 두드리기', bld: b, to: b.enter }; })
+  interacts: Object.entries(TOWN_BLD).map(([id, b]) => { const [X, Z] = doorPos(b); const off = b.door === 'front' ? [0, .55] : b.door === 'east' ? [.55, 0] : [-.55, 0]; const [x, y] = toL(X + off[0], Z + off[1]); return { id, kind: 'enter', x, y, r: 30, label: b.name + ' 들어가기', bld: b, to: b.enter || id }; })
     .concat([{ id: 'sign', kind: 'read', ...(([x, y]) => ({ x, y }))(toL(15.2, 3.4)), r: 26, label: '읽기', text: '동쪽 길 — 옛 신전 폐허. 늑대의 울음이 그치지 않는다.' }]),
   respawn: toL(0, 6.5), start: toL(0, 6.5), startDir: 'u',
   npcs: [
-    { id: 'guardA', kind: 'guard', name: '마을 경비병', ai: 'patrol', speed: 24, path: [pt(-6.5, -1.4, 1.2), pt(6.5, -1.4, 0), pt(6.5, 3.4, 1.5, 'look', 1.5), pt(6.5, 8.2, 0), pt(-6.5, 8.2, 1.2), pt(-6.5, 3.4, 0)], talk: true, lines: ['밤에도 순찰은 계속된다. 폐허 쪽 늑대가 심상치 않아.', '분수대 물은 달빛을 머금는다더군. 미신이지만.'], ...(([x, y]) => ({ x, y }))(toL(-6.5, -1.4)) },
+    { id: 'guardA', kind: 'guard', name: '마을 경비병', ai: 'patrol', speed: 24, path: [pt(-6.9, -1.4, 1.2), pt(-6.9, -2.5, 0), pt(5.6, -2.5, 0), pt(5.6, -.55, 0), pt(6.5, -.55, 0), pt(6.5, 3.4, 1.5, 'look', 1.5), pt(6.5, 8.2, 0), pt(-6.5, 8.2, 1.2), pt(-6.5, 3.4, 0)], talk: true, lines: ['밤에도 순찰은 계속된다. 폐허 쪽 늑대가 심상치 않아.', '분수대 물은 달빛을 머금는다더군. 미신이지만.'], ...(([x, y]) => ({ x, y }))(toL(-6.9, -1.4)) },
     { id: 'guardB', kind: 'guard', name: '테라스 경비병', ai: 'patrol', speed: 22, path: [pt(-14.5, -11.2, 2), pt(-6, -11.2, 0), pt(-6, -11.2, 2.5, 'look', 2.5), pt(-14.5, -11.2, 0)], talk: true, lines: ['길드 앞은 내가 지킨다.', '계단 조심하게. 이끼가 미끄럽거든.'], ...(([x, y]) => ({ x, y }))(toL(-14.5, -11.2)) },
     { id: 'guardC', kind: 'guard', name: '동문 경비병', ai: 'patrol', speed: 20, path: [pt(13.6, -0.2, 3, 'look', 3, 1), pt(13.6, 2.2, 3, 'look', 3, -1)], talk: true, lines: ['동쪽 폐허는 위험하다. 늑대왕의 울음이 들린다면 돌아오게.'], ...(([x, y]) => ({ x, y }))(toL(13.6, -0.2)) },
-    { id: 'villA', kind: 'villagerA', name: '꽃 파는 소녀', ai: 'wander', speed: 18, area: [...toL(-9, 5.8), ...toL(-3.2, 10.8)], talk: true, lines: ['보랏빛 달맞이꽃이에요. 밤에만 피어요.'], ...(([x, y]) => ({ x, y }))(toL(-6, 7)) },
+    { id: 'villA', kind: 'villagerA', name: '꽃 파는 소녀', ai: 'wander', speed: 18, area: [...toL(-9, 3.3), ...toL(-3.2, 10.8)], talk: true, lines: ['보랏빛 달맞이꽃이에요. 밤에만 피어요.'], ...(([x, y]) => ({ x, y }))(toL(-6, 7)) },
     { id: 'villB', kind: 'villagerB', name: '늙은 어부', ai: 'wander', speed: 14, area: [...toL(3.2, 5.8), ...toL(8, 10.8)], talk: true, lines: ['이 마을 물웅덩이는 마르질 않아. 달이 비칠 때 보게.'], ...(([x, y]) => ({ x, y }))(toL(6, 7)) },
-    { id: 'villC', kind: 'villagerC', name: '수습 연금술사', ai: 'wander', speed: 20, area: [...toL(-9, -1.6), ...toL(-5.2, 3)], talk: true, lines: ['세라 선생님은 공방 안에 계세요. 문을 두드려 보세요.'], ...(([x, y]) => ({ x, y }))(toL(-7, 0)) },
+    { id: 'villC', kind: 'villagerC', name: '수습 연금술사', ai: 'wander', speed: 20, area: [...toL(-9, -1.6), ...toL(-5.2, 5.2)], talk: true, lines: ['세라 선생님은 공방 안에 계세요. 문을 두드려 보세요.'], ...(([x, y]) => ({ x, y }))(toL(-7, 0)) },
   ],
   heightAt(X, Z) {
     if (Z < -9.5) return 1.2;
@@ -90,14 +90,14 @@ export const SMITHY = {
   respawn: toL(0, 3.4), start: toL(0, 3.5), startDir: 'u',
   npcs: [
     { id: 'bark', kind: 'smith', name: DATA_NAME('smith'), ai: 'work', speed: 24, talk: true, reach: 40, portrait: 'npc.smith',
-      path: [pt(-2.2, -1.9, .4, 'heat', 2.6, -1), pt(-1.95, -1.15, .2, 'hammer', 4.2, 1), pt(-2.2, -1.9, .3, 'heat', 1.8, -1), pt(-1.95, -1.15, .2, 'hammer', 3.4, 1), pt(3.2, -2.9, .2, 'inspect', 2.2, 1), pt(0.6, -0.6, .6)],
+      path: [pt(-2.2, -1.9, .4, 'heat', 2.6, -1), pt(-1.95, -1.15, .2, 'hammer', 4.2, 1), pt(-2.2, -1.9, .3, 'heat', 1.8, -1), pt(-1.95, -1.15, .2, 'hammer', 3.4, 1), pt(-1.95, .2, 0), pt(.7, .2, 0), pt(.7, -2.35, 0), pt(3.2, -2.9, .2, 'inspect', 2.2, 1), pt(.7, -2.35, 0), pt(.7, .2, 0), pt(-1.95, .2, .6)],
       ...(([x, y]) => ({ x, y }))(toL(-2.2, -1.9)) },
   ],
   heightAt: () => 0,
   cam: { fov: 30, pitch: 44, width: 8.6, wide: 12.8, area: [-7, 7], areaZ: [-6, 7.5], maxView: 19.5,  minX: -2.0, maxX: 1.7, minZ: -1.6, maxZ: 1.6 },
   env: 'smithy',
 };
-function DATA_NAME(id) { return (globalThis.DATA && DATA.npcs[id] && DATA.npcs[id].name) || id; }
+function DATA_NAME(id) { return (typeof DATA !== 'undefined' && DATA.npcs[id] && DATA.npcs[id].name) || id; }
 
 // ---------------------------------------------------------------- 폐허 전투 구역
 export const RUIN_COLS = (() => { const a = []; for (let i = 0; i < 10; i++) { const ang = i / 10 * Math.PI * 2 + .2; a.push([Math.cos(ang) * 7.6, -2.6 + Math.sin(ang) * 6.4, [1, .35, 1, .7, 1, .2, 1, 1, .5, 1][i]]); } return a; })();
@@ -127,4 +127,43 @@ export const RUINS = {
   env: 'ruins',
 };
 
-export const MAPS = { town: TOWN, smithy: SMITHY, ruins: RUINS };
+
+// Furniture dimensions are read by the renderer and the collision grid alike.
+const ROOM_LAYOUTS = {
+  shop: { sub: 'Linne’s General Store', color: 0xa68a5e, act: 'stock', furniture: [
+    ['counter', 0, -1.4, 3.9, .72], ['goods', -3.9, -2.85, 1.65, 1.1], ['goods', 3.9, -2.85, 1.65, 1.1],
+    ['shelves', 0, -4.0, 5.2, .65], ['crates', -3.8, 1.4, 1.2, 1.3], ['crates', 3.8, 2.05, 1.3, 1.15],
+  ] },
+  alch: { sub: 'Sera’s Apothecary', color: 0x587e78, act: 'brew', furniture: [
+    ['counter', 0, -1.4, 3.6, .72], ['shelves', 0, -4.0, 5.1, .65], ['goods', -3.85, -2.9, 1.65, 1.05],
+    ['cauldron', 2.8, -1.7, 1.7, 1.5], ['crates', -3.8, 2.1, 1.25, 1.12],
+  ] },
+  guild: { sub: 'Adventurers’ Guild', color: 0x71414d, act: 'read', furniture: [
+    ['counter', 0, -1.4, 3.6, .7], ['shelves', -2.8, -4.0, 3.35, .65], ['weapons', 3.15, -3.8, 3.0, 1.0],
+    ['table', -3.55, .95, 1.5, 2.6], ['table', 3.55, .95, 1.5, 2.6],
+  ] },
+  chief: { sub: 'Edrik’s House', color: 0x775843, act: 'read', furniture: [
+    ['desk', 0, -1.4, 3.5, .75], ['shelves', 0, -4.0, 5.0, .65], ['hearth', -4.2, -2.2, 1.55, 1.4],
+    ['table', 3.55, 1.55, 1.65, 1.25], ['goods', -3.6, 2.4, 1.1, .95],
+  ] },
+};
+export const INTERIORS = Object.fromEntries(Object.entries(ROOM_LAYOUTS).map(([id, layout]) => {
+  const door = TOWN.interacts.find(o => o.id === id);
+  const [outX, outZ] = toW(door.x, door.y);
+  const dir = { front: 'd', east: 'r', west: 'l' }[door.bld.door];
+  const outside = [outX + (dir === 'r' ? .43 : dir === 'l' ? -.43 : 0), outZ + (dir === 'd' ? .43 : 0)];
+  const exit = { ...rect(-.83, 3.86, .83, 4.45), to: 'town', at: outside, dir, label: '마을로' };
+  const [x, y] = toL(0, -2.4);
+  const right = id === 'alch' ? 1.7 : 2.0;
+  return [id, {
+    id, name: door.bld.name, sub: layout.sub, safe: true, env: 'smithy', moveMul: .9, room: layout,
+    bounds: bounds(-5.5, -4.3, 5.5, 4.35),
+    colliders: layout.furniture.map(([, X, Z, w, d]) => rect(X - w / 2, Z - d / 2, X + w / 2, Z + d / 2)),
+    exits: [exit], interacts: [], start: toL(0, 3.3), respawn: toL(0, 3.3), startDir: 'u',
+    npcs: [{ id, kind: id, x, y, name: DATA_NAME(id), ai: 'work', talk: true, reach: 64, face: 1, speed: 17,
+      path: [pt(0, -2.4, .35, layout.act, 3.6, 1), pt(right, -2.45, .55, layout.act, 2.6, -1), pt(0, -2.4, .35), pt(-right, -2.43, .55, layout.act, 2.4, 1)] }],
+    cam: { ...SMITHY.cam, wide: 11, area: [-7, 7], areaZ: [-6.8, 6.8], maxView: 17.5 },
+    heightAt: () => 0,
+  }];
+}));
+export const MAPS = { town: TOWN, smithy: SMITHY, ...INTERIORS, ruins: RUINS };
