@@ -26,6 +26,8 @@ const store = {
 const App = {
   worlds: {}, near: null, busy: false,
   async boot() {
+    if (await staleBuild()) return;
+    const tag = document.getElementById('buildTag'); if (tag) tag.textContent = 'v' + (window.HD2D_BUILD || '?');
     const bar = document.getElementById('loadBar');
     await ASSETS.load(p => { bar.style.width = (p * 70).toFixed(0) + '%'; });
     const loaded = store.load();
@@ -220,6 +222,21 @@ const App = {
     });
   },
 };
+/** GitHub Pages 는 파일을 약 10분 캐시한다. 배포 직후 옛 HTML·모듈이 섞이지 않도록
+    version.json(캐시 없이)과 페이지의 빌드 번호를 비교해 다르면 한 번만 새 주소로 다시 연다. */
+async function staleBuild() {
+  try {
+    const r = await fetch('hd2d/version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return false;
+    const { build } = await r.json(), mine = window.HD2D_BUILD;
+    if (!build || build === mine) return false;
+    const key = 'hd2dReload:' + build;
+    if (sessionStorage.getItem(key)) return false;
+    sessionStorage.setItem(key, '1');
+    const u = new URL(location.href); u.searchParams.set('_v', build); location.replace(u.toString());
+    return true;
+  } catch (e) { return false; }
+}
 function guessPreset() {
   const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
   return mobile ? 'mid' : 'high';
