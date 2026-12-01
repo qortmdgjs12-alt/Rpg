@@ -1,0 +1,230 @@
+/* =========================================================
+   HD-2D 기술 데모 — 진입점
+   본편 js/data.js · js/assets.js (DATA, ASSETS) 를 그대로 불러와 재사용한다.
+   저장 키: hd2dDemo.v1 (본편 pxrpg3.save / pxrpg3.dev / pxrpg2 와 분리)
+   ========================================================= */
+/* global ASSETS, DATA */
+import * as THREE from 'three';
+import { createSim, jobInfo } from './sim.js';
+import { MAPS, toL, toW } from './maps.js';
+import { BUILDERS, animateWorld } from './world.js';
+import { Engine, PRESETS, summarize } from './engine.js';
+import { FX } from './fx.js';
+import { View } from './view.js';
+import { UI } from './ui.js';
+import { Audio } from './audio.js';
+import { U } from './shaders.js';
+import { jobView } from './job-views.js';
+
+const SAVE_KEY = 'hd2dDemo.v1';
+const params = new URLSearchParams(location.search);
+const store = {
+  load() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || null; } catch (e) { return null; } },
+  write(v) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(v)); return true; } catch (e) { return false; } },
+};
+
+const App = {
+  worlds: {}, near: null, busy: false,
+  async boot() {
+    const bar = document.getElementById('loadBar');
+    await ASSETS.load(p => { bar.style.width = (p * 70).toFixed(0) + '%'; });
+    const loaded = store.load();
+    this.save = Object.assign({ settings: { preset: guessPreset(), fps: true, auto: false, sfx: true }, map: 'town', bench: [], job: null }, loaded || {});
+    const askJob = !this.save.job && !params.get('job');
+    const wantJob = params.get('job') || this.save.job || 'hanma';
+    this.save.job = jobInfo(wantJob)?.playableHere ? wantJob : 'hanma';
+    if (params.get('q') && PRESETS[params.get('q')]) this.save.settings.preset = params.get('q');
+    this.engine = new Engine(document.getElementById('gl'), document.getElementById('stage'));
+    this.fx = new FX(this.engine);
+    this.view = new View(this.engine, this.fx);
+    this.audio = new Audio(this);
+    this.sim = createSim({ lv: 12, job: this.save.job });
+    this.ui = new UI(this);
+    this.ui.icons();
+    this.ui.bindInput(this.sim);
+    this.view.onStrike = () => this.audio.clang();
+    const q = this.save.settings.preset === 'custom' ? { ...PRESETS.mid, ...(this.save.settings.custom || {}) } : PRESETS[this.save.settings.preset];
+    this.engine.apply(q, []);
+    this.fx.particleScale = this.engine.q.particles;
+    this.toggleFps(this.save.settings.fps);
+    bar.style.width = '85%';
+    await this.go(params.get('map') || this.save.map || 'town', null, true);
+    bar.style.width = '100%';
+    document.getElementById('load').remove();
+    this.last = performance.now(); requestAnimationFrame(t => this.frame(t));
+    if (params.get('boss')) setTimeout(() => { this.sim.S.mons.forEach(m => { m.hp = 0; m.dead = 2.3; }); this.sim.dev.boss(); }, 300);
+    if (askJob && !params.get('bench')) this.ui.openPicker(true);
+    if (params.get('bench')) setTimeout(() => this.bench(+params.get('bench') || 15), 1500);
+    window.HD2D = this;
+  },
+  getWorld(id) {
+    if (!this.worlds[id]) { this.worlds[id] = BUILDERS[id](); this.engine.applyWorld(this.worlds[id], true); }
+    return this.worlds[id];
+  },
+  async go(id, at, first) {
+    if (this.busy) return; this.busy = true;
+    if (!first) { await fadeTo(this.ui, 1, .25); }
+    const M = MAPS[id], W = this.getWorld(id);
+    const [x, y] = at ? toL(at[0], at[1]) : M.start;
+    this.sim.setMap(M, x, y); if (at && at[2]) this.sim.H.dir = at[2];
+    this.sim.clearExit();
+    this.view.setWorld(W, this.sim); this.fx.setScene(W); this.world_ = W;
+    this.ui.clearWorldLabels(); this.ui.mapName(M); this.ui.bossBar(null);
+    this.save.map = id; this.persist();
+    // 셰이더 예열: 첫 렌더 전 컴파일 (전환 직후 끊김 방지)
+    this.view.update(this.sim, 0, 0); this.view.updateCamera(this.sim, 1 / 60);
+    try { this.engine.renderer.compile(W.scene, this.engine.camera); } catch (e) { /* 일부 드라이버 */ }
+    this.busy = false;
+    if (!first) await fadeTo(this.ui, 0, .3); else this.ui.fade(0);
+    if (!first) this.ui.banner(M.name, M.sub);
+  },
+  get world() { return this.world_; },
+  setJob(id) {
+    if (!this.sim.setJob(id)) return;
+    this.save.job = id; this.persist();
+    this.ui.icons(); this.ui.awake(false); this.ui.toast(`${this.sim.job.name} — ${this.sim.job.role}`);
+  },
+  press(k) {
+    if (this.ui.dlg) { if (k === 'I' || k === 'A') this.ui.dlgNext(); return; }
+    if (k === 'P') return this.sim.usePotion();
+    this.sim.press(k);
+  },
+  interact(t) {
+    if (!t) return;
+    const S = this.sim.S, open = (o) => { S.paused = true; this.ui.dialog({ ...o, onEnd: () => { S.paused = false; S.talking = null; o.after && o.after(); } }); };
+    if (t.kind === 'npc') {
+      const n = t.npc; S.talking = n;
+      if (n.kind === 'smith') {
+        const D = DATA.npcs.smith;
+        return open({ name: D.name, sub: D.bld, portrait: ASSETS.url('npc.smith'), lines: [D.hello, '화로 불이 좋을 때 두드려야 쇠가 말을 듣지. 자네 주먹도 마찬가지고.', '동쪽 폐허의 늑대왕 송곳니를 가져오면 전설을 벼려 주지.'],
+          choices: [{ label: '제작·강화 (본편 기능 — 데모에서는 생략)', fn: () => this.ui.toast('본편 대장간 메뉴는 기존 게임에서 이용할 수 있어요') }, { label: '작업을 구경한다', fn: () => {} }] });
+      }
+      return open({ name: n.name, lines: n.lines });
+    }
+    if (t.kind === 'enter') return this.go(t.obj.to, [-0, 3.5, 'u']);
+    if (t.kind === 'door') {
+      const D = DATA.npcs[t.obj.bld.npc];
+      return open({ name: D.name, sub: D.bld + ' · 문 너머에서', portrait: ASSETS.url(D.portrait), lines: [D.hello, '(이 건물의 HD-2D 실내는 다음 단계에서 제작 예정입니다.)'] });
+    }
+    if (t.kind === 'read') return open({ name: '이정표', lines: [t.obj.text] });
+    if (t.kind === 'tablet') {
+      return open({ name: '갈라진 석판', lines: ['늑대왕의 이름이 새겨진 석판이다. 붉은 빛이 맥박친다.'], choices: [
+        { label: '늑대 무리를 다시 부른다', fn: () => { this.go('ruins', [0, 8.2, 'u']); } },
+        { label: '그만둔다' }] });
+    }
+  },
+  handleEvents() {
+    const S = this.sim.S, ui = this.ui, fx = this.fx, A = this.audio;
+    for (const e of S.ev) {
+      fx.onEvent(e, this.view);
+      switch (e.type) {
+        case 'num': ui.num(e); break;
+        case 'label': ui.label(e); break;
+        case 'toast': ui.toast(e.text); break;
+        case 'banner': ui.banner(e.title, e.sub); break;
+        case 'bossbar': ui.bossBar(e.m); break;
+        case 'awake': ui.awake(e.on); if (e.on) A.awake(); break;
+        case 'interact': this.interact(e.target); break;
+        case 'exit': if (!this.busy) this.go(e.exit.to, [...e.exit.at, e.exit.dir || 'u']); break;
+        case 'death': setTimeout(() => ui.deathScreen(true, () => { this.sim.revive(); this.ui.bossBar(null); }), 900); break;
+        case 'ghost': this.view.ghost(this.sim.H); break;
+        case 'hit': A.hit(e.power, e.crit); break;
+        case 'roar': A.roar(); break;
+        case 'dash': A.whoosh(); break;
+        case 'job': ui.icons(); break;
+        case 'ironSlash': A.whoosh(); break;
+        case 'blade': A.whoosh(); break;
+        case 'parry': A.clang(); break;
+        case 'heal': ui.num({ x: e.x, y: e.y, h: 70, v: e.v, tier: -2 }); break;
+        case 'colBurst': if (e.i === 0) A.quake(); break;
+        case 'bossSpawn': A.roar(); break;
+      }
+    }
+    S.ev.length = 0;
+  },
+  frame(now) {
+    requestAnimationFrame(t => this.frame(t));
+    const el = Math.min(.1, (now - this.last) / 1000), ms = now - this.last; this.last = now;
+    if (this.autopilot) this.autopilot(el);
+    this.sim.advance(el); this.handleEvents();
+    this.near = this.sim.S.paused ? null : this.sim.nearInteract();
+    const t = now / 1000; U.time.value = t;
+    const W = this.world_;
+    this.view.update(this.sim, el, t);
+    const hp = this.view.updateCamera(this.sim, el, true);
+    animateWorld(W, t, el, hp);
+    this.fx.syncDynamic(this.sim, this.view);
+    this.fx.update(el, this.sim);
+    const g = this.engine.grade.uniforms;
+    g.uFocus.value = this.view.focusY ?? .5; g.uBand.value = this.ui.land ? .3 : .22; g.uAwakeCol.value.set(...jobView(this.sim.job.id).edge); g.uDark.value = this.sim.S.dark; g.uAwake.value += ((this.sim.H.T ? 1 : 0) - g.uAwake.value) * Math.min(1, el * 4); g.uFlash.value = this.fx.flash * .35;
+    this.engine.bloom.strength = .7 + this.fx.flash * 1.2 + (this.sim.H.T ? .15 : 0);
+    if (W.barrier) W.barrier.material.opacity += ((this.sim.S.gateClosed ? .55 : 0) - W.barrier.material.opacity) * Math.min(1, el * 4);
+    if (W.rune) W.rune.mat.opacity = this.sim.S.boss && !this.sim.S.boss.dead ? .9 + Math.sin(t * 6) * .1 : .45;
+    this.engine.render(W.scene);
+    this.engine.tick(ms);
+    this.ui.tick(this.sim, el);
+    if (this.benchRec) this.benchRec.push(ms);
+    this.fpsT = (this.fpsT || 0) + el;
+    if (this.fpsT > .5) {
+      this.fpsT = 0; const st = this.engine.stats(120);
+      if (this.save.settings.fps) this.ui.fps(st, this.engine);
+      this.autoQuality(st);
+    }
+  },
+  autoQuality(st) {
+    if (!this.save.settings.auto || !st || this.benchRec) return;
+    this.lowT = st.avgFps < 28 ? (this.lowT || 0) + .5 : 0;
+    if (this.lowT >= 4) {
+      this.lowT = 0; const order = ['high', 'mid', 'low'], cur = this.save.settings.preset, i = order.indexOf(cur);
+      if (cur === 'custom' || i < 0) this.setPreset('mid'); else if (i < 2) this.setPreset(order[i + 1]); else if (this.engine.q.res > .4) this.applyQuality({ res: Math.max(.35, this.engine.q.res - .1) }, 'custom');
+      this.ui.toast(`프레임 저하 → 그래픽 품질 자동 조정 (${this.engine.q.label || '사용자'})`);
+    }
+  },
+  setPreset(k) { this.save.settings.preset = k; this.applyQuality(PRESETS[k], k); },
+  applyQuality(q, preset) {
+    this.engine.apply(q, Object.values(this.worlds));
+    this.fx.particleScale = this.engine.q.particles;
+    this.save.settings.preset = preset; if (preset === 'custom') this.save.settings.custom = { ...this.engine.q, label: '사용자' };
+    this.persist();
+  },
+  toggleFps(v) { if (v === undefined) v = !this.save.settings.fps; this.save.settings.fps = v; document.getElementById('fpsBox').hidden = !v; this.persist(); },
+  persist() { store.write(this.save); },
+  onResize(W = 390, H = 844, scale = 1) {
+    if (!this.engine) return;
+    this.engine.maxDpr = Math.min(2, scale * (window.devicePixelRatio || 1));
+    this.engine.setPixelRatio(); this.engine.resize(W, H);
+    if (this.world_) for (const p of this.world_.particles) if (p.material.uniforms.uPR) p.material.uniforms.uPR.value = this.engine.pixelRatio;
+  },
+  /** 성능 측정: 자동 조작(이동·공격·스킬)으로 N초간 프레임 시간을 기록 */
+  bench(sec = 15) {
+    return new Promise(res => {
+      const S = this.sim.S, IN = S.input; let t = 0, nextA = 0, nextS = 1.2; const keys = ['Q', 'E', 'W', 'R'];
+      this.ui.toast(`성능 측정 중… ${sec}초`, 1500);
+      this.benchRec = []; S.godMode = true;
+      this.autopilot = dt => {
+        t += dt; const a = t * .9; IN.jx = Math.cos(a) * .9; IN.jy = Math.sin(a * 1.3) * .9;
+        if (!S.map.safe) { if (t > nextA) { nextA = t + .35; this.sim.press('A'); } if (t > nextS) { nextS = t + 1.6; this.sim.press(keys[(Math.random() * keys.length) | 0]); } }
+        if (t >= sec) {
+          this.autopilot = null; IN.jx = IN.jy = 0; S.godMode = false;
+          const rec = this.benchRec.slice(30); this.benchRec = null;
+          const r = summarize(rec);
+          const gl = this.engine.renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
+          Object.assign(r, { job: this.sim.job.id, orient: this.ui.land ? 'landscape' : 'portrait', map: S.map.name, label: this.save.settings.preset === 'custom' ? '사용자' : this.engine.q.label, preset: this.save.settings.preset, pr: +this.engine.pixelRatio.toFixed(2), w: Math.round(this.ui.W * this.engine.pixelRatio), h: Math.round(this.ui.H * this.engine.pixelRatio),
+            gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown', calls: this.engine.renderer.info.render.calls, tris: this.engine.renderer.info.render.triangles, at: new Date().toISOString().slice(0, 16).replace('T', ' ') });
+          this.save.bench = (this.save.bench || []).concat([r]).slice(-20); this.persist();
+          window.__bench = r; console.log('[HD2D bench]', JSON.stringify(r));
+          this.ui.toast(`평균 ${r.avgFps.toFixed(1)} FPS · 1% ${r.low1Fps.toFixed(1)} · p95 ${r.p95Ms.toFixed(1)}ms`, 4000);
+          res(r);
+        }
+      };
+    });
+  },
+};
+function guessPreset() {
+  const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+  return mobile ? 'mid' : 'high';
+}
+function fadeTo(ui, v, dur) {
+  return new Promise(res => { const el = document.getElementById('fade'); el.style.transition = `opacity ${dur}s`; requestAnimationFrame(() => { el.style.opacity = v; setTimeout(res, dur * 1000 + 30); }); });
+}
+App.boot().catch(e => { console.error(e); const l = document.getElementById('load'); if (l) l.innerHTML = `<div style="color:#e06a5a;padding:20px;text-align:center">데모를 불러오지 못했습니다<br><small>${String(e.message || e)}</small></div>`; });

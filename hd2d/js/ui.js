@@ -1,0 +1,229 @@
+/* =========================================================
+   HUD · 터치 입력 · 대화 · 설정 · 성능 표시 (DOM)
+   v2: 세로(390×844 기준)·가로(높이 430 기준, 16:9 이상 확장) 두 배치. 버튼은 화면 모서리에 앵커.
+   키: 1 기본 공격 · 2 공격 스킬 · 3 이동 스킬 · 4 특수 스킬 · 5 각성 · 6 물약 · WASD/방향키 이동
+   ========================================================= */
+/* global ASSETS, DATA, JOBS, COMBAT_CORE */
+import * as THREE from 'three';
+import { toW, PX } from './maps.js';
+import { jobView } from './job-views.js';
+import { jobInfo, JOB_IDS } from './sim.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/** 물리 키 → 논리 키 (Shift 상태와 무관하게 이동 키가 눌린 채 남지 않도록 code 기준) */
+const CODE = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight' };
+export const KEYMAP = {
+  Digit1: 'A', Numpad1: 'A', Digit2: 'Q', Numpad2: 'Q', Digit3: 'W', Numpad3: 'W', Digit4: 'E', Numpad4: 'E', Digit5: 'R', Numpad5: 'R', Digit6: 'P', Numpad6: 'P',
+  KeyZ: 'A', Space: 'A', KeyQ: 'Q', KeyE: 'E', KeyR: 'R', ShiftLeft: 'D', ShiftRight: 'D', KeyF: 'I', Enter: 'I', NumpadEnter: 'I',
+};
+export const PORTRAIT = { w: 390, h: 844 }, LAND_H = 430;
+
+export class UI {
+  constructor(app) {
+    this.app = app; this.labels = []; this.bars = new Map(); this.v = new THREE.Vector3();
+    this.stage = $('stage'); this.layer = $('labels'); this.W = 390; this.H = 844;
+    this.title = document.createElement('div'); this.title.className = 'lb earned-title hero-title'; this.title.textContent = '한림고등학교최고아웃풋'; this.layer.appendChild(this.title);
+    this.hint = document.createElement('div'); this.hint.className = 'lb hint'; this.layer.appendChild(this.hint); this.hint.hidden = true;
+    const fine = matchMedia('(pointer: fine)'); const pc = () => document.body.classList.toggle('pc', fine.matches || !('ontouchstart' in window));
+    pc(); fine.addEventListener && fine.addEventListener('change', pc);
+    this.fit(); addEventListener('resize', () => this.fit()); addEventListener('orientationchange', () => setTimeout(() => this.fit(), 120));
+  }
+  get job() { return this.app.sim.job; }
+  /** 직업에 맞춰 초상·이름·자원·아이콘 갱신 (본편 manifest 키 규칙: icon.skill.<job>.<k>_<n|t>) */
+  icons() {
+    const J = this.job, V = jobView(J.id), T = this.app.sim.H && this.app.sim.H.T;
+    const set = (sel, key) => { const el = document.querySelector(sel); if (el) el.src = ASSETS.url(key); };
+    for (const k of ['A', 'Q', 'W', 'E', 'R']) set(`#b${k} img`, V.icon(k, T));
+    set('#bP img', 'icon.mat.potion');
+    $('por').src = ASSETS.url(J.portraits ? J.portraits[T ? 1 : 0] : 'portrait.hero_n');
+    $('heroName').textContent = J.name; $('heroEpithet').textContent = J.epithet || '';
+    $('resName').textContent = J.resource || '투기';
+    for (const id of JOB_IDS) document.body.classList.toggle('job-' + id, id === J.id);
+    for (const [k, b] of [['Q', 'bQ'], ['W', 'bW'], ['E', 'bE'], ['R', 'bR']]) $(b).setAttribute('aria-label', `${J.skills[k].name} (${{ Q: 2, W: 3, E: 4, R: 5 }[k]})`);
+    $('bA').setAttribute('aria-label', `${J.skills.A.name} (1)`);
+  }
+  awake(on) {
+    document.body.classList.toggle('awake', on);
+    this.icons(); $('rTxt').textContent = on ? 'ON' : 'OFF';
+  }
+  /** 화면 비율에 맞춰 논리 스테이지 크기를 정한다. 세로: 폭 390 기준, 가로: 높이 430 기준(16:9 → 764×430, 더 넓으면 가로 확장) */
+  fit() {
+    const iw = innerWidth, ih = innerHeight, land = iw > ih;
+    let W, H;
+    if (land) { H = LAND_H; W = Math.round(Math.max(H * 4 / 3, H * iw / ih)); }
+    else { W = PORTRAIT.w; H = Math.round(Math.max(PORTRAIT.h * .82, W * ih / iw)); if (H > 980) { W = Math.round(W * H / 980); H = 980; } }
+    const s = Math.min(iw / W, ih / H);
+    this.W = W; this.H = H; this.scale = s; this.land = land;
+    Object.assign(this.stage.style, { width: W + 'px', height: H + 'px', transform: `scale(${s})` });
+    document.body.classList.toggle('land', land);
+    this.app.onResize && this.app.onResize(W, H, s, land);
+  }
+
+  // ---------------------------------------------------------------- 입력
+  bindInput(sim) {
+    const IN = sim.S.input, st = this.stage;
+    const local = e => { const r = st.getBoundingClientRect(), s = r.width / this.W; return [(e.clientX - r.left) / s, (e.clientY - r.top) / s]; };
+    let J = [0, 0];
+    const moveJoy = ([x, y]) => { let dx = x - J[0], dy = y - J[1]; const d = Math.hypot(dx, dy), m = 40; if (d > m) { dx *= m / d; dy *= m / d; } IN.jx = dx / m; IN.jy = dy / m; $('knob').style.transform = `translate(${dx}px,${dy}px)`; };
+    const z = $('joyZone'); let joyId = null;
+    z.addEventListener('pointerdown', e => {
+      const r = $('joy').getBoundingClientRect(), sr = st.getBoundingClientRect(), s = sr.width / this.W;
+      J = [(r.left + r.width / 2 - sr.left) / s, (r.top + r.height / 2 - sr.top) / s];
+      joyId = e.pointerId; z.setPointerCapture(e.pointerId); moveJoy(local(e)); this.app.audio.unlock();
+    });
+    z.addEventListener('pointermove', e => { if (e.pointerId === joyId) moveJoy(local(e)); });
+    const end = e => { if (e.pointerId === joyId) { joyId = null; IN.jx = IN.jy = 0; $('knob').style.transform = ''; } };
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => z.addEventListener(t, end));
+    const btn = (id, k) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); this.app.audio.unlock(); b.classList.add('p'); if (k === 'A') IN.hold = true; this.app.press(k); });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, () => { b.classList.remove('p'); if (k === 'A') IN.hold = false; })); };
+    btn('bA', 'A'); btn('bQ', 'Q'); btn('bW', 'W'); btn('bE', 'E'); btn('bR', 'R'); btn('bD', 'D'); btn('bP', 'P'); btn('bI', 'I');
+    addEventListener('keydown', e => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      this.app.audio.unlock();
+      const mk = CODE[e.code]; if (mk) IN.keys[mk] = 1;
+      if (this.dlg) { if (['Enter', 'Space', 'KeyF', 'KeyZ', 'Digit1', 'Escape'].includes(e.code)) { e.preventDefault(); this.dlgNext(); } return; }
+      if (e.key === 'Escape') { this.closeSettings(); this.closePicker(); return; }
+      if (e.key === 'F2' || e.key === '`') { this.app.toggleFps(); return; }
+      if (!$('settings').hidden || !$('picker').hidden) return;
+      const m = KEYMAP[e.code];
+      if (m && !e.repeat) { this.app.press(m); if (m === 'A') IN.hold = true; }
+      if (m || mk || e.code === 'Space') e.preventDefault();
+    });
+    addEventListener('keyup', e => { const mk = CODE[e.code]; if (mk) IN.keys[mk] = 0; if (KEYMAP[e.code] === 'A') IN.hold = false; });
+    addEventListener('blur', () => { IN.keys = {}; IN.hold = false; IN.jx = IN.jy = 0; });
+    document.addEventListener('touchmove', e => { if (!e.target.closest('.scroll,.card')) e.preventDefault(); }, { passive: false });
+    addEventListener('contextmenu', e => e.preventDefault());
+    $('bSet').onclick = () => this.openSettings();
+    $('fpsBox').onclick = () => this.openSettings();
+    $('porBtn').onclick = () => this.openPicker();
+  }
+
+  // ---------------------------------------------------------------- 캐릭터 선택
+  openPicker(first) {
+    const A = this.app, cur = A.sim.job.id; A.sim.S.paused = true;
+    $('pickBody').innerHTML = JOB_IDS.map(id => {
+      const j = jobInfo(id), tag = j.hd2d === 'ready' ? '' : j.hd2d === 'experimental' ? '<i class="tag exp">실험</i>' : '<i class="tag wip">준비 중</i>';
+      const art = j.art ? ASSETS.url(j.art) : '';
+      return `<button class="pick ${id === cur ? 'on' : ''}" data-j="${id}" ${j.playableHere ? '' : 'disabled'}>${tag}${art ? `<img src="${art}" alt="">` : '<div style="height:96px;background:#0c0d11"></div>'}<b>${esc(j.name)}</b><small>${esc(j.role || '')}${j.epithet ? ' · ' + esc(j.epithet) : ''}</small><small>${j.skills ? esc(['Q', 'W', 'E', 'R'].map(k => j.skills[k].name).join(' · ')) : '본편 준비 중 — 확장 슬롯만 연결됨'}</small></button>`;
+    }).join('');
+    $('picker').hidden = false;
+    $('pickBody').querySelectorAll('[data-j]').forEach(b => b.onclick = () => { A.setJob(b.dataset.j); this.closePicker(); });
+    if (first) this.toast('캐릭터를 고르세요 · 언제든 왼쪽 위 초상을 눌러 바꿀 수 있어요', 2600);
+  }
+  closePicker() { if ($('picker').hidden) return; $('picker').hidden = true; if (!this.dlg && $('settings').hidden) this.app.sim.S.paused = false; }
+
+  // ---------------------------------------------------------------- 프레임마다
+  project(world, out) {
+    const cam = this.app.engine.camera; this.v.copy(world).project(cam);
+    out.x = (this.v.x + 1) / 2 * this.W; out.y = (1 - this.v.y) / 2 * this.H; out.vis = this.v.z < 1; return out;
+  }
+  lpos(x, y, h, out = {}) { const [X, Z] = toW(x, y); const W = this.app.world; return this.project(this.v.set(X, W.map.heightAt(X, Z) + h * PX, Z), out); }
+  tick(sim, dt) {
+    const H = sim.H, S = sim.S;
+    $('hpf').style.width = (100 * H.hp / H.max).toFixed(1) + '%'; $('hpT').textContent = `${Math.ceil(H.hp)}/${H.max}`;
+    $('tgf').style.width = H.tg.toFixed(1) + '%'; $('tgT').textContent = Math.floor(H.tg);
+    const J = sim.job;
+    $('drainTxt').textContent = H.T ? `▼ ${jobView(J.id).awakeWord} 중 · ${J.resource} −${COMBAT_CORE.awakenDrain(J.id, {}, typeof ARCA_COMBAT !== 'undefined' && ARCA_COMBAT.drain).toFixed(0)}/s ` : '';
+    $('stateTxt').textContent = J.id === 'ironblood' && H.guard > 0 ? (H.parry > 0 ? '정밀 방어' : '절대방벽') : J.id === 'arca' && H.stack && H.stackT > 0 ? `마력 공명 ×${H.stack}` : '';
+    document.body.classList.toggle('drain', H.T); document.body.classList.toggle('low', H.hp / H.max < .25 && !H.dead);
+    $('lvT').textContent = 'Lv.' + S.lv;
+    const cdBtn = (k, id) => { const b = $(id), c = H.cd[k], tot = Math.max(.01, J.skills[k].cd * COMBAT_CORE.cdMul(J.id, H, k, {}, typeof ARCA_COMBAT !== 'undefined' && ARCA_COMBAT.cooldown)); b.classList.toggle('oncd', c > 0); if (c > 0) { b.querySelector('.cd').textContent = Math.ceil(c); b.querySelector('.cd').style.setProperty('--p', (c / tot * 100).toFixed(0) + '%'); } if (b._was && c <= 0) { b.classList.remove('ready'); void b.offsetWidth; b.classList.add('ready'); } b._was = c > 0; };
+    cdBtn('Q', 'bQ'); cdBtn('W', 'bW'); cdBtn('E', 'bE');
+    // 영웅 칭호 (머리 위 금색)
+    const hp = this.lpos(H.x, H.y, 92, {}); this.title.style.left = hp.x + 'px'; this.title.style.top = hp.y + 'px'; this.title.hidden = !hp.vis || H.dead > 0;
+    // 상호작용 힌트
+    const it = this.app.near; $('bI').classList.toggle('on', !!it);
+    if (it) {
+      $('bIt').textContent = it.label;
+      const o = it.npc || it.obj; const p = this.lpos(o.x, o.y, it.npc ? 96 : 70, {}); this.hint.hidden = false; this.hint.style.left = p.x + 'px'; this.hint.style.top = p.y + 'px';
+      this.hint.innerHTML = `<b>${esc(it.npc ? it.npc.name : (o.bld ? o.bld.name : it.label))}</b><span>${esc(it.label)} · F</span>`;
+    } else this.hint.hidden = true;
+    // 부유 텍스트
+    for (const l of this.labels) {
+      l.t += dt; const p = this.lpos(l.x, l.y, l.h, {}); const rise = l.t * (l.num ? 34 : 22);
+      l.e.style.transform = `translate(${(p.x + (l.vx || 0) * l.t).toFixed(1)}px,${(p.y - rise).toFixed(1)}px) translate(-50%,-100%) scale(${l.num && l.t < .08 ? 1.5 - l.t * 6 : 1})`;
+      l.e.style.opacity = l.t > l.life * .6 ? (1 - (l.t - l.life * .6) / (l.life * .4)).toFixed(2) : 1;
+    }
+    this.labels = this.labels.filter(l => { if (l.t > l.life) { l.e.remove(); return false; } return true; });
+    // 몬스터 체력바
+    const seen = new Set();
+    for (const m of S.mons) {
+      if (m.boss || m.dead || !(m.hp < m.max || m.aggro)) continue; seen.add(m);
+      let b = this.bars.get(m); if (!b) { b = document.createElement('div'); b.className = 'mbar'; b.innerHTML = '<i></i>'; this.layer.appendChild(b); this.bars.set(m, b); }
+      const p = this.lpos(m.x, m.y, 46 * m.scale, {}); b.style.transform = `translate(${p.x - 18}px,${p.y}px)`; b.firstChild.style.width = (100 * m.hp / m.max) + '%'; b.classList.toggle('rage', m.rage);
+    }
+    for (const [m, b] of this.bars) if (!seen.has(m)) { b.remove(); this.bars.delete(m); }
+    if (this.boss) { $('bossF').style.width = Math.max(0, 100 * this.boss.hp / this.boss.max) + '%'; $('bossBb').classList.toggle('rage', this.boss.rage); }
+  }
+  num(e) {
+    const cls = e.tier === -1 ? 'hurt' : e.tier === -2 ? 'heal' : e.tier >= 3 ? 'critT' : e.tier >= 2 ? 'crit' : e.tier >= 1 ? 'big' : '';
+    this.addLabel(e.x, e.y, e.h, e.v.toLocaleString('en-US'), 'num ' + cls, e.tier >= 2 ? 1.1 : .8, (Math.random() - .5) * 24, true);
+  }
+  label(e) { this.addLabel(e.x, e.y, e.h, e.text, 'lb2 ' + e.cls, e.cls === 'exp' ? 1.2 : .95, 0, false); }
+  addLabel(x, y, h, text, cls, life, vx, num) {
+    const e = document.createElement('div'); e.className = 'lb ' + cls; e.textContent = text; this.layer.appendChild(e);
+    this.labels.push({ e, x, y, h, t: 0, life, vx, num });
+  }
+  toast(t, ms = 1800) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(this._tt); this._tt = setTimeout(() => el.classList.remove('on'), ms); }
+  banner(title, sub) { $('bnTitle').textContent = title; $('bnSub').textContent = sub || ''; const b = $('banner'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
+  bossBar(m) { this.boss = m; $('bossBar').classList.toggle('on', !!m); }
+  mapName(M) { $('mapName').textContent = M.name; $('mapSub').textContent = M.sub; document.body.classList.toggle('safe', !!M.safe); }
+  clearWorldLabels() { for (const l of this.labels) l.e.remove(); this.labels = []; for (const b of this.bars.values()) b.remove(); this.bars.clear(); }
+
+  // ---------------------------------------------------------------- 대화
+  dialog({ name, portrait, lines, sub, onEnd, choices }) {
+    this.dlg = { lines: lines.slice(), i: 0, onEnd, choices };
+    const el = $('dlg'); el.hidden = false;
+    $('dlgName').textContent = name; $('dlgSub').textContent = sub || '';
+    const pi = $('dlgPor'); if (portrait) { pi.src = portrait; pi.hidden = false; } else pi.hidden = true;
+    this.dlgShow();
+  }
+  dlgShow() {
+    const d = this.dlg; $('dlgTxt').textContent = d.lines[d.i];
+    const last = d.i >= d.lines.length - 1, ch = $('dlgCh'); ch.innerHTML = '';
+    if (last && d.choices) for (const c of d.choices) { const b = document.createElement('button'); b.className = 'opt'; b.textContent = c.label; b.onclick = ev => { ev.stopPropagation(); this.dlgClose(); c.fn && c.fn(); }; ch.appendChild(b); }
+    $('dlgMore').textContent = last ? (d.choices ? '' : '닫기 ▸') : '다음 ▸';
+  }
+  dlgNext() { const d = this.dlg; if (!d) return; if (d.i < d.lines.length - 1) { d.i++; this.dlgShow(); } else if (!d.choices) this.dlgClose(); }
+  dlgClose() { const d = this.dlg; this.dlg = null; $('dlg').hidden = true; d && d.onEnd && d.onEnd(); }
+
+  // ---------------------------------------------------------------- 설정·성능
+  openSettings() {
+    const A = this.app, q = A.engine.q, s = A.save.settings;
+    const el = $('settings'); el.hidden = false; A.sim.S.paused = true;
+    const sel = (id, opts, v) => `<select id="${id}">${opts.map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+    const B = A.save.bench || [];
+    $('setBody').innerHTML = `
+      <div class="srow"><span>그래픽 품질</span><div class="seg">${['low', 'mid', 'high'].map(k => `<button data-q="${k}" class="${s.preset === k ? 'on' : ''}">${{ low: '저사양', mid: '중간', high: '고품질' }[k]}</button>`).join('')}</div></div>
+      <div class="srow"><span>해상도 <b id="resV">${Math.round(q.res * 100)}%</b> <i class="muted">(${A.engine.pixelRatio.toFixed(2)}x)</i></span><input id="sRes" type="range" min="35" max="100" step="5" value="${Math.round(q.res * 100)}"></div>
+      <div class="srow"><span>그림자 품질</span>${sel('sSh', [['off', '끄기'], ['low', '낮음 512'], ['mid', '중간 1024'], ['high', '높음 2048']], q.shadow)}</div>
+      <div class="srow"><span>수면 반사</span>${sel('sRef', [['off', '끄기'], ['half', '절반'], ['full', '전체']], q.reflect)}</div>
+      <div class="srow chk"><label><input type="checkbox" id="sPost" ${q.post ? 'checked' : ''}> 후처리</label><label><input type="checkbox" id="sBloom" ${q.bloom ? 'checked' : ''}> 빛 번짐</label><label><input type="checkbox" id="sDof" ${q.dof ? 'checked' : ''}> 심도</label></div>
+      <div class="srow chk"><label><input type="checkbox" id="sFps" ${s.fps ? 'checked' : ''}> FPS 표시</label><label><input type="checkbox" id="sAuto" ${s.auto ? 'checked' : ''}> 자동 품질</label><label><input type="checkbox" id="sSfx" ${s.sfx ? 'checked' : ''}> 효과음</label></div>
+      <div class="srow"><button class="btn gold" id="sBench">성능 측정 (15초)</button><button class="btn" id="sClose">닫기</button></div>
+      <div class="bench scroll">${B.length ? B.slice(-6).reverse().map(b => `<div><b>${esc(b.map)} · ${esc(b.label)}</b> ${b.w}×${b.h}@${b.pr}x — 평균 <b>${b.avgFps.toFixed(1)}</b> FPS · 1% ${b.low1Fps.toFixed(1)} · p95 ${b.p95Ms.toFixed(1)}ms · 30미만 ${(b.under30 * 100).toFixed(0)}%<br><i class="muted">${esc(b.gpu || '')} · ${esc(b.at)}</i></div>`).join('') : '<i class="muted">측정 기록 없음</i>'}</div>
+      <div class="srow dev"><span class="muted">테스트</span><button class="btn" data-go="town">마을</button><button class="btn" data-go="smithy">대장간</button><button class="btn" data-go="ruins">폐허</button><button class="btn" id="sBoss">펜리 소환</button><button class="btn" id="sTg">자원 100</button><button class="btn" id="sJob">캐릭터</button></div>
+      <div class="xs muted" style="margin-top:6px">데모 저장 키 <code>hd2dDemo.v1</code> — 본편 <code>pxrpg3.save</code>/<code>pxrpg3.dev</code> 와 분리. <a href="./" style="color:#e8d49a">본편으로 ▸</a></div>`;
+    const upd = () => A.applyQuality({ res: +$('sRes').value / 100, shadow: $('sSh').value, reflect: $('sRef').value, post: $('sPost').checked, bloom: $('sBloom').checked, dof: $('sDof').checked }, 'custom');
+    el.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { A.setPreset(b.dataset.q); this.openSettings(); });
+    $('sRes').oninput = () => { $('resV').textContent = $('sRes').value + '%'; }; $('sRes').onchange = upd;
+    ['sSh', 'sRef', 'sPost', 'sBloom', 'sDof'].forEach(id => $(id).onchange = upd);
+    $('sFps').onchange = () => { s.fps = $('sFps').checked; A.persist(); A.toggleFps(s.fps); };
+    $('sAuto').onchange = () => { s.auto = $('sAuto').checked; A.persist(); };
+    $('sSfx').onchange = () => { s.sfx = $('sSfx').checked; A.persist(); };
+    $('sBench').onclick = () => { this.closeSettings(); A.bench(15); };
+    $('sClose').onclick = () => this.closeSettings();
+    el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { this.closeSettings(); A.go(b.dataset.go); });
+    $('sJob').onclick = () => { this.closeSettings(); this.openPicker(); };
+    $('sBoss').onclick = () => { this.closeSettings(); A.go('ruins').then(() => { A.sim.S.mons.forEach(m => { m.hp = 0; m.dead = 2.3; }); A.sim.dev.boss(); }); };
+    $('sTg').onclick = () => { A.sim.dev.tg(); this.toast(A.sim.job.resource + ' 100'); };
+  }
+  closeSettings() { $('settings').hidden = true; if (!this.dlg && $('picker').hidden) this.app.sim.S.paused = false; }
+  fps(st, eng) {
+    if (!st) return; const q = eng.q, r = eng.renderer.info.render;
+    $('fpsBox').innerHTML = `<b class="${st.avgFps < 30 ? 'bad' : st.avgFps < 50 ? 'mid' : 'ok'}">${st.avgFps.toFixed(0)}</b> FPS · 1% ${st.low1Fps.toFixed(0)} · ${st.avgMs.toFixed(1)}ms<br>DC ${r.calls} · ${(r.triangles / 1000).toFixed(0)}k tri · ${esc(this.app.save.settings.preset === 'custom' ? '사용자' : q.label)} ${eng.pixelRatio.toFixed(2)}x`;
+  }
+  deathScreen(on, fn) { const d = $('death'); d.hidden = !on; if (on) $('deathBtn').onclick = () => { d.hidden = true; fn(); }; }
+  fade(v) { $('fade').style.opacity = v; }
+}

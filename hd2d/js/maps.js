@@ -1,0 +1,130 @@
+/* =========================================================
+   HD-2D 데모 — 맵 정의 (논리 + 3D 배치 공통 데이터)
+   좌표는 미터(X 오른쪽, Z 카메라 쪽)로 적고, 논리 좌표(본편 픽셀 평면)로 변환한다.
+   ========================================================= */
+export const PX = 1 / 34;          // 논리 1픽셀 = 1/34 m (스프라이트 1px 도 동일 → 96px 프레임 ≈ 2.8 m)
+export const ZK = 1.18;            // 본편의 세로 압축(이동 .85)을 3D 에서 되돌리는 깊이 배율
+export const toL = (X, Z) => [X / PX, Z / (PX * ZK)];
+export const toW = (x, y) => [x * PX, y * PX * ZK];
+
+const rect = (x0, z0, x1, z1) => { const [a, b] = toL(Math.min(x0, x1), Math.min(z0, z1)), [c, d] = toL(Math.max(x0, x1), Math.max(z0, z1)); return { x: a, y: b, w: c - a, h: d - b }; };
+const circ = (X, Z, r) => { const [x, y] = toL(X, Z); return { x, y, r: r / PX, rx: r / PX, ry: r / (PX * ZK) }; };
+const pt = (X, Z, ...rest) => [...toL(X, Z), ...rest];
+const bounds = (x0, z0, x1, z1) => { const [a, b] = toL(x0, z0), [c, d] = toL(x1, z1); return [a, b, c, d]; };
+const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// ---------------------------------------------------------------- 달빛 마을
+const TOWN_BLD = {
+  guild: { cx: 0, cz: -12.6, w: 8, d: 4.4, h: 4.2, base: 1.2, door: 'front', name: '모험가 길드', npc: 'guild', tower: true },
+  smith: { cx: -10, cz: -5.2, w: 6.4, d: 4.6, h: 3.4, door: 'front', name: '대장간', npc: 'smith', enter: 'smithy', chimney: true },
+  shop: { cx: 10, cz: -5.2, w: 6.4, d: 4.6, h: 3.4, door: 'front', name: '잡화점', npc: 'shop', awning: true },
+  alch: { cx: -13.6, cz: 6.6, w: 4.6, d: 5, h: 3.2, door: 'east', name: '연금술 공방', npc: 'alch', chimney: true },
+  chief: { cx: 13.6, cz: 6.6, w: 4.6, d: 5, h: 3.4, door: 'west', name: '촌장의 집', npc: 'chief' },
+};
+const doorPos = b => b.door === 'front' ? [b.cx, b.cz + b.d / 2] : b.door === 'east' ? [b.cx + b.w / 2, b.cz] : [b.cx - b.w / 2, b.cz];
+const townColliders = () => {
+  const c = [];
+  for (const b of Object.values(TOWN_BLD)) c.push(rect(b.cx - b.w / 2 - .1, b.cz - b.d / 2 - .1, b.cx + b.w / 2 + .1, b.cz + b.d / 2 + .05));
+  // 테라스 앞 단(계단 구간 제외)과 계단 난간
+  c.push(rect(-17.5, -9.9, -2.25, -9.25), rect(2.25, -9.9, 17.5, -9.25));
+  c.push(rect(-2.6, -9.6, -2.15, -7.4), rect(2.15, -9.6, 2.6, -7.4));
+  c.push(circ(0, 1, 2.45));                                       // 분수대
+  for (const [x, z] of TOWN_LAMPS) c.push(circ(x, z, .28));
+  for (const [x, z, s] of TOWN_TREES) c.push(circ(x, z, .5 * s));
+  for (const p of TOWN_PROPS) if (p.col) c.push(p.r ? circ(p.x, p.z, p.r) : rect(p.x - p.w / 2, p.z - p.d / 2, p.x + p.w / 2, p.z + p.d / 2));
+  c.push(rect(-17.5, 12.2, -2.2, 13.6), rect(2.2, 12.2, 17.5, 13.6)); // 남쪽 담장
+  return c;
+};
+export const TOWN_LAMPS = [[-4.2, -2.6], [4.2, -2.6], [-4.2, 5.2], [4.2, 5.2], [-9, 9.6], [9, 9.6], [-1.6, -12.8 + 3.6], [15.6, -1.2]];
+export const TOWN_TREES = [[-16, -1.2, 1.1], [-16.2, 11, 1.3], [16.2, 11, 1.2], [-6.5, -8.8, .8], [6.5, -8.8, .8], [-15.8, -11, 1.2], [15.8, -11, 1.2]];
+export const TOWN_PROPS = [
+  { k: 'barrel', x: -6.2, z: -2.2, r: .38, col: 1 }, { k: 'barrel', x: -6.2, z: -1.4, r: .38, col: 1 }, { k: 'crate', x: 6.3, z: -2.1, w: .8, d: .8, col: 1 },
+  { k: 'crate', x: 6.9, z: -1.3, w: .7, d: .7, col: 1, s: .85 }, { k: 'bench', x: -3.8, z: 8.6, w: 1.8, d: .55, col: 1 }, { k: 'bench', x: 3.8, z: 8.6, w: 1.8, d: .55, col: 1 },
+  { k: 'cart', x: -10.5, z: 1.2, w: 2.2, d: 1.2, col: 1 }, { k: 'sign', x: 15.2, z: 3.1, r: .2, col: 1, text: '폐허 →' }, { k: 'well', x: 8.6, z: 9.4, r: .9, col: 1 },
+  { k: 'anvilSign', x: -12.9, z: -2.1, r: .25, col: 1 },
+];
+export const TOWN_PUDDLES = [[-2.8, 4.8, 1.3, .7], [3.4, -1.6, 1.0, .55], [6.8, 3.4, 1.5, .8], [-6.6, 2.6, 1.1, .6], [1.5, 9.2, 1.2, .5], [-1.4, -6.2, .9, .45], [11.8, 0.8, 1.3, .6]];
+
+export const TOWN = {
+  id: 'town', name: '달빛 마을', sub: 'Moonlit Hamlet', safe: true,
+  bounds: bounds(-17, -15.2, 17, 13), BLD: TOWN_BLD, doorPos,
+  get colliders() { return this._c || (this._c = townColliders()); },
+  exits: [{ ...rect(16.2, -1.6, 17.5, 2.6), to: 'ruins', at: [0, 8.6], label: '폐허 전투 구역' }],
+  interacts: Object.entries(TOWN_BLD).map(([id, b]) => { const [X, Z] = doorPos(b); const off = b.door === 'front' ? [0, .55] : b.door === 'east' ? [.55, 0] : [-.55, 0]; const [x, y] = toL(X + off[0], Z + off[1]); return { id, kind: b.enter ? 'enter' : 'door', x, y, r: 30, label: b.enter ? '들어가기' : '문 두드리기', bld: b, to: b.enter }; })
+    .concat([{ id: 'sign', kind: 'read', ...(([x, y]) => ({ x, y }))(toL(15.2, 3.4)), r: 26, label: '읽기', text: '동쪽 길 — 옛 신전 폐허. 늑대의 울음이 그치지 않는다.' }]),
+  respawn: toL(0, 6.5), start: toL(0, 6.5), startDir: 'u',
+  npcs: [
+    { id: 'guardA', kind: 'guard', name: '마을 경비병', ai: 'patrol', speed: 24, path: [pt(-6.5, -1.4, 1.2), pt(6.5, -1.4, 0), pt(6.5, 3.4, 1.5, 'look', 1.5), pt(6.5, 8.2, 0), pt(-6.5, 8.2, 1.2), pt(-6.5, 3.4, 0)], talk: true, lines: ['밤에도 순찰은 계속된다. 폐허 쪽 늑대가 심상치 않아.', '분수대 물은 달빛을 머금는다더군. 미신이지만.'], ...(([x, y]) => ({ x, y }))(toL(-6.5, -1.4)) },
+    { id: 'guardB', kind: 'guard', name: '테라스 경비병', ai: 'patrol', speed: 22, path: [pt(-14.5, -11.2, 2), pt(-6, -11.2, 0), pt(-6, -11.2, 2.5, 'look', 2.5), pt(-14.5, -11.2, 0)], talk: true, lines: ['길드 앞은 내가 지킨다.', '계단 조심하게. 이끼가 미끄럽거든.'], ...(([x, y]) => ({ x, y }))(toL(-14.5, -11.2)) },
+    { id: 'guardC', kind: 'guard', name: '동문 경비병', ai: 'patrol', speed: 20, path: [pt(13.6, -0.2, 3, 'look', 3, 1), pt(13.6, 2.2, 3, 'look', 3, -1)], talk: true, lines: ['동쪽 폐허는 위험하다. 늑대왕의 울음이 들린다면 돌아오게.'], ...(([x, y]) => ({ x, y }))(toL(13.6, -0.2)) },
+    { id: 'villA', kind: 'villagerA', name: '꽃 파는 소녀', ai: 'wander', speed: 18, area: [...toL(-9, 5.8), ...toL(-3.2, 10.8)], talk: true, lines: ['보랏빛 달맞이꽃이에요. 밤에만 피어요.'], ...(([x, y]) => ({ x, y }))(toL(-6, 7)) },
+    { id: 'villB', kind: 'villagerB', name: '늙은 어부', ai: 'wander', speed: 14, area: [...toL(3.2, 5.8), ...toL(8, 10.8)], talk: true, lines: ['이 마을 물웅덩이는 마르질 않아. 달이 비칠 때 보게.'], ...(([x, y]) => ({ x, y }))(toL(6, 7)) },
+    { id: 'villC', kind: 'villagerC', name: '수습 연금술사', ai: 'wander', speed: 20, area: [...toL(-9, -1.6), ...toL(-5.2, 3)], talk: true, lines: ['세라 선생님은 공방 안에 계세요. 문을 두드려 보세요.'], ...(([x, y]) => ({ x, y }))(toL(-7, 0)) },
+  ],
+  heightAt(X, Z) {
+    if (Z < -9.5) return 1.2;
+    if (Z < -7.5 && X > -2.25 && X < 2.25) return 1.2 * (1 - (Z + 9.5) / 2);   // 계단
+    return 0;
+  },
+  cam: { fov: 30, pitch: 38, width: 9.2, wide: 19, area: [-17.5, 17.5],  minX: -12.4, maxX: 12.4, minZ: -11, maxZ: 8.2 },
+  env: 'town',
+};
+
+// ---------------------------------------------------------------- 대장간 실내
+export const SMITHY = {
+  id: 'smithy', name: '바르크의 대장간', sub: 'Smithy of Bark', safe: true, moveMul: .9,
+  bounds: bounds(-5.55, -4.05, 5.55, 4.4),
+  colliders: [
+    rect(-6, -4.6, -2.55, -2.45),            // 화로
+    rect(-1.45, -1.62, -.2, -1.0),           // 모루
+    rect(-5.7, -1.3, -4.45, .55),            // 담금질 수조
+    rect(4.55, -4.2, 6, 1.6),                // 무기 진열대 (오른쪽 벽)
+    rect(1.3, -4.6, 4.4, -3.55),             // 선반·갑옷 거치대
+    rect(1.9, 1.75, 4.1, 3.0),               // 작업대
+    circ(-5.0, 3.4, .42), circ(-4.2, 3.7, .38), circ(5.0, 3.6, .42),   // 통
+    rect(-3.0, -4.6, -1.6, -3.45),           // 석탄 더미
+    rect(-6, 4.25, -1.05, 5), rect(1.05, 4.25, 6, 5),                // 앞벽(문 양옆)
+  ],
+  exits: [{ ...rect(-1, 4.3, 1, 5), to: 'town', at: [-10, -1.75], dir: 'd', label: '마을로' }],
+  interacts: [],
+  respawn: toL(0, 3.4), start: toL(0, 3.5), startDir: 'u',
+  npcs: [
+    { id: 'bark', kind: 'smith', name: DATA_NAME('smith'), ai: 'work', speed: 24, talk: true, reach: 40, portrait: 'npc.smith',
+      path: [pt(-2.2, -1.9, .4, 'heat', 2.6, -1), pt(-1.95, -1.15, .2, 'hammer', 4.2, 1), pt(-2.2, -1.9, .3, 'heat', 1.8, -1), pt(-1.95, -1.15, .2, 'hammer', 3.4, 1), pt(3.2, -2.9, .2, 'inspect', 2.2, 1), pt(0.6, -0.6, .6)],
+      ...(([x, y]) => ({ x, y }))(toL(-2.2, -1.9)) },
+  ],
+  heightAt: () => 0,
+  cam: { fov: 30, pitch: 44, width: 8.6, wide: 12.8, area: [-6.4, 6.4],  minX: -2.0, maxX: 1.7, minZ: -1.6, maxZ: 1.6 },
+  env: 'smithy',
+};
+function DATA_NAME(id) { return (globalThis.DATA && DATA.npcs[id] && DATA.npcs[id].name) || id; }
+
+// ---------------------------------------------------------------- 폐허 전투 구역
+export const RUIN_COLS = (() => { const a = []; for (let i = 0; i < 10; i++) { const ang = i / 10 * Math.PI * 2 + .2; a.push([Math.cos(ang) * 7.6, -2.6 + Math.sin(ang) * 6.4, [1, .35, 1, .7, 1, .2, 1, 1, .5, 1][i]]); } return a; })();
+export const RUINS = {
+  id: 'ruins', name: '옛 신전 폐허', sub: 'Ruined Sanctum', safe: false,
+  bounds: bounds(-14, -13.2, 14, 10.9),
+  get colliders() {
+    if (this._c) return this._c;
+    const c = [];
+    for (const [x, z, h] of RUIN_COLS) if (Math.abs(z - 9) > 2 || Math.abs(x) > 2) c.push(circ(x, z, .62));
+    c.push(rect(-6.5, -12.4, -3.4, -11.2), rect(3.6, -12.4, 7.2, -11.3));        // 무너진 벽 조각
+    c.push(rect(-12.4, 3.2, -9.6, 4.2), rect(9.4, -6.4, 12.2, -5.4));            // 쓰러진 기둥
+    c.push(circ(-11.2, -8.4, .55), circ(11.4, 6.6, .55), circ(-11.4, 7.8, .55), circ(11.3, -10.2, .55)); // 화로
+    c.push(rect(-14.5, 10.4, -1.6, 11.5), rect(1.6, 10.4, 14.5, 11.5));          // 입구 벽
+    return (this._c = c);
+  },
+  gate: rect(-1.7, 9.7, 1.7, 10.5),
+  exits: [{ ...rect(-1.5, 10.35, 1.5, 11.4), to: 'town', at: [15.4, 0.6], dir: 'l', label: '마을로' }],
+  interacts: [{ id: 'tablet', kind: 'tablet', ...(([x, y]) => ({ x, y }))(toL(-4.2, 7.6)), r: 30, label: '석판 조사' }],
+  respawn: toL(0, 8.4), start: toL(0, 8.6), startDir: 'u',
+  spawns: [[-5, 3], [5, 2.6], [-3.4, -6.5], [4, -7]].map(([X, Z]) => { const [x, y] = toL(X, Z); return { kind: 'wolf', lv: 9, x, y, n: 1 }; }),
+  arena: (() => { const [x, y] = toL(0, -2.6); return { x, y, r: 3.2 / PX }; })(),
+  arenaReady: S => !S.mons.some(m => !m.dead && m.zone),
+  npcs: [],
+  heightAt(X, Z) { const d = Math.hypot(X, (Z + 2.6) * 1.0); return .42 * (1 - smooth(4.6, 5.2, d)); },
+  cam: { fov: 32, pitch: 40, width: 10.4, wide: 21, area: [-14.5, 14.5],  minX: -8.6, maxX: 8.6, minZ: -8, maxZ: 6.2 },
+  env: 'ruins',
+};
+
+export const MAPS = { town: TOWN, smithy: SMITHY, ruins: RUINS };
