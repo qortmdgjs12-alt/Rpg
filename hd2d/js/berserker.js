@@ -10,6 +10,8 @@ export const COMBO = [
   { hits: [.05, .105, .16, .215, .27], end: .39, reach: 46, width: 22, mult: 1.2, kb: 75 },
   { hits: [.23], end: .47, reach: 53, width: 24, mult: 1.75, kb: 224 },
 ];
+// Base coefficient before gear effects; shared by damage and the skill ledger.
+export const HANMA_POWER = { Q: [2.65, 3.5], W: [1.9, 2.6], E: [1.22, 1.64], R: 4.2 };
 export const TIMING = { Q: [.24, .62], W: [.10, .83], E: [.83, 1.05], R: [1.04, 1.58] };
 export const ULT_CUTIN = [.04, .48];
 export const ULT_LEAP = .50;
@@ -153,7 +155,7 @@ export function createBerserker({ hero, state, flags, stats, job, aim, hit, free
     const map = S.map, cells = [];
     const flurry = L.thousand, execute = !flurry && L.moment && a.T;
     const hits = flurry ? 8 : execute ? 3 : 1;
-    const mult = (a.T ? 3.5 : 2.65) * job().scaleSkill('Q', S.lv) * (execute ? 1.2 : 1) / hits;
+    const mult = HANMA_POWER.Q[Number(a.T)] * job().scaleSkill('Q', S.lv) * (execute ? 1.2 : 1) / hits;
     const valid = () => hero() === H && !H.dead && S.map === map;
     impact(a, H.x + a.dx * 16, H.y + a.dy * 14, a.T ? 62 : 47, 'gal');
     for (let i = 0; i < n; i++) {
@@ -204,7 +206,7 @@ export function createBerserker({ hero, state, flags, stats, job, aim, hit, free
       for (const m of state().mons) {
         if (m.dead || a.touched.has(m) || !COMBAT_CORE.inBox(H, m, a.T ? 29 : 23, a.T ? 23 : 18)) continue;
         if (!pathClear(H.x, H.y, m.x, m.y)) continue;
-        const mult = (a.T ? 2.6 : 1.9) * job().scaleSkill('W', state().lv) * [.28, .32, .40][stage];
+        const mult = HANMA_POWER.W[Number(a.T)] * job().scaleSkill('W', state().lv) * [.28, .32, .40][stage];
         const opt = { fixedBoss: true, bossStun: !a.credited.has(m) && .23, noStack: a.credited.has(m), squash: .30 };
         if (!contact(a, m, mult, stage === 2 ? 3 : 2, [110, 150, 250][stage], opt)) continue;
         a.touched.add(m); a.credited.add(m);
@@ -231,7 +233,7 @@ export function createBerserker({ hero, state, flags, stats, job, aim, hit, free
     const H = hero();
     H.dir = TURNS[(TURNS.indexOf(a.dir) + Math.floor(beat / 3)) % 4];
     [a.dx, a.dy] = DIRV[H.dir];
-    const mult = (a.T ? 1.64 : 1.22) * job().scaleSkill('E', state().lv) * .72 / 3;
+    const mult = HANMA_POWER.E[Number(a.T)] * job().scaleSkill('E', state().lv) * .72 / 3;
     strikes(a, a.T ? 65 : 51, a.T ? 33 : 29, mult, 0, 1,
       { sector: true, dispelRage: true, fixedBoss: true, meleeBeat: true, impactStop: 1, squash: .13 });
     const hand = beat % 3 === 1 ? 1 : -1;
@@ -249,7 +251,7 @@ export function createBerserker({ hero, state, flags, stats, job, aim, hit, free
     impact(a, H.x, H.y, radius, meteor ? 'meteor' : 'stomp');
     for (const m of S.mons) {
       if (m.dead || edgeDist(m, H.x, H.y) >= radius || !pathClear(H.x, H.y, m.x, m.y)) continue;
-      const mult = meteor ? 4.2 : (a.T ? 1.64 : 1.22) * job().scaleSkill('E', S.lv) * .28;
+      const mult = meteor ? HANMA_POWER.R : HANMA_POWER.E[Number(a.T)] * job().scaleSkill('E', S.lv) * .28;
       if (!contact(a, m, mult, meteor ? 4 : 2, meteor ? 380 : 90,
         { radial: true, dispelRage: !meteor, fixedBoss: true, noStack: a.credited.has(m), squash: meteor ? .6 : .36 })) continue;
       if (!m.boss && !meteor) {
