@@ -18,7 +18,7 @@ const MAIN = (() => {
     url.searchParams.delete('job');
     location.href = url.href;
   }
-  function initInput() {
+  function initInput(job) {
     const st = $('stage');
     const local = e => { const r = st.getBoundingClientRect(), s = r.width / 390; return [(e.clientX - r.left) / s, (e.clientY - r.top) / s]; };
     const J = [86, 676];
@@ -30,18 +30,32 @@ const MAIN = (() => {
     z.addEventListener('pointerup', end); z.addEventListener('pointercancel', end); z.addEventListener('lostpointercapture', end);
     const btn = (id, k) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('p'); if (k === 'A') INPUT.hold = true; GAME.press(k); });
       ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, () => { b.classList.remove('p'); if (k === 'A') INPUT.hold = false; })); };
-    btn('bA', 'A'); btn('bQ', 'Q'); btn('bW', 'W'); btn('bE', 'E'); btn('bR', 'R'); btn('bD', 'D'); btn('bP', 'P'); btn('bI', 'I');
+    btn('bA', 'A');
+    if (job.id === 'arca') {
+      $('bQ').addEventListener('pointerdown', event => {
+        event.preventDefault();
+        GAME.toggleArcaAim();
+      });
+      $('g').addEventListener('pointerdown', event => {
+        if (!GAME.arcaTargeting) return;
+        event.preventDefault();
+        const bounds = event.currentTarget.getBoundingClientRect();
+        GAME.castArcaAim((event.clientX - bounds.left) / bounds.width * GAME.LW,
+          (event.clientY - bounds.top) / bounds.height * GAME.LH);
+      });
+    } else btn('bQ', 'Q');
+    btn('bW', 'W'); btn('bE', 'E'); btn('bR', 'R'); btn('bD', 'D'); btn('bP', 'P'); btn('bI', 'I');
     addEventListener('keydown', e => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
       INPUT.keys[e.key] = 1;
       const m = { z: 'A', Z: 'A', ' ': 'A', q: 'Q', Q: 'Q', w: 'W', W: 'W', e: 'E', E: 'E', r: 'R', R: 'R', Shift: 'D', f: 'I', F: 'I', Enter: 'I', '1': 'P' }[e.key];
-      if (e.key === 'Escape') { UI.close(); return; }
+      if (e.key === 'Escape') { GAME.cancelArcaAim(); UI.close(); return; }
       if (e.key === 'c' || e.key === 'C') { UI.openChar(); return; } if (e.key === 'i' || e.key === 'I' || e.key === 'b' || e.key === 'B') { UI.openBag(); return; } if (e.key === 'k' || e.key === 'K') { UI.openSkill(); return; }
       if (m && !e.repeat) { GAME.press(m); if (m === 'A') INPUT.hold = true; }
       if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
     });
     addEventListener('keyup', e => { INPUT.keys[e.key] = 0; if (['z', 'Z', ' '].includes(e.key)) INPUT.hold = false; });
-    addEventListener('blur', () => { INPUT.keys = {}; INPUT.hold = false; INPUT.jx = INPUT.jy = 0; });
+    addEventListener('blur', () => { GAME.cancelArcaAim(); INPUT.keys = {}; INPUT.hold = false; INPUT.jx = INPUT.jy = 0; });
     document.querySelectorAll('#menu button').forEach(b => b.addEventListener('click', () => ({ char: UI.openChar, bag: UI.openBag, skill: UI.openSkill, forge: () => UI.openForge(false), sys: UI.openSys })[b.dataset.m]()));
     $('devBtn').addEventListener('click', () => UI.openDev());
     document.addEventListener('gesturestart', e => e.preventDefault());
@@ -124,7 +138,7 @@ const MAIN = (() => {
       g = mode === 'continue' ? slots[id] : SAVE.fresh();
     }
     const job = JOBS.of(g);
-    UI.layout(job); initInput();
+    UI.layout(job); initInput(job);
     await GAME.start(g);
     if (!g.inv.length && !g.flags.starterGiven) {
       const it = GAME.makeItem({ base: job.weapon, rar: 0, lv: 1 });

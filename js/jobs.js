@@ -55,6 +55,31 @@ const JOBS = (() => {
     const base = heavyArmor[out.base];
     return { ...recipe, id: 'c_' + base, name: base === 'greatsword' ? '강철 대검' : '늑대가죽 안감 판금갑옷', out: { ...out, base } };
   });
+  const mageGear = { gauntlet: 'manaStaff', gi: 'astralRobe' };
+  DATA.bases.manaStaff = {
+    slot: 'weapon', job: 'arca', name: '마력 지팡이', icon: 'arca.staff', st: lv => ({ atk: 7 + lv * 3, tgRegen: 4 }),
+  };
+  DATA.bases.astralRobe = {
+    slot: 'top', job: 'arca', name: '심연의 로브', icon: 'arca.robe', st: lv => ({ def: 2 + lv, hp: 18 + lv * 9, tgRegen: 4 }),
+  };
+  const arcaBuilds = ARCA_DATA.legendaries.map(([id]) => id);
+  for (const [id, name, accessory, base, col, tag, eff, setEff, keys] of ARCA_DATA.legendaries) {
+    DATA.builds[id] = { name, col, tag, keys };
+    DATA.legend[id] = { build: id, job: 'arca', name, base: 'manaStaff', rar: id === 'starfall' ? 5 : 4, col, eff };
+    DATA.legend[id + '_s'] = { build: id, job: 'arca', name: accessory, base, rar: 4, set: true, eff: setEff };
+  }
+  const arcaRecipes = DATA.recipes.map(recipe => {
+    const { out } = recipe;
+    if (out.legend) {
+      const original = DATA.legend[out.legend];
+      const core = arcaBuilds[hanmaBuilds.indexOf(original.build)];
+      const legend = original.set ? core + '_s' : core;
+      return { ...recipe, id: 'l_' + legend, name: DATA.legend[legend].name, out: { legend } };
+    }
+    const base = mageGear[out.base];
+    if (!base) return recipe;
+    return { ...recipe, id: 'c_' + base, name: base === 'manaStaff' ? '강철 마력 지팡이' : '늑대가죽 안감 로브', out: { ...out, base } };
+  });
   const catalog = {
     hanma: {
       id: defaultId, playable: true, ...DATA.heroDisplay, role: '격투가', resource: '투기',
@@ -74,13 +99,23 @@ const JOBS = (() => {
       art: 'art.ironblood', portraits: ['portrait.ironblood_n', 'portrait.ironblood_t'],
       awakenMin: 20, awakenStats: '공격력 +35% · 방어력 +20% · 받는 피해 −15%',
     },
-    arca: { id: 'arca', name: '아르카', role: '마법사', playable: false },
+    arca: {
+      id: 'arca', playable: true, name: '아르카', epithet: '심연의 대마법사', role: '원거리 마법사', resource: '마력',
+      skills: ARCA_DATA.skills, unlock: ARCA_DATA.unlock,
+      scaleSkill: (key, lv) => 1 + .035 * Math.max(0, lv - ARCA_DATA.unlock[key]),
+      base: lv => ({ ...DATA.base(lv), hp: 265 + 63 * (lv - 1), atk: 25 + 6 * (lv - 1), def: 4 + 2.5 * (lv - 1), aspd: 2, move: 2 }),
+      builds: arcaBuilds, recipes: arcaRecipes, dropBases: ordinaryBases.map(base => mageGear[base] || base),
+      weapon: 'manaStaff', starter: '낡은 마력 지팡이', couponWeapon: '아르카 전용 마력 지팡이',
+      art: 'art.arca', portraits: ['portrait.arca_n', 'portrait.arca_t'],
+      awakenMin: 24, awakenStats: '마법 위력 +30% · 공격 범위 +22%',
+    },
     heukyeong: { id: 'heukyeong', name: '흑영', role: '암살자', playable: false },
   };
   const get = id => Object.hasOwn(catalog, id) ? catalog[id] : null;
   const of = save => get(save?.job) || catalog[defaultId];
   function itemFor(job, item) {
-    return job.id === 'ironblood' && heavyArmor[item.base] ? { ...item, base: heavyArmor[item.base] } : item;
+    const base = job.id === 'ironblood' ? heavyArmor[item.base] : job.id === 'arca' ? mageGear[item.base] : null;
+    return base ? { ...item, base } : item;
   }
   function canEquip(job, item) {
     const base = DATA.bases[item.base], legend = item.legend && DATA.legend[item.legend];
@@ -89,8 +124,15 @@ const JOBS = (() => {
     if (base.slot === 'weapon') return item.base === job.weapon;
     return !base.job || base.job === job.id;
   }
-  const questText = (job, q, key) => job.id === 'ironblood' && q.type === 'dispel'
-    ? (key === 'desc' ? '광폭한 적의 공격을 「절대방벽」으로 정밀 방어해 광폭 상태를 두 번 해제해 주세요.' : '정확한 방어가 광폭을 꺾었군요. 촌장님께 보고 드리세요.')
-    : q[key];
+  function questText(job, q, key) {
+    if (q.type !== 'dispel') return q[key];
+    if (job.id === 'ironblood') return key === 'desc'
+      ? '광폭한 적의 공격을 「절대방벽」으로 정밀 방어해 광폭 상태를 두 번 해제해 주세요.'
+      : '정확한 방어가 광폭을 꺾었군요. 촌장님께 보고 드리세요.';
+    if (job.id === 'arca') return key === 'desc'
+      ? '광폭한 적 가까이에서 「시간 왜곡」을 발동해 광폭 상태를 두 번 해제해 주세요.'
+      : '시간 왜곡이 광폭을 가라앉혔군요. 촌장님께 보고 드리세요.';
+    return q[key];
+  }
   return { defaultId, catalog, get, of, itemFor, canEquip, questText };
 })();

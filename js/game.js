@@ -20,6 +20,37 @@ const GAME = (() => {
   let job = JOBS.get(JOBS.defaultId);
   const isIron = () => job.id === 'ironblood';
 
+  const isArca = () => job.id === 'arca';
+  let arcaTargeting = false;
+  const arca = ARCA_COMBAT.create({
+    hero: () => H, world: () => R, flags: () => LEG, scaleSkill: key => job.scaleSkill(key, G.lv), stats: liveStats,
+    damage, moveBody, boxFree, dispel,
+    direction: dir => DIRV[dir],
+    inputDirection: () => [
+      INPUT.jx + Number(!!(INPUT.keys.ArrowRight || INPUT.keys.d)) - Number(!!(INPUT.keys.ArrowLeft || INPUT.keys.a)),
+      INPUT.jy + Number(!!(INPUT.keys.ArrowDown || INPUT.keys.s)) - Number(!!INPUT.keys.ArrowUp),
+    ],
+    toast: message => UI.toast(message),
+    release: () => { H.st = 'idle'; deq(); },
+  });
+  function cancelArcaAim() {
+    if (!arcaTargeting) return;
+    arcaTargeting = false;
+    UI.arcaAim(false);
+  }
+  function toggleArcaAim() {
+    if (!isArca() || !H || H.dead || loadingMap || UI.blocking()) return;
+    if (arcaTargeting) return cancelArcaAim();
+    if (H.cd.Q > 0) return;
+    arcaTargeting = true;
+    UI.arcaAim(true);
+  }
+  function castArcaAim(x, y) {
+    if (!arcaTargeting) return;
+    cancelArcaAim();
+    press('Q', { x: cam.x + x / cam.zoom, y: cam.y + y / cam.zoom });
+  }
+
   // ---------------- items & stats ----------------
   function makeItem(o) {
     // o: {base, rar, lv, legend}
@@ -72,6 +103,7 @@ const GAME = (() => {
   }
   function liveStats() {   // with transformation
     const s = { ...STATS };
+    if (H && isArca()) { s.atk *= ARCA_COMBAT.powerScale(H); return s; }
     if (H && H.T) {
       if (isIron()) {
         s.atk *= LEG.doomsday ? 1.7 : 1.35;
@@ -116,7 +148,8 @@ const GAME = (() => {
         if (!Number.isFinite(x) || !Number.isFinite(y) || !boxFree(x, y, 5, 4)) [H.x, H.y] = M.respawn;
         H.dir = 'u'; H.face = 1;
       } else if (fromRoom) H.dir = 'd';
-      if (M.room || fromRoom) { H.st = 'idle'; H.queue = null; }
+      if (M.room || fromRoom || isArca()) { H.st = 'idle'; H.queue = null; }
+      if (isArca()) { arca.reset(); cancelArcaAim(); R.magic = arca.effects; }
       const density = M.room ? 2 : 1;
       if (cv.width !== LW * density) {
         cv.width = LW * density; cv.height = LH * density;
@@ -192,21 +225,26 @@ const GAME = (() => {
     for (const m of R.mons) { if (m.dead) continue; const d = Math.hypot(m.x - H.x, (m.y - H.y) * 1.3); if (d < bd) { bd = d; b = m; } }
     if (b) { const dx = b.x - H.x, dy = b.y - H.y; if (Math.abs(dx) > Math.abs(dy) * 1.1) { H.dir = dx < 0 ? 'l' : 'r'; } else H.dir = dy < 0 ? 'u' : 'd'; if (H.dir === 'l' || H.dir === 'r') H.face = H.dir === 'l' ? -1 : 1; }
   }
-  function press(k) {
+  function press(k, target) {
     if (!H || H.dead || loadingMap || UI.blocking()) return;
+    if (isArca() && k !== 'A') cancelArcaAim();
     if (k === 'I') return interact();
     if (k === 'P') return usePotion();
     if (k === 'R') { if (!unlocked('R')) { UI.toast(`${job.skills.R.name}은 ${job.unlock.R}레벨에 해금돼요`); return; } toggleR(); return; }
-    if (H.st === 'dash' || H.st === 'q') { H.queue = k; return; }
+    if (H.st === 'dash' || H.st === 'q' || H.st === 'blink') { H.queue = target ? { key: k, target } : k; return; }
     if (k === 'A') { if (H.st === 'atk') { H.queue = 'A'; return; } startAtk(); return; }
     if (k === 'D') { startDash(false); return; }
     if (!unlocked(k)) { UI.toast(`${job.skills[k].name}: ${job.unlock[k]}레벨에 해금돼요`); return; }
     if (H.cd[k] > 0) return;
-    if (H.st === 'atk' && H.t < .1) { H.queue = k; return; }
+    if (H.st === 'atk' && (isArca() ? !H.hitDone : H.t < .1)) { H.queue = target ? { key: k, target } : k; return; }
+    if (isArca() && ['Q','W','E'].includes(k)) return arca.cast(k, target);
     if (k === 'Q') startQ(); else if (k === 'W') startDash(true); else if (k === 'E') castE();
   }
-  function startAtk() { aim(); H.st = 'atk'; H.t = 0; H.hitDone = false; H.hit2 = false; H.combo = (H.comboT > 0 ? H.combo % 3 : 0) + 1; H.comboT = .7; }
-  function cdMul(k) { return (!isIron() && H.T && k !== 'E' ? .75 : 1); }
+  function startAtk() { if (isArca()) return arca.basic(); aim(); H.st = 'atk'; H.t = 0; H.hitDone = false; H.hit2 = false; H.combo = (H.comboT > 0 ? H.combo % 3 : 0) + 1; H.comboT = .7; }
+  function cdMul(k) {
+    if (isArca()) return ARCA_COMBAT.cooldown(LEG);
+    return !isIron() && H.T && k !== 'E' ? .75 : 1;
+  }
   function startQ() { aim(); H.st = 'q'; H.t = 0; H.hitDone = false; H.cd.Q = job.skills.Q.cd * cdMul('Q'); H.qVariant = LEG.thousand ? 'flurry' : (LEG.moment && H.T ? 'moment' : 'collapse'); H.qHits = 0; }
   function startDash(skill) {
     if (!skill && H.dashCd > 0) return;
@@ -266,6 +304,7 @@ const GAME = (() => {
     label(H.x, H.y - 70, '정밀 반격', 'dispel');
   }
   function awakenDrain(flags = LEG) {
+    if (isArca()) return ARCA_COMBAT.drain(flags);
     if (isIron()) return 6 * (flags.holy_sword ? flags.holy_sword_s ? .45 : .6 : 1);
     return 5 * (flags.eternal ? .6 : 1) * (flags.eternal_s ? .5 : 1) * (flags.moment ? 1.8 : 1);
   }
@@ -279,15 +318,15 @@ const GAME = (() => {
     if (H.tg < job.awakenMin) { UI.toast(`${job.resource} 부족 (${job.awakenMin} 이상 필요)`); return; }
     H.T = true; H.tAwake = 0;
     if (V2()) {
-      const glow = isIron() ? ['#fff1b6', '#e9b652', '#95703b'] : ['#ffd27a', '#e0402a', '#7a0c10'];
-      const trail = isIron() ? ['#fff6d9', '#f1cf79', '#a67d35'] : ['#ff9a5a', '#a01a14', '#3a0608'];
+      const glow = isArca() ? ARCA_ART.palette : isIron() ? ['#fff1b6', '#e9b652', '#95703b'] : ['#ffd27a', '#e0402a', '#7a0c10'];
+      const trail = isArca() ? ARCA_ART.palette : isIron() ? ['#fff6d9', '#f1cf79', '#a67d35'] : ['#ff9a5a', '#a01a14', '#3a0608'];
       slowT = .35; dark = .85; hitstop = Math.max(hitstop, 4); shakeAdd(7);
       addFx({ k: 'ring', x: H.x, y: H.y, t: 0, life: .45, r0: 6, r1: 90, col: glow });
       addFx({ k: 'ring', x: H.x, y: H.y, t: -.08, life: .5, r0: 4, r1: 60, col: trail });
       addFx({ k: 'runeflash', t: 0, life: .16 });
-      crackBurst(H.x, H.y, 11, 30, '#140404', isIron() ? '#e8b656' : '#ff6a2a'); R.decals.push({ crater: 1, x: H.x, y: H.y, r: 16, t: 0, life: 2.4, T: 1, pts: [] });
+      crackBurst(H.x, H.y, 11, 30, '#140404', isArca() ? '#b38bf1' : isIron() ? '#e8b656' : '#ff6a2a'); R.decals.push({ crater: 1, x: H.x, y: H.y, r: 16, t: 0, life: 2.4, T: 1, pts: [] });
       for (let i = 0; i < 46; i++) { const a = rnd(0, 6.28), s = rnd(30, 110); R.parts.push({ x: H.x + rnd(-8, 8), y: H.y - rnd(0, 30), vx: Math.cos(a) * s * .6, vy: -rnd(30, 120), g: -40, life: rnd(.4, 1), t: 0, col: isIron() ? trail : ['#ffd27a', '#ff7a2a', '#c02a1a', '#5a0a0a'], sz: Math.random() < .3 ? 2 : 1 }); }
-      for (const m of R.mons) { if (m.dead) continue; const d = Math.hypot(m.x - H.x, m.y - H.y); if (d < 70 && !m.boss) { m.vx += (m.x - H.x) / d * 140; m.vy += (m.y - H.y) / d * 90; m.stun = Math.max(m.stun, .5); } }
+      if (!isArca()) for (const m of R.mons) { if (m.dead) continue; const d = Math.hypot(m.x - H.x, m.y - H.y); if (d < 70 && !m.boss) { m.vx += (m.x - H.x) / d * 140; m.vy += (m.y - H.y) / d * 90; m.stun = Math.max(m.stun, .5); } }
     }
     UI.awake(true);
   }
@@ -313,7 +352,11 @@ const GAME = (() => {
     const crit = canCrit && Math.random() * 100 < s.crit;
     let raw = s.atk * mult * rnd(.92, 1.08) * (crit ? s.critDmg / 100 : 1);
     if (opt.execute && m.hp / m.max < .35) raw *= 2;
-    const dmg = Math.max(1, Math.round(raw * 100 / (100 + m.def * 1.5)));
+    let dmg = Math.max(1, Math.round(raw * 100 / (100 + m.def * 1.5)));
+    if (isArca() && m.boss && m.ai.phase === 1) {
+      if (m.hp < m.max * .5) return 0;
+      dmg = Math.min(dmg, Math.max(1, m.hp - Math.ceil(m.max * .5) + 1));
+    }
     m.hp -= dmg; m.flash = V2() ? (crit ? .1 : .07) : .04; m.hitT = .2; m.aggro = true;
     if (!m.boss) m.face = dx < 0 ? 1 : -1;
     const heavy = m.boss ? .25 : m.elite ? .5 : 1;
@@ -328,7 +371,8 @@ const GAME = (() => {
     }
     addNum(m.x + rnd(-4, 4), m.y - 34 * Math.min(1.6, m.scale), dmg, crit ? (H.T ? 3 : 2) : (power >= 3 ? 1 : 0), crit);
     if (crit && V2() && R.nums.length) { const n = R.nums[R.nums.length - 1]; label(n.x, n.y - 4, H.T ? '귀신의 치명타' : '치명타', H.T ? 'critT' : 'crit'); }
-    if (isIron()) {
+    if (isArca()) arca.onHit(opt, STATS.tgRegen || 0);
+    else if (isIron()) {
       if (!opt.noStack) H.tg = Math.min(100, H.tg + (H.T ? 1 : opt.basic ? 6 : 4) * (1 + (STATS.tgRegen || 0) / 100));
     } else if (!opt.noStack) {
       H.stack = Math.min(6, H.stack + 1); H.stackT = 1.2;
@@ -448,8 +492,8 @@ const GAME = (() => {
       if (isIron() && LEG.holy_sword && !H.dead) {
         G.hp = Math.min(H.max, G.hp + H.max * (LEG.holy_sword_s ? .02 : .012) * dt);
       }
-      if (Math.random() < .6) R.parts.push({ x: H.x + rnd(-16, 16), y: H.y - rnd(4, 50), vx: rnd(-6, 6), vy: -rnd(18, 45), g: -10, life: rnd(.4, .9), t: 0, col: isIron() ? ['#fff3bb', '#f1c66c', '#c99e48'] : ['#ffd27a', '#ff7a2a', '#a01a10', '#3a0606'], sz: 1 });
-      if (H.tg <= 0) { H.tg = 0; toggleR(); UI.toast(isIron() ? '전의가 바닥나 각성이 풀렸어요' : '투기가 바닥나 해방이 풀렸어요'); }
+      if (Math.random() < .6) R.parts.push({ x: H.x + rnd(-16, 16), y: H.y - rnd(4, 50), vx: rnd(-6, 6), vy: -rnd(18, 45), g: -10, life: rnd(.4, .9), t: 0, col: isArca() ? ARCA_ART.palette : isIron() ? ['#fff3bb', '#f1c66c', '#c99e48'] : ['#ffd27a', '#ff7a2a', '#a01a10', '#3a0606'], sz: 1 });
+      if (H.tg <= 0) { H.tg = 0; toggleR(); UI.toast(isArca() ? '마력이 바닥나 초월이 풀렸어요' : isIron() ? '전의가 바닥나 각성이 풀렸어요' : '투기가 바닥나 해방이 풀렸어요'); }
     }
     if (H.dead) { H.dead += dt; return updateMons(dt); }
     // input
@@ -463,6 +507,8 @@ const GAME = (() => {
       H.vx = mx * spd; H.vy = my * spd * .85; H.st = md > .15 ? 'walk' : 'idle';
       if (md > .15) { if (Math.abs(mx) > Math.abs(my)) { H.dir = mx < 0 ? 'l' : 'r'; H.face = mx < 0 ? -1 : 1; } else H.dir = my < 0 ? 'u' : 'd'; }
       if (INPUT.hold && !M.safe) startAtk();
+    } else if (isArca() && ['atk','q','e','blink'].includes(H.st)) {
+      arca.action(dt);
     } else if (H.st === 'atk') {
       const sp = 1 + (s.aspd + H.stack * 5) / 100; H.t += dt * sp; H.vx *= .7; H.vy *= .7;
       const heavy = H.combo === 3, A = job.skills.A;
@@ -527,6 +573,7 @@ const GAME = (() => {
       const a = R.bossDef.arena;
       if (H.x > a[0] && H.x < a[0] + a[2] && H.y > a[1] && H.y < a[1] + a[3] - 4 && !recently('fenri', G.dev ? 5 : 180)) startBoss();
     }
+    if (isArca()) arca.tick(dt);
     updateMons(dt);
     // respawn trash
     if (!M.safe) for (const s of M.spawns) { const alive = R.mons.filter(m => m.zone === s && !m.dead).length; if (alive < s.n && Math.random() < dt * .25) spawnInZone(s); }
@@ -546,14 +593,21 @@ const GAME = (() => {
     for (const tl of R.teles) { tl.t += dt; if (tl.t >= tl.dur && !tl.fired) { tl.fired = true; tl.onEnd && tl.onEnd(tl); } }
     R.teles = R.teles.filter(t => t.t < t.dur + .12);
   }
-  function deq() { if (H.queue) { const q = H.queue; H.queue = null; press(q); } }
+  function deq() {
+    const q = H.queue;
+    if (!q) return;
+    H.queue = null;
+    if (typeof q === 'string') press(q);
+    else press(q.key, q.target);
+  }
   function fistFx(small) {
     const [fx, fy] = DIRV[H.dir];
     if (H.dir === 'u' || H.dir === 'd') { const x = H.x + fx * 30, y = H.y - 22 + fy * 22; addFx({ k: 'fist', x, y, t: 0, life: small ? .1 : .14, dir: H.dir, T: H.T }); }
   }
-  function updateMons(dt) {
+  function updateMons(frameDt) {
     const M = R.map;
     for (const m of R.mons) {
+      const dt = isArca() && !m.dead ? frameDt * arca.tempo(m) : frameDt;
       m.flash -= dt; m.hitT -= dt; m.press -= dt; m.fear -= dt; m.t += dt; if (m.invuln) m.invuln -= dt;
       if (m.dead) { m.dead += dt; if (m.boss) { m.vx = m.vy = 0; continue; } m.x += m.vx * dt; m.y += m.vy * dt; m.vx *= .9; m.vy *= .9; continue; }
       moveBody(m, m.vx * dt, m.vy * dt, 6, 4);
@@ -584,7 +638,7 @@ const GAME = (() => {
   }
   function hurtHero(raw, src) {
     if (H.inv > 0 || H.dead) return;
-    let defense = STATS.def, reduction = H.T ? .75 : 1;
+    let defense = STATS.def, reduction = H.T && !isArca() ? .75 : 1;
     if (isIron()) {
       H.tg = Math.min(100, H.tg + (H.guard > 0 ? 10 : 6));
       if (H.parry > 0) { ironCounter(src); return true; }
@@ -597,6 +651,7 @@ const GAME = (() => {
     if (G.hp <= 0) die();
   }
   function die() {
+    if (isArca()) { arca.reset(); cancelArcaAim(); }
     G.hp = 0; H.guard = H.parry = 0; H.dead = .001; H.T = false; UI.awake(false); G.stats.deaths = (G.stats.deaths || 0) + 1;
     if (R.boss) { R.gateClosed = false; UI.bossBar(null); }
     setTimeout(() => UI.death(), 1100);
@@ -643,7 +698,7 @@ const GAME = (() => {
     // 50% 페이즈 전환 — 필수 페이즈: 위압으로 건너뛸 수 없음 (무적·기절 무시)
     if (A.phase === 1 && m.hp < m.max * .5) {
       A.phase = 2; m.invuln = 1.6; m.phaseLock = true; m.stun = 0; m.charge = null;
-      UI.bigBanner('펜리가 분노한다', isIron() ? '광폭화 — 정밀 방어로 끌 수 있다' : '광폭화 — 위압으로 끌 수 있다');
+      UI.bigBanner('펜리가 분노한다', isArca() ? '광폭화 — 시간 왜곡으로 끌 수 있다' : isIron() ? '광폭화 — 정밀 방어로 끌 수 있다' : '광폭화 — 위압으로 끌 수 있다');
       roarAt(m, 80, 1.2, () => { summon(m, 3); enrage(m); m.phaseLock = false; });
       return;
     }
@@ -867,6 +922,17 @@ const GAME = (() => {
     return gauntletFrames.get(key);
   }
   function heroFrame(preview = false) {
+    if (isArca()) {
+      const dir = preview || H.dir === 'd' ? 'd' : H.dir === 'u' ? 'u' : 's';
+      const frame = (name, time, column) => ARCA_ART.frame(name, time, !preview && H.T, column);
+      if (preview) return frame('idle_d', 0);
+      if (H.dead) return frame('death', H.dead, Math.min(5, Math.floor(H.dead * 8)));
+      if (H.st === 'atk') return frame('atk_' + dir, 0, H.hitDone ? H.t > .24 ? 3 : 2 : H.t > .055 ? 1 : 0);
+      if (H.st === 'q' || H.st === 'e' || H.st === 'mine') return frame('skill', 0, Math.min(4, Math.floor(H.t * 12)));
+      if (H.st === 'dash' || H.st === 'blink') return frame('dash', 0, Math.min(2, Math.floor(H.t * 18)));
+      if (H.hurt > 0) return frame('hurt', 0, H.hurt > .15 ? 0 : 1);
+      return frame((H.st === 'walk' ? 'walk_' : 'idle_') + dir, H.t2);
+    }
     if (isIron()) {
       const dir = preview || H.dir === 'd' ? 'd' : H.dir === 'u' ? 'u' : 's';
       const frame = (name, time, column) => IRON_ART.frame(name, time, !preview && H.T, ironWeaponColor(), column);
@@ -1017,7 +1083,8 @@ const GAME = (() => {
     for (const m of R.mons) if (!m.dead || m.dead < (m.bw ? 1.6 : .5)) { if (m.bw && bossExt()) pell(m.x - m.face * 4, m.y, m.bw + 8, 7, '#000', .42); else pell(m.x, m.y, 11 * m.scale, 3 * m.scale, '#000', .4); }
     const heroScale = M.room ? .58 : 1;
     pell(H.x, H.y, 17 * heroScale, 4 * heroScale, '#000', .45);
-    if (H.T) pell(H.x, H.y, 22 * heroScale, 6 * heroScale, isIron() ? '#987448' : '#5a0a0a', .35 + Math.sin(tGame * 14) * .08);
+    if (H.T) pell(H.x, H.y, 22 * heroScale, 6 * heroScale, isArca() ? '#8762cc' : isIron() ? '#987448' : '#5a0a0a', .35 + Math.sin(tGame * 14) * .08);
+    if (isArca()) ARCA_ART.draw(ctx, arca.effects, arcaTargeting, H, tGame, st().lowFx);
     if (H.guard > 0) ring(H.x, H.y, 19 * heroScale, H.parry > 0 ? '#ffe6a0' : '#8ab5b8', 1, .5, 2);
     for (const g of R.ghosts) drawFrame(g.fr, g.x, g.y, g.flip, heroScale, heroScale, .45 * (1 - g.t / .22), tinted(g.fr.img, g.awakened ? (isIron() ? 'ghostGold' : 'ghostT') : 'ghostN'));
     for (const e of ents) {
@@ -1244,7 +1311,7 @@ const GAME = (() => {
   function inCombat() { return R.boss && !R.boss.dead || R.mons.some(m => m.aggro && !m.dead && Math.hypot(m.x - H.x, m.y - H.y) < 140); }
 
   return {
-    start, press, syncRoomSound, useMat, respawn, snapshot, calcStats, liveStats, itemStats, makeItem, equipped, buildInfo, legendFlags, inCombat, nearInteract, gainExp, toggleR, enterMap,
+    start, press, toggleArcaAim, castArcaAim, cancelArcaAim, get arcaTargeting() { return arcaTargeting; }, syncRoomSound, useMat, respawn, snapshot, calcStats, liveStats, itemStats, makeItem, equipped, buildInfo, legendFlags, inCombat, nearInteract, gainExp, toggleR, enterMap,
     get G() { return G; }, get H() { return H; }, get R() { return R; }, get cam() { return cam; }, get STATS() { return STATS; },
     LW, LH, unlocked, awakenDrain, cdMul, heroFrame, freeze: v => frozen = v, step: n => { for (let i = 0; i < n; i++) { update(DT); stepFx(DT); } render(); },
     dev: { spawn: (k, lv) => { const m = mkMon(k, lv, H.x + 60, H.y); m.aggro = true; R.mons.push(m); }, boss: () => { if (G.map !== 'field') return UI.toast('펜리는 풀잎 들판 북쪽 사냥터에 있어요'); delete G.boss.fenri; H.x = 240; H.y = 190; }, tg: () => H.tg = 100 },
