@@ -7,6 +7,15 @@
 
 두 브랜치 모두 기존 게임 파일(`index.html`, 기존 `js/*.js`, `assets/`, 기존 문서)을 **수정하지 않았다.** v2 에서 본편 쪽에 추가한 파일은 `js/shared/combat-core.js` 하나이며, 본편 `index.html` 은 아직 이 파일을 불러오지 않는다.
 
+## 0-1. v2.1.0 가로 모드 수정 · 배포 안내
+
+- **GitHub Pages 는 `main` 을 배포해야 한다.** 저장소 Settings → Pages → Branch 를 `main` / `(root)` 로 두면 본편(`/Rpg/`)과 HD-2D 데모(`/Rpg/hd2d/`)가 함께 배포된다. `hd2d-claude-prototype` 은 세로 고정 v1 이다.
+- 화면 아래 표식이 `HD-2D TECH DEMO v2.1.0` 이면 최신 빌드다. 옛 파일이 캐시돼 있으면 페이지가 한 번 자동으로 다시 열린다.
+- 회전 처리: `visualViewport` 우선 측정, 회전·주소창 변화 이벤트 + 0.4초 폴링, 안전 영역 반영. 가로에서는 실제 화면비로 논리 화면을 만들어(iPhone 가로 931×430) 여백 없이 채운다.
+- iPhone Safari 는 일반 웹페이지의 전체 화면 API 를 지원하지 않는다. 주소창 없이 쓰려면 Safari 공유 → 「홈 화면에 추가」로 연다(전체 화면 메타 태그 포함).
+
+![iPhone 가로](hd2d/screenshots/v21_iphone_landscape.jpg)
+
 ## 0. v2 변경 요약
 
 | 요구 사항 | 구현 | 검증 |

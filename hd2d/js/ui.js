@@ -27,7 +27,7 @@ export class UI {
     this.hint = document.createElement('div'); this.hint.className = 'lb hint'; this.layer.appendChild(this.hint); this.hint.hidden = true;
     const fine = matchMedia('(pointer: fine)'); const pc = () => document.body.classList.toggle('pc', fine.matches || !('ontouchstart' in window));
     pc(); fine.addEventListener && fine.addEventListener('change', pc);
-    this.fit(); addEventListener('resize', () => this.fit()); addEventListener('orientationchange', () => setTimeout(() => this.fit(), 120));
+    this.watchViewport();
   }
   get job() { return this.app.sim.job; }
   /** 직업에 맞춰 초상·이름·자원·아이콘 갱신 (본편 manifest 키 규칙: icon.skill.<job>.<k>_<n|t>) */
@@ -47,17 +47,47 @@ export class UI {
     document.body.classList.toggle('awake', on);
     this.icons(); $('rTxt').textContent = on ? 'ON' : 'OFF';
   }
-  /** 화면 비율에 맞춰 논리 스테이지 크기를 정한다. 세로: 폭 390 기준, 가로: 높이 430 기준(16:9 → 764×430, 더 넓으면 가로 확장) */
+  /** 실제 보이는 영역(px). iOS Safari·인앱 브라우저는 회전 직후 innerWidth/Height 가 늦게 바뀌므로 visualViewport 를 우선한다 */
+  viewportSize() {
+    const vv = window.visualViewport, de = document.documentElement;
+    let w = vv && vv.width, h = vv && vv.height;
+    if (!w || !h) { w = window.innerWidth || de.clientWidth; h = window.innerHeight || de.clientHeight; }
+    return [Math.max(1, Math.round(w)), Math.max(1, Math.round(h))];
+  }
+  /** 회전·주소창 변화 감지: resize · orientationchange · visualViewport · screen.orientation + 0.4초 폴링(이벤트를 안 주는 인앱 브라우저 대비) */
+  watchViewport() {
+    const go = () => { if (this._fitRaf) return; this._fitRaf = requestAnimationFrame(() => { this._fitRaf = 0; this.fit(); }); };
+    const burst = () => { go(); for (const ms of [80, 250, 500, 900]) setTimeout(go, ms); };   // iOS 회전 애니메이션 동안 값이 여러 번 바뀜
+    addEventListener('resize', go); addEventListener('orientationchange', burst); addEventListener('pageshow', burst); addEventListener('focus', go);
+    if (window.visualViewport) { visualViewport.addEventListener('resize', go); visualViewport.addEventListener('scroll', go); }
+    if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', burst);
+    setInterval(() => { const [w, h] = this.viewportSize(); if (w !== this._vw || h !== this._vh) go(); }, 400);
+    this.fit();
+  }
+  /** 안전 영역(노치·홈 인디케이터) px — env() 를 측정용 요소로 읽는다 */
+  safeArea() {
+    let p = this._probe;
+    if (!p) { p = this._probe = document.createElement('div'); p.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.appendChild(p); }
+    const c = getComputedStyle(p), n = v => parseFloat(v) || 0;
+    return { t: n(c.paddingTop), r: n(c.paddingRight), b: n(c.paddingBottom), l: n(c.paddingLeft) };
+  }
+  /** 실제 뷰포트 비율로 논리 스테이지를 다시 만든다 (세로 고정 390×844 를 확대하지 않음).
+      세로: 폭 390 기준 / 가로: 높이 430 기준, 폭 = 430 × 화면비 → 16:9 이면 764×430, 19.5:9 이면 932×430. 남는 여백 없이 뷰포트 전체를 채운다. */
   fit() {
-    const iw = innerWidth, ih = innerHeight, land = iw > ih;
+    const [iw, ih] = this.viewportSize(), land = iw > ih;
+    this._vw = iw; this._vh = ih;
     let W, H;
-    if (land) { H = LAND_H; W = Math.round(Math.max(H * 4 / 3, H * iw / ih)); }
-    else { W = PORTRAIT.w; H = Math.round(Math.max(PORTRAIT.h * .82, W * ih / iw)); if (H > 980) { W = Math.round(W * H / 980); H = 980; } }
+    if (land) { H = LAND_H; W = Math.round(H * iw / ih); }
+    else { W = PORTRAIT.w; H = Math.round(W * ih / iw); if (H > 980) { W = Math.round(W * H / 980); H = 980; } }
     const s = Math.min(iw / W, ih / H);
+    const wrap = $('wrap'); Object.assign(wrap.style, { width: iw + 'px', height: ih + 'px' });
+    const sa = this.safeArea();
+    for (const [k, v] of [['--sl', sa.l], ['--sr', sa.r], ['--st', sa.t], ['--sb', sa.b]]) this.stage.style.setProperty(k, (v / s).toFixed(1) + 'px');
+    const changed = W !== this.W || H !== this.H || Math.abs(s - (this.scale || 0)) > 1e-4 || land !== this.land;
     this.W = W; this.H = H; this.scale = s; this.land = land;
-    Object.assign(this.stage.style, { width: W + 'px', height: H + 'px', transform: `scale(${s})` });
-    document.body.classList.toggle('land', land);
-    this.app.onResize && this.app.onResize(W, H, s, land);
+    Object.assign(this.stage.style, { width: W + 'px', height: H + 'px', left: ((iw - W * s) / 2) + 'px', top: ((ih - H * s) / 2) + 'px', transform: `scale(${s})` });
+    document.body.classList.toggle('land', land); document.body.classList.toggle('port', !land);
+    if (changed && this.app.onResize) this.app.onResize(W, H, s, land);
   }
 
   // ---------------------------------------------------------------- 입력
