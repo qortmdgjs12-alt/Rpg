@@ -85,7 +85,7 @@ const QUEST = (() => {
     if (q.type === 'kill') return `${q.mon === '*' ? '몬스터' : DATA.mons[q.mon].name} 처치 ${n} / ${q.need}`;
     if (q.type === 'talk') return `${DATA.npcs[q.npc].name}와 대화`;
     if (q.type === 'enhance') return '장비 1회 강화';
-    if (q.type === 'dispel') return `${JOBS.of(G()).id === 'ironblood' ? '반격으로' : '위압으로'} 광폭 해제 ${n} / ${q.need}`;
+    if (q.type === 'dispel') return `${{ ironblood: '반격으로', arca: '시간 왜곡으로' }[JOBS.of(G()).id] || '위압으로'} 광폭 해제 ${n} / ${q.need}`;
     if (q.type === 'collect') return `${DATA.mats[q.mat].name} ${n} / ${q.need}`;
     return '';
   }

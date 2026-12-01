@@ -13,8 +13,8 @@ const UI = (() => {
   const fmt = n => Math.round(n).toLocaleString('en-US');
   const fmtStat = (k, v) => (DATA.statUnit[k] ? (Math.round(v * 10) / 10) + DATA.statUnit[k] : fmt(v));
   const iconOf = it => it.legend ? 'icon.legend.' + it.legend : 'icon.equip.' + DATA.bases[it.base].icon;
-  const skIcon = (k, T) => currentJob().id === 'ironblood'
-    ? `icon.skill.ironblood.${k.toLowerCase()}_${T ? 't' : 'n'}`
+  const skIcon = (k, T) => currentJob().id !== JOBS.defaultId
+    ? `icon.skill.${currentJob().id}.${k.toLowerCase()}_${T ? 't' : 'n'}`
     : k === 'A' ? 'icon.equip.weapon' : `icon.skill.${DATA.skills[k].icon}_${T ? 't' : 'n'}`;
   const rc = it => DATA.rarity[it.rar].col;
 
@@ -22,11 +22,12 @@ const UI = (() => {
   const POS = { A: [306, 688], Q: [206, 688], W: [229, 624], E: [289, 590], R: [358, 600], D: [258, 752], P: [196, 758], I: [232, 540], J: [86, 676] };
   function layout(job = currentJob()) {
     document.body.classList.toggle('ironblood', job.id === 'ironblood');
+    document.body.classList.toggle('arca', job.id === 'arca');
     $('heroName').textContent = job.name;
     $('heroEpithet').textContent = job.epithet;
     $('por').alt = job.name;
     $('resourceName').textContent = job.resource;
-    $('drainName').textContent = '▼ 해방 중 · ' + job.resource;
+    $('drainName').textContent = (job.id === 'arca' ? '▼ 초월 중 · ' : '▼ 해방 중 · ') + job.resource;
     for (const key of 'AQWER') $('b' + key).setAttribute('aria-label', job.skills[key].name);
     $('heroTitle').textContent = COUPON.title;
     const place = (el, [x, y], w, h) => { el.style.left = (x - w / 2) + 'px'; el.style.top = (y - h / 2) + 'px'; };
@@ -45,7 +46,7 @@ const UI = (() => {
     $('hpf').style.width = Math.max(0, g.hp / H.max * 100) + '%'; $('hpT').textContent = `${Math.max(0, Math.round(g.hp))}/${H.max}`;
     $('tgf').style.width = H.tg + '%'; $('tgT').textContent = H.tg | 0;
     $('lvT').textContent = 'Lv.' + g.lv; $('expf').style.width = (g.lv >= DATA.maxLv ? 100 : g.exp / DATA.expNeed(g.lv) * 100) + '%';
-    $('stackTxt').textContent = job.id === 'ironblood' ? (H.guard > 0 ? (H.parry > 0 ? '정밀 방어' : '절대방벽') : '') : !T && H.stack ? `강자의 본능 ×${H.stack} (공속 +${H.stack * 5}%)` : '';
+    $('stackTxt').textContent = job.id === 'arca' ? (H.stack && H.stackT > 0 ? `마력 공명 ×${H.stack} · 마법 +${H.stack * 5}%` : '') : job.id === 'ironblood' ? (H.guard > 0 ? (H.parry > 0 ? '정밀 방어' : '절대방벽') : '') : !T && H.stack ? `강자의 본능 ×${H.stack} (공속 +${H.stack * 5}%)` : '';
     const L = GAME.legendFlags(); $('drainV').textContent = '−' + GAME.awakenDrain(L).toFixed(1);
     document.body.classList.toggle('drain', T); document.body.classList.toggle('low', T && H.tg < 25);
     const rLock = !GAME.unlocked('R'); document.body.classList.toggle('locked', rLock);
@@ -53,9 +54,9 @@ const UI = (() => {
     $('lockTag').innerHTML = `⛓<br>Lv.${job.unlock.R}`;
     if (lastT !== T || isDirty) {
       for (const k of 'QWE') $('b' + k).querySelector('img').src = ASSETS.url(qIconKey(k, T));
-      $('por').src = ASSETS.url(job.portraits[T ? 1 : 0]); $('porBg').style.background = T ? '#2a0a0c' : '#14161c';
+      $('por').src = ASSETS.url(job.portraits[T ? 1 : 0]); $('porBg').style.background = T ? (job.id === 'arca' ? '#392953' : '#2a0a0c') : '#14161c';
       const core = job.builds.find(b => L[b]);
-      $('aIco').src = ASSETS.url(core ? 'icon.legend.' + core : skIcon('A', T)); $('rIco').src = ASSETS.url(L.eternal && !rLock ? 'icon.skill.eternal_r' : skIcon('R', !rLock));
+      $('aIco').src = ASSETS.url(core ? 'icon.legend.' + core : skIcon('A', T)); $('rIco').src = ASSETS.url(L.eternal && !rLock ? 'icon.skill.eternal_r' : skIcon('R', job.id === 'arca' ? T : !rLock));
       lastT = T;
     }
     for (const k of 'QWE') {
@@ -71,6 +72,10 @@ const UI = (() => {
     if (isDirty) { quest(); dots(); isDirty = false; }
     mini(); signs();
     if (GAME.R.boss && !GAME.R.boss.dead) { const b = GAME.R.boss; $('bossF').style.width = Math.max(0, b.hp / b.max * 100) + '%'; $('bossBb').classList.toggle('rage', b.rage); $('bossName').textContent = '늑대왕 펜리' + (b.rage ? ' — 광폭' : '') + (b.ai && b.ai.phase === 2 ? ' · 2페이즈' : ''); }
+  }
+  function arcaAim(active) {
+    $('aimHelp').hidden = !active;
+    $('bQ').setAttribute('aria-pressed', String(active));
   }
   function qIconKey(k, T) {
     const L = GAME.legendFlags();
@@ -143,7 +148,7 @@ const UI = (() => {
   function saved(r) { if (r === 'manual') toast('저장했어요'); }
 
   // ---------------- 공통: 패널 ----------------
-  function open(html, cls = 'panel') { close(); const d = document.createElement('div'); d.className = cls; d.innerHTML = html; $('layer').appendChild(d); panel = d; return d; }
+  function open(html, cls = 'panel') { GAME.cancelArcaAim(); close(); const d = document.createElement('div'); d.className = cls; d.innerHTML = html; $('layer').appendChild(d); panel = d; return d; }
   function close() { if (panel) { panel.remove(); panel = null; } isDirty = true; }
   function head(title, sub, tabs, active) {
     return `<div class="phead"><button class="x" data-a="close" aria-label="닫기">${BACK}</button><div><h2>${esc(title)}</h2><div class="sub">${sub || ''}</div></div>
@@ -332,9 +337,9 @@ const UI = (() => {
   }
 
   // ---------------- 스킬 트리 ----------------
-  function openIronSkills(job) {
+  function openJobSkills(job) {
     const flags = GAME.legendFlags();
-    open(head('철혈 스킬', '불멸의 기사 · 전의') + `<div class="pbody" style="padding:12px 14px">
+    open(head(job.name + ' 스킬', job.epithet + ' · ' + job.resource) + `<div class="pbody" style="padding:12px 14px">
       ${Object.entries(job.skills).map(([key, skill]) => {
         const level = job.unlock[key] || 1, locked = key !== 'P' && !GAME.unlocked(key);
         return `<div class="row" style="align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid #2a2c34">
@@ -349,7 +354,7 @@ const UI = (() => {
     </div>`);
   }
   function openSkill() {
-    if (currentJob().id === 'ironblood') return openIronSkills(currentJob());
+    if (currentJob().id !== JOBS.defaultId) return openJobSkills(currentJob());
     const d = open(head('스킬', '기본 · 각성 · 전설 변형') + `<div class="pbody" id="sb"></div>`);
     let sel = 'Q';
     const NODES = [ // key, x, y, base, variant(legend key)
@@ -633,7 +638,7 @@ const UI = (() => {
 
   function tick(el) { hudT += el; if (hudT > .05) { hudT = 0; hud(); } SAVE.auto('tick'); }
   return {
-    layout, applyScale, tick, toast, banner, bigBanner, onMapEnter, awake, bossBar, saved, mkLabel, placeLabel, placeHeroTitle, levelUp, questDone, death, openBuilding,
+    layout, applyScale, arcaAim, tick, toast, banner, bigBanner, onMapEnter, awake, bossBar, saved, mkLabel, placeLabel, placeHeroTitle, levelUp, questDone, death, openBuilding,
     openChar, openBag, openSkill, openForge, openSys, openDev, close,
     dirty: () => { isDirty = true; }, blocking: () => !!panel || !!modal, paused: () => !!panel || !!modal,
   };
