@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta http-equiv="Cache-Control" content="no-cache">
-<script>window.HD2D_BUILD = "4.1.0";</script>
+<script>window.HD2D_BUILD = "4.2.0";</script>
 <title>Chronicles of the Abyss — HD-2D 기술 데모</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -21,6 +21,15 @@ body{font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif
 #wrap{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;overflow:hidden;background:#050507}
 #stage{position:absolute;left:0;top:0;width:390px;height:844px;transform-origin:0 0;--sl:0px;--sr:0px;--st:0px;--sb:0px;overflow:hidden;background:#0b0d0c;flex:none}
 #gl{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
+#gwiwangCinema{position:absolute;inset:0;pointer-events:none;background:rgba(5,1,3,var(--veil,0))}
+#gwiwangCutin{position:absolute;inset:9% 0;display:grid;place-items:center;overflow:hidden;background:linear-gradient(100deg,transparent 9%,#26070bd9 32%,#110407eb 70%,transparent 95%);clip-path:polygon(0 24%,100% 0,100% 80%,0 100%)}
+#gwiwangCutin img{display:block;height:100%;max-height:100%;max-width:92%;min-height:0;object-fit:contain;filter:contrast(1.1) drop-shadow(0 0 20px #b6352b);animation:gwiFace .44s ease-out both}
+@keyframes gwiFace{0%{transform:translateX(4%) scale(1.14);opacity:.35}24%{opacity:1}100%{transform:scale(1.05)}}
+#gwiwangGal{position:absolute;left:50%;top:26%;pointer-events:none;width:clamp(112px,52vh,270px);filter:drop-shadow(4px 5px 0 #390a0b) drop-shadow(0 0 13px #a92617);animation:gwiGal .46s ease-out both}
+@keyframes gwiGal{0%{opacity:1;transform:translateX(-50%) rotate(-10deg) scale(1.24)}42%{transform:translateX(-50%) rotate(-6deg) scale(1) skewX(-8deg)}100%{opacity:0;transform:translate(-50%,8%) rotate(-6deg) skewX(-8deg)}}
+#gwiwangGal.steady{animation:none;transform:translateX(-50%) rotate(-6deg) skewX(-8deg)}
+.gwiPreview{padding:8px 0}.gwiPreview summary{cursor:pointer;color:#e8d49a}.gwiPreview img{display:block;max-width:100%;height:auto;image-rendering:pixelated;margin:6px auto}
+@media(prefers-reduced-motion:reduce){#gwiwangCutin img{animation:none}}
 .sh{text-shadow:1px 0 0 #07060a,-1px 0 0 #07060a,0 1px 0 #07060a,0 -1px 0 #07060a}
 .notch{clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px)}
 .abs{position:absolute}.muted{color:#8a8c94}.xs{font-size:10px}
@@ -188,30 +197,39 @@ input[type=range]{width:150px;accent-color:#c9a253}
 { "imports": {
   "three": "./hd2d/vendor/three/three.module.min.js",
   "three/addons/": "./hd2d/vendor/three/addons/",
-  "./hd2d/js/main.js": "./hd2d/js/main.js?v=4.1.0",
-  "./hd2d/js/progression.js": "./hd2d/js/progression.js?v=4.1.0",
-  "./hd2d/js/progress-ui.js": "./hd2d/js/progress-ui.js?v=4.1.0",
-  "./hd2d/js/shadow.js": "./hd2d/js/shadow.js?v=4.1.0",
-  "./hd2d/js/berserker.js": "./hd2d/js/berserker.js?v=4.1.0",
-  "./hd2d/js/sim.js": "./hd2d/js/sim.js?v=4.1.0",
-  "./hd2d/js/maps.js": "./hd2d/js/maps.js?v=4.1.0",
-  "./hd2d/js/environment.js": "./hd2d/js/environment.js?v=4.1.0",
-  "./hd2d/js/world.js": "./hd2d/js/world.js?v=4.1.0",
-  "./hd2d/js/engine.js": "./hd2d/js/engine.js?v=4.1.0",
-  "./hd2d/js/fx.js": "./hd2d/js/fx.js?v=4.1.0",
-  "./hd2d/js/view.js": "./hd2d/js/view.js?v=4.1.0",
-  "./hd2d/js/ui.js": "./hd2d/js/ui.js?v=4.1.0",
-  "./hd2d/js/audio.js": "./hd2d/js/audio.js?v=4.1.0",
-  "./hd2d/js/shaders.js": "./hd2d/js/shaders.js?v=4.1.0",
-  "./hd2d/js/sprites.js": "./hd2d/js/sprites.js?v=4.1.0",
-  "./hd2d/js/textures.js": "./hd2d/js/textures.js?v=4.1.0",
-  "./hd2d/js/job-views.js": "./hd2d/js/job-views.js?v=4.1.0"
+  "./hd2d/js/main.js": "./hd2d/js/main.js?v=4.2.0",
+  "./hd2d/js/progression.js": "./hd2d/js/progression.js?v=4.2.0",
+  "./hd2d/js/progress-ui.js": "./hd2d/js/progress-ui.js?v=4.2.0",
+  "./hd2d/js/shadow.js": "./hd2d/js/shadow.js?v=4.2.0",
+  "./hd2d/js/berserker.js": "./hd2d/js/berserker.js?v=4.2.0",
+  "./hd2d/js/sim.js": "./hd2d/js/sim.js?v=4.2.0",
+  "./hd2d/js/maps.js": "./hd2d/js/maps.js?v=4.2.0",
+  "./hd2d/js/environment.js": "./hd2d/js/environment.js?v=4.2.0",
+  "./hd2d/js/world.js": "./hd2d/js/world.js?v=4.2.0",
+  "./hd2d/js/engine.js": "./hd2d/js/engine.js?v=4.2.0",
+  "./hd2d/js/fx.js": "./hd2d/js/fx.js?v=4.2.0",
+  "./hd2d/js/view.js": "./hd2d/js/view.js?v=4.2.0",
+  "./hd2d/js/ui.js": "./hd2d/js/ui.js?v=4.2.0",
+  "./hd2d/js/audio.js": "./hd2d/js/audio.js?v=4.2.0",
+  "./hd2d/js/shaders.js": "./hd2d/js/shaders.js?v=4.2.0",
+  "./hd2d/js/sprites.js": "./hd2d/js/sprites.js?v=4.2.0",
+  "./hd2d/js/textures.js": "./hd2d/js/textures.js?v=4.2.0",
+  "./hd2d/js/job-views.js": "./hd2d/js/job-views.js?v=4.2.0"
 } }
 </script>
 </head>
 <body>
 <div id="wrap"><div id="stage">
 <canvas id="gl" width="390" height="844"></canvas>
+<div id="gwiwangCinema" hidden aria-hidden="true"><div id="gwiwangCutin" hidden><img id="gwiwangFace" alt=""></div></div>
+<div id="gwiwangGal" hidden aria-hidden="true">
+  <svg viewBox="0 0 244 170" role="img" aria-label="갈!" fill="#f8d9c6">
+    <path d="M14 29Q37 17 81 19L99 14Q105 20 99 34Q86 65 61 81L65 73 54 80Q76 55 80 37 46 42 22 44L28 40 11 43Z"/>
+    <path d="M123 9 151 4Q151 20 149 40L183 34 193 38 187 48 173 51 146 53Q145 68 138 87L124 96 127 84 119 93Q127 42 123 9Z"/>
+    <path d="M47 103Q86 92 128 91L150 85 155 93 150 106 139 118Q113 121 77 125L74 137Q112 131 158 127L170 132 157 144Q124 147 66 158L49 157 53 150 43 154 53 118Q82 112 123 110L126 104Q84 110 48 113L56 108 42 111Z"/>
+    <path d="M211 16 239 8Q232 42 212 99L201 106 203 97 196 103Q204 59 207 26Z M194 118 212 115 219 123 212 141 192 147 183 139 187 125Z"/>
+  </svg>
+</div>
 <div id="edge"></div>
 <div id="labels"></div>
 <div id="banner" class="banner sh" style="top:300px"><div id="bnSub" style="font-size:12px;letter-spacing:4px;color:#c7c0ad"></div><div id="bnTitle" style="font-family:'Gowun Batang',serif;font-size:28px;font-weight:700;color:#efe7d2"></div></div>
@@ -266,17 +284,17 @@ input[type=range]{width:150px;accent-color:#c9a253}
 <div id="fade"></div>
 <div id="load"><div>HD-2D 데모 불러오는 중…</div><div style="width:200px;height:3px;background:#1a1b22"><i id="loadBar" style="display:block;height:3px;width:0;background:#c9a253"></i></div></div>
 </div></div>
-<script src="js/data.js?v=4.1.0"></script>
-<script src="js/arca-data.js?v=4.1.0"></script>
-<script src="js/jobs.js?v=4.1.0"></script>
-<script src="js/assets.js?v=4.1.0"></script>
-<script src="js/shared/combat-core.js?v=4.1.0"></script>
-<script src="js/inv.js?v=4.1.0"></script>
-<script src="js/quest.js?v=4.1.0"></script>
-<script src="js/shared/item-rules.js?v=4.1.0"></script>
-<script src="js/iron-art.js?v=4.1.0"></script>
-<script src="js/arca-combat.js?v=4.1.0"></script>
-<script src="js/arca-art.js?v=4.1.0"></script>
+<script src="js/data.js?v=4.2.0"></script>
+<script src="js/arca-data.js?v=4.2.0"></script>
+<script src="js/jobs.js?v=4.2.0"></script>
+<script src="js/assets.js?v=4.2.0"></script>
+<script src="js/shared/combat-core.js?v=4.2.0"></script>
+<script src="js/inv.js?v=4.2.0"></script>
+<script src="js/quest.js?v=4.2.0"></script>
+<script src="js/shared/item-rules.js?v=4.2.0"></script>
+<script src="js/iron-art.js?v=4.2.0"></script>
+<script src="js/arca-combat.js?v=4.2.0"></script>
+<script src="js/arca-art.js?v=4.2.0"></script>
 <script type="module">import './hd2d/js/main.js';</script>
 </body>
 </html>

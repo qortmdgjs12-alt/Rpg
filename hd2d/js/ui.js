@@ -10,6 +10,7 @@ import { jobView } from './job-views.js';
 import { jobInfo, JOB_IDS } from './sim.js';
 import { CAMERA_PITCHES } from './view.js';
 import { renderProgress } from './progress-ui.js';
+import { visibleAwake } from './berserker.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -275,7 +276,7 @@ export class UI {
     // 비활성: 안전 지역 · 쓰러짐 · 자원 부족(각성 최소치, 아르카 주문 비용)
     const safe = !!S.map.safe || H.dead > 0;
     const ult = J.id === 'hanma' && !H.T && H.ultCd > 0;
-    $('rTxt').textContent = H.T ? 'ON' : H.action?.key === 'R' ? '강림' : ult ? Math.ceil(H.ultCd) + '초' : 'OFF';
+    $('rTxt').textContent = visibleAwake(H) ? 'ON' : H.action?.key === 'R' ? '강림' : ult ? Math.ceil(H.ultCd) + '초' : 'OFF';
     for (const [k, id] of [['A', 'bA'], ['Q', 'bQ'], ['W', 'bW'], ['E', 'bE'], ['R', 'bR']]) {
       const sk = J.skills[k], lack = k === 'R' ? (!H.T && (ult || H.tg < (J.awakenMin || 0) || (J.id === 'hanma' && S.lv < J.unlock.R))) : (sk && sk.cost ? H.tg < sk.cost : false);
       const locked = S.lv < (J.unlock[k] || 1);
@@ -361,6 +362,8 @@ export class UI {
       <div class="srow"><span>수면 반사</span>${sel('sRef', [['off', '끄기'], ['half', '절반'], ['full', '전체']], q.reflect)}</div>
       <div class="srow chk"><label><input type="checkbox" id="sPost" ${q.post ? 'checked' : ''}> 후처리</label><label><input type="checkbox" id="sBloom" ${q.bloom ? 'checked' : ''}> 빛 번짐</label><label><input type="checkbox" id="sDof" ${q.dof ? 'checked' : ''}> 심도</label></div>
       <div class="srow chk"><label><input type="checkbox" id="sFps" ${s.fps ? 'checked' : ''}> FPS 표시</label><label><input type="checkbox" id="sAuto" ${s.auto ? 'checked' : ''}> 자동 품질</label><label><input type="checkbox" id="sSfx" ${s.sfx ? 'checked' : ''}> 효과음</label></div>
+      <div class="srow chk"><label><input type="checkbox" id="sCutin" ${s.cutin ? 'checked' : ''}> 귀왕 컷인</label><label><input type="checkbox" id="sShake" ${s.shake ? 'checked' : ''}> 카메라 진동</label><label><input type="checkbox" id="sReduceFlash" ${s.reduceFlash ? 'checked' : ''}> 섬광 줄이기</label></div>
+      ${A.sim.job.id === 'hanma' && ASSETS.url('hd2d.gwiwang.preview') ? `<details class="gwiPreview"><summary>귀왕 신규 외형 미리보기</summary><img src="${ASSETS.url('hd2d.gwiwang.preview')}" width="288" height="192" loading="lazy" alt="귀왕 일반 및 각성 상태의 정면, 후면, 측면 도트"><div class="xs muted">위 일반 · 아래 각성 / 정면 · 후면 · 측면</div><a href="assets/hd2d/gwiwang/approved_design.png" target="_blank" rel="noopener">승인 원화 보기</a></details>` : ''}
       <div class="srow"><button class="btn gold" id="sBench">성능 측정 (15초)</button><button class="btn" id="sClose">닫기</button></div>
       <div class="bench scroll">${B.length ? B.slice(-6).reverse().map(b => `<div><b>${esc(b.map)} · ${esc(b.label)}</b> ${b.w}×${b.h}@${b.pr}x — 평균 <b>${b.avgFps.toFixed(1)}</b> FPS · 1% ${b.low1Fps.toFixed(1)} · p95 ${b.p95Ms.toFixed(1)}ms · 30미만 ${(b.under30 * 100).toFixed(0)}%<br><i class="muted">${esc(b.gpu || '')} · ${esc(b.at)}</i></div>`).join('') : '<i class="muted">측정 기록 없음</i>'}</div>
       ${A.lab ? `<div class="srow dev"><span class="muted">테스트</span><button class="btn" data-go="town">마을</button><button class="btn" data-go="smithy">대장간</button><button class="btn" data-go="ruins">폐허</button><button class="btn" id="sBoss">펜리 소환</button><button class="btn" id="sTg">자원 100</button><button class="btn" id="sJob">캐릭터</button></div>` : ''}
@@ -374,6 +377,9 @@ export class UI {
     $('sFps').onchange = () => { s.fps = $('sFps').checked; A.persist(); A.toggleFps(s.fps); };
     $('sAuto').onchange = () => { s.auto = $('sAuto').checked; A.persist(); };
     $('sSfx').onchange = () => { s.sfx = $('sSfx').checked; A.persist(); };
+    for (const [id, key] of [['sCutin', 'cutin'], ['sShake', 'shake'], ['sReduceFlash', 'reduceFlash']]) {
+      $(id).onchange = () => { s[key] = $(id).checked; A.persist(); };
+    }
     $('sBench').onclick = () => { this.closeSettings(); A.bench(15); };
     $('sClose').onclick = () => this.closeSettings();
     el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { this.closeSettings(); A.go(b.dataset.go); });

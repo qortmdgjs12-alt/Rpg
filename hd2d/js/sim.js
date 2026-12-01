@@ -51,7 +51,7 @@ export function createSim(opts = {}) {
   syncBuild();
   const berserker = createBerserker({
     hero: () => H, state: () => S, flags: () => LEG, stats: liveStats, job: () => job,
-    aim, hit: damage, free: (...a) => boxFree(...a), dispel, emit, later,
+    aim, hit: damage, free: (...a) => boxFree(...a), emit, later,
     wave: w => S.waves.push(w), shake: shakeAdd, release: deq,
   });
   const isIron = () => job.id === 'ironblood', isArca = () => job.id === 'arca', isHanma = () => job.id === 'hanma', isShadow = () => job.id === 'heukyeong';
@@ -264,24 +264,36 @@ export function createSim(opts = {}) {
     const roll = CC.rollDamage(s, mult, m, canCrit, opt), crit = roll.crit;
     const dmg = CC.clampPhaseDamage(job.id, m, roll.dmg, progress ? true : undefined);
     if (!dmg) return 0;
+    if (opt.dispelRage && m.rage) dispel(m);
     m.hp -= dmg; m.flash = V2() ? (crit ? .1 : .07) : .04; m.hitT = .2; m.aggro = true;
     if (!m.boss) m.face = dx < 0 ? 1 : -1;
     const heavy = m.boss ? .25 : m.elite ? .5 : 1;
-    const k = (V2() ? kb * (crit ? 1.35 : 1) * (H.T ? 1.25 : 1) : kb * .15) * heavy;
+    const k = (V2() ? kb * (crit ? 1.35 : 1) * (H.T ? 1.25 : 1) : kb * .15) * (m.boss && opt.fixedBoss ? 0 : heavy);
     m.vx += dx * k; m.vy += dy * k * .6;
-    if (!m.boss || !m.busy) m.stun = Math.max(m.stun, (V2() ? (.12 + power * .1 + (crit ? .15 : 0)) : .05) * heavy);
+    if (opt.squash) m.squash = Math.max(m.squash || 0, opt.squash * (m.boss ? .36 : 1));
+    if (m.boss && opt.fixedBoss) {
+      if (opt.bossStun && !m.busy && !m.charge && !m.ccImmune && m.stun <= 0 && !(m.berserkStunUntil > S.tGame)) {
+        m.stun = opt.bossStun; m.berserkStunUntil = S.tGame + 1.4;
+      }
+    } else if (!m.boss || !m.busy) m.stun = Math.max(m.stun, (V2() ? (.12 + power * .1 + (crit ? .15 : 0)) : .05) * heavy);
     if (!m.boss) m.tele = 0;
     if (V2()) {
-      S.hitstop = Math.max(S.hitstop, [0, 3, 5, 8, 11][power] + (crit ? 3 : 0) + (H.T ? 1 : 0));
-      shakeAdd(power * 1.2 + (crit ? 2.5 : 0) + (H.T ? 1 : 0));
-      emit('hit', { x: m.x - dx * 4, y: m.y, h: 14 * m.scale * (m.boss ? 2.2 : 1), dx, dy, power, crit, T: H.T, boss: m.boss, job: job.id, magic: !!opt.magic });
+      S.hitstop = Math.max(S.hitstop, (opt.impactStop ?? ([0, 3, 5, 8, 11][power] + (crit ? 3 : 0) + (H.T ? 1 : 0))));
+      if (!opt.meleeBeat) shakeAdd(power * 1.2 + (crit ? 2.5 : 0) + (H.T ? 1 : 0));
+      emit('hit', { x: m.x - dx * 4, y: m.y, h: 14 * m.scale * (m.boss ? 2.2 : 1), dx, dy, power, crit, T: H.T, boss: m.boss, job: job.id, magic: !!opt.magic, meleeBeat: opt.meleeBeat });
     }
     emit('num', { x: m.x + rnd(-4, 4), y: m.y, h: 34 * Math.min(1.6, m.scale) * (m.boss ? 2 : 1), v: dmg, tier: crit ? (H.T ? 3 : 2) : (power >= 3 ? 1 : 0), crit });
     if (crit && V2()) label(m.x, m.y, H.T && job.id === 'hanma' ? '귀신의 치명타' : '치명타', H.T ? 'critT' : 'crit', 34 * Math.min(1.6, m.scale) * (m.boss ? 2 : 1) + 22);
     if (isArca()) arca.onHit(opt, STATS.tgRegen || 0);
     else if (isHanma()) berserker.onHit(power, opt);
     else CC.resourceOnHit(job.id, H, power, opt, STATS.tgRegen || 0);
-    if (m.hp <= 0) kill(m, dx, dy);
+    if (m.hp <= 0) {
+      if (opt.collapse && !m.boss) {
+        m.crumbled = true;
+        emit('collapse', { x: m.x, y: m.y, dx, dy, T: H.T });
+      }
+      kill(m, dx, dy);
+    }
     return dmg;
   }
   function kill(m, dx, dy) {
@@ -343,7 +355,7 @@ export function createSim(opts = {}) {
     else if (H.st === 'idle' || H.st === 'walk') {
       H.vx = mx * spd; H.vy = my * spd * .85; H.st = md > .15 ? 'walk' : 'idle';
       if (md > .15) { if (Math.abs(mx) > Math.abs(my)) { H.dir = mx < 0 ? 'l' : 'r'; H.face = mx < 0 ? -1 : 1; } else H.dir = my < 0 ? 'u' : 'd'; }
-      if (S.input.hold && !M.safe) startAtk();
+      if (S.input.hold && !M.safe && !isHanma()) startAtk();
     } else if (isArca() && ['atk', 'q', 'e', 'blink'].includes(H.st)) {
       arca.action(dt);
     } else if (H.st === 'atk') {
@@ -404,10 +416,11 @@ export function createSim(opts = {}) {
   function updateMons(frameDt) {
     for (const m of S.mons) {
       const dt = isArca() && !m.dead ? frameDt * arca.tempo(m) : frameDt;   // 시간 왜곡
+      if (m.squash > 0) m.squash = Math.max(0, m.squash - dt);
       m.flash -= dt; m.hitT -= dt; m.press -= dt; m.fear -= dt; m.t += dt; if (m.invuln) m.invuln -= dt;
       if (m.dead) { m.dead += dt; if (m.boss) { m.vx = m.vy = 0; continue; } m.x += m.vx * dt; m.y += m.vy * dt; m.vx *= .9; m.vy *= .9; continue; }
       const ox = m.x, oy = m.y, sx = m.vx * dt, sy = m.vy * dt;
-      const slices = m.wallImpact ? Math.max(1, Math.ceil(Math.hypot(sx, sy) / 2)) : 1;
+      const slices = m.wallImpact ? Math.max(1, Math.ceil(Math.hypot(sx, sy) / .8)) : 1;
       for (let i = 0; i < slices; i++) moveBody(m, m.vx * dt / slices, m.vy * dt / slices, 6, 4);
       if (isHanma()) berserker.wallImpact(m, dt, ox, oy, sx, sy);
       m.vx *= Math.pow(.0009, dt); m.vy *= Math.pow(.0009, dt);
@@ -498,7 +511,7 @@ export function createSim(opts = {}) {
     if (m.rageCd > 0) { m.rageCd -= dt; if (m.rageCd <= 0 && A.phase === 2 && !m.rage) enrage(m); }
     if (A.phase === 1 && m.hp < m.max * .5) {
       A.phase = 2; m.invuln = 1.6; m.phaseLock = true; m.stun = 0; m.charge = null;
-      emit('banner', { title: '펜리가 분노한다', sub: isArca() ? '광폭화 — 시간 왜곡으로 끌 수 있다' : isIron() ? '광폭화 — 정밀 방어로 끌 수 있다' : '광폭화 — 위압으로 끌 수 있다' });
+      emit('banner', { title: '펜리가 분노한다', sub: isArca() ? '광폭화 — 시간 왜곡으로 끌 수 있다' : isIron() ? '광폭화 — 정밀 방어로 끌 수 있다' : isHanma() ? '광폭화 — 사방멸격으로 끌 수 있다' : '광폭화 — 위압으로 끌 수 있다' });
       roarAt(m, 80, 1.2, () => { summon(m, 3); enrage(m); m.phaseLock = false; });
       return;
     }

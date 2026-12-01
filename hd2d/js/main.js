@@ -5,6 +5,7 @@
    ========================================================= */
 /* global ASSETS, DATA */
 import * as THREE from 'three';
+import { ULT_CUTIN, ULT_REVEAL, visibleAwake } from './berserker.js';
 import { createSim, jobInfo } from './sim.js';
 import { PROFILE_KEY, LEGACY_KEY, createProgression, freshCharacter } from './progression.js';
 import { MAPS, toL, toW } from './maps.js';
@@ -45,6 +46,16 @@ const App = {
       job: preferences.job || null, bench: preferences.bench || [],
       settings: { preset: guessPreset(), fps: true, auto: false, sfx: true, ...preferences.settings },
     };
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.save.settings.shake ??= !reduceMotion;
+    this.save.settings.reduceFlash ??= reduceMotion;
+    this.save.settings.cutin ??= !reduceMotion;
+    this.cinema = document.getElementById('gwiwangCinema');
+    this.cutin = document.getElementById('gwiwangCutin');
+    this.gal = document.getElementById('gwiwangGal');
+    const face = ASSETS.url('hd2d.gwiwang.cutin');
+    if (face) document.getElementById('gwiwangFace').src = face;
+    this.hasCutin = !!face;
     const askJob = !this.save.job && !params.get('job');
     this.pendingSelection = askJob;
     const wantJob = params.get('job') || this.save.job || 'hanma';
@@ -58,7 +69,7 @@ const App = {
     this.ui = new UI(this);
     this.ui.icons();
     this.ui.bindInput(this.sim);
-    this.view.onStrike = () => this.audio.clang();
+    this.view.onStrike = () => this.audio.clang(true);
     this.view.userZoom = Math.max(1.3, Math.min(2, +(params.get('zoom') || this.save.settings.zoom || 1.7)));
     this.view.userPitch = CAMERA_PITCHES.includes(+this.save.settings.pitch) ? +this.save.settings.pitch : 33;
     const q = this.save.settings.preset === 'custom' ? { ...PRESETS.mid, ...(this.save.settings.custom || {}) } : PRESETS[this.save.settings.preset];
@@ -230,12 +241,12 @@ const App = {
           }, 700);
           break;
         }
-        case 'ghost': this.view.ghost(this.sim.H); break;
+        case 'ghost': this.view.ghost(this.sim.H, Number.isFinite(e.x) ? e : undefined); break;
         case 'shadowFx':
           if (e.kind === 'clone') this.view.ghost(this.sim.H, e);
           if (e.kind === 'ambush') A.whoosh();
           break;
-        case 'hit': A.hit(e.power, e.crit); break;
+        case 'hit': if (!e.meleeBeat) A.hit(e.power, e.crit); break;
         case 'roar': A.roar(); break;
         case 'dash': A.whoosh(); break;
         case 'job': ui.icons(); break;
@@ -247,30 +258,56 @@ const App = {
         case 'ultCooldown':
           this.progress.character.ultUntil = Date.now() + e.seconds * 1000; this.progress.checkpoint(true); break;
         case 'berserkWindup': if (e.key === 'W' || e.key === 'R') A.whoosh(); break;
-        case 'berserkImpact': if (e.kind === 'meteor' || e.kind === 'wall' || e.kind === 'stomp') A.quake(); break;
+        case 'fist': A.fist(e.hand, e.heavy); break;
+        case 'berserkDash': A.whoosh(); break;
+        case 'berserkImpact':
+          if (e.kind === 'gal') {
+            this.galUntil = performance.now() + 460;
+            this.gal.hidden = false;
+            this.gal.classList.toggle('steady', this.save.settings.reduceFlash);
+            A.fist(0, true);
+          }
+          if (e.kind === 'meteor' || e.kind === 'wall' || e.kind === 'stomp' || e.kind === 'launch') A.quake();
+          break;
         case 'bossSpawn': A.roar(); break;
       }
     }
     S.ev.length = 0;
+  },
+  updateCinematic(now) {
+    const { H, job } = this.sim, { shake, cutin, reduceFlash } = this.save.settings;
+    const active = job.id === 'hanma' && !H.dead && H.action?.key === 'R' && H.t < ULT_REVEAL;
+    const cut = active && cutin && this.hasCutin && H.t >= ULT_CUTIN[0] && H.t < ULT_CUTIN[1];
+    const veil = active ? H.hitDone ? .22 * Math.max(0, (ULT_REVEAL - H.t) / .21) : cut ? .71 : .31 : 0;
+    this.cinema.hidden = !active;
+    this.cinema.style.setProperty('--veil', veil * (reduceFlash ? .69 : 1));
+    this.cutin.hidden = !cut;
+    if (!this.gal.hidden && (now >= this.galUntil || job.id !== 'hanma' || H.dead || this.busy)) this.gal.hidden = true;
+    this.audio.duck(active);
+    return shake;
   },
   frame(now) {
     requestAnimationFrame(t => this.frame(t));
     const el = Math.min(.1, (now - this.last) / 1000), ms = now - this.last; this.last = now;
     if (!this.sim.H) return;
     if (this.autopilot) this.autopilot(el);
+    this.sim.S.settings.shake = this.save.settings.shake;
+    this.fx.reduced = this.save.settings.reduceFlash;
     this.sim.advance(el); this.handleEvents();
+    const shake = this.updateCinematic(now);
     if (!this.lab && !this.busy) this.progress.tick();
     this.near = this.sim.S.paused ? null : this.sim.nearInteract();
     const t = now / 1000; U.time.value = t;
     const W = this.world_;
     this.view.update(this.sim, el, t);
-    const hp = this.view.updateCamera(this.sim, el, true);
+    const hp = this.view.updateCamera(this.sim, el, shake);
     animateWorld(W, t, el, hp);
     this.fx.syncDynamic(this.sim, this.view);
     this.fx.update(el, this.sim);
     const g = this.engine.grade.uniforms;
-    g.uFocus.value = this.view.focusY ?? .5; g.uBand.value = this.ui.land ? .34 : .26; g.uAwakeCol.value.set(...jobView(this.sim.job.id).edge); g.uDark.value = this.sim.S.dark; g.uAwake.value += ((this.sim.H.T ? 1 : 0) - g.uAwake.value) * Math.min(1, el * 4); g.uFlash.value = this.fx.flash * .35;
-    this.engine.bloom.strength = .33 + this.fx.flash * .9 + (this.sim.H.T ? .1 : 0);
+    const awake = visibleAwake(this.sim.H), flash = this.fx.flash * (this.fx.reduced ? .22 : 1);
+    g.uFocus.value = this.view.focusY ?? .5; g.uBand.value = this.ui.land ? .34 : .26; g.uAwakeCol.value.set(...jobView(this.sim.job.id).edge); g.uDark.value = this.sim.S.dark; g.uAwake.value += ((awake ? 1 : 0) - g.uAwake.value) * Math.min(1, el * 4); g.uFlash.value = flash * .35;
+    this.engine.bloom.strength = .33 + flash * .9 + (awake ? .1 : 0);
     if (W.barrier) W.barrier.material.opacity += ((this.sim.S.gateClosed ? .55 : 0) - W.barrier.material.opacity) * Math.min(1, el * 4);
     if (W.rune) W.rune.mat.opacity = this.sim.S.boss && !this.sim.S.boss.dead ? .9 + Math.sin(t * 6) * .1 : .45;
     this.engine.render(W.scene);
