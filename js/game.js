@@ -4,6 +4,7 @@
    ========================================================= */
 const GAME = (() => {
   const LW = 234, LH = 506, DT = 1 / 60;
+  const BASIC_HIT_TIME = .06, COLLAPSE_HIT_TIME = .12, HERO_HURT_TIME = .25;
   let cv, ctx;
   let G = null;                  // 저장 데이터
   const R = { timers: [], map: null, maps: {}, mons: [], drops: [], fx: [], parts: [], nums: [], decals: [], ghosts: [], teles: [], waves: [], labels: [], boss: null };
@@ -357,7 +358,7 @@ const GAME = (() => {
     } else if (H.st === 'atk') {
       const sp = 1 + (s.aspd + H.stack * 5) / 100; H.t += dt * sp; H.vx *= .7; H.vy *= .7;
       const heavy = H.combo === 3, A = DATA.skills.A;
-      if (!H.hitDone && H.t >= .06) {
+      if (!H.hitDone && H.t >= BASIC_HIT_TIME) {
         H.hitDone = true; const [fx, fy] = DIRV[H.dir]; H.vx = fx * (heavy ? 50 : 25); H.vy = fy * (heavy ? 40 : 20);
         const n = hitArc(H.T ? 46 : 40, 15, heavy ? 2 : 1, (heavy ? A.heavy : A.mult), heavy ? 95 : 55, null, { basic: true });
         if (LEG.cleave && heavy) shockLine(H.x + fx * 20, H.y + fy * 16, 1);
@@ -377,12 +378,12 @@ const GAME = (() => {
         while (H.qHits < want) { H.qHits++; H.vx = fx * 120; H.vy = fy * 100; hitArc(50, 20, 3, DATA.skills.Q.mult * gm * .7, 90, null, { execute: true }); fistFx(); addFx({ k: 'slash', x: H.x + fx * 26, y: H.y - 20 + fy * 18, t: 0, life: .2, i: H.qHits }); }
         if (H.t >= .45) { H.st = 'idle'; deq(); }
       } else {
-        if (!H.hitDone && H.t >= .12) { H.hitDone = true; H.vx = fx * 90; H.vy = fy * 70; shockLine(H.x + fx * 14, H.y + fy * 10, H.T ? 2 : 1.4); }
+        if (!H.hitDone && H.t >= COLLAPSE_HIT_TIME) { H.hitDone = true; H.vx = fx * 90; H.vy = fy * 70; shockLine(H.x + fx * 14, H.y + fy * 10, H.T ? 2 : 1.4); }
         if (H.t >= .42) { H.st = 'idle'; deq(); }
       }
     } else if (H.st === 'dash') {
       H.t += dt; const sk = H.skillDash; const v = sk ? 330 : 260; H.vx = H.ddx * v; H.vy = H.ddy * v * .85;
-      if (((H.t * 60) | 0) % 2 === 0) R.ghosts.push({ x: H.x, y: H.y, fr: heroFrame(), t: 0 });
+      if (((H.t * 60) | 0) % 2 === 0) R.ghosts.push({ x: H.x, y: H.y, fr: heroFrame(), flip: H.dir === 'l', awakened: H.T, t: 0 });
       if (sk) hitArc(26, 16, 2, DATA.skills.W.mult * DATA.skillGrow('W', G.lv), 130, H.dashHit);
       if (H.t >= (sk ? .2 : .16)) { H.st = sk ? 'atk' : 'idle'; if (sk) { H.t = .12; H.hitDone = true; H.combo = 3; } H.vx *= .2; H.vy *= .2; deq(); }
     } else if (H.st === 'e') { H.t += dt; H.vx = H.vy = 0; if (H.t > .35) { H.st = 'idle'; deq(); } }
@@ -455,7 +456,7 @@ const GAME = (() => {
   function hurtHero(raw, src) {
     if (H.inv > 0 || H.dead) return;
     const dmg = Math.max(1, Math.round(raw * rnd(.9, 1.1) * 100 / (100 + STATS.def) * (H.T ? .75 : 1)));
-    G.hp -= dmg; H.hurt = .25; H.inv = .35; if (V2()) shakeAdd(3);
+    G.hp -= dmg; H.hurt = HERO_HURT_TIME; H.inv = .35; if (V2()) shakeAdd(3);
     addNum(H.x, H.y - 60, dmg, -1);
     if (G.hp <= 0) die();
   }
@@ -636,34 +637,99 @@ const GAME = (() => {
   function pell(cx, cy, rx, ry, col, a = 1) { ctx.globalAlpha = a; ctx.fillStyle = col; for (let y = -ry; y <= ry; y++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry)))); ctx.fillRect(Math.round(cx - w), Math.round(cy + y), w * 2, 1); } ctx.globalAlpha = 1; }
   function ring(cx, cy, r, col, thick = 1, squash = .62, gap = 0) { ctx.fillStyle = col; const n = Math.max(12, r * 5 | 0); for (let i = 0; i < n; i++) { if (gap && (i % gap === 0)) continue; const a = i / n * 6.283; ctx.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * squash), thick, thick); } }
   // sprite drawing helpers
-  const tintCache = {};
+  const tintCache = new WeakMap();
   function tinted(img, col) {
-    const k = col + '|' + (img.src || img.width); if (tintCache[k]) return tintCache[k];
+    let variants = tintCache.get(img);
+    if (!variants) { variants = new Map(); tintCache.set(img, variants); }
+    if (variants.has(col)) return variants.get(col);
     const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d');
     x.drawImage(img, 0, 0);
     if (col === 'white') { x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); }
     else if (col.startsWith('ghost')) { x.globalCompositeOperation = 'source-in'; x.fillStyle = col === 'ghostT' ? '#b02018' : '#8a8c94'; x.fillRect(0, 0, c.width, c.height); }
     else { x.globalCompositeOperation = 'multiply'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(img, 0, 0); }
-    return (tintCache[k] = c);
+    variants.set(col, c);
+    return c;
   }
   function drawFrame(f, x, y, flip, sx = 1, sy = 1, alpha = 1, img) {
     if (!f) return; ctx.save(); ctx.globalAlpha = alpha; ctx.translate(Math.round(x), Math.round(y)); ctx.scale(flip ? -sx : sx, sy);
     ctx.drawImage(img || f.img, f.sx, f.sy, f.sw, f.sh, -f.px, -f.py, f.sw, f.sh); ctx.restore();
   }
-  function heroFrame() {
-    const ext = ASSETS.get('hero').src === 'file', extT = ASSETS.get('hero_t').src === 'file';
-    const sheet = H.T && extT ? 'hero_t' : 'hero';
-    if (ext) {   // external grid sheet
-      const dir = H.dir === 'u' ? 'u' : H.dir === 'd' ? 'd' : 's';
-      if (H.dead) return ASSETS.frame(sheet, 'death', H.dead);
-      if (H.st === 'atk') return ASSETS.frame(sheet, 'atk_' + dir, H.t);
-      if (H.st === 'q' || H.st === 'e' || H.st === 'mine') return ASSETS.frame(sheet, 'skill', H.t);
-      if (H.st === 'dash') return ASSETS.frame(sheet, 'dash', H.t);
-      if (H.st === 'walk') return ASSETS.frame(sheet, 'walk_' + dir, H.t2);
-      return ASSETS.frame(sheet, 'idle_' + dir, H.t2);
+  // Gauntlet centers in each 96×96 cell, in the same row order as the hero grid.
+  const heroHands = [
+    [[30,64,64,64],[31,64,65,64],[31,65,65,65],[31,64,65,64]],
+    [[29,64,66,64],[29,64,66,64],[29,64,66,64],[29,64,66,64]],
+    [[45,60],[46,60],[46,60],[46,60]],
+    [[30,64,65,63],[34,64,62,53],[35,54,63,64],[34,62,63,54],[35,54,63,63],[31,64,65,63]],
+    [[30,62,65,62],[32,59,62,61],[33,62,63,58],[34,58,62,62],[32,62,64,59],[30,62,65,62]],
+    [[48,60],[45,58],[58,56],[47,58],[48,57],[50,59]],
+    [[31,61,63,61],[47,55,64,61],[70,53,42,62],[34,60,63,59]],
+    [[31,64,63,60],[32,62,65,55],[75,47,37,65],[32,61,63,61]],
+    [[43,64,60,57],[45,58,62,56],[81,55,51,56],[44,63,61,57]],
+    [[29,66,67,66],[40,53,56,53],[40,66,55,66],[22,55,67,55],[30,63,66,64]],
+    [[31,60,64,59],[39,55,63,51],[40,58,67,53]],
+    [[32,59,66,63],[26,59,64,51]],
+    [[30,62,65,62],[30,65,63,64],[39,76,56,67],[39,82,60,79],[30,84,62,83],[26,85,61,85]],
+  ];
+  const gauntletFrames = new Map();
+  function heroGridFrame(sheet, animation, time, index) {
+    const f = ASSETS.frame(sheet, animation, time, { index });
+    const legend = G.inv.find(item => item.uid === G.eq.weapon)?.legend;
+    const color = DATA.legend[legend]?.col;
+    if (!color) return f;
+    const key = `${sheet}/${legend}/${f.sx}/${f.sy}`;
+    if (!gauntletFrames.has(key)) {
+      const canvas = document.createElement('canvas');
+      canvas.width = f.sw; canvas.height = f.sh;
+      const paint = canvas.getContext('2d');
+      paint.drawImage(f.img, f.sx, f.sy, f.sw, f.sh, 0, 0, f.sw, f.sh);
+      paint.globalCompositeOperation = 'source-atop';
+      paint.fillStyle = color;
+      paint.globalAlpha = .72;
+      const hands = heroHands[f.sy / f.sh][f.sx / f.sw];
+      for (let i = 0; i < hands.length; i += 2) {
+        paint.beginPath();
+        paint.ellipse(hands[i], hands[i + 1], 4, 3, 0, 0, 2 * Math.PI);
+        paint.fill();
+      }
+      gauntletFrames.set(key, { ...f, img: canvas, sx: 0, sy: 0 });
     }
-    const suf = (H.T ? 't' : 'n') + (LEG.eternal || LEG.thousand || LEG.cleave || LEG.moment ? 'L' : '');
+    return gauntletFrames.get(key);
+  }
+  function heroFrame(preview = false) {
+    const normal = ASSETS.get('hero').src === 'file';
+    const awakened = !preview && H.T;
+    const externalAwakened = awakened && ASSETS.get('hero_t').src === 'file';
+    const core = LEG.eternal || LEG.thousand || LEG.cleave || LEG.moment;
+    if (normal || externalAwakened) {
+      const sheet = externalAwakened ? 'hero_t' : 'hero';
+      const frame = (animation, time, index) => heroGridFrame(sheet, animation, time, index);
+      if (preview) return frame('idle_d', 0);
+      const dir = H.dir === 'u' ? 'u' : H.dir === 'd' ? 'd' : 's';
+      if (H.dead) return frame('death', H.dead);
+      if (H.hurt > 0) return frame('hurt', HERO_HURT_TIME - H.hurt);
+      if (H.st === 'atk') {
+        // Column 2 is the extended fist. Hold it from the existing hit through follow-through.
+        const column = H.t < BASIC_HIT_TIME / 2 ? 0 : H.t < BASIC_HIT_TIME ? 1 : H.t < .18 ? 2 : 3;
+        return frame('atk_' + dir, 0, column);
+      }
+      if (H.st === 'q' || H.st === 'e') {
+        const duration = H.st === 'e' ? .35 : H.qVariant === 'flurry' ? .5 : H.qVariant === 'moment' ? .45 : .42;
+        let progress = H.t / duration * 5;
+        if (H.st === 'q' && H.qVariant === 'collapse') {
+          progress = H.t < COLLAPSE_HIT_TIME
+            ? H.t / COLLAPSE_HIT_TIME * 3
+            : 3 + (H.t - COLLAPSE_HIT_TIME) / (duration - COLLAPSE_HIT_TIME) * 2;
+        }
+        return frame('skill', 0, Math.floor(progress));
+      }
+      if (H.st === 'mine') return frame('skill', 0, Math.floor(H.t / .5 * 5));
+      if (H.st === 'dash') return frame('dash', 0, Math.floor(H.t / (H.skillDash ? .2 : .16) * 3));
+      if (H.st === 'walk') return frame('walk_' + dir, H.t2);
+      return frame('idle_' + dir, H.t2);
+    }
+    const suf = (awakened ? 't' : 'n') + (core ? 'L' : '');
     const P = { px: 40, py: 76 };
+    if (preview) return ASSETS.frame('hero', null, 0, { atlasName: 'idle_d_' + suf, index: 0, ...P });
     const side = H.dir === 'l' || H.dir === 'r';
     if ((H.st === 'atk' || H.st === 'q' || H.st === 'dash' || H.st === 'mine') && side) {
       const t = H.st === 'q' ? H.t - .06 : H.st === 'mine' ? (H.t % .25) : H.t;
@@ -728,7 +794,7 @@ const GAME = (() => {
     for (const m of R.mons) if (!m.dead || m.dead < (m.bw ? 1.6 : .5)) { if (m.bw && bossExt()) pell(m.x - m.face * 4, m.y, m.bw + 8, 7, '#000', .42); else pell(m.x, m.y, 11 * m.scale, 3 * m.scale, '#000', .4); }
     pell(H.x, H.y, 17, 4, '#000', .45);
     if (H.T) pell(H.x, H.y, 22, 6, '#5a0a0a', .35 + Math.sin(tGame * 14) * .08);
-    for (const g of R.ghosts) drawFrame(g.fr, g.x, g.y, H.face < 0, 1, 1, .45 * (1 - g.t / .22), tinted(g.fr.img, H.T ? 'ghostT' : 'ghostN'));
+    for (const g of R.ghosts) drawFrame(g.fr, g.x, g.y, g.flip, 1, 1, .45 * (1 - g.t / .22), tinted(g.fr.img, g.awakened ? 'ghostT' : 'ghostN'));
     for (const e of ents) {
       if (e.p) { const p = e.p; ctx.drawImage(IMG.props, p[0], p[1], p[2], p[3], p[4], p[5], p[2], p[3]); continue; }
       if (e.n) { drawNode(e.n); continue; }
@@ -764,12 +830,15 @@ const GAME = (() => {
   function drawHero() {
     const f = heroFrame(); if (!f) return;
     const side = H.dir === 'l' || H.dir === 'r';
-    const flip = side && H.face < 0 && !(f.external && H.dir === 'r' ? false : false) ? true : (f.external && H.dir === 'l');
-    let yo = 0, xo = 0;
-    if (!side && (H.st === 'atk' || H.st === 'q')) { yo = H.dir === 'u' ? -3 : 3; }
-    if (H.dead) { const k = Math.min(1, H.dead / .6); drawFrame(f, H.x, H.y, false, 1, 1 - .5 * k, 1 - k * .5, tinted(f.img, '#704040')); return; }
-    if (H.hurt > 0 && ((tGame * 30) | 0) % 2) drawFrame(f, H.x + xo, H.y + yo, side && H.face < 0, 1, 1, 1, tinted(f.img, 'white'));
-    else drawFrame(f, H.x + xo, H.y + yo, side && H.face < 0);
+    const flip = H.dir === 'l';
+    const offsetY = !f.external && !side && (H.st === 'atk' || H.st === 'q') ? (H.dir === 'u' ? -3 : 3) : 0;
+    if (H.dead && !f.external) {
+      const k = Math.min(1, H.dead / .6);
+      drawFrame(f, H.x, H.y, false, 1, 1 - .5 * k, 1 - k * .5, tinted(f.img, '#704040'));
+      return;
+    }
+    const flash = H.hurt > 0 && ((tGame * 30) | 0) % 2;
+    drawFrame(f, H.x, H.y + offsetY, flip, 1, 1, 1, flash ? tinted(f.img, 'white') : undefined);
     if (H.st === 'mine' && H.mineNode) { if (((H.t * 8) | 0) % 2 === 0) sparks(H.mineNode.x + 11, H.mineNode.y + 6, H.face, 0, 1, false); }
   }
   function drawMon(m) {
