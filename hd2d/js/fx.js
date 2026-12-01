@@ -10,6 +10,9 @@ import { jobView } from './job-views.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const C = s => new THREE.Color(s);
+/** 입자용 색은 캐시해서 재사용 (매 프레임 Color 생성 → GC 끊김 방지). 읽기 전용으로만 쓴다 */
+const PC = new Map(), CP = s => { let c = PC.get(s); if (!c) { c = new THREE.Color(s); PC.set(s, c); } return c; };
+const TMP = new THREE.Color();
 
 /** CPU 입자 묶음 (Points, 가변 크기·색·알파) */
 class Particles {
@@ -41,7 +44,7 @@ class Particles {
     }
     P.length = k;
     for (let i = 0; i < k; i++) {
-      const o = P[i], f = o.t / o.life, c = o.c0 && o.c1 ? o.c0.clone().lerp(o.c1, f) : o.c0;
+      const o = P[i], f = o.t / o.life, c = o.c0 && o.c1 ? TMP.copy(o.c0).lerp(o.c1, f) : o.c0;
       this.pos[i * 3] = o.x; this.pos[i * 3 + 1] = o.y; this.pos[i * 3 + 2] = o.z;
       this.col[i * 4] = c.r * (o.hdr || 1); this.col[i * 4 + 1] = c.g * (o.hdr || 1); this.col[i * 4 + 2] = c.b * (o.hdr || 1); this.col[i * 4 + 3] = (o.a ?? 1) * (o.fadeIn ? Math.min(1, f * 6) : 1) * (1 - Math.pow(f, o.fade || 2));
       this.size[i] = o.s * (1 - f * (o.shrink ?? .5));
@@ -123,7 +126,7 @@ export class FX {
     }
   }
   dust(p, n, opts = {}) {
-    for (let i = 0; i < this.pc(n); i++) this.norm.add({ x: p.x + rnd(-.3, .3), y: p.y + .1, z: p.z + rnd(-.2, .2), vx: rnd(-1.4, 1.4), vy: rnd(.2, 1), vz: rnd(-.8, .8), g: -.4, life: rnd(.5, 1.1), s: rnd(.6, 1.2) * (opts.big || 1), c0: C(opts.col || '#8a8278'), a: .55, drag: .93, shrink: -.8, fade: 1.5 });
+    for (let i = 0; i < this.pc(n); i++) this.norm.add({ x: p.x + rnd(-.3, .3), y: p.y + .1, z: p.z + rnd(-.2, .2), vx: rnd(-1.4, 1.4), vy: rnd(.2, 1), vz: rnd(-.8, .8), g: -.4, life: rnd(.5, 1.1), s: rnd(.6, 1.2) * (opts.big || 1), c0: CP(opts.col || '#8a8278'), a: .55, drag: .93, shrink: -.8, fade: 1.5 });
   }
   debrisBurst(p, n, T, power = 1) {
     for (let i = 0; i < this.pc(n); i++) this.debris.push({ x: p.x + rnd(-.15, .15), y: p.y + .1, z: p.z + rnd(-.15, .15), vx: rnd(-2, 2) * power, vy: rnd(3, 6.5) * power, vz: rnd(-1.5, 1.5) * power, rx: rnd(0, 6), ry: rnd(0, 6), vr: rnd(-12, 12), s: rnd(.6, 1.8), t: 0, life: rnd(.9, 1.6), floor: p.y, T });
@@ -134,8 +137,8 @@ export class FX {
     const n = Math.random() < dt * 60 * .9 * this.particleScale ? 2 : 0;
     for (let i = 0; i < n; i++) {
       const a = rnd(0, 6.28), r = rnd(.15, .55);
-      this.add.add({ x: p.x + Math.cos(a) * r, y: p.y + rnd(0, 1.6), z: p.z + Math.sin(a) * r * .6, vx: rnd(-.2, .2), vy: rnd(.8, 2.2), vz: rnd(-.2, .2), g: -1, life: rnd(.4, .9), s: rnd(.25, .5) * intensity, c0: C(V.aura[i % 3]), c1: C(jobId === 'hanma' ? '#3a0606' : V.aura[2]), hdr: 2.4, fadeIn: true });
-      this.norm.add({ x: p.x + Math.cos(a) * r * .8, y: p.y + rnd(.1, 1.2), z: p.z + Math.sin(a) * r * .5, vx: rnd(-.3, .3), vy: rnd(.6, 1.6), vz: rnd(-.2, .2), g: -.5, life: rnd(.5, 1), s: rnd(.5, .9), c0: C(V.smoke), c1: C('#000000'), a: jobId === 'hanma' ? .55 : .3, shrink: -.6, fadeIn: true });
+      this.add.add({ x: p.x + Math.cos(a) * r, y: p.y + rnd(0, 1.6), z: p.z + Math.sin(a) * r * .6, vx: rnd(-.2, .2), vy: rnd(.8, 2.2), vz: rnd(-.2, .2), g: -1, life: rnd(.4, .9), s: rnd(.25, .5) * intensity, c0: CP(V.aura[i % 3]), c1: CP(jobId === 'hanma' ? '#3a0606' : V.aura[2]), hdr: 2.4, fadeIn: true });
+      this.norm.add({ x: p.x + Math.cos(a) * r * .8, y: p.y + rnd(.1, 1.2), z: p.z + Math.sin(a) * r * .5, vx: rnd(-.3, .3), vy: rnd(.6, 1.6), vz: rnd(-.2, .2), g: -.5, life: rnd(.5, 1), s: rnd(.5, .9), c0: CP(V.smoke), c1: CP('#000000'), a: jobId === 'hanma' ? .55 : .3, shrink: -.6, fadeIn: true });
     }
   }
 
@@ -167,7 +170,7 @@ export class FX {
         m.renderOrder = 13; m.scale.setScalar(w.w / 23 * 1.6); this.root.add(m); this.blades.set(w, m);
       }
       m.position.copy(this.wpos(w.x, w.y, 20)); m.rotation.y = -Math.atan2(w.vy * ZK, w.vx); m.material.opacity = 1 - Math.pow(w.t / w.life, 2);
-      if (Math.random() < .7) this.add.add({ x: m.position.x, y: m.position.y, z: m.position.z, vx: 0, vy: .5, vz: 0, life: .3, s: .25, c0: C(w.col), hdr: 2.5 });
+      if (Math.random() < .7) this.add.add({ x: m.position.x, y: m.position.y, z: m.position.z, vx: 0, vy: .5, vz: 0, life: .3, s: .25, c0: CP(w.col), hdr: 2.5 });
     }
     for (const [w, m] of this.blades) if (!live.has(w)) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); this.blades.delete(w); }
     // 절대방벽 돔: 영웅을 따라다님
@@ -184,14 +187,14 @@ export class FX {
     for (const o of E.orbs) {
       const m = get(o, () => { const s = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: C('#c8a8ff').multiplyScalar(3) })); s.renderOrder = 13; return s; });
       m.position.copy(this.wpos(o.x, o.y, 26)); m.scale.setScalar(o.radius * PX * .8);
-      this.add.add({ x: m.position.x, y: m.position.y, z: m.position.z, vx: 0, vy: .3, vz: 0, life: .35, s: .35, c0: C('#ba92f7'), c1: C('#3a1a6a'), hdr: 2.5 });
+      this.add.add({ x: m.position.x, y: m.position.y, z: m.position.z, vx: 0, vy: .3, vz: 0, life: .35, s: .35, c0: CP('#ba92f7'), c1: CP('#3a1a6a'), hdr: 2.5 });
     }
     for (const z of E.zones) {
       const col = z.kind === 'time' || z.kind === 'timeEcho' ? '#8ad8ff' : z.kind === 'meteor' ? '#ffb070' : '#b38bf1';
       const m = get(z, () => { const d = new THREE.Mesh(this.discGeo, teleMaterial(col)); d.renderOrder = 4; return d; });
       const r = z.radius * PX; m.position.copy(this.wpos(z.x, z.y)); m.position.y += .04; m.scale.set(r, 1, r);
       m.material.uniforms.uP.value = z.kind === 'time' ? .5 + .5 * Math.sin(z.t * 6) : Math.min(1, z.t / (z.damageAt || z.life));
-      if (z.kind !== 'time' && Math.random() < .6) { const a = rnd(0, 6.28); this.add.add({ x: m.position.x + Math.cos(a) * r, y: m.position.y + .1, z: m.position.z + Math.sin(a) * r, vx: -Math.cos(a) * r * 2, vy: .6, vz: -Math.sin(a) * r * 2, life: .45, s: .25, c0: C(col), hdr: 2.5 }); }
+      if (z.kind !== 'time' && Math.random() < .6) { const a = rnd(0, 6.28); this.add.add({ x: m.position.x + Math.cos(a) * r, y: m.position.y + .1, z: m.position.z + Math.sin(a) * r, vx: -Math.cos(a) * r * 2, vy: .6, vz: -Math.sin(a) * r * 2, life: .45, s: .25, c0: CP(col), hdr: 2.5 }); }
     }
     for (const f of E.flashes) {
       if (seen.has(f)) continue; seen.add(f);
@@ -203,6 +206,25 @@ export class FX {
       }
     }
     for (const [o, m] of this.magic) if (!seen.has(o)) { if (m !== true) { m.removeFromParent(); if (m.material.dispose) m.material.dispose(); } this.magic.delete(o); }
+  }
+
+  /** 셰이더 예열: 전투 이펙트 재질을 지역 진입 시 미리 컴파일해 첫 타격 때의 끊김을 없앤다 */
+  prewarm(W, renderer, camera, x, y) {
+    const ev = [
+      { type: 'hit', x, y, h: 20, dx: 1, dy: 0, power: 3, crit: true, T: true }, { type: 'fist', x, y, heavy: true, T: true }, { type: 'colBurst', x, y, T: true, i: 0 },
+      { type: 'crack', x, y, job: 'hanma' }, { type: 'awakeBurst', x, y, job: 'hanma' }, { type: 'bite', x, y }, { type: 'roar', x, y }, { type: 'parry', x, y },
+      { type: 'ironSlash', x, y, angle: 0, reach: 36, width: 26, heavy: true }, { type: 'heal', x, y }, { type: 'bossSpawn', x, y },
+      { type: 'tele', tele: { shape: 'circle', x, y, r: 30, t: 0, dur: 1 } }, { type: 'tele', tele: { shape: 'rect', x, y, ang: 0, len: 100, w: 30, t: 0, dur: 1 } },
+    ];
+    for (const e of ev) this.onEvent(e);
+    for (const k of ['ring', 'press', 'shatter', 'steam', 'col']) this.onFx({ k, x, y, t: 0, life: .5, r0: 4, r1: 40, col: ['#fff', '#f80', '#800'], T: true, i: 0, f: 1 });
+    this.guardDome({ dur: 1 });
+    this.add.add({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 1, s: 1, c0: CP('#fff') }); this.norm.add({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 1, s: 1, c0: CP('#fff') });
+    for (const it of this.items) { it.obj.visible = true; if (it.t < 0) it.t = 0; it.update(.3); }
+    this.debris.forEach(d => { d.t = .1; }); const fake = { S: { teles: [...this.teles.keys()], waves: [], magic: null }, H: { guard: 1, parry: .1, x, y } };
+    this.update(0, fake);   // 입자·파편 버퍼 채움 (그려져야 파이프라인이 만들어진다)
+    try { renderer.compile(W.scene, camera); renderer.render(W.scene, camera); } catch (e) { /* 일부 드라이버 */ }   // iOS(Metal)·SwiftShader 는 첫 '그리기' 때 파이프라인을 확정
+    this.clear();
   }
 
   // ---------------------------------------------------------- sim 이벤트
@@ -223,7 +245,7 @@ export class FX {
         const p = this.wpos(e.x, e.y, 30); const T = e.T;
         this.sprite(p, this.burstTex, e.heavy ? 1.3 : .8, T ? '#ff9a4a' : '#efe7d2', .12, { sx: 1.3 });
         if (e.heavy) { this.ring(this.wpos(e.x, e.y), .2, 1.4, T ? ['#ffd27a', '#e0402a', '#5a0a0a'] : ['#ffffff', '#c7c0ad', '#4a4d56'], .3); this.dust(this.wpos(e.x, e.y), 3); }
-        if (T) for (let i = 0; i < this.pc(6); i++) this.norm.add({ x: p.x, y: p.y, z: p.z, vx: rnd(-1, 1), vy: rnd(.3, 1.2), vz: rnd(-1, 1), life: .5, s: .5, c0: C('#3a0606'), a: .6, shrink: -.5 });
+        if (T) for (let i = 0; i < this.pc(6); i++) this.norm.add({ x: p.x, y: p.y, z: p.z, vx: rnd(-1, 1), vy: rnd(.3, 1.2), vz: rnd(-1, 1), life: .5, s: .5, c0: CP('#3a0606'), a: .6, shrink: -.5 });
         return;
       }
       case 'colBurst': {
@@ -242,8 +264,8 @@ export class FX {
       }
       case 'awakeBurst': {
         const p = this.wpos(e.x, e.y), V = jobView(e.job), pal = [...V.aura, V.smoke];
-        for (let i = 0; i < this.pc(70); i++) { const a = rnd(0, 6.28), s = rnd(1, 4); this.add.add({ x: p.x + rnd(-.25, .25), y: p.y + rnd(0, 1), z: p.z + rnd(-.2, .2), vx: Math.cos(a) * s * .6, vy: rnd(2, 7), vz: Math.sin(a) * s * .4, g: 2, life: rnd(.5, 1.2), s: rnd(.2, .45), c0: C(pal[i % 4]), c1: C(V.smoke), hdr: 3 }); }
-        for (let i = 0; i < this.pc(26); i++) { const a = rnd(0, 6.28); this.norm.add({ x: p.x, y: p.y + .2, z: p.z, vx: Math.cos(a) * rnd(2, 5), vy: rnd(.2, 1.4), vz: Math.sin(a) * rnd(1.5, 3.5), life: rnd(.6, 1.1), s: rnd(1, 1.8), c0: C(V.smoke), a: e.job === 'hanma' || !e.job ? .7 : .35, drag: .92, shrink: -1 }); }
+        for (let i = 0; i < this.pc(70); i++) { const a = rnd(0, 6.28), s = rnd(1, 4); this.add.add({ x: p.x + rnd(-.25, .25), y: p.y + rnd(0, 1), z: p.z + rnd(-.2, .2), vx: Math.cos(a) * s * .6, vy: rnd(2, 7), vz: Math.sin(a) * s * .4, g: 2, life: rnd(.5, 1.2), s: rnd(.2, .45), c0: CP(pal[i % 4]), c1: CP(V.smoke), hdr: 3 }); }
+        for (let i = 0; i < this.pc(26); i++) { const a = rnd(0, 6.28); this.norm.add({ x: p.x, y: p.y + .2, z: p.z, vx: Math.cos(a) * rnd(2, 5), vy: rnd(.2, 1.4), vz: Math.sin(a) * rnd(1.5, 3.5), life: rnd(.6, 1.1), s: rnd(1, 1.8), c0: CP(V.smoke), a: e.job === 'hanma' || !e.job ? .7 : .35, drag: .92, shrink: -1 }); }
         // 검붉은 기둥
         const col = new THREE.Mesh(new THREE.CylinderGeometry(.5, .9, 6, 16, 1, true), new THREE.MeshBasicMaterial({ color: C(V.column).multiplyScalar(2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, map: TX.radial('rgba(255,255,255,1)', 'rgba(255,255,255,0)', 64) }));
         col.position.copy(p); col.position.y += 3; col.renderOrder = 11;
@@ -279,7 +301,7 @@ export class FX {
         m.position.y += .03; m.renderOrder = 4; m.userData.mat = mat; this.root.add(m); this.teles.set(t, m);
         return;
       }
-      case 'heal': { const p = this.wpos(e.x, e.y); for (let i = 0; i < this.pc(20); i++) this.add.add({ x: p.x + rnd(-.4, .4), y: p.y + rnd(0, 1.5), z: p.z + rnd(-.2, .2), vx: 0, vy: rnd(.6, 1.6), vz: 0, life: .8, s: .25, c0: C('#9ae08a'), c1: C('#2a6a2a'), hdr: 2 }); return; }
+      case 'heal': { const p = this.wpos(e.x, e.y); for (let i = 0; i < this.pc(20); i++) this.add.add({ x: p.x + rnd(-.4, .4), y: p.y + rnd(0, 1.5), z: p.z + rnd(-.2, .2), vx: 0, vy: rnd(.6, 1.6), vz: 0, life: .8, s: .25, c0: CP('#9ae08a'), c1: CP('#2a6a2a'), hdr: 2 }); return; }
       case 'kill': return;
       case 'bossSpawn': { const p = this.wpos(e.x, e.y); this.ring(p, .5, 4.5, ['#ff5a3a', '#7a1010', '#200404'], .9, { hdr: 2 }); this.dust(p, 30, { big: 2, col: '#4a3a44' }); this.debrisBurst(p, 20, true, 1.4); return; }
       case 'dispel': return;
@@ -298,10 +320,10 @@ export class FX {
       this.dust(p, 14, { big: 1.5, col: '#3a3040' });
     } else if (o.k === 'shatter') {
       const p = this.wpos(o.x, o.y, 30);
-      for (let i = 0; i < this.pc(16); i++) { const a = i / 16 * 6.28; this.add.add({ x: p.x, y: p.y, z: p.z, vx: Math.cos(a) * 3, vy: rnd(-1, 2), vz: Math.sin(a) * 2, g: 4, life: .6, s: .22, c0: C(i % 2 ? '#ff7a2a' : '#e0e0e8'), hdr: 2.5 }); }
+      for (let i = 0; i < this.pc(16); i++) { const a = i / 16 * 6.28; this.add.add({ x: p.x, y: p.y, z: p.z, vx: Math.cos(a) * 3, vy: rnd(-1, 2), vz: Math.sin(a) * 2, g: 4, life: .6, s: .22, c0: CP(i % 2 ? '#ff7a2a' : '#e0e0e8'), hdr: 2.5 }); }
     } else if (o.k === 'steam') {
       const p = this.wpos(o.x, o.y, 30);
-      for (let i = 0; i < this.pc(14); i++) this.norm.add({ x: p.x + rnd(-.3, .3), y: p.y, z: p.z, vx: rnd(-.6, .6), vy: rnd(.6, 1.4), vz: rnd(-.3, .3), life: .8, s: .9, c0: C('#6a6e78'), a: .5, shrink: -1 });
+      for (let i = 0; i < this.pc(14); i++) this.norm.add({ x: p.x + rnd(-.3, .3), y: p.y, z: p.z, vx: rnd(-.6, .6), vy: rnd(.6, 1.4), vz: rnd(-.3, .3), life: .8, s: .9, c0: CP('#6a6e78'), a: .5, shrink: -1 });
     } else if (o.k === 'runeflash') { this.flash = Math.max(this.flash, .5); }
     else if (o.k === 'col') {
       const T = o.T, p = this.wpos(o.x, o.y), H0 = (T ? 24 : 19) * (1 + o.i * .1) * PX * 1.55;

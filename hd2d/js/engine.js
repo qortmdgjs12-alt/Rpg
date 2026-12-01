@@ -21,7 +21,7 @@ export class Engine {
     this.canvas = canvas; this.stage = stage;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     const r = this.renderer;
-    r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.45;
+    r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.4;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     r.info.autoReset = false;
     this.camera = new THREE.PerspectiveCamera(30, 390 / 844, .5, 260);
@@ -29,7 +29,7 @@ export class Engine {
     this.size = { w: 390, h: 844 };
     this.composer = new EffectComposer(r);
     this.renderPass = new RenderPass(new THREE.Scene(), this.camera);
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(195, 422), .75, .55, .82);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(195, 422), .42, .4, .9);
     this.grade = new ShaderPass(GradeShader);
     this.output = new OutputPass();
     this.composer.addPass(this.renderPass); this.composer.addPass(this.bloom); this.composer.addPass(this.grade); this.composer.addPass(this.output);
@@ -60,7 +60,7 @@ export class Engine {
     for (const { R, fb, prio } of W.reflectors) {
       const on = this.q.reflect === 'full' || (this.q.reflect === 'half' && prio <= 1); R.visible = on; fb.visible = !on;
       const s = this.q.reflect === 'full' ? 1 : .5;
-      R.getRenderTarget().setSize(Math.round(512 * s), Math.round(512 * s));
+      if (R.getRenderTarget) R.getRenderTarget().setSize(Math.round(512 * s), Math.round(512 * s));   // 공유 수면(분수)은 렌더 타깃이 없다
     }
     for (const p of W.particles) { const n = Math.round(p.userData.max * this.q.particles); p.geometry.setDrawRange(0, Math.max(4, n)); if (p.material.uniforms.uPR) p.material.uniforms.uPR.value = this.pixelRatio; }
     if (shadowChanged) W.scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });

@@ -34,7 +34,7 @@ export class SpriteActor {
     this.scale = o.scale || 1;
     this.texture = baseTexture(image).clone();   // 같은 시트는 GPU 업로드를 공유한다 (Source 공유)
     this.iw = image.width; this.ih = image.height;
-    this.mat = new THREE.MeshLambertMaterial({ map: this.texture, alphaTest: .5, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: this.texture, emissiveIntensity: o.emissive ?? .32 });
+    this.mat = new THREE.MeshLambertMaterial({ map: this.texture, alphaTest: .5, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: this.texture, emissiveIntensity: o.emissive ?? .24 });
     this.mesh = new THREE.Mesh(planeGeo, this.mat);
     this.mesh.castShadow = o.shadow !== false;
     this.mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: this.texture, alphaTest: .5, side: THREE.DoubleSide });
@@ -45,9 +45,9 @@ export class SpriteActor {
       this.sil = new THREE.Mesh(planeGeo, this.silMat); this.sil.renderOrder = 20; this.flipG.add(this.sil);
     }
     if (o.blob !== 0) {
-      blobMat = blobMat || new THREE.MeshBasicMaterial({ map: radial('rgba(0,0,8,.62)', 'rgba(0,0,8,0)'), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+      blobMat = blobMat || new THREE.MeshBasicMaterial({ map: radial('rgba(4,2,0,.82)', 'rgba(4,2,0,0)'), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
       this.blob = new THREE.Mesh(blobGeo, blobMat); this.blob.renderOrder = 1;
-      const r = (o.blob || .5) * 2; this.blob.scale.set(r, 1, r * .6); this.blob.position.y = .03; this.root.add(this.blob);
+      const r = (o.blob || .5) * 1.8; this.blob.scale.set(r, 1, r * .55); this.blob.position.y = .03; this.root.add(this.blob);
     }
     this.flash = 0; this.alpha = 1;
   }
@@ -74,7 +74,7 @@ export class SpriteActor {
     this.iw = img.width; this.ih = img.height;
   }
   update(dt) {
-    if (this.flash > 0) { this.flash -= dt; this.mat.emissiveIntensity = 2.2; } else this.mat.emissiveIntensity = this.baseEmissive ?? .32;
+    if (this.flash > 0) { this.flash -= dt; this.mat.emissiveIntensity = 2.2; } else this.mat.emissiveIntensity = this.baseEmissive ?? .24;
     if (this.tint) this.mat.color.copy(this.tint); else this.mat.color.setRGB(1, 1, 1);
   }
   setOpacity(a) {

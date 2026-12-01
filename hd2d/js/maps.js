@@ -66,7 +66,7 @@ export const TOWN = {
     if (Z < -7.5 && X > -2.25 && X < 2.25) return 1.2 * (1 - (Z + 9.5) / 2);   // 계단
     return 0;
   },
-  cam: { fov: 30, pitch: 38, width: 9.2, wide: 19, area: [-17.5, 17.5],  minX: -12.4, maxX: 12.4, minZ: -11, maxZ: 8.2 },
+  cam: { fov: 30, pitch: 38, width: 9.2, wide: 19, area: [-20, 20], areaZ: [-20, 16],  minX: -12.4, maxX: 12.4, minZ: -11, maxZ: 8.2 },
   env: 'town',
 };
 
@@ -94,7 +94,7 @@ export const SMITHY = {
       ...(([x, y]) => ({ x, y }))(toL(-2.2, -1.9)) },
   ],
   heightAt: () => 0,
-  cam: { fov: 30, pitch: 44, width: 8.6, wide: 12.8, area: [-6.4, 6.4],  minX: -2.0, maxX: 1.7, minZ: -1.6, maxZ: 1.6 },
+  cam: { fov: 30, pitch: 44, width: 8.6, wide: 12.8, area: [-7, 7], areaZ: [-6, 7.5], maxView: 19.5,  minX: -2.0, maxX: 1.7, minZ: -1.6, maxZ: 1.6 },
   env: 'smithy',
 };
 function DATA_NAME(id) { return (globalThis.DATA && DATA.npcs[id] && DATA.npcs[id].name) || id; }
@@ -123,7 +123,7 @@ export const RUINS = {
   arenaReady: S => !S.mons.some(m => !m.dead && m.zone),
   npcs: [],
   heightAt(X, Z) { const d = Math.hypot(X, (Z + 2.6) * 1.0); return .42 * (1 - smooth(4.6, 5.2, d)); },
-  cam: { fov: 32, pitch: 40, width: 10.4, wide: 21, area: [-14.5, 14.5],  minX: -8.6, maxX: 8.6, minZ: -8, maxZ: 6.2 },
+  cam: { fov: 32, pitch: 40, width: 10.4, wide: 21, area: [-17, 17], areaZ: [-16, 13],  minX: -8.6, maxX: 8.6, minZ: -8, maxZ: 6.2 },
   env: 'ruins',
 };
 

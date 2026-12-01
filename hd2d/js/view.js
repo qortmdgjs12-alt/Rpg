@@ -10,6 +10,7 @@ import { HERO_CONST } from './sim.js';
 import { jobView } from './job-views.js';
 
 const { BASIC_HIT_TIME, COLLAPSE_HIT_TIME, HERO_HURT_TIME } = HERO_CONST;
+const RAGE_TINT = new THREE.Color(1.4, .6, .5), HEAT_TINT = new THREE.Color(1.15, .95, .8), EMBER_A = new THREE.Color('#ff5a2a'), EMBER_B = new THREE.Color('#3a0606');
 
 /** 직업별 프레임 공급자. 철혈·아르카는 본편 IRON_ART / ARCA_ART 를 그대로 호출한다 */
 export function heroFrame(H, jobId = 'hanma') {
@@ -99,8 +100,8 @@ export class View {
   constructor(engine, fx) {
     this.engine = engine; this.fx = fx; this.actors = new Map(); this.camPos = new THREE.Vector3(); this.camLook = new THREE.Vector3(); this.first = true;
     this.heroLight = new THREE.PointLight(0xff3a1a, 0, 6, 2); this.heroLight.userData.always = true;
-    this.fillLight = new THREE.PointLight(0xc8d0ff, 1.2, 4.5, 2); this.fillLight.userData.always = true;   // 캐릭터 가독성용 보조광
-    this.ghosts = [];
+    this.fillLight = new THREE.PointLight(0xe6ddd0, 1.0, 4.5, 2); this.fillLight.userData.always = true;   // 캐릭터 가독성용 보조광
+    this.ghosts = []; this.userZoom = 1.7; this.bossZoom = .18; this.zoom = 0;
   }
   setWorld(W, sim) {
     for (const a of this.actors.values()) a.dispose(); this.actors.clear();
@@ -168,10 +169,10 @@ export class View {
       const alpha = m.dead ? (m.boss ? (m.dead < 1.1 ? 1 : Math.max(0, 1 - (m.dead - 1.1) / .8)) : Math.max(0, 1 - m.dead / .9)) : 1;
       if (m.dead && !m.boss) { a.root.position.y += Math.sin(Math.min(1, m.dead * 3) * Math.PI) * .35; a.tiltG.rotation.z = Math.min(1, m.dead * 2) * -m.face * .6; }
       a.setOpacity(alpha);
-      a.tint = m.rage && !m.boss ? new THREE.Color(1.4, .6, .5) : null;
+      a.tint = m.rage && !m.boss ? RAGE_TINT : null;
       a.baseEmissive = m.boss && m.rage ? .45 : .3;
       a.update(dt);
-      if (m.boss && m.rage && !m.dead && Math.random() < dt * 30 * this.fx.particleScale) this.fx.add.add({ x: p.x + (Math.random() - .5) * 3, y: p.y + Math.random() * 2.4, z: p.z + (Math.random() - .5), vx: 0, vy: 1.4, vz: 0, life: .7, s: .3, c0: new THREE.Color('#ff5a2a'), c1: new THREE.Color('#3a0606'), hdr: 2.5 });
+      if (m.boss && m.rage && !m.dead && Math.random() < dt * 30 * this.fx.particleScale) this.fx.add.add({ x: p.x + (Math.random() - .5) * 3, y: p.y + Math.random() * 2.4, z: p.z + (Math.random() - .5), vx: 0, vy: 1.4, vz: 0, life: .7, s: .3, c0: EMBER_A, c1: EMBER_B, hdr: 2.5 });
     }
     for (const [id, a] of this.actors) if (!seen.has(id)) { a.dispose(); this.actors.delete(id); }
     // ---------- NPC
@@ -229,7 +230,7 @@ export class View {
         }
       }
     } else if (n.act && n.act.kind === 'heat' && a.src.kind !== 'sheet') {
-      a.motion = true; hm.visible = false; a.tint = new THREE.Color(1.15, .95, .8);
+      a.motion = true; hm.visible = false; a.tint = HEAT_TINT;
       a.tiltG.rotation.z = Math.sin(n.actT * 2.2) * .03; a.tiltG.scale.set(1, 1 + Math.sin(n.actT * 6) * .01, 1);
       if (Math.random() < dt * 6) { const fp = this.W.anchors.forge; if (fp) this.fx.sparks(fp, 1, .3, 3, ['#ffd27a', '#ff6a20'], 2); }
     } else { hm.visible = false; a.tint = null; }
@@ -241,11 +242,19 @@ export class View {
     const hp = this.wpos(H.x, H.y);
     // 세로: 가로 시야 폭 c.width 보장. 가로(16:9 이상): 16:9 기준 폭 c.wide 로 거리를 정하고, 더 넓은 화면은 그만큼 더 보여 준다.
     const land = cam.aspect > 1, th = Math.tan(cam.fov * Math.PI / 360);
-    const dist = c.dist || (land ? (c.wide / 2) / (th * 16 / 9) : (c.width / 2) / (th * cam.aspect));
-    let tx;
-    if (land && c.area) { const hw = dist * th * cam.aspect * .92, lo = c.area[0] + hw, hi = c.area[1] - hw; tx = lo > hi ? (c.area[0] + c.area[1]) / 2 : Math.max(lo, Math.min(hi, hp.x)); }
-    else tx = Math.max(c.minX, Math.min(c.maxX, hp.x));
-    const tz = Math.max(c.minZ, Math.min(c.maxZ, hp.z));
+    const base = c.dist || (land ? (c.wide / 2) / (th * 16 / 9) : (c.width / 2) / (th * cam.aspect));
+    // v3 시야 배율: 사용자 설정(근 1.3 · 기본 1.7 · 원 2.0, 휠·핀치) × 보스전 자동 줌아웃. 캐릭터·판정 크기는 그대로, 카메라 거리만 바뀐다
+    const baseW = 2 * base * th * cam.aspect, cap = c.maxView ? Math.max(1, c.maxView / baseW) : 9;
+    const boss = S.boss && !S.boss.dead ? this.bossZoom : 0;
+    const want = Math.min(cap, this.userZoom * (1 + boss));
+    this.zoom = this.zoom ? this.zoom + (want - this.zoom) * (1 - Math.pow(.04, dt)) : want;
+    const dist = base * this.zoom;
+    let tx, tz;
+    const hw = dist * th * cam.aspect * .92, hz = dist * th / Math.sin(c.pitch * Math.PI / 180) * .55;
+    const clampTo = (v, a, h) => { const lo = a[0] + h, hi = a[1] - h; return lo > hi ? (a[0] + a[1]) / 2 : Math.max(lo, Math.min(hi, v)); };
+    tx = c.area ? clampTo(hp.x, c.area, hw) : Math.max(c.minX, Math.min(c.maxX, hp.x));
+    tz = c.areaZ ? clampTo(hp.z, c.areaZ, hz) : Math.max(c.minZ, Math.min(c.maxZ, hp.z));
+    if (W.scene.fog && W.fogBase) W.scene.fog.density = W.fogBase / Math.pow(this.zoom, .8);   // 멀어진 카메라만큼 안개를 옅게
     const target = new THREE.Vector3(tx, hp.y * .6 + .9, tz + .6);
     const pitch = c.pitch * Math.PI / 180, yaw = (c.yaw || 0) * Math.PI / 180;
     const off = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist);
