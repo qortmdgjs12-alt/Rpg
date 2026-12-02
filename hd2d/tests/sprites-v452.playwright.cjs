@@ -45,7 +45,7 @@ const ORIGIN = process.env.ORIGIN || 'http://127.0.0.1:3000';
   assert.equal(off.hero.texW, 576, 'toggle returns to original sheet');
   assert.equal(saved, false);
   for (const k of ['w', 'h', 'px', 'py']) { assert(Math.abs(on.hero[k] - off.hero[k]) < 1e-3, 'hero ' + k); assert(Math.abs(on.npc[k] - off.npc[k]) < 1e-3, 'npc ' + k); }
-  assert.equal(on.cam, 9.75); assert(on.band >= .3 && on.blur <= .45); assert.equal(on.emissive, .16);
+  assert.equal(on.cam, 10.6); assert(on.band >= .3 && on.blur <= .45); assert.equal(on.emissive, .16);
   assert(mem.released >= 2 && !mem.smithGpuStillCached && mem.smithCanvasFreed && mem.backSmithy < mem.inRuins && mem.heroHD >= 1152, 'non-player HD released on map change');
   assert.deepEqual(errs, []);
   console.log('HD-2D v4.5.2 sprites: 2x HD on hero/NPC, identical world size & pivot, settings toggle, map-change release, smithy camera 0.78x/soft DOF passed');

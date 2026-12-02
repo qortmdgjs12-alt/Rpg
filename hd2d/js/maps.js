@@ -66,7 +66,7 @@ export const TOWN = {
     if (Z < -7.5 && X > -2.25 && X < 2.25) return 1.2 * (1 - (Z + 9.5) / 2);   // 계단
     return 0;
   },
-  cam: { fov: 30, pitch: 38, width: 9.2, wide: 19, area: [-20, 20], areaZ: [-20, 16],  minX: -12.4, maxX: 12.4, minZ: -11, maxZ: 8.2 },
+  cam: { fov: 30, pitch: 38, width: 6.4, wide: 18.2, portLookZ: 1.8, area: [-20, 20], areaZ: [-20, 16], minX: -12.4, maxX: 12.4, minZ: -11, maxZ: 8.2, dofBand: .38, dofBlur: .30 },
   env: 'town',
 };
 
@@ -148,7 +148,7 @@ export const RUINS = {
   arenaReady: S => !S.mons.some(m => !m.dead && m.zone),
   npcs: [],
   heightAt(X, Z) { const d = Math.hypot(X, (Z + 2.6) * 1.0); return .42 * (1 - smooth(4.6, 5.2, d)); },
-  cam: { fov: 32, pitch: 40, width: 10.4, wide: 21, area: [-17, 17], areaZ: [-16, 13],  minX: -8.6, maxX: 8.6, minZ: -8, maxZ: 6.2 },
+  cam: { fov: 32, pitch: 40, width: 7.5, wide: 19.6, portLookZ: 1.8, bossZoom: .20, portBossZoom: .16, area: [-17, 17], areaZ: [-16, 13], minX: -8.6, maxX: 8.6, minZ: -8, maxZ: 6.2, dofBand: .40, dofBlur: .26 },
   env: 'ruins',
 };
 
@@ -187,7 +187,7 @@ export const INTERIORS = Object.fromEntries(Object.entries(ROOM_LAYOUTS).map(([i
     exits: [exit], interacts: [], start: toL(0, 3.3), respawn: toL(0, 3.3), startDir: 'u',
     npcs: [{ id, kind: id, x, y, name: DATA_NAME(id), ai: 'work', talk: true, reach: 64, face: 1, speed: 17,
       path: [pt(0, -2.4, .35, layout.act, 3.6, 1), pt(right, -2.45, .55, layout.act, 2.6, -1), pt(0, -2.4, .35), pt(-right, -2.43, .55, layout.act, 2.4, 1)] }],
-    cam: { ...SMITHY.cam, wide: 11, area: [-7, 7], areaZ: [-6.8, 6.8], maxView: 17.5 },
+    cam: { fov: 32, pitch: 44, wide: 11.2, width: 4.6, maxView: 18.8, portMaxH: 18.8, lookZ: -.85, lookY: .45, portLookZ: -.1, portLookY: .5, area: [-6.6, 6.6], areaZ: [-6.0, 6.8], minX: -2.0, maxX: 1.7, minZ: -1.6, maxZ: 1.6, dofBand: .38, dofBlur: .26 },
     heightAt: () => 0,
   }];
 }));
@@ -206,7 +206,7 @@ function region({ id, name, sub, level, theme, bounds: [x0, z0, x1, z1], start, 
     respawn: toL(start[0], start[1]), start: toL(start[0], start[1] - .4), startDir: 'u',
     spawns: spawns.map(([kind, lv, X, Z]) => { const [x, y] = toL(X, Z); return { kind, lv, x, y, n: 1, respawn: true }; }),
     heightAt: () => 0, fog,
-    cam: { fov: 32, pitch: 40, width: 10.4, wide: 21, area: [x0 - 3, x1 + 3], areaZ: [z0 - 3, z1 + 2], minX: x0 + 5, maxX: x1 - 5, minZ: z0 + 5, maxZ: z1 - 5 },
+    cam: { fov: 32, pitch: 40, width: 6.8, wide: 19.0, portLookZ: 1.9, area: [x0 - 3, x1 + 3], areaZ: [z0 - 3, z1 + 2], minX: x0 + 5, maxX: x1 - 5, minZ: z0 + 5, maxZ: z1 - 5, dofBand: .38, dofBlur: .30 },
     env: theme,
   };
 }
@@ -234,9 +234,8 @@ export const REGIONS = [MOONWOOD, MISTMARSH, IRONMINE, FROSTPASS];
 // 마을 남문: 지나가면 여행 안내(지역 선택). 기존 남쪽 담장 틈(-2.2~2.2 m)과 일치한다.
 TOWN.exits.push({ ...rect(-2.1, 12.45, 2.1, 13.4), to: 'regions', at: null, label: '남문 · 사냥터 길' });
 
-// v4.5.1 대장간 카메라: 시야 폭을 줄여 캐릭터를 약 1.7배 크게 (실내 다른 방은 기존 값 유지), 전경 흐림을 조금 강하게
-// v4.5.2: 줌을 v4.5.1 의 약 0.78배로 넓혀 대장간 전체와 시설이 보이게 하고, 심도는 NPC·시설이 흐려지지 않게 완화 (각도·추적 방식은 그대로)
+// v4.5.1 대장간 카메라 → v4.5.2(0.78배 줌아웃) → v4.6.1: 디오라마 공간감과 v4.6.0 소품 가독성 확보, 모바일 세로 상하 여백 해소
 SMITHY.spriteEmissive = .16;   // v4.5.2: 화로의 주황·창의 푸른빛이 캐릭터 명암에 드러나도록 자체 발광을 낮춤
 SMITHY_LEGACY.spriteEmissive = SMITHY.spriteEmissive;
-Object.assign(SMITHY.cam, { lookZ: -1.2, lookY: .4, fov: 32, wide: 9.75, width: 7.9, maxView: 16, area: [-6.6, 6.6], areaZ: [-5.6, 7.2], dofBand: .32, dofBlur: .4 });
+Object.assign(SMITHY.cam, { lookZ: -.95, lookY: .52, portLookZ: -.15, portLookY: .55, fov: 32, wide: 10.6, width: 4.5, maxView: 18.4, portMaxH: 18.8, area: [-6.8, 6.8], areaZ: [-5.8, 7.2], dofBand: .40, dofBlur: .24 });
 export const MAPS = { town: TOWN, smithy: SMITHY, ...INTERIORS, ruins: RUINS, moonwood: MOONWOOD, mistmarsh: MISTMARSH, ironmine: IRONMINE, frostpass: FROSTPASS };

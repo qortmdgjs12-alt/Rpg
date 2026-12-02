@@ -51,7 +51,7 @@ export class OcclusionFader {
     if (this.t <= 0) {
       this.t = 1 / CHECK_HZ;
       for (const g of this.groups) g.hit = false;
-      for (const h of [1.6, .8]) {   // 머리 · 몸통
+      for (const h of [1.55, .8, .35]) {   // 머리 · 몸통 · 하체 (v4.6.1 캐릭터 시각 높이 및 앞쪽 난간 가림 대응)
         _v.set(focus.x, focus.y + h, focus.z);
         _dir.subVectors(_v, cam.position); const far = _dir.length(); _dir.normalize();
         this.ray.set(cam.position, _dir); this.ray.far = far - .3;

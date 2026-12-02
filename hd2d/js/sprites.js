@@ -74,9 +74,15 @@ export class SpriteActor {
     if (o.blob !== 0) {
       blobMat = blobMat || new THREE.MeshBasicMaterial({ map: radial('rgba(4,2,0,.82)', 'rgba(4,2,0,0)'), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
       this.blob = new THREE.Mesh(blobGeo, blobMat); this.blob.renderOrder = 1;
-      const r = (o.blob || .5) * 1.8; this.blob.scale.set(r, 1, r * .55); this.blob.position.y = .03; this.root.add(this.blob);
+      this.setBlob(o.blob || .5); this.blob.position.y = .03; this.root.add(this.blob);
     }
     this.flash = 0; this.alpha = 1;
+  }
+  setBlob(radius) {
+    if (!this.blob || this._blobR === radius) return;
+    this._blobR = radius;
+    const r = radius * 1.8;
+    this.blob.scale.set(r, 1, r * .55);
   }
   /** f: { sx, sy, sw, sh, px, py } (ASSETS.frame 형식) */
   setFrame(f, flip) {
