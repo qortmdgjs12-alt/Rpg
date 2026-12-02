@@ -10,6 +10,7 @@ import { spliceMoonshadeTerrain } from './visual-terrain.js';
 const assets = new URL('../../../assets/hd2d/moonshade-forest/', import.meta.url);
 const trees = new Set(['ancient_heartwood', 'oak_canopy', 'silver_birch', 'moon_cedar', 'stream_willow', 'ridge_pine']);
 const occluders = new Set(['ancient_heartwood', 'vine_cave_entry', 'temple_threshold']);
+const shadowCasters = new Set([...occluders, 'footbridge', 'stone_steps']);
 
 function sceneResources(root, into = new Set()) {
   root.traverse(o => {
@@ -144,8 +145,7 @@ export async function loadMoonshadeWorld(version) {
         if (!mesh.isMesh) return;
         const m = mesh.material;
         if (m.name === 'MS2_foliage' && !foliage.has(m)) { softFoliage(m); foliage.add(m); }
-        mesh.castShadow = (trees.has(root.name) && m.name !== 'MS2_foliage') ||
-          ['footbridge', 'stone_steps', 'vine_cave_entry', 'temple_threshold'].includes(root.name);
+        mesh.castShadow = shadowCasters.has(root.name) && m.name !== 'MS2_foliage';
         mesh.receiveShadow = true;
       });
       if (prefix === 'v2' && (trees.has(root.name) || SMALL_PLANTS.has(root.name))) {
@@ -181,7 +181,7 @@ export async function loadMoonshadeWorld(version) {
       const cost = quality.res * scale;
       scenery.updateVisibility(camera, { density: cost < 0.6 ? 0.30 : cost < 0.9 ? 0.62 : 1,
         distanceScale: cost < 0.6 ? 0.66 : cost < 0.9 ? 0.86 : 1,
-        shadowDistance: cost < 0.6 ? 0 : cost < 0.9 ? 15 : 21 });
+        shadowDistance: cost < 0.6 ? 0 : cost < 0.9 ? 14 : 19 });
       for (const mesh of mist) mesh.visible = cost >= 0.65;
     };
     const kept = sceneResources(W.scene);

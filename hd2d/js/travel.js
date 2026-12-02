@@ -9,6 +9,7 @@
 import { findRoute, RouteController } from './navigation.js';
 import { MAPS, ZK, toL } from './maps.js';
 import { QUESTS } from './progression.js';
+import { npcDefinition } from './moonshade-forest/content.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -25,7 +26,7 @@ export function migrateVisited(c) {
   if (c.boss?.fenriKills > 0) v.add('ruins');
   for (const [id, q] of Object.entries(c.quests || {})) {
     const d = QUESTS[id];
-    if (d?.type === 'kill' && (q.st === 'done' || (q.n || 0) > 0)) v.add(regionOfMonster(d.mon) || 'ruins');
+    if (d && (d.type === 'kill' || d.type === 'interact') && (q.st === 'done' || (q.n || 0) > 0)) v.add(d.region || regionOfMonster(d.mon) || 'ruins');
   }
   return REGION_ORDER.filter(id => v.has(id)).concat([...v].filter(id => !REGION_ORDER.includes(id)));
 }
@@ -91,8 +92,9 @@ export class Travel {
       if (o.kind === 'enter') list.push({ label: o.bld.name, kind: '시설', x: o.x, y: o.y, r: o.guideRadius ?? Math.min(22, o.r * .7), quest: goal?.npc === o.bld.npc, mark: 'door' });
       else if (o.kind === 'read') list.push({ label: '이정표', kind: '안내', x: o.x, y: o.y, r: 18, mark: 'sign' });
       else if (o.kind === 'tablet') list.push({ label: '갈라진 석판', kind: '조사', x: o.x, y: o.y, r: 22, mark: 'sign' });
+      else if (goal?.targets?.includes(o.id)) list.push({ label: o.label, kind: '의뢰 목표', x: o.x, y: o.y, quest: true, mark: 'sign' });
     }
-    for (const n of S.npcs) if (n.talk) list.push({ label: n.name, kind: DATA.npcs[n.kind] ? '상인·의뢰' : '주민', npc: n, x: n.x, y: n.y, r: 22, quest: goal?.npc === n.kind, mark: 'npc' });
+    for (const n of S.npcs) if (n.talk) list.push({ label: n.name, kind: npcDefinition(n.kind) ? (M.forest ? '의뢰' : '상인·의뢰') : '주민', npc: n, x: n.x, y: n.y, r: 22, quest: goal?.npc === n.kind, mark: 'npc' });
     for (const e of M.exits || []) list.push({ label: e.label || MAPS[e.to]?.name, kind: '출입구 · ' + (MAPS[e.to]?.name || '여행 안내'), exit: e, x: e.x + e.w / 2, y: e.y + e.h / 2, quest: goal?.region === e.to, mark: 'exit' });
     return list.sort((a, b) => (b.quest - a.quest));
   }
@@ -101,10 +103,11 @@ export class Travel {
     const P = this.app.progress, t = P?.quest.tracked();
     if (!t) return null;
     if (t.offer || t.s?.st === 'done') return { npc: t.q.giver, label: t.q.title };
-    const ready = P.quest.forNpc(t.q.giver).some(o => o.kind === 'turnin');
+    const ready = P.quest.forNpc(t.q.giver).some(o => o.id === t.id && o.kind === 'turnin');
     if (ready) return { npc: t.q.giver, label: t.q.title + ' · 보고' };
     if (t.q.type === 'talk') return { npc: t.q.npc, label: t.q.title };
-    if (t.q.type === 'kill') return { region: regionOfMonster(t.q.mon) || 'ruins', label: t.q.title };
+    if (t.q.type === 'interact') return { region: t.q.region, targets: t.q.targets.filter(id => !t.s.targets?.includes(id)), label: t.q.title };
+    if (t.q.type === 'kill') return { region: t.q.region || regionOfMonster(t.q.mon) || 'ruins', label: t.q.title };
     if (t.q.type === 'dispel' || t.q.type === 'collect') return { region: 'ruins', label: t.q.title };
     return { npc: t.q.giver, label: t.q.title };
   }
@@ -260,7 +263,8 @@ export class Travel {
     }
     if (M.gate && S.gateClosed) { const [x, y] = L.p(M.gate.x, M.gate.y); g.fillStyle = '#d0605a'; g.fillRect(x, y, M.gate.w * L.s, Math.max(2, M.gate.h * ZK * L.s)); }
     for (const o of M.interacts || []) {
-      const quest = o.bld && goal?.npc === o.bld.npc;
+      const quest = (o.bld && goal?.npc === o.bld.npc) || goal?.targets?.includes(o.id);
+      if (o.objective && !quest) continue;
       const [x, y] = L.p(o.x, o.y), r = (quest ? 3 : 2.2) * u;
       g.fillStyle = quest ? '#f0d48c' : '#c8b784'; g.fillRect(x - r, y - r, r * 2, r * 2);
       if (big && o.bld) { g.font = '11px "Noto Sans KR",sans-serif'; g.fillStyle = '#eee9df'; g.textAlign = 'center'; g.fillText(o.bld.name, x, y - 7); }

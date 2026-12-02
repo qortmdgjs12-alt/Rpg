@@ -31,12 +31,13 @@ function heroVisualScale(jobId, candidate) {
 }
 function npcVisualScale(n, src) {
   if (src.kind === 'single') return .60;
-  if (src.kind === 'sheet') return NPC_SHEET_SCALE[n.kind] ?? (src.img.width >= 576 ? .66 : .78);
+  if (src.kind === 'sheet') return NPC_SHEET_SCALE[n.spriteId || n.kind] ?? (src.img.width >= 576 ? .66 : .78);
   return NPC_PIXEL_SCALE[n.kind] ?? .95;
 }
 
 const { HERO_HURT_TIME } = HERO_CONST;
 const RAGE_TINT = new THREE.Color(1.4, .6, .5), HEAT_TINT = new THREE.Color(1.15, .95, .8), EMBER_A = new THREE.Color('#ff5a2a'), EMBER_B = new THREE.Color('#3a0606');
+const FOREST_ELITE_TINT = new THREE.Color(1.35, .86, .52);
 
 const HANMA_BASE = ['hd2d.gwiwang.base_candidate', 'hd2d.gwiwang.base_candidate_t'];
 const HANMA_MOTION = ['hd2d.gwiwang.motion', 'hd2d.gwiwang.motion_t'];
@@ -210,11 +211,12 @@ export function monFrame(m, tGame) {
    전용 시트(manifest 의 npc.sheet.<id>: grid anims idle/walk/hammer/heat/inspect)가 있으면 그 프레임을 쓰고,
    없으면 단일 전신 이미지에 임시 모션(흔들림·찌그러짐·3D 망치)을 입힌다. */
 function npcSource(n) {
-  const sheet = ASSETS.get('npc.sheet.' + (n.sheetId || n.kind));
-  if (sheet && sheet.src === 'file' && sheet.grid) return { kind: 'sheet', img: sheet.img, key: 'npc.sheet.' + (n.sheetId || n.kind) };
-  const single = ASSETS.get('npc.sprite.' + n.kind);
+  const sprite = n.spriteId || n.kind, key = 'npc.sheet.' + (n.sheetId || sprite);
+  const sheet = ASSETS.get(key);
+  if (sheet && sheet.src === 'file' && sheet.grid) return { kind: 'sheet', img: sheet.img, key };
+  const single = ASSETS.get('npc.sprite.' + sprite);
   if (single && single.img) { const pv = single.e.pivot || [single.img.width / 2, single.img.height - 1]; return { kind: 'single', img: single.img, f: { img: single.img, sx: 0, sy: 0, sw: single.img.width, sh: single.img.height, px: pv[0], py: pv[1] } }; }
-  const pp = pixelPerson(n.kind); return { kind: 'pixel', pp, img: pp.canvas };
+  const pp = pixelPerson(sprite); return { kind: 'pixel', pp, img: pp.canvas };
 }
 
 export class View {
@@ -357,12 +359,18 @@ export class View {
     const seen = new Set();
     for (const m of S.mons) {
       let a = this.actors.get(m.id);
+      const culled = m.encounter && !m.aggro && (m.x - H.x) ** 2 + (m.y - H.y) ** 2 > 600 ** 2;
+      if (culled) {
+        if (a) { a.root.visible = false; seen.add(m.id); }
+        continue;
+      }
       if (!a) {
         const img = m.boss ? ASSETS.get('boss.fenri').img : HD_MONS[m.kind] ? monFrame(m, S.tGame).f.img : ASSETS.get('wolf').img;
         a = new SpriteActor(img, { silhouette: m.boss ? '#ff6a4a' : '#a05050', blob: m.boss ? 1.6 * FENRI_SCALE * .9 : .55, scale: m.boss ? FENRI_SCALE : m.scale * 1.15, tilt: m.boss ? -.2 : -.3 });
         W.scene.add(a.root); this.actors.set(m.id, a);
       }
       seen.add(m.id);
+      a.root.visible = true;
       const { f: fr } = monFrame(m, S.tGame);
       a.setFrame(fr, m.face < 0);
       const p = this.wpos(m.x, m.y); a.root.position.copy(p);
@@ -379,7 +387,7 @@ export class View {
       const alpha = m.dead ? (m.boss ? (m.dead < 1.1 ? 1 : Math.max(0, 1 - (m.dead - 1.1) / .8)) : Math.max(0, 1 - m.dead / (m.crumbled ? .18 : .9))) : 1;
       if (m.dead && !m.boss) { a.root.position.y += Math.sin(Math.min(1, m.dead * 3) * Math.PI) * .35; a.tiltG.rotation.z = Math.min(1, m.dead * 2) * -m.face * .6; }
       a.setOpacity(alpha);
-      a.tint = m.rage && !m.boss ? RAGE_TINT : null;
+      a.tint = m.rage && !m.boss ? RAGE_TINT : m.elite && m.encounter ? FOREST_ELITE_TINT : null;
       a.baseEmissive = m.boss ? (m.rage ? .36 : .26) : .3;   // v4.4.4: 커진 펜리의 과한 번짐 억제
       a.update(dt);
       if (m.boss && m.rage && !m.dead && Math.random() < dt * 30 * this.fx.particleScale) this.fx.add.add({ x: p.x + (Math.random() - .5) * 3, y: p.y + Math.random() * 2.4, z: p.z + (Math.random() - .5), vx: 0, vy: 1.4, vz: 0, life: .7, s: .3, c0: EMBER_A, c1: EMBER_B, hdr: 2.5 });

@@ -3,6 +3,7 @@
 import { skillDisplay, AWAKEN_COMBAT } from './skill-display.js';
 import { jobArt, paintJobImage, paintMenu } from './ui-art.js';
 import { listAchievements } from './achievements.js';
+import { npcDefinition } from './moonshade-forest/content.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const number = value => Number(value).toLocaleString('ko-KR', { maximumFractionDigits: 1 });
@@ -103,7 +104,7 @@ export function renderProgress(ui) {
   sheet.classList.toggle('npcSheet', !character);
   document.getElementById('progressCrumb').textContent = character
     ? 'CHARACTER / ' + ui.job.name
-    : [document.getElementById('mapName')?.textContent, type === 'quest' ? DATA.npcs[definitions[options.id]?.giver]?.name : ''].filter(Boolean).join(' / ');
+    : [document.getElementById('mapName')?.textContent, type === 'quest' ? npcDefinition(definitions[options.id]?.giver)?.name : ''].filter(Boolean).join(' / ');
   for (const nav of sheet.querySelectorAll('[data-nav]')) nav.setAttribute('aria-current', nav.dataset.nav === type ? 'page' : 'false');
   const bag = inv.sorted(c.inv);
   const fighting = app.progress.inCombat();
@@ -162,11 +163,11 @@ export function renderProgress(ui) {
         return pick(id === chosen, 'quest-pick', id, `${tracked?.q === q && !tracked.offer ? '◆ ' : ''}${esc(q.title)}<small>${st.st === 'done' ? '완료' : '진행 중'}</small>`, q.main ? '메인' : '서브');
       });
       const q = definitions[chosen], st = chosen && c.quests[chosen];
-      const detail = q ? `<small class="eyebrow">${q.main ? '메인' : '서브'} 퀘스트 · ${esc(DATA.npcs[q.giver]?.name || '')}</small><h3 class="detailName">${esc(q.title)}</h3>
+      const detail = q ? `<small class="eyebrow">${q.main ? '메인' : '서브'} 퀘스트 · ${esc(npcDefinition(q.giver)?.name || '')}</small><h3 class="detailName">${esc(q.title)}</h3>
         <p>${esc(st.st === 'done' ? q.done || q.desc : q.desc)}</p>
         <p class="objective">${st.st === 'done' ? '완료' : '목표 · ' + esc(quest.objective(q, st))}</p>
         <p class="sectionNote">보상 · ${esc(rewardText(q))}</p>` : '<p class="sectionNote">진행 중인 퀘스트가 없어요.</p>';
-      const offer = tracked?.offer ? `<p class="sectionNote">${questType(tracked.q)} 다음 의뢰 · ${esc(tracked.q.title)} · ${esc(DATA.npcs[tracked.q.giver].name)}</p>` : '';
+      const offer = tracked?.offer ? `<p class="sectionNote">${questType(tracked.q)} 다음 의뢰 · ${esc(tracked.q.title)} · ${esc(npcDefinition(tracked.q.giver).name)}</p>` : '';
       return ledger('<h3>기록</h3>' + offer, rows(list), detail, 'questLedger');
     },
     quest: () => {

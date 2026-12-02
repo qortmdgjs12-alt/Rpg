@@ -93,7 +93,7 @@ export class FX {
     this.orbGeo = new THREE.SphereGeometry(1, 12, 8);
     this.sharedGeometry = new Set([this.ringGeo, this.discGeo, this.planeGeo, this.spikeGeo, this.domeGeo, this.bladeGeo, this.orbGeo]);
     this.sharedMaterials = new Set([this.rockMat, this.rockMatT]);
-    this.pools = { blade: [], orb: [] };
+    this.pools = { blade: [], orb: [], circleTele: [], rectTele: [] };
     this.debrisTransform = new THREE.Object3D();
     this.burstTex = this.makeBurst(); this.fangTex = this.makeFang();
     this.heroLightPulse = 0; this.flash = 0;
@@ -391,24 +391,30 @@ export class FX {
         return;
       }
       case 'tele': {
-        const t = e.tele, mat = teleMaterial(t.shape === 'rect' ? '#ff4a2a' : '#ff3a2a');
-        const m = new THREE.Mesh(this.planeGeo, mat);
+        const t = e.tele, rect = t.shape === 'rect';
+        const m = this.acquire(rect ? 'rectTele' : 'circleTele', () => {
+          const mat = teleMaterial(rect ? '#ff4a2a' : '#ff3a2a');
+          mat.uniforms.uRect.value = Number(rect);
+          const mesh = new THREE.Mesh(this.planeGeo, mat);
+          mesh.matrixAutoUpdate = !rect;
+          mesh.renderOrder = 4;
+          return mesh;
+        });
         const pos = this.wpos(t.x, t.y);
-        if (t.shape === 'circle') {
+        if (!rect) {
           const diameter = 2 * t.r * PX;
           m.scale.set(diameter, 1, diameter * ZK / (t.yScale ?? 1));
           m.position.set(pos.x, pos.y + .03, pos.z);
         } else {
-          mat.uniforms.uRect.value = 1;
           const ux = Math.cos(t.ang), uy = Math.sin(t.ang), len = t.len * PX, w = t.w * PX;
           // Transform both logical axes so diagonal strips match their hit geometry.
-          m.matrixAutoUpdate = false;
           m.matrix.set(ux * len, 0, -uy * w, pos.x + ux * len / 2,
             0, 1, 0, pos.y + .03,
             uy * len * ZK, 0, ux * w * ZK, pos.z + uy * len * ZK / 2,
             0, 0, 0, 1);
+          m.matrixWorldNeedsUpdate = true;
         }
-        m.renderOrder = 4; this.root.add(m); this.teles.set(t, m);
+        this.root.add(m); this.teles.set(t, m);
         return;
       }
       case 'heal': { const p = this.wpos(e.x, e.y); for (let i = 0; i < this.pc(20); i++) this.add.add({ x: p.x + rnd(-.4, .4), y: p.y + rnd(0, 1.5), z: p.z + rnd(-.2, .2), vx: 0, vy: rnd(.6, 1.6), vz: 0, life: .8, s: .25, c0: CP('#9ae08a'), c1: CP('#2a6a2a'), hdr: 2 }); return; }
