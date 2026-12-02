@@ -332,15 +332,23 @@ export class FX {
       }
       case 'tele': {
         const t = e.tele, mat = teleMaterial(t.shape === 'rect' ? '#ff4a2a' : '#ff3a2a');
-        let m;
-        if (t.shape === 'circle') { m = new THREE.Mesh(this.planeGeo, mat); const r = t.r * PX * 1.02; m.scale.set(r * 2, 1, r * 2); m.position.copy(this.wpos(t.x, t.y)); }
-        else {
-          mat.uniforms.uRect.value = 1; m = new THREE.Mesh(this.planeGeo, mat);
-          const dx = Math.cos(t.ang), dz = Math.sin(t.ang) * .944, a = Math.atan2(dz, dx), L = t.len * PX * Math.hypot(dx, dz), w = t.w * PX * 1.1;
-          const g = new THREE.Group(); g.position.copy(this.wpos(t.x, t.y)); g.rotation.y = -a; m.position.set(L / 2, 0, 0); m.scale.set(L, 1, w); g.add(m); m.renderOrder = 4; g.renderOrder = 4;
-          this.root.add(g); this.teles.set(t, g); g.userData.mat = mat; return;
+        const m = new THREE.Mesh(this.planeGeo, mat);
+        const pos = this.wpos(t.x, t.y);
+        if (t.shape === 'circle') {
+          const diameter = 2 * t.r * PX;
+          m.scale.set(diameter, 1, diameter * ZK / (t.yScale ?? 1));
+          m.position.set(pos.x, pos.y + .03, pos.z);
+        } else {
+          mat.uniforms.uRect.value = 1;
+          const ux = Math.cos(t.ang), uy = Math.sin(t.ang), len = t.len * PX, w = t.w * PX;
+          // Transform both logical axes so diagonal strips match their hit geometry.
+          m.matrixAutoUpdate = false;
+          m.matrix.set(ux * len, 0, -uy * w, pos.x + ux * len / 2,
+            0, 1, 0, pos.y + .03,
+            uy * len * ZK, 0, ux * w * ZK, pos.z + uy * len * ZK / 2,
+            0, 0, 0, 1);
         }
-        m.position.y += .03; m.renderOrder = 4; m.userData.mat = mat; this.root.add(m); this.teles.set(t, m);
+        m.renderOrder = 4; this.root.add(m); this.teles.set(t, m);
         return;
       }
       case 'heal': { const p = this.wpos(e.x, e.y); for (let i = 0; i < this.pc(20); i++) this.add.add({ x: p.x + rnd(-.4, .4), y: p.y + rnd(0, 1.5), z: p.z + rnd(-.2, .2), vx: 0, vy: rnd(.6, 1.6), vz: 0, life: .8, s: .25, c0: CP('#9ae08a'), c1: CP('#2a6a2a'), hdr: 2 }); return; }
@@ -445,8 +453,7 @@ export class FX {
     this.items = this.items.filter(it => { if (it.t >= it.life) { it.obj.removeFromParent(); disposeObj(it.obj); return false; } return true; });
     // 텔레그래프 진행도
     for (const [t, m] of this.teles) {
-      const mat = m.userData.mat || (m.children[0] && m.children[0].material);
-      if (mat) mat.uniforms.uP.value = Math.min(1, t.t / t.dur);
+      m.material.uniforms.uP.value = Math.min(1, t.t / t.dur);
       if (t.t >= t.dur + .1 || !sim.S.teles.includes(t)) { m.removeFromParent(); disposeObj(m); this.teles.delete(t); }
     }
     this.add.update(dt); this.norm.update(dt);

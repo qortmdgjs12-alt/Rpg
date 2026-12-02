@@ -72,13 +72,15 @@ const ARCA_COMBAT = (() => {
         boxFree(x, y, 5, 4) && !map.exits.some(e => x > e.x && x < e.x + e.w && y > e.y && y < e.y + e.h + 4));
     }
 
+    const spellCost = (key, build) => (ARCA_DATA.skills[key]?.cost || 0) * (build.infinite_tome ? .8 : 1);
+    const canAfford = (key, build = flags()) => hero().tg + 1e-9 >= spellCost(key, build);
+
     function cast(key, requested) {
       const h = hero(), skill = ARCA_DATA.skills[key], build = flags();
-      const cost = skill.cost * (build.infinite_tome ? .8 : 1);
-      if (h.tg + 1e-9 < cost) { toast('마력이 부족해요'); return; }
+      if (!canAfford(key, build)) { toast('마력이 부족해요'); return; }
       const target = key === 'W' ? blinkTarget() : key === 'Q' ? aim('Q', requested) : null;
       if (key === 'W' && Math.hypot(target.x - h.x, target.y - h.y) < 4) { toast('이 방향으로 도약할 수 없어요'); return; }
-      h.tg = Math.max(0, h.tg - cost);
+      h.tg = Math.max(0, h.tg - spellCost(key, build));
       h.cd[key] = skill.cd * cooldown(build);
       if (key === 'Q') armCast('q', target);
       else if (key === 'W') {
@@ -174,6 +176,7 @@ const ARCA_COMBAT = (() => {
       for (const p of effects.orbs) {
         const step = Math.min(dt, p.distance / 246);
         const next = sweep(p.x, p.y, p.x + p.vx * step, p.y + p.vy * step, (x, y) => boxFree(x, y, 1, 1));
+        if (api.clearLine && !api.clearLine(p, next)) { p.distance = 0; continue; }
         p.x = next.x; p.y = next.y; p.distance -= step * 246;
         if (!next.clear) { p.distance = 0; continue; }
         const target = world().mons.find(m => !protectedPhase(m) && within(m, p.x, p.y, p.radius + (m.boss ? 0 : 8 * m.scale)));
@@ -236,7 +239,7 @@ const ARCA_COMBAT = (() => {
       h.tg = Math.min(100, h.tg + mana * (1 + regen / 100));
     }
 
-    return { effects, reset, aim, basic, cast, tick, tempo, action, onHit };
+    return { effects, reset, aim, basic, cast, canAfford, tick, tempo, action, onHit };
   }
 
   return { create, powerScale, drain, cooldown, rangeScale };

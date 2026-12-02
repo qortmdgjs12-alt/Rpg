@@ -10,7 +10,7 @@ class Heap {
 }
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export function segmentFree(a,b,isFree,stride=3){if(!Number.isFinite(stride)||stride<=0||!a||!b||![a.x,a.y,b.x,b.y].every(Number.isFinite)||typeof isFree!=='function')return false;const n=Math.max(1,Math.ceil(distance(a,b)/stride));for(let i=0;i<=n;i++){const t=i/n;if(!isFree(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t))return false;}return true;}
-export function findRoute({bounds,isFree,start,goal,step=10,goalRadius=0,maxNodes=20000,maxGrid=50000}){
+export function findRoute({bounds,isFree,start,goal,step=10,goalRadius=0,maxNodes=20000,maxGrid=50000,acceptGoal=()=>true}){
   const fail=(reason,visited=0)=>({ok:false,reason,points:[],visited});
   if(!Array.isArray(bounds)||bounds.length!==4||!bounds.every(Number.isFinite)||!start||!goal||![start.x,start.y,goal.x,goal.y,step,goalRadius,maxNodes,maxGrid].every(Number.isFinite)||step<4||goalRadius<0||maxNodes<1||maxGrid<1||typeof isFree!=='function')return fail('invalid');
   const [x0,y0,x1,y1]=bounds;if(x1<x0||y1<y0)return fail('invalid');
@@ -19,8 +19,8 @@ export function findRoute({bounds,isFree,start,goal,step=10,goalRadius=0,maxNode
   if(!free(start.x,start.y))return fail('start-blocked');
   if(!goalRadius&&!free(goal.x,goal.y))return fail('goal-blocked');
   const canLine=(a,b)=>segmentFree(a,b,free,Math.min(3,step/3));
-  if(distance(start,goal)<=goalRadius)return {ok:true,points:[start],visited:0};
-  if(free(goal.x,goal.y)&&canLine(start,goal))return {ok:true,points:[start,goal],visited:0};
+  if(distance(start,goal)<=goalRadius&&acceptGoal(start))return {ok:true,points:[start],visited:0};
+  if(free(goal.x,goal.y)&&canLine(start,goal)&&acceptGoal(goal))return {ok:true,points:[start,goal],visited:0};
   const nx=Math.floor((x1-x0)/step)+1,ny=Math.floor((y1-y0)/step)+1,N=nx*ny;
   if(N>maxGrid)return fail('grid-budget');
   const point=i=>({x:x0+(i%nx)*step,y:y0+Math.floor(i/nx)*step});
@@ -31,8 +31,8 @@ export function findRoute({bounds,isFree,start,goal,step=10,goalRadius=0,maxNode
   for(let y=Math.max(0,sy-2);y<=Math.min(ny-1,sy+2);y++)for(let x=Math.max(0,sx-2);x<=Math.min(nx-1,sx+2);x++){const i=y*nx+x,p=point(i);if(walk(i)&&canLine(start,p)){g[i]=distance(start,p);heap.push({i,f:g[i]+h(p)});}}
   let visited=0,found=-1,exact=false;
   while(heap.length&&visited<maxNodes){const {i}=heap.pop();if(seen[i])continue;seen[i]=1;visited++;const p=point(i),d=distance(p,goal);
-    if(goalRadius>0&&d<=goalRadius){found=i;break;}
-    if(d<=step*1.5&&free(goal.x,goal.y)&&canLine(p,goal)){found=i;exact=true;break;}
+    if(goalRadius>0&&d<=goalRadius&&acceptGoal(p)){found=i;break;}
+    if(d<=step*1.5&&free(goal.x,goal.y)&&canLine(p,goal)&&acceptGoal(goal)){found=i;exact=true;break;}
     const ix=i%nx,iy=Math.floor(i/nx);
     for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const x=ix+dx,y=iy+dy;if(x<0||y<0||x>=nx||y>=ny)continue;const j=y*nx+x;if(seen[j]||!walk(j))continue;if(dx&&dy&&(!walk(iy*nx+x)||!walk(y*nx+ix)))continue;const q=point(j);if(!canLine(p,q))continue;const cost=g[i]+distance(p,q);if(cost<g[j]){g[j]=cost;prev[j]=i;heap.push({i:j,f:cost+h(q)});}}
   }
