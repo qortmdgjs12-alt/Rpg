@@ -394,6 +394,7 @@ export class View {
   smithMotion(n, a, talking, dt) {
     const hm = this.hammer; a.motion = false;
     const act = talking ? null : n.act?.kind;
+    this.forgeHeat(act, dt);
     if (act !== 'hammer') a.lastStrike = -1;
     if (act === 'hammer' && a.src.kind === 'sheet') {
       hm.visible = false; a.tint = null;
@@ -417,10 +418,24 @@ export class View {
       if (Math.random() < dt * 6) { const fp = this.W.anchors.forge; if (fp) this.fx.sparks(fp, 1, .3, 3, ['#ffd27a', '#ff6a20'], 2); }
     } else { hm.visible = false; a.tint = null; }
   }
+  /** v4.5.1 달군 쇠의 온도: 화로에서 데우는 동안 사라졌다가(1.0), 모루 위에서 두드리면 식는다. 화로 숯은 데울 때 밝아진다 */
+  forgeHeat(act, dt) {
+    const W = this.W; if (!W.hotIron) return;
+    W.ironHeat ??= .8;
+    if (act === 'heat') W.ironHeat = Math.min(1, W.ironHeat + dt * .6);
+    else W.ironHeat = Math.max(.15, W.ironHeat - dt * (act === 'hammer' ? .09 : .03));
+    const h = W.ironHeat;
+    W.hotIron.visible = act !== 'heat';
+    W.hotIron.material.color.setRGB(.35 + 2.0 * h, .08 + .9 * h * h, .05 + .28 * h * h);
+    W.coalBoost = (W.coalBoost ?? 2) + ((act === 'heat' ? 3.2 : 2.1) - (W.coalBoost ?? 2)) * Math.min(1, dt * 3);
+    if (W.strikeLight) W.strikeLight.intensity *= Math.pow(.0004, dt);
+  }
   anvilStrike(n) {
     const p = this.W.anchors.anvil;
     if (!p) return;
-    this.fx.sparks(p, n.face, 0, 15, ['#ffffff', '#ffd27a', '#ff7a2a'], 4.5);
+    const h = this.W.ironHeat ?? .8;
+    if (this.W.strikeLight) this.W.strikeLight.intensity = 3 * h;
+    this.fx.sparks(p, n.face, 0, Math.round(6 + 14 * h), ['#ffffff', '#ffd27a', '#ff7a2a'], 3 + 2.5 * h);
     this.fx.sprite(p.clone().add(new THREE.Vector3(0, .05, 0)), this.fx.burstTex, .57, '#ffd27a', .1);
     this.onStrike?.(p);
   }
@@ -449,7 +464,7 @@ export class View {
     tx = c.area ? clampTo(hp.x, c.area, hw) : Math.max(c.minX, Math.min(c.maxX, hp.x));
     tz = c.areaZ ? clampTo(hp.z, c.areaZ, hz) : Math.max(c.minZ, Math.min(c.maxZ, hp.z));
     if (W.scene.fog && W.fogBase) W.scene.fog.density = W.fogBase / Math.pow(this.zoom, .8);   // 멀어진 카메라만큼 안개를 옅게
-    const target = new THREE.Vector3(tx, hp.y * .6 + .9, tz + .6);
+    const target = new THREE.Vector3(tx, hp.y * .6 + .9 + (c.lookY || 0), tz + (c.lookZ ?? .6));   // v4.5.1: 실내는 뒤쪽 벽이 보이도록 시선을 뒤로
     if (a && !H.hitDone) {
       const landing = this.wpos(a.tx, a.ty);
       target.x = THREE.MathUtils.lerp(tx, landing.x, .34);

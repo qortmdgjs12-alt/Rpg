@@ -1,0 +1,54 @@
+// HD-2D v4.5.1 대장간 — CC0 에셋 로딩 · 셸/화로/진열대 구성 · 렌더 예산 · 대장장이 작업(가열·망치질) · 가림 페이드 · 충돌 보존 (실제 게임)
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const ORIGIN = process.env.ORIGIN || 'http://127.0.0.1:3000';
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const out = {};
+  for (const q of ['low', 'high']) {
+    const ctx = await b.newContext({ viewport: { width: 844, height: 390 } }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
+    await p.addInitScript(q => { localStorage.setItem('hd2dDemo.v4', JSON.stringify({ job: 'hanma', settings: { preset: q, sfx: false, fps: false, auto: false }, bench: [] })); localStorage.setItem('hd2dDemo.v4.sound', JSON.stringify({ mute: true, introSeen: true })); }, q);
+    await p.goto(ORIGIN + '/hd2d/?lab=1&map=smithy&job=hanma&q=' + q);
+    await p.waitForFunction(() => window.HD2D && !HD2D.busy && HD2D.sim.S.map?.id === 'smithy', null, { timeout: 120000 });
+    await p.waitForTimeout(1200);
+    const r = await p.evaluate(() => {
+      const W = HD2D.world, R = HD2D.engine.renderer; R.info.reset(); HD2D.engine.render(W.scene);
+      const names = new Set(); W.scene.traverse(o => { if (o.name?.startsWith('environment:v451/')) names.add(o.name.slice(17)); });
+      let pbr = 0; W.scene.traverse(o => { if (o.isMesh && o.material?.userData?.pbr) pbr++; });
+      return { v451: !!W.v451, models: [...names].sort(), pbr, calls: R.info.render.calls, tris: R.info.render.triangles, occluders: HD2D.view.occlusion.groups.length, env: !!W.scene.environment,
+        fallback: HD2D.environment.fallback.filter(f => f.includes('v451') || /rustic|cobblestone_floor|castle_brick|weathered/.test(f)) };
+    });
+    // 대장장이 작업 15초 관찰
+    const seen = new Set(); let heatHidden = true, hammerShown = true, strikes = 0;
+    for (let i = 0; i < 60; i++) {
+      const s = await p.evaluate(() => { const n = HD2D.sim.S.npcs[0], W = HD2D.world; return [n.act?.kind || n.st, W.hotIron.visible, W.strikeLight?.intensity || 0]; });
+      seen.add(s[0]); if (s[0] === 'heat' && s[1]) heatHidden = false; if (s[0] === 'hammer' && !s[1]) hammerShown = false; if (s[2] > .3) strikes++;
+      await p.waitForTimeout(250);
+    }
+    // 가림: 샹들리에 뒤 → 페이드, 탁 트인 곳 → 복귀
+    await p.evaluate(() => { const H = HD2D.sim.H; H.x = .4 / (1 / 34); H.y = -2.9 / (1 / 34 * 1.18); });
+    await p.waitForTimeout(1200);
+    const fade = await p.evaluate(() => HD2D.view.occlusion.fading);
+    await p.evaluate(() => { const H = HD2D.sim.H; H.x = -.2 / (1 / 34); H.y = 1.5 / (1 / 34 * 1.18); });
+    await p.waitForTimeout(1200);
+    const clear = await p.evaluate(() => HD2D.view.occlusion.fading);
+    out[q] = { ...r, acts: [...seen], heatHidden, hammerShown, strikes, fade, clear, errs };
+    await ctx.close();
+  }
+  await b.close();
+  console.log(JSON.stringify(out));
+  for (const q of ['low', 'high']) {
+    const r = out[q];
+    assert(r.v451 && r.env, q + ' v451 scene'); assert.deepEqual(r.fallback, []);
+    for (const m of ['wooden_handle_saber', 'antique_estoc', 'kite_shield', 'wooden_display_shelves_01', 'woodentable_03', 'wine_barrel_01', 'lantern_chandelier_01', 'pliers']) assert(r.models.includes(m), q + ' model ' + m);
+    assert(r.pbr >= 4, 'PBR surfaces');
+    assert(r.occluders >= 5);
+    assert(['heat', 'hammer'].every(a => r.acts.includes(a)), 'smith work cycle');
+    assert(r.heatHidden && r.hammerShown && r.strikes > 0);
+    assert(r.fade >= 1 && r.clear === 0, 'occlusion fade and restore');
+    assert.deepEqual(r.errs, []);
+  }
+  assert(out.low.tris <= 60000, 'low preset triangle budget ' + out.low.tris);
+  assert(out.high.tris <= 150000, 'high preset triangle budget ' + out.high.tris);
+  console.log(`HD-2D v4.5.1 smithy: CC0 models/PBR loaded, budgets low ${out.low.calls} calls/${out.low.tris} tris · high ${out.high.calls}/${out.high.tris}, smith heat/hammer cycle, occlusion fade/restore passed`);
+})().catch(e => { console.error(e); process.exit(1); });
