@@ -344,8 +344,8 @@ export const REGIONS = [MOONWOOD, MISTMARSH, IRONMINE, FROSTPASS];
 // 마을 남문: 지나가면 여행 안내(지역 선택). 기존 남쪽 담장 틈(-2.2~2.2 m)과 일치한다.
 TOWN.exits.push({ ...rect(-2.1, 12.45, 2.1, 13.4), to: 'regions', at: null, label: '남문 · 사냥터 길' });
 
-// v4.5.1 대장간 카메라 → v4.5.2(0.78배 줌아웃) → v4.6.1: 디오라마 공간감과 v4.6.0 소품 가독성 확보, 모바일 세로 상하 여백 해소
+// v4.5.1 대장간 카메라 → v4.5.2(0.78배 줌아웃) → v4.6.1(디오라마 공간감) → v4.7.0(기본 카메라 약 12% 확대로 캐릭터·소품 디테일 강조, 모바일 HUD·가림 유지)
 SMITHY.spriteEmissive = .16;   // v4.5.2: 화로의 주황·창의 푸른빛이 캐릭터 명암에 드러나도록 자체 발광을 낮춤
 SMITHY_LEGACY.spriteEmissive = SMITHY.spriteEmissive;
-Object.assign(SMITHY.cam, { lookZ: -.95, lookY: .52, portLookZ: -.15, portLookY: .55, fov: 32, wide: 10.6, width: 4.5, maxView: 18.4, portMaxH: 18.8, area: [-6.8, 6.8], areaZ: [-5.8, 7.2], dofBand: .40, dofBlur: .24 });
+Object.assign(SMITHY.cam, { lookZ: -.95, lookY: .52, portLookZ: -.15, portLookY: .55, fov: 32, wide: 9.45, width: 4.0, maxView: 16.4, portMaxH: 16.8, area: [-6.8, 6.8], areaZ: [-5.8, 7.2], dofBand: .40, dofBlur: .24 });
 export const MAPS = { town: TOWN, smithy: SMITHY, ...INTERIORS, ruins: RUINS, moonwood: MOONWOOD, mistmarsh: MISTMARSH, ironmine: IRONMINE, frostpass: FROSTPASS };

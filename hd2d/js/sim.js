@@ -11,6 +11,7 @@ import { SHADOW_JOB, createShadow, shadowDrain } from './shadow.js';
 import { createBerserker, hanmaJob, HANMA_BUILDS } from './berserker.js';
 import { findRoute, safePoint, walkCache } from './navigation.js';
 import { monDef } from './monsters.js';
+import { InputBasisLatch } from './dynamic-camera.js';
 export const DT = 1 / 60;
 const CC = globalThis.COMBAT_CORE;
 const { HERO_HURT: HERO_HURT_TIME } = CC.T;
@@ -86,13 +87,20 @@ export function createSim(opts = {}) {
     aim, hit: damage, free: (...a) => boxFree(...a), emit, later,
     wave: (w, origin) => { if (clearLine(origin, w)) S.waves.push(w); }, shake: shakeAdd, release: deq,
   });
+  const inputLatch = new InputBasisLatch();
+  const rotateManual = (ix, iy) => {
+    const yaw = inputLatch.yaw || 0;
+    if (Math.abs(yaw) < 1e-4) return [ix, iy];
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    return [ix * c + iy * s, -ix * s + iy * c];
+  };
   const isIron = () => job.id === 'ironblood', isArca = () => job.id === 'arca', isHanma = () => job.id === 'hanma', isShadow = () => job.id === 'heukyeong';
   const shadow = createShadow({ hero: () => H, state: () => S, flags: () => LEG, aim, damage,
     free: (...a) => boxFree(...a), inputDirection: () => {
       const { jx, jy, keys: K } = S.input;
       const x = Number(!!(K.ArrowRight || K.d)) - Number(!!(K.ArrowLeft || K.a));
       const y = Number(!!(K.ArrowDown || K.s)) - Number(!!(K.ArrowUp || K.w));
-      return x || y ? [x, y] : [jx, jy];
+      return rotateManual(...(x || y ? [x, y] : [jx, jy]));
     }, emit, release: deq });
   // 본편 ARCA_COMBAT 을 그대로 사용 — 판정·이펙트 데이터만 만들고 그리기는 렌더러 몫
   const arca = ARCA_COMBAT.create({
@@ -100,7 +108,7 @@ export function createSim(opts = {}) {
     scaleSkill: key => job.scaleSkill(key, S.lv), stats: () => liveStats(),
     damage: (...a) => damage(...a), moveBody: (...a) => moveBody(...a), boxFree: (x, y, hw, hh) => boxFree(x, y, hw, hh), clearLine: (a, b) => clearLine(a, b), dispel: m => dispel(m),
     direction: dir => DIRV[dir],
-    inputDirection: () => { const K = S.input.keys; return [S.input.jx + (+!!(K.ArrowRight || K.d)) - (+!!(K.ArrowLeft || K.a)), S.input.jy + (+!!(K.ArrowDown || K.s)) - (+!!(K.ArrowUp || K.w))]; },
+    inputDirection: () => { const K = S.input.keys; return rotateManual(S.input.jx + (+!!(K.ArrowRight || K.d)) - (+!!(K.ArrowLeft || K.a)), S.input.jy + (+!!(K.ArrowDown || K.s)) - (+!!(K.ArrowUp || K.w))); },
     toast: text => emit('toast', { text }),
     release: () => { H.st = 'idle'; deq(); },
   });
@@ -147,6 +155,7 @@ export function createSim(opts = {}) {
     H.x = x; H.y = y;
     { const p = spawnPoint(x, y, 5, 4); if (p) { H.x = p.x; H.y = p.y; } }
     H.safe = { x: H.x, y: H.y }; H.vx = H.vy = 0; H.st = 'idle'; H.dir = map.startDir || 'u'; H.queue = null; H.queuedPoint = null; H.action = null; H.shadowAction = null; H.stealth = 0; S.hitstop = S.slowT = S.shake = S.dark = 0;
+    inputLatch.reset(S.input.camYaw || 0);
     arca.reset();
     if (map.spawns) for (const s of progress ? progress.fieldSpawns(map.spawns, map) : map.spawns) {
       spawnMon(s.kind, s.lv, s.x, s.y, { zone: s, rage: s.rage });
@@ -288,7 +297,7 @@ export function createSim(opts = {}) {
   function startQ() { aim(); H.st = 'q'; H.t = 0; H.hitDone = false; H.cd.Q = job.skills.Q.cd * cdMul('Q'); emit('skill', { k: 'Q' }); }
   function startDash(skill) {
     if (!skill && H.dashCd > 0) return;
-    let dx = S.input.jx, dy = S.input.jy;
+    let [dx, dy] = rotateManual(S.input.jx, S.input.jy);
     if (skill || (!dx && !dy)) { aim(); [dx, dy] = DIRV[H.dir]; }
     const d = Math.hypot(dx, dy) || 1;
     H.st = 'dash'; H.t = 0; H.ddx = dx / d; H.ddy = dy / d; H.skillDash = skill; H.dashHit = new Set(); H.inv = skill && isIron() ? CC.T.IRON.INV_SKILL : CC.T.HANMA.INV;
@@ -454,12 +463,13 @@ export function createSim(opts = {}) {
     }
     updateNpcs(dt);
     if (H.dead) { H.dead += dt; return updateMons(dt); }
-    let mx = S.input.jx, my = S.input.jy; const K = S.input.keys;
-    // v4.4.4 길 안내: 수동 입력이 없을 때만 경로 추종 방향을 쓴다 (수동 입력이 항상 우선)
-    if (!mx && !my && S.input.nav) { mx = S.input.nav.jx; my = S.input.nav.jy; }
-    // WASD · 방향키 (대각선 포함, 키를 같이 누르면 합산 후 정규화)
+    const K = S.input.keys;
     const kx = (+!!(K.ArrowRight || K.d || K.D)) - (+!!(K.ArrowLeft || K.a || K.A)), ky = (+!!(K.ArrowDown || K.s || K.S)) - (+!!(K.ArrowUp || K.w || K.W));
-    if (kx || ky) { mx = kx; my = ky; }
+    const hasManual = !!(kx || ky || Math.hypot(S.input.jx, S.input.jy) > .01);
+    const rawX = (kx || ky) ? kx : S.input.jx, rawY = (kx || ky) ? ky : S.input.jy;
+    let [mx, my] = inputLatch.transform(hasManual ? rawX : 0, hasManual ? rawY : 0, S.input.camYaw || 0, dt);
+    // v4.4.4 길 안내: 수동 입력이 없을 때만 월드 좌표 경로 추종 방향을 쓴다 (수동 입력이 항상 우선)
+    if (!hasManual && S.input.nav) { mx = S.input.nav.jx; my = S.input.nav.jy; }
     const md = Math.hypot(mx, my); if (md > 1) { mx /= md; my /= md; }
     const s = liveStats(); const spd = BASE_MOVE_SPEED * (1 + s.move / 100) * (M.moveMul || 1);
     if (isShadow()) shadow.tick(dt);

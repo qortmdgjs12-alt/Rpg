@@ -1,5 +1,14 @@
 # 개발 기록
 
+## 2026-12-02 · HD-2D v4.7.0 — 다이내믹 카메라 시스템
+
+- 최신 `main`(`4fb13c1`, v4.6.3 / PR #39 달빛 마을 확장)에서 `feature/dynamic-camera` 브랜치를 생성해 작업했다.
+- **신규 모듈** (`hd2d/js/dynamic-camera.js`): 맵 비종속 `DynamicCameraRig`(Camera Zone · Camera Spline · 계층 우선순위 블렌딩 · 경계 히스테리시스 · 지수 보간 · 회전 각속도 상한 · 전투 중 회전 제한)과 `InputBasisLatch`(카메라 회전 중 키보드·모바일 조이스틱 이동 방향 안정화)를 구현했다. 향후 달그림자 숲(폭포·절벽·다리·계단·동굴)도 `camProfile` 선언만으로 재사용할 수 있도록 `makeZone`, `makeSpline`, `makeBridgeSpline`, `makeStairSpline` 헬퍼를 제공한다.
+- **달빛 마을 프로필** (`createTownCameraProfile`): `village-layout.js`의 `VILLAGE_DISTRICTS`, `VILLAGE_ROUTES`, `UPPER_STEPS`, `VILLAGE_BRIDGES`를 직접 연동해 ① 광장 넓은 시야(`zoomMul 1.12`), ② 상업 거리·대장간 골목 횡방향 이동감(`zoomMul 0.91~0.94`, 강한 좌우 선행 초점), ③ 개울 다리 줌아웃·개울 조망(`zoomMul 1.22~1.24`, `yaw -11.5°~-14°`), ④ 고지대 계단 가로→세로 전환(`yaw -9° → +26°`) 및 하행 시 아래 마을 선행 조망(`descend` 초점·높이·피치 보정), ⑤ 구역 이탈 시 기본 구도 복귀를 구현했다.
+- **카메라·입력 연동** (`hd2d/js/view.js`, `hd2d/js/sim.js`): `View.updateCamera`에 다이내믹 리드·회전·높이·피치·줌·전투 감지(`inCombat`)와 2D 스프라이트 원통형 빌보딩(`rotation.y = yaw`)을 연동했고, `sim.js`의 수동 키보드/조이스틱 입력만 `InputBasisLatch`로 변환해 카메라 회전 중 급격한 방향 꺾임을 방지했다(자동 길 안내 `nav`·가림 처리·심도·GPU 최적화·모바일 가로/세로 구도 유지).
+- **검증**: `node hd2d/tests/dynamic-camera.mjs`(Zone/Spline/계단 상·하행/경계 히스테리시스/구역 이탈 복귀/전투 제한/입력 래치/숲 재사용성)와 `node hd2d/tests/berserker.mjs` 통과. Playwright 실렌더(PC 1366×768 · 모바일 세로 390×844, `?q=high`, 오류 0건)에서 광장→상업 거리→다리→고지대 계단 상승→하행 연속 전환(`hd2d/screenshots/v470/camera_sequence.webp`)과 카메라 회전 중 키보드·조이스틱 방향 편차 `0°`를 확인했다.
+- **PR #40 보완**: ① 대장간 기본 카메라를 약 12% 확대(`maps.js` `SMITHY.cam`: `wide 10.6→9.45`, `width 4.5→4.0`, `maxView 18.4→16.4`, `portMaxH 18.8→16.8`)해 캐릭터·소품 디테일을 강화하고 모바일 HUD·실내 가림(5개 그룹) 유지를 확인했다(`smithy_pc.webp`, `smithy_mobile.webp`). ② `InputBasisLatch`에 `syncing` 상태를 추가해 의도적 방향 변경(>24°) 시 1프레임에서 멈추지 않고 `camYaw`까지 부드럽게 수렴하도록 수정했다(지속 입력 고정 유지). ③ `resolveCameraProfile`에서 `districts`·`routeGuides` 존재를 확인하도록 보강해 신규 마을 GLB 로딩 실패로 `TOWN_LEGACY` 폴백 시 확장 마을 전용 프로필이 적용되지 않음(`camProfile: null`)을 Playwright로 검증했다.
+
 ## 2026-12-02 · HD-2D v4.6.2 — 귀왕 HD 스프라이트·초상화 완성 및 적용
 
 - 최신 `main`(`67a49f4`, PR #35 GLB 로더 수정 포함)을 `feature/v4.6.2-gwiwang-sprites` 브랜치에 병합해 보존했다.
