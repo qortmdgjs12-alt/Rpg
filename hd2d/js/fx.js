@@ -13,11 +13,12 @@ const C = s => new THREE.Color(s);
 /** 입자용 색은 캐시해서 재사용 (매 프레임 Color 생성 → GC 끊김 방지). 읽기 전용으로만 쓴다 */
 const PC = new Map(), CP = s => { let c = PC.get(s); if (!c) { c = new THREE.Color(s); PC.set(s, c); } return c; };
 const TMP = new THREE.Color();
+const PARTICLE_DEFAULTS = { t: 0, g: 0, drag: 0, floor: null, c1: null, hdr: 1, a: 1, fadeIn: false, fade: 2, shrink: .5 };
 
 /** CPU 입자 묶음 (Points, 가변 크기·색·알파) */
 class Particles {
   constructor(cap, blending, tex) {
-    this.cap = cap; this.n = 0; this.p = [];
+    this.cap = cap; this.p = []; this.free = [];
     const g = new THREE.BufferGeometry();
     this.pos = new Float32Array(cap * 3); this.col = new Float32Array(cap * 4); this.size = new Float32Array(cap);
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
@@ -30,13 +31,23 @@ class Particles {
       fragmentShader: `uniform sampler2D map; varying vec4 vC; void main(){ vec4 t = texture2D(map, gl_PointCoord); float a = t.a * vC.a; if (a < .01) discard; gl_FragColor = vec4(vC.rgb * ${blending === THREE.AdditiveBlending ? 'a' : '1.'}, a); }`,
       transparent: true, depthWrite: false, blending,
     });
-    this.obj = new THREE.Points(g, this.mat); this.obj.frustumCulled = false; this.obj.renderOrder = 9; this.g = g;
+    this.obj = new THREE.Points(g, this.mat); this.obj.visible = false; this.obj.frustumCulled = false; this.obj.renderOrder = 9; this.g = g;
   }
-  add(o) { if (this.p.length >= this.cap) this.p.shift(); o.t = 0; this.p.push(o); }
+  add(o) {
+    const record = this.p.length === this.cap ? this.p.shift() : this.free.pop() || {};
+    Object.assign(record, PARTICLE_DEFAULTS, o);
+    this.p.push(record);
+  }
+  clear() {
+    for (const item of this.p) this.free.push(item);
+    this.p.length = 0;
+    this.g.setDrawRange(0, 0);
+    this.obj.visible = false;
+  }
   update(dt) {
     const P = this.p; let k = 0;
     for (let i = 0; i < P.length; i++) {
-      const o = P[i]; o.t += dt; if (o.t >= o.life) continue;
+      const o = P[i]; o.t += dt; if (o.t >= o.life) { this.free.push(o); continue; }
       o.vy -= (o.g || 0) * dt; if (o.drag) { const d = Math.pow(o.drag, dt * 60); o.vx *= d; o.vy *= d; o.vz *= d; }
       o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt;
       if (o.floor != null && o.y < o.floor) { o.y = o.floor; o.vy *= -.3; o.vx *= .5; o.vz *= .5; }
@@ -50,7 +61,12 @@ class Particles {
       this.size[i] = o.s * (1 - f * (o.shrink ?? .5));
     }
     this.g.setDrawRange(0, k);
-    for (const a of ['position', 'color4', 'psize']) this.g.attributes[a].needsUpdate = true;
+    this.obj.visible = k > 0;
+    if (k) for (const attr of Object.values(this.g.attributes)) {
+      attr.clearUpdateRanges();
+      attr.addUpdateRange(0, k * attr.itemSize);
+      attr.needsUpdate = true;
+    }
   }
 }
 
@@ -73,18 +89,59 @@ export class FX {
     this.planeGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     this.spikeGeo = new THREE.ConeGeometry(1, 1, 5); this.spikeGeo.translate(0, .5, 0);
     this.domeGeo = new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+    this.bladeGeo = new THREE.RingGeometry(.35, .62, 20, 1, -1.1, 2.2).rotateX(-Math.PI / 2);
+    this.orbGeo = new THREE.SphereGeometry(1, 12, 8);
+    this.sharedGeometry = new Set([this.ringGeo, this.discGeo, this.planeGeo, this.spikeGeo, this.domeGeo, this.bladeGeo, this.orbGeo]);
+    this.sharedMaterials = new Set([this.rockMat, this.rockMatT]);
+    this.pools = { blade: [], orb: [] };
+    this.debrisTransform = new THREE.Object3D();
     this.burstTex = this.makeBurst(); this.fangTex = this.makeFang();
     this.heroLightPulse = 0; this.flash = 0;
     this.particleScale = 1; this.blades = new Map(); this.magic = new Map(); this.guard = null;
   }
-  setScene(W) { this.W = W; W.scene.add(this.root); this.clear(); }
+  get particleCount() { return this.add.p.length + this.norm.p.length + this.debris.length; }
+  *cachedResources() {
+    yield* this.sharedGeometry;
+    yield* this.sharedMaterials;
+    yield this.burstTex;
+    yield this.fangTex;
+    for (const pool of Object.values(this.pools)) for (const mesh of pool) yield mesh.material;
+  }
+  get effectCount() {
+    let magic = 0;
+    for (const m of this.magic.values()) if (m !== true) magic++;
+    return this.teles.size + this.items.length + this.blades.size + magic + Number(!!this.guard);
+  }
+  acquire(kind, make) {
+    const mesh = this.pools[kind].pop() || make();
+    mesh.userData.fxPool = kind;
+    return mesh;
+  }
+  release(obj) {
+    obj.removeFromParent();
+    const pool = this.pools[obj.userData.fxPool];
+    if (pool && pool.length < 24) { pool.push(obj); return; }
+    obj.traverse(o => {
+      if (o.geometry && !o.isSprite && !this.sharedGeometry.has(o.geometry)) o.geometry.dispose();
+      if (o.material && !this.sharedMaterials.has(o.material)) o.material.dispose();
+    });
+  }
+  setScene(W) { this.clear(); this.W = W; W.scene.add(this.root); }
   clear() {
-    for (const it of this.items) it.obj.removeFromParent(); this.items = [];
-    for (const [, v] of this.teles) v.removeFromParent(); this.teles.clear();
-    this.add.p.length = 0; this.norm.p.length = 0; this.debris = [];
-    for (const m of (this.blades || new Map()).values()) m.removeFromParent(); this.blades = new Map();
-    for (const m of (this.magic || new Map()).values()) if (m !== true) m.removeFromParent(); this.magic = new Map();
-    if (this.guard) { this.guard.m.removeFromParent(); this.guard = null; }
+    for (const it of this.items) this.release(it.obj);
+    this.items.length = 0;
+    for (const m of this.teles.values()) this.release(m);
+    this.teles.clear();
+    this.add.clear(); this.norm.clear();
+    this.debris.length = 0;
+    this.debrisMesh.count = this.debrisMeshT.count = 0;
+    for (const m of this.blades.values()) this.release(m);
+    this.blades.clear();
+    for (const m of this.magic.values()) if (m !== true) this.release(m);
+    this.magic.clear();
+    if (this.guard) this.release(this.guard.m);
+    this.guard = null;
+    this.flash = this.heroLightPulse = 0;
   }
   wpos(x, y, h = 0) { const [X, Z] = toW(x, y); return new THREE.Vector3(X, (this.W ? this.W.map.heightAt(X, Z) : 0) + h * PX, Z); }
   pc(n) { return Math.max(1, Math.round(n * this.particleScale)); }
@@ -155,6 +212,7 @@ export class FX {
   }
   /** 절대방벽: 반투명 돔 + 정밀 방어 구간(0.22초)은 밝은 테두리 */
   guardDome(e) {
+    if (this.guard) this.release(this.guard.m);
     const dome = new THREE.Mesh(this.domeGeo, new THREE.MeshBasicMaterial({ color: C('#a8d8e0').multiplyScalar(1.6), transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     dome.renderOrder = 12; this.root.add(dome); this.guard = { m: dome, t: 0, dur: e.dur };
   }
@@ -166,28 +224,30 @@ export class FX {
       const col = w.physical ? (w.awaken ? '#e94227' : '#a88e79') : w.col;
       let m = this.blades.get(w);
       if (!m) {
-        const g = new THREE.RingGeometry(.35, .62, 20, 1, -1.1, 2.2); g.rotateX(-Math.PI / 2);
-        m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: C(col).multiplyScalar(w.physical ? 1.6 : 3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-        m.renderOrder = 13; m.scale.setScalar(w.w / 23 * 1.6); this.root.add(m); this.blades.set(w, m);
+        m = this.acquire('blade', () => new THREE.Mesh(this.bladeGeo,
+          new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })));
+        m.material.color.set(col).multiplyScalar(w.physical ? 1.6 : 3);
+        m.renderOrder = 13; m.scale.setScalar(w.w / 23 * 1.6);
+        this.root.add(m); this.blades.set(w, m);
       }
       m.position.copy(this.wpos(w.x, w.y, w.physical ? 5 : 20)); m.rotation.y = -Math.atan2(w.vy * ZK, w.vx); m.material.opacity = 1 - Math.pow(w.t / w.life, 2);
       if (w.physical && Math.random() < .4 * this.particleScale) this.dust(m.position, 2);
       else if (!w.physical && Math.random() < .7) this.add.add({ x: m.position.x, y: m.position.y, z: m.position.z, vx: 0, vy: .5, vz: 0, life: .3, s: .25, c0: CP(col), hdr: 2.5 });
     }
-    for (const [w, m] of this.blades) if (!live.has(w)) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); this.blades.delete(w); }
+    for (const [w, m] of this.blades) if (!live.has(w)) { this.release(m); this.blades.delete(w); }
     // 절대방벽 돔: 영웅을 따라다님
     if (this.guard) {
       const G = this.guard, H = sim.H; G.t += 1 / 60;
       G.m.position.copy(this.wpos(H.x, H.y)); const k = Math.min(1, G.t / .12);
       G.m.scale.set(1.1 * k, 1.5 * k, .9 * k); G.m.material.opacity = H.parry > 0 ? .55 : H.guard > 0 ? .22 : 0;
-      if (H.guard <= 0) { G.m.removeFromParent(); G.m.material.dispose(); this.guard = null; }
+      if (H.guard <= 0) { this.release(G.m); this.guard = null; }
     }
     // 아르카: 마력탄(구체)·중력장·시간 왜곡(지면 원)·섬광
     const E = S.magic; if (!E) return;
     const seen = new Set();
     const get = (o, make) => { seen.add(o); let m = this.magic.get(o); if (!m) { m = make(); this.root.add(m); this.magic.set(o, m); } return m; };
     for (const o of E.orbs) {
-      const m = get(o, () => { const s = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: C('#c8a8ff').multiplyScalar(3) })); s.renderOrder = 13; return s; });
+      const m = get(o, () => { const s = this.acquire('orb', () => new THREE.Mesh(this.orbGeo, new THREE.MeshBasicMaterial({ color: C('#c8a8ff').multiplyScalar(3) }))); s.renderOrder = 13; return s; });
       m.position.copy(this.wpos(o.x, o.y, 26)); m.scale.setScalar(o.radius * PX * .8);
       this.add.add({ x: m.position.x, y: m.position.y, z: m.position.z, vx: 0, vy: .3, vz: 0, life: .35, s: .35, c0: CP('#ba92f7'), c1: CP('#3a1a6a'), hdr: 2.5 });
     }
@@ -207,7 +267,7 @@ export class FX {
         else { this.sprite(p, this.burstTex, f.radius * PX * 2.5, f.meteor ? '#ffb070' : '#ba92f7', .3, { grow: .5 }); this.ring(this.wpos(f.x, f.y), .2, f.radius * PX * 1.3, f.meteor ? ['#ffe0b0', '#ff7a2a', '#5a1a0a'] : ['#ede6ff', '#ba92f7', '#3a1a6a'], .35); if (f.meteor || f.radius > 20) { this.debrisBurst(p, 10, f.meteor, 1); this.flash = Math.max(this.flash, .12); } }
       }
     }
-    for (const [o, m] of this.magic) if (!seen.has(o)) { if (m !== true) { m.removeFromParent(); if (m.material.dispose) m.material.dispose(); } this.magic.delete(o); }
+    for (const [o, m] of this.magic) if (!seen.has(o)) { if (m !== true) this.release(m); this.magic.delete(o); }
   }
 
   /** 셰이더 예열: 전투 이펙트 재질을 지역 진입 시 미리 컴파일해 첫 타격 때의 끊김을 없앤다 */
@@ -450,15 +510,15 @@ export class FX {
       it.t += dt; if (it.t < 0) continue; it.obj.visible = true;
       const k = Math.min(1, it.t / it.life); it.update(k);
     }
-    this.items = this.items.filter(it => { if (it.t >= it.life) { it.obj.removeFromParent(); disposeObj(it.obj); return false; } return true; });
+    this.items = this.items.filter(it => { if (it.t >= it.life) { this.release(it.obj); return false; } return true; });
     // 텔레그래프 진행도
     for (const [t, m] of this.teles) {
       m.material.uniforms.uP.value = Math.min(1, t.t / t.dur);
-      if (t.t >= t.dur + .1 || !sim.S.teles.includes(t)) { m.removeFromParent(); disposeObj(m); this.teles.delete(t); }
+      if (t.t >= t.dur + .1 || !sim.S.teles.includes(t)) { this.release(m); this.teles.delete(t); }
     }
     this.add.update(dt); this.norm.update(dt);
     // 파편
-    const D = this.debris, o = new THREE.Object3D(); let a = 0, b = 0;
+    const D = this.debris, o = this.debrisTransform; let a = 0, b = 0;
     for (const d of D) {
       d.t += dt; d.vy -= 18 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; d.rx += d.vr * dt;
       if (d.y < d.floor + .05) { d.y = d.floor + .05; d.vy *= -.35; d.vx *= .6; d.vz *= .6; d.vr *= .6; }
@@ -472,4 +532,3 @@ export class FX {
     this.flash = Math.max(0, this.flash - dt * 3); this.heroLightPulse = Math.max(0, this.heroLightPulse - dt * 1.5);
   }
 }
-function disposeObj(o) { o.traverse(c => { if (c.material && !c.material.userData.shared && c.material !== undefined) { if (c.material.dispose && c.material.type !== 'MeshStandardMaterial') c.material.dispose(); } if (c.isLineSegments) c.geometry.dispose(); }); }

@@ -209,8 +209,13 @@ export class View {
   syncShots(S, W, t) {
     const pool = this.shotPool ||= [];
     const shots = S.shots || [];
+    while (pool.length > Math.max(shots.length, 32)) pool.pop().removeFromParent();
+    if (shots.length && !this.shotGeo) {
+      this.shotGeo = new THREE.SphereGeometry(1, 10, 8);
+      this.shotMats = [[.8, 1.8, .4], [1.1, .7, 2.2]].map(rgb => new THREE.MeshBasicMaterial({ color: new THREE.Color(...rgb) }));
+    }
     while (pool.length < shots.length) {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      const m = new THREE.Mesh(this.shotGeo, this.shotMats[0]);
       m.renderOrder = 6; pool.push(m);
     }
     pool.forEach((m, i) => {
@@ -219,10 +224,17 @@ export class View {
       if (m.parent !== W.scene) W.scene.add(m);
       const p = this.wpos(o.x, o.y); m.position.set(p.x, p.y + (o.orb ? 1.1 : .6) + Math.sin(t * 12 + i) * .05, p.z);
       m.scale.setScalar((o.orb ? .26 : .16) * (1 + Math.sin(t * 20) * .1));
-      m.material.color.setRGB(...(o.orb ? [1.1, .7, 2.2] : [.8, 1.8, .4]));
+      m.material = this.shotMats[Number(!!o.orb)];
     });
   }
+  *cachedResources() {
+    if (this.shotGeo) { yield this.shotGeo; yield* this.shotMats; }
+    for (const actor of [this.hero, ...this.actors.values(), ...this.npcActors.values()]) {
+      if (actor?.texCache) yield* actor.texCache.values();
+    }
+  }
   setWorld(W, sim) {
+    for (const shot of this.shotPool || []) shot.removeFromParent();
     for (const a of this.actors.values()) a.dispose(); this.actors.clear();
     this.hammer?.removeFromParent();
     for (const a of this.npcActors.values()) a.dispose(); this.npcActors.clear();

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TX from './textures.js';
+import { batchWorldMeshes } from './world-batching.js';
 import { bindSurface, environmentTexture, placeModel } from './environment.js';
 import { U, flameMaterial, swayMaterial, WaterReflectorShader, ambientPoints } from './shaders.js';
 import { TOWN, TOWN_LAMPS, TOWN_TREES, TOWN_PROPS, TOWN_PUDDLES, SMITHY, RUINS, RUIN_COLS, INTERIORS, REGIONS } from './maps.js';
@@ -942,24 +943,7 @@ function buildRegion(R) {
 }
 
 export function batchStatic(W) {
-  const skip = new Set(); for (const g of [...W.sway, ...W.flags]) g.traverse(o => skip.add(o));
-  const groups = new Map(), victims = [];
-  W.scene.updateMatrixWorld(true);
-  W.scene.traverse(o => {
-    if (!o.isMesh || o.isInstancedMesh || skip.has(o) || o.userData.dynamic || o.renderOrder) return;
-    if (Array.isArray(o.material) || o.material.isShaderMaterial || o.material.transparent || o.material.vertexColors) return;
-    if (o.parent && (o.parent.isSprite)) return;
-    const key = o.material.uuid + (o.castShadow ? 'c' : '') + (o.receiveShadow ? 'r' : '') + ':' + o.layers.mask;
-    let geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
-    for (const n of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(n)) geo.deleteAttribute(n);
-    if (!geo.attributes.uv) return; geo.applyMatrix4(o.matrixWorld);
-    if (!groups.has(key)) groups.set(key, { mat: o.material, cast: o.castShadow, recv: o.receiveShadow, layerMask: o.layers.mask, geos: [] });
-    groups.get(key).geos.push(geo); victims.push(o);
-  });
-  for (const o of victims) o.removeFromParent();
-  let n = 0;
-  for (const g of groups.values()) { const geo = mergeGeometries(g.geos, false); if (!geo) continue; const m = new THREE.Mesh(geo, g.mat); m.castShadow = g.cast; m.receiveShadow = g.recv; m.layers.mask = g.layerMask; m.matrixAutoUpdate = false; W.scene.add(m); n++; }
-  W.batched = { merged: victims.length, into: n };
+  W.batched = batchWorldMeshes(W);
   // 반사 제외 레이어: 입자·식생 인스턴스·빛기둥
   const shafts = new Set(W.shafts);
   W.scene.traverse(o => { if (o.isPoints || (o.isInstancedMesh && o.material === M.flower) || shafts.has(o)) o.layers.set(1); });
