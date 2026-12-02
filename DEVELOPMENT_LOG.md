@@ -657,3 +657,29 @@ Chromium SwiftShader, 같은 머신과 뷰포트 844×390@1, 카메라 33°·시
 - 손작업 2× HD 스프라이트 시트는 미제작(`HD2D_SPRITE_SPEC.md` 3절 규격에 따라 `assets/hd2d/sprites-hd/`에 교체 가능).
 - 기존 `hd2d/js/environment.js` 71행(`modelIds.map(loadModel)`)에서 배열 인덱스가 2번째 인자(`file`)로 전달되어 v4.1 기본 GLB 14종이 절차 생성 폴백으로 동작하는 기존 버그가 확인됐다(v4.5.1 이후 `main`에도 동일 존재, 이번 통합 범위 밖이므로 별도 이슈로 분리 권장).
 - 대장간 활성 월드의 134.4 MiB 추정치는 4종 1024px PBR(48.0 MiB)과 17종 GLB 텍스처(81.3 MiB)에 기인하며, 퇴출 시 정상 해제되나 실기기 저메모리 환경에서 활성 중 피크 절감이 필요하면 압축 텍스처(KTX2/BasisU) 또는 에셋별 해상도 검토가 필요하다(화질 저하 없는 범위에서 후속 진행).
+
+## 2026-12-02 · HD-2D v4.6.0 대장간 그래픽 정교화 (`feature/v4.6.0-smithy-detail`)
+
+> 기준 `main` `54eb535`(v4.5.3). 대장간 환경 그래픽만 다뤘다. 귀왕·NPC·플레이어 크기·카메라·`GAME_SCALE`·다른 건물·전투·UI·`environment.js` 의 기존 GLB 로더 버그는 건드리지 않았다.
+
+### 제작 방식
+- **Blender(`bpy` 헤드리스)로 직접 제작** — 화로·모루+그루터기·풀무·담금질 수조·작업대·숫돌·선반 2종·갑옷 거치대 2종·무기 진열벽·주문 카운터·대기 벤치·통 3종·상자 3종·장작·숯 자루·창·간판·배너·도구판 등 33종을 GLB 한 개(`assets/hd2d/v460/models/smithy_v460.glb`)로 내보냈다(`hd2d/tools/blender/`). 모든 모서리에 베벨, 손으로 만든 느낌의 정점 흔들림, 월드 크기 기준 UV, 나뭇결 방향.
+- **공용 재질 한 벌**(`hd2d/js/smithy-kit.js`): GLB 의 재질 이름 → 공용 재질(Poly Haven CC0 텍스처를 팔레트에 맞춰 보정한 512 px 한 벌). 재질 수가 적어 `batchStatic` 이 소품 전체를 재질별로 병합한다(드로콜 177 → 176).
+- 접지감·사용 흔적(`hd2d/js/smithy-decals.js`): 접촉 그림자를 사각 데칼 2메시로 합침(실시간 그림자 추가 없음), 화로 앞 검댕·모루 둘레 쇠비늘·작업대 톱밥 데칼(저사양에서 숨김), 칼날 모양의 달궈지는 쇠(칼끝이 가장 뜨겁다).
+- 애니메이션 연동: 풀무 몸통은 대장장이 가열(`coalBoost`)에 맞춰 빠르고 깊게 펌프질, 숫돌 바퀴는 대장장이가 `inspect` 할 때 돌고 관성으로 선다(`view.js` 의 `forgeHeat` 가 `W.smithAct` 를 기록). 망치질 기준점 `anvil_top` 은 GLB 의 Empty 노드에서 읽는다(높이 1.41 m, 기존과 같은 높이).
+- 충돌(`maps.js`): 풀무·주문 카운터·숫돌·대기 벤치·장작 더미 추가, 석탄 더미 충돌 제거. 대장장이 경로(`path`) 11개 구간이 새 충돌과 겹치지 않음을 계산으로 확인.
+- 기존 CC0 소품 재활용: `antique_estoc`·`ornate_war_hammer`·`sledgehammer_01`·`hatchet`(무기벽 낮은 선반), 양동이·의자·등불·샹들리에. 쓰지 않게 된 v4.5.1 GLB 9종과 벽돌·판자 PBR 2종은 로드에서 뺐다(파일은 보존).
+- 외부 에셋: Sketchfab 은 로그인 필요 + 네트워크 정책으로 차단, Quaternius·ambientCG 도 접근 불가 → 같은 용도를 Blender 로 직접 제작(자세한 판정은 `assets/hd2d/v460/CREDITS.md` 4절).
+
+### 검증 결과
+- 노드 회귀 7종 + (`CHROMIUM`/`HD2D_TEST_ORIGIN` 지정) `audio-v442`·`ui-art-v431`·`ui-v43` 통과. 브라우저 회귀 `performance-v452`·`render-v452`·`mobile-v446`·`regions-v445`·`navigation-v444`·`sprites-v452`·`smithy-v451`(v4.6.0 소품 검증으로 갱신)·`combat-v447.playwright` 통과.
+- GPU 리소스: 대장간 4회 재진입에서 텍스처 70·지오메트리 88·87.9 MiB(low) 불변, `WEBGL_lose_context` 손실→복구 후 정상 렌더. 
+- 성능(SwiftShader, 844×390 DPR 1): [hd2d/perf/v460-smithy-bench.md](hd2d/perf/v460-smithy-bench.md). 드로콜 177→176, 삼각형 +14~18%, 추정 리소스 -19~-35%.
+- 캡처: `hd2d/screenshots/v460/{before,after}/` (PC 1366×768 · 모바일 가로 844×390 · 세로 390×844 · low/mid/high).
+
+### 남은 문제
+- 실기기(iPhone/Android) FPS·발열·실제 GPU 메모리는 미측정(SwiftShader 상대 비교만). 삼각형은 mid/high 에서 참고 상한 10만을 약 2.8% 초과.
+- `smithy_v460.glb` 는 2.4 MB(비압축)다. KTX2/Meshopt/Draco 는 전역 로더 변경이 필요해 이번엔 도입하지 않았다(후속: 압축 텍스처·메시 최적화).
+- 무기벽의 CC0 무기는 사실적 텍스처라 직접 제작 무기와 결이 조금 다르다. 방패 문장(달·늑대)은 단순화한 형상이다.
+- 이번에 쓰지 않게 된 v4.5.1 파일(`woodentable_03` 등 9종 + PBR 2종)이 저장소에 남아 있다(후속 정리 후보).
+- 기존 문제(미조사): 콘솔 404 리소스 로드 경고가 `main` 에서도 같은 조건에서 나온다. `hd2d/tests/{audio-v442,ui-art-v431,ui-v43}.mjs` 는 `chromium` 이 PATH 에 있고 3013 포트 서버를 가정한다.

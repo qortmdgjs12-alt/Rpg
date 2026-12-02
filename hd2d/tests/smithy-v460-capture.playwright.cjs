@@ -18,7 +18,7 @@ const POINTS = {
   overview: [0.2, 0.8, 1.0, 40],
   'close-forge': [-3.4, -1.9, .9, 38], 'close-anvil': [-0.5, 0.2, .9, 38], 'close-bench': [2.8, 1.2, .9, 38],
   'close-shelf': [2.7, -2.4, .9, 38], 'close-display': [4.3, -0.4, .9, 38], 'close-counter': [2.6, -0.2, .9, 38],
-  work: [-0.6, 0.5, null, null, 'work'], hammer: [-0.6, 0.5, null, null, 'hammer'],
+  'close-pelt': [-2.4, 2.2, .7, 40], work: [-0.6, 0.5, null, null, 'work'], hammer: [-0.6, 0.5, null, null, 'hammer'],
 };
 const pts = arg('pts', 'entrance,anvil,bench,display').split(',');
 const FORMATS = {

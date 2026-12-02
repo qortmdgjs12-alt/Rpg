@@ -826,7 +826,7 @@ export function buildSmithy() {
   const motes = ambientPoints({ count: 40, mode: 'mote', box: [11, 3.4, 8], size: .16, colors: ['#ffb070', '#e8a060'], tex: TX.softDot() });
   sc.add(motes); W.particles.push(motes);
   // 담금질 물: 반사 패스 없이 광택 재질만 (모바일 비용 — 반사면은 방 전체를 한 번 더 그린다)
-  for (const s of W.waterSpots) { const wm = mesh(new THREE.PlaneGeometry(s.w, s.d), new THREE.MeshStandardMaterial({ color: 0x0c0a0e, roughness: .05, metalness: .6 }), s.x, s.y, s.z, { rx: -Math.PI / 2, cast: false }); sc.add(wm); }
+  for (const s of W.waterSpots) { const wm = mesh(new THREE.PlaneGeometry(s.w, s.d), new THREE.MeshStandardMaterial({ color: 0x1b2a3f, roughness: .06, metalness: .35 }), s.x, s.y, s.z, { rx: -Math.PI / 2, cast: false }); sc.add(wm); }
   // 금속(금속성 ≥ 0.3 또는 금속성 맵) 재질만 큐브 반사를 받는다 (전역 공용 M.* 재질은 제외해 다른 월드 오염 방지)
   const sharedMats = new Set(Object.values(M));
   sc.traverse(o => {

@@ -18,7 +18,7 @@ const DEFS = {
 };
 const FLAT = {   // 텍스처 없는 재질
   brass: { color: 0xc89a4a, rough: .34, metal: .85, env: true }, paper: { color: 0xd8c8a0, rough: 1 }, ceramic: { color: 0x7a4e34, rough: .55 },
-  water: { color: 0x0c0a0e, rough: .05, metal: .6, env: true }
+  water: { color: 0x1b2a3f, rough: .06, metal: .35, env: true }
 };
 
 function build() {
@@ -30,7 +30,7 @@ function build() {
   for (const [name, d] of Object.entries(FLAT)) {
     L[name] = new THREE.MeshStandardMaterial({ color: d.color, roughness: d.rough, metalness: d.metal ?? 0 }); L[name].name = name;
   }
-  L.fur = L.burlap.clone(); L.fur.color.set(0x6c6862); L.fur.name = 'fur'; L.fur.userData.v460 = { id: 'burlap', normal: .6 };   // 늑대 가죽: 자루 직조 텍스처에 회색 곱
+  L.fur = L.burlap.clone(); L.fur.color.set(0x4a4540); L.fur.name = 'fur'; L.fur.userData.v460 = { id: 'burlap', normal: .6 };   // 늑대 가죽: 자루 직조 텍스처에 회색 곱
   // 천: 회색조 린넨에 색을 곱한다 (같은 텍스처 공유)
   for (const [name, color] of [['cloth_red', 0x8c1a16], ['cloth_blue', 0x1f3a6e]]) {
     const m = new THREE.MeshStandardMaterial({ map: tex('cloth_diff'), color, roughness: .95, side: THREE.DoubleSide }); m.name = name;
