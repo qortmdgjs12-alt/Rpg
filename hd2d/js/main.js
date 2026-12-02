@@ -443,8 +443,8 @@ const App = {
     const awake = visibleAwake(this.sim.H), flash = this.fx.flash * (this.fx.reduced ? .22 : 1);
     const camCfg = this.sim.S.map.cam;
     g.uFocus.value = this.view.focusY ?? .5;
-    g.uBand.value = camCfg.dofBand ?? (this.ui.land ? .34 : .26);
-    g.uBlur.value = camCfg.dofBlur ?? .55;
+    g.uBand.value = camCfg.dofBand ?? (this.ui.land ? .38 : .34);
+    g.uBlur.value = camCfg.dofBlur ?? .30;
     g.uAwakeCol.value.set(...jobView(this.sim.job.id).edge);
     g.uDark.value = this.sim.S.dark;
     g.uAwake.value += ((awake ? 1 : 0) - g.uAwake.value) * Math.min(1, el * 4);

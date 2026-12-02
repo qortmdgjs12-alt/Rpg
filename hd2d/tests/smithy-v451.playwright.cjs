@@ -37,8 +37,8 @@ const ORIGIN = process.env.ORIGIN || 'http://127.0.0.1:3000';
     });
     await p.waitForFunction(() => window.smithWork.done, null, { timeout: 240000 });
     const { acts, heatHidden, hammerShown, strikes } = await p.evaluate(() => window.smithWork);
-    // 가림: 샹들리에 뒤 → 페이드, 탁 트인 곳 → 복귀 (v4.5.3 넓어진 0.78배 카메라 기준 위치)
-    await p.evaluate(() => { const H = HD2D.sim.H; H.x = .4 / (1 / 34); H.y = -3.8 / (1 / 34 * 1.18); });
+    // 가림: 앞쪽 목재 난간 뒤(이동 가능 위치) → 페이드, 탁 트인 곳 → 복귀 (v4.6.1 디오라마 카메라 기준)
+    await p.evaluate(() => { const H = HD2D.sim.H; H.x = -2.4 / (1 / 34); H.y = 4.0 / (1 / 34 * 1.18); });
     // 소프트웨어 렌더(고품질)는 프레임이 느려 카메라 추적이 늦다 → 고정 대기 대신 상태를 최대 8초 기다린다
     await p.waitForFunction(() => HD2D.view.occlusion.fading >= 1, null, { timeout: 8000 }).catch(() => {});
     const fade = await p.evaluate(() => HD2D.view.occlusion.fading);

@@ -17,6 +17,23 @@ import { SHADOW_TIMES } from './shadow.js';
 
 export const CAMERA_PITCHES = [33, 40, 50];
 
+// v4.6.1 시각적 비율: 환경·가구 대비 자연스러운 HD-2D 디오라마 스케일 (이동·충돌·공격 판정 및 몬스터·펜리 크기 불변)
+// 한마 유지로 70%(0.84)를 기준 축으로 삼고, 직업·NPC별 실제 도트 키와 체격 차이를 보존한다.
+export const HERO_SCALE = { hanma: .84, hanmaCandidate: .70, ironblood: .80, arca: .72, heukyeong: .78 };
+const HERO_LABEL_PX = { hanma: 66, hanmaCandidate: 66, ironblood: 63, arca: 63, heukyeong: 60 };
+const NPC_SHEET_SCALE = { smith: .72, guild: .66, chief: .66, shop: .63, alch: .63 };
+const NPC_PIXEL_SCALE = { guard: .94, villagerA: .95, villagerB: .95, villagerC: .95 };
+
+function heroVisualScale(jobId, candidate) {
+  if (jobId === 'hanma' && candidate) return HERO_SCALE.hanmaCandidate;
+  return HERO_SCALE[jobId] ?? .78;
+}
+function npcVisualScale(n, src) {
+  if (src.kind === 'single') return .60;
+  if (src.kind === 'sheet') return NPC_SHEET_SCALE[n.kind] ?? (src.img.width >= 576 ? .66 : .78);
+  return NPC_PIXEL_SCALE[n.kind] ?? .95;
+}
+
 const { HERO_HURT_TIME } = HERO_CONST;
 const RAGE_TINT = new THREE.Color(1.4, .6, .5), HEAT_TINT = new THREE.Color(1.15, .95, .8), EMBER_A = new THREE.Color('#ff5a2a'), EMBER_B = new THREE.Color('#3a0606');
 
@@ -248,17 +265,28 @@ export class View {
     // v4.5.3: 이전 맵의 NPC·몬스터 HD 시트와 GPU 텍스처를 버린다 (플레이어 시트만 유지) → 모바일 메모리 관리
     pruneHD(['hero', 'hero_t', 'hero.ironblood', 'hero.ironblood_t', 'hero.arca', 'hero.arca_t', 'hero.heukyeong', 'hero.heukyeong_t', 'hd2d.gwiwang.base_candidate', 'hd2d.gwiwang.base_candidate_t'].map(k => ASSETS.get(k)?.img), releaseBaseTexture);
     const hero = ASSETS.get('hero');
-    this.hero = new SpriteActor(hero.img, { silhouette: '#e8b860', readable: true, blob: .42 }); W.scene.add(this.hero.root);
+    this.hero = new SpriteActor(hero.img, { silhouette: '#e8b860', readable: true, blob: .34 }); W.scene.add(this.hero.root);
     this.hammer ??= this.makeHammer();
-    this.first = true;
+    this.first = true; this.zoom = 0; this.focusY = .5;
     for (const n of sim.S.npcs) {
       const src = npcSource(n);
-      const sc = src.kind === 'single' ? .78 : src.kind === 'sheet' && src.img.width >= 576 ? .90 : 1;
-      const a = new SpriteActor(src.img, { silhouette: '#8ab0ff', blob: .36, scale: sc }); a.src = src; W.scene.add(a.root);
+      const sc = npcVisualScale(n, src);
+      const blob = src.kind === 'pixel' ? .30 * sc : .38 * sc;
+      const a = new SpriteActor(src.img, { silhouette: '#8ab0ff', blob, scale: sc }); a.src = src; W.scene.add(a.root);
       if (src.kind === 'single') a.setFrame(src.f, false);
       if (n.kind === 'smith') { a.root.add(this.hammer); this.hammer.visible = false; }
       this.npcActors.set(n, a);
     }
+  }
+  heroLabelH() {
+    const key = this.jobId === 'hanma' && this.hanmaCandidate ? 'hanmaCandidate' : this.jobId;
+    return HERO_LABEL_PX[key] ?? 64;
+  }
+  npcLabelH(npc) {
+    const a = this.npcActors.get(npc);
+    if (!a) return 68;
+    if (a.src.kind === 'pixel') return Math.round((npc.kind === 'guard' ? 58 : 54) * a.scale);
+    return Math.round(84 * a.scale + 8);
   }
   makeHammer() {
     const g = new THREE.Group();
@@ -275,7 +303,9 @@ export class View {
     // ---------- 영웅
     const hp = this.wpos(H.x, H.y); this.hero.root.position.copy(hp);
     this.jobId = sim.job.id;
-    this.hero.scale = this.jobId === 'hanma' && !this.hanmaCandidate ? 1.2 : 1;
+    const hScale = heroVisualScale(this.jobId, this.hanmaCandidate);
+    this.hero.scale = hScale;
+    this.hero.setBlob(.42 * (this.jobId === 'hanma' && this.hanmaCandidate ? HERO_SCALE.hanma : hScale));
     const f = heroFrame(H, this.jobId, this.hanmaCandidate); this.hero.setFrame(f, H.dir === 'l');
     if (!this.fx.reduced && H.hurt > 0 && ((S.tGame * 30) | 0) % 2) this.hero.flash = .016;
     const a = H.action;
@@ -311,9 +341,9 @@ export class View {
     this.hero.update(dt);
     // 해방 시 붉은 광원 + 오라
     const awake = visibleAwake(H);
-    this.heroLight.position.set(hp.x, hp.y + 1.2, hp.z + .4);
+    this.heroLight.position.set(hp.x, hp.y + .95, hp.z + .4);
     this.heroLight.intensity += ((awake ? 6 : 0) + this.fx.heroLightPulse * 30 - this.heroLight.intensity) * Math.min(1, dt * 8);
-    this.fillLight.position.set(hp.x, hp.y + 1.6, hp.z + 1.4);
+    this.fillLight.position.set(hp.x, hp.y + 1.3, hp.z + 1.4);
     const JV = jobView(this.jobId); this.heroLight.color.setHex(JV.light);
     if (awake) this.fx.aura(hp, dt, 1, this.jobId);
     if (this.hero.silMat) this.hero.silMat.uniforms.color.value.set(JV.sil);
@@ -420,9 +450,11 @@ export class View {
       if (frame % 6 >= 3 && cycle !== a.lastStrike) { a.lastStrike = cycle; this.anvilStrike(n); }
     } else if (act === 'hammer') {
       a.motion = true; hm.visible = true;
+      const hs = a.scale / .90;
       const cyc = (n.actT % .7) / .7;                     // 들기 0~.55 → 내려치기 .55~.68 → 반동
       const up = cyc < .55 ? cyc / .55 : cyc < .68 ? 1 - (cyc - .55) / .13 : 0;
-      hm.position.set(.38 * (n.face < 0 ? -1 : 1), 1.15, .15); hm.rotation.set(0, 0, (n.face < 0 ? 1 : -1) * (-.3 + up * 2.0));
+      hm.scale.setScalar(hs);
+      hm.position.set(.38 * hs * (n.face < 0 ? -1 : 1), 1.15 * hs, .15); hm.rotation.set(0, 0, (n.face < 0 ? 1 : -1) * (-.3 + up * 2.0));
       a.tiltG.rotation.z = (n.face < 0 ? 1 : -1) * (-.05 + up * .08); a.tiltG.scale.set(1 + (1 - up) * .03 * (cyc > .55 && cyc < .75 ? 1 : 0), 1 + up * .03, 1);
       const strike = Math.floor((n.actT + .7 - .68 * .7) / .7);
       if (strike !== a.lastStrike && cyc >= .68) {
@@ -460,20 +492,28 @@ export class View {
   updateCamera(sim, dt, shakeOn = true) {
     const W = this.W, c = W.map.cam, cam = this.engine.camera, H = sim.H, S = sim.S;
     const a = shakeOn && H.action?.key === 'R' && !H.dead ? H.action : null;
-    const ease = 1 - Math.pow(.001, dt);
+    const ease = 1 - Math.exp(-7.5 * dt);
     this.pitch = this.first ? this.userPitch : THREE.MathUtils.lerp(this.pitch, this.userPitch, ease);
     const pitch = this.pitch * Math.PI / 180;
     if (cam.fov !== c.fov) { cam.fov = c.fov; cam.updateProjectionMatrix(); }
     const hp = this.wpos(H.x, H.y);
-    // 세로: 가로 시야 폭 c.width 보장. 가로(16:9 이상): 16:9 기준 폭 c.wide 로 거리를 정하고, 더 넓은 화면은 그만큼 더 보여 준다.
+    // v4.6.1 가로·세로별 디오라마 프레이밍:
+    // - 가로(PC 16:9 · 모바일 19.5:9): 16:9 기준 시야 폭 c.wide 로 거리를 통일하고 maxView 도 16:9 기준으로 제한해 울트라와이드에서 위아래가 잘리지 않게 한다.
+    // - 세로(모바일 390×844 등): c.width 기준 + 실내 세로 높이 상한(portMaxH)으로 상하 과도한 검은 여백을 막고 좌우 추적 여유를 확보한다.
     const land = cam.aspect > 1, th = Math.tan(cam.fov * Math.PI / 360);
     const base = c.dist || (land ? (c.wide / 2) / (th * 16 / 9) : (c.width / 2) / (th * cam.aspect));
-    // v3 시야 배율: 사용자 설정(근 1.3 · 기본 1.7 · 원 2.0, 휠·핀치) × 보스전 자동 줌아웃. 캐릭터·판정 크기는 그대로, 카메라 거리만 바뀐다
-    const baseW = 2 * base * th * cam.aspect, cap = c.maxView ? Math.max(1, c.maxView / baseW) : 9;
-    const boss = S.boss && !S.boss.dead ? this.bossZoom : 0;
+    let cap = 9;
+    if (land) {
+      if (c.maxView) cap = Math.max(1, c.maxView / c.wide);
+    } else {
+      const baseW = 2 * base * th * cam.aspect, baseH = 2 * base * th;
+      if (c.maxView) cap = Math.min(cap, Math.max(1, c.maxView / baseW));
+      if (c.portMaxH) cap = Math.min(cap, Math.max(1, c.portMaxH / baseH));
+    }
+    const boss = S.boss && !S.boss.dead ? (land ? (c.bossZoom ?? this.bossZoom) : (c.portBossZoom ?? (c.bossZoom ?? this.bossZoom) * .65)) : 0;
     const cinematic = a ? H.hitDone ? 1 + .12 * (1 - Math.min(1, (H.t - TIMING.R[0]) / .32)) : .91 : 1;
     const want = Math.min(cap, this.userZoom * (1 + boss) * cinematic);
-    this.zoom = this.zoom ? this.zoom + (want - this.zoom) * (1 - Math.pow(.04, dt)) : want;
+    this.zoom = (this.first || !this.zoom) ? want : this.zoom + (want - this.zoom) * (1 - Math.exp(-3.4 * dt));
     const dist = base * this.zoom;
     let tx, tz;
     const hw = dist * th * cam.aspect * .92, hz = dist * th / Math.sin(pitch) * .55;
@@ -481,7 +521,9 @@ export class View {
     tx = c.area ? clampTo(hp.x, c.area, hw) : Math.max(c.minX, Math.min(c.maxX, hp.x));
     tz = c.areaZ ? clampTo(hp.z, c.areaZ, hz) : Math.max(c.minZ, Math.min(c.maxZ, hp.z));
     if (W.scene.fog && W.fogBase) W.scene.fog.density = W.fogBase / Math.pow(this.zoom, .8);   // 멀어진 카메라만큼 안개를 옅게
-    const target = new THREE.Vector3(tx, hp.y * .6 + .9 + (c.lookY || 0), tz + (c.lookZ ?? .6));   // v4.5.1: 실내는 뒤쪽 벽이 보이도록 시선을 뒤로
+    const lookY = land ? (c.lookY || 0) : (c.portLookY ?? c.lookY ?? 0);
+    const lookZ = land ? (c.lookZ ?? .6) : (c.portLookZ ?? c.lookZ ?? .6);
+    const target = new THREE.Vector3(tx, hp.y * .6 + .9 + lookY, tz + lookZ);   // 실내는 뒤쪽 벽이, 세로는 상하 HUD 사이 공간이 읽히도록
     if (a && !H.hitDone) {
       const landing = this.wpos(a.tx, a.ty);
       target.x = THREE.MathUtils.lerp(tx, landing.x, .34);
@@ -490,8 +532,9 @@ export class View {
     }
     const yaw = (c.yaw || 0) * Math.PI / 180;
     const off = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist);
-    if (this.first) { this.camLook.copy(target); this.first = false; }
-    this.camLook.lerp(target, a ? 1 - Math.pow(.000002, dt) : ease);
+    const snap = this.first;
+    if (snap) { this.camLook.copy(target); this.first = false; }
+    else this.camLook.lerp(target, a ? 1 - Math.exp(-13 * dt) : ease);
     cam.position.copy(this.camLook).add(off);
     if (shakeOn && S.shake > 0) { const k = S.shake * .045; cam.position.x += (Math.random() - .5) * k; cam.position.y += (Math.random() - .5) * k * .7; }
     cam.lookAt(this.camLook); cam.updateMatrixWorld();
@@ -503,9 +546,10 @@ export class View {
       const fx = Math.round(this.camLook.x / texel) * texel, fz = Math.round(this.camLook.z / texel) * texel;
       L.target.position.set(fx, 0, fz); L.position.set(fx + W.moonDir.x, W.moonDir.y, fz + W.moonDir.z);
     }
-    // 심도 초점 = 주인공의 화면 위치
-    const sp = hp.clone().add(new THREE.Vector3(0, 1, 0)).project(cam);
-    this.focusY = (sp.y + 1) / 2;
+    // 심도 초점 = 주인공의 화면 위치 (부드럽게 보간해 계단·단차에서 초점 흔들림 방지)
+    const sp = hp.clone().add(new THREE.Vector3(0, .85, 0)).project(cam);
+    const fy = (sp.y + 1) / 2;
+    this.focusY = snap ? fy : THREE.MathUtils.lerp(this.focusY ?? fy, fy, ease);
     // v4.4.4 가림 페이드: 카메라가 움직인 뒤의 실제 광선으로 검사 (저사양은 최소 페이드)
     this.occlusion?.update(dt, cam, hp, this.engine.q?.label === '저사양' || this.engine.q?.shadow === 'off');
     return hp;

@@ -465,7 +465,7 @@ export class UI {
       $(id).setAttribute('aria-disabled', safe || lack || locked || H.cd[k] > 0 ? 'true' : 'false');
     }
     // 영웅 칭호 (머리 위 금색)
-    const hp = this.lpos(H.x, H.y, 92, {}); this.title.style.left = hp.x + 'px'; this.title.style.top = hp.y + 'px'; this.title.hidden = !this.app.lab || !hp.vis || H.dead > 0;
+    const hp = this.lpos(H.x, H.y, this.app.view.heroLabelH(), {}); this.title.style.left = hp.x + 'px'; this.title.style.top = hp.y + 'px'; this.title.hidden = !this.app.lab || !hp.vis || H.dead > 0;
     for (const { d, el } of this.lootLabels) {
       const p = this.lpos(d.x, d.y, 8, {});
       el.hidden = !p.vis;
@@ -475,7 +475,7 @@ export class UI {
     const it = this.app.near; $('bI').classList.toggle('on', !!it);
     if (it) {
       $('bIt').textContent = it.label;
-      const o = it.npc || it.obj; const p = this.lpos(o.x, o.y, it.npc ? 96 : 70, {}); this.hint.hidden = false; this.hint.style.left = p.x + 'px'; this.hint.style.top = p.y + 'px';
+      const o = it.npc || it.obj; const p = this.lpos(o.x, o.y, it.npc ? this.app.view.npcLabelH(it.npc) : 70, {}); this.hint.hidden = false; this.hint.style.left = p.x + 'px'; this.hint.style.top = p.y + 'px';
       this.hint.innerHTML = `<b>${esc(it.npc ? it.npc.name : (o.bld ? o.bld.name : it.label))}</b><span>${esc(it.label)} · F</span>`;
     } else this.hint.hidden = true;
     // 부유 텍스트
