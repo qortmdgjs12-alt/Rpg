@@ -88,7 +88,7 @@ export class Travel {
     if (!M) return list;
     const goal = this.questGoal();
     for (const o of M.interacts || []) {
-      if (o.kind === 'enter') list.push({ label: o.bld.name, kind: '시설', x: o.x, y: o.y, r: Math.min(22, o.r * .7), quest: goal?.npc === o.bld.npc, mark: 'door' });
+      if (o.kind === 'enter') list.push({ label: o.bld.name, kind: '시설', x: o.x, y: o.y, r: o.guideRadius ?? Math.min(22, o.r * .7), quest: goal?.npc === o.bld.npc, mark: 'door' });
       else if (o.kind === 'read') list.push({ label: '이정표', kind: '안내', x: o.x, y: o.y, r: 18, mark: 'sign' });
       else if (o.kind === 'tablet') list.push({ label: '갈라진 석판', kind: '조사', x: o.x, y: o.y, r: 22, mark: 'sign' });
     }
