@@ -108,7 +108,7 @@ const App = {
     this.travel = new Travel(this);
     this.view.onStrike = () => this.audio.clang(true);
     this.view.userZoom = Math.max(1.3, Math.min(2, +(params.get('zoom') || this.save.settings.zoom || 1.7)));
-    this.view.userPitch = CAMERA_PITCHES.includes(+this.save.settings.pitch) ? +this.save.settings.pitch : 33;
+    this.view.userPitch = CAMERA_PITCHES.includes(+this.save.settings.pitch) ? +this.save.settings.pitch : CAMERA_PITCHES[0];
     const q = this.save.settings.preset === 'custom' ? { ...PRESETS.mid, ...(this.save.settings.custom || {}) } : PRESETS[this.save.settings.preset];
     setSurfaceQuality(q);
     this.engine.apply(q, []);
@@ -443,8 +443,15 @@ const App = {
     const awake = visibleAwake(this.sim.H), flash = this.fx.flash * (this.fx.reduced ? .22 : 1);
     const camCfg = this.sim.S.map.cam;
     g.uFocus.value = this.view.focusY ?? .5;
+    g.uFocusDist.value = this.view.focusDist ?? 18;
+    g.uNearBand.value = camCfg.dofNearBand ?? 2.2;
+    g.uNearRamp.value = camCfg.dofNearRamp ?? 6.2;
+    g.uFarBand.value = camCfg.dofFarBand ?? 8.5;
+    g.uFarRamp.value = camCfg.dofFarRamp ?? 19.0;
+    g.uNearBlur.value = camCfg.dofNearBlur ?? 1.05;
+    g.uFarBlur.value = camCfg.dofFarBlur ?? .42;
     g.uBand.value = camCfg.dofBand ?? (this.ui.land ? .38 : .34);
-    g.uBlur.value = camCfg.dofBlur ?? .30;
+    g.uBlur.value = camCfg.dofBlur ?? .32;
     g.uAwakeCol.value.set(...jobView(this.sim.job.id).edge);
     g.uDark.value = this.sim.S.dark;
     g.uAwake.value += ((awake ? 1 : 0) - g.uAwake.value) * Math.min(1, el * 4);

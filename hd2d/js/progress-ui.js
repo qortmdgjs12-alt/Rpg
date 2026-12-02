@@ -2,6 +2,7 @@
 /* global DATA, ASSETS, ITEM_RULES, JOBS */
 import { skillDisplay, AWAKEN_COMBAT } from './skill-display.js';
 import { jobArt, paintJobImage, paintMenu } from './ui-art.js';
+import { listAchievements } from './achievements.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const number = value => Number(value).toLocaleString('ko-KR', { maximumFractionDigits: 1 });
@@ -11,7 +12,7 @@ const icon = key => {
 };
 const itemIcon = it => icon(it.legend ? 'icon.legend.' + it.legend : 'icon.equip.' + DATA.bases[it.base].icon);
 const itemName = it => esc(it.name) + (it.plus > 0 ? ' +' + it.plus : '');
-const MENU_ICONS = { bag: 'bag', equipment: 'equipment', forge: 'forge', shop: 'shop', skills: 'skills', journal: 'quest', quest: 'quest' };
+const MENU_ICONS = { bag: 'bag', equipment: 'equipment', forge: 'forge', shop: 'shop', skills: 'skills', journal: 'quest', quest: 'quest', achievements: 'achievement' };
 const FORGE_ICONS = { enhance: 'forge', craft: 'craft', dismantle: 'salvage' };
 const button = (name, action, id = '', disabled = false) =>
   `<button class="btn" data-act="${action}" ${FORGE_ICONS[action] ? 'data-art-menu="' + FORGE_ICONS[action] + '"' : ''} data-id="${esc(id)}" ${disabled ? 'disabled' : ''}>${esc(name)}</button>`;
@@ -86,8 +87,8 @@ function equipment(ui, bag, inv, c, fighting) {
   return ledger('', center, detail, isBag ? 'bagLedger' : 'gearLedger');
 }
 
-const TITLES = { bag: '가방', equipment: '장비', forge: '대장간', shop: '상점', journal: '퀘스트', quest: '의뢰', skills: '스킬' };
-const CHARACTER_VIEWS = ['equipment', 'bag', 'skills', 'journal'];
+const TITLES = { bag: '가방', equipment: '장비', forge: '대장간', shop: '상점', journal: '퀘스트', quest: '의뢰', skills: '스킬', achievements: '업적' };
+const CHARACTER_VIEWS = ['equipment', 'bag', 'skills', 'journal', 'achievements'];
 
 export function renderProgress(ui) {
   const panel = ui.progressPanel, { type, options } = panel;
@@ -201,6 +202,25 @@ export function renderProgress(ui) {
         <p class="sectionNote">${esc(AWAKEN_COMBAT[app.sim.job.id])} 기본 피해는 방어력·치명타·특수 효과 적용 전 추정치입니다.</p>
         <h4>현재 능력치</h4>${statsStrip(app.sim.liveStats(), ui.job.resource)}
         ${gear.length ? '<h4>장착 전설 효과</h4>' + gear.map(it => row(itemLabel(it) + '<small>' + esc(DATA.legend[it.legend].eff) + '</small>')).join('') : ''}</section></div>`;
+    },
+    achievements: () => {
+      const items = listAchievements({ save: app.save, character: c });
+      const earned = items.filter(a => a.unlocked).length;
+      const cards = items.map(a => {
+        const cls = ['achCard', a.special ? 'special' : '', a.unlocked ? 'unlocked' : 'locked'].filter(Boolean).join(' ');
+        const date = a.unlockedAt ? new Date(a.unlockedAt).toLocaleDateString('ko-KR') : '';
+        const badge = a.unlocked ? (date ? `획득 · ${date}` : '획득 완료') : '잠금';
+        return `<article class="${cls}" data-ach="${esc(a.id)}">
+          <div class="achHead"><span class="achCat">${esc(a.category)}</span><span class="achBadge">${esc(badge)}</span></div>
+          <h3 class="achName">${esc(a.name)}</h3>
+          <p class="achDesc">${esc(a.desc)}</p>
+          ${!a.unlocked && a.hint ? `<small class="achHint">${esc(a.hint)}</small>` : ''}
+        </article>`;
+      }).join('');
+      return `<div class="achWrap scroll">
+        <div class="achSummary"><span>달성한 업적</span><b>${earned} / ${items.length}</b></div>
+        <div class="achGrid">${cards}</div>
+      </div>`;
     },
   };
   body.innerHTML = (['bag', 'forge', 'shop'].includes(type) ?

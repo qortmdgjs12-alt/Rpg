@@ -10,9 +10,9 @@ import { GradeShader } from './shaders.js';
 import { releaseShadow, targetBytes } from './world-cache.js';
 
 export const PRESETS = {
-  low: { label: '저사양', res: .5, shadow: 'off', bloom: false, dof: false, reflect: 'off', post: false, particles: .35, lights: 3 },
-  mid: { label: '중간', res: .7, shadow: 'mid', bloom: true, dof: true, reflect: 'half', post: true, particles: .7, lights: 6 },
-  high: { label: '고품질', res: 1, shadow: 'high', bloom: true, dof: true, reflect: 'full', post: true, particles: 1, lights: 12 },
+  low: { label: '저사양', res: .5, shadow: 'off', bloom: false, dof: false, dofMode: 0, reflect: 'off', post: false, particles: .35, lights: 3 },
+  mid: { label: '중간', res: .7, shadow: 'mid', bloom: true, dof: true, dofMode: 1, reflect: 'half', post: true, particles: .7, lights: 6 },
+  high: { label: '고품질', res: 1, shadow: 'high', bloom: true, dof: true, dofMode: 2, reflect: 'full', post: true, particles: 1, lights: 12 },
 };
 export const SHADOW_SIZES = { off: 0, low: 512, mid: 1024, high: 2048 };
 
@@ -68,6 +68,15 @@ export class Engine {
     if (!this.q.post || this.contextLost) { this.releasePost(); return; }
     if (!this.composer) {
       this.composer = new EffectComposer(this.renderer);
+      this.composer.renderTarget1.depthBuffer = false;
+      if (this.renderer.capabilities.isWebGL2) {
+        const rb = this.composer.readBuffer;
+        const depthTex = new THREE.DepthTexture(Math.max(1, rb.width), Math.max(1, rb.height), THREE.UnsignedIntType);
+        depthTex.minFilter = THREE.NearestFilter;
+        depthTex.magFilter = THREE.NearestFilter;
+        rb.depthTexture = depthTex;
+        this.sceneDepthTex = depthTex;
+      }
       this.renderPass = new RenderPass(null, this.camera);
       const { name, vertexShader, fragmentShader } = GradeShader;
       // v4.5.3: 톤 매핑·sRGB 출력은 grade 패스가 직접 한다 (OutputPass 제거 — 전체 화면 패스 1회 절약, 결과 동일)
@@ -76,6 +85,7 @@ export class Engine {
         defines: { GRADE_OUTPUT: '', ACES_FILMIC_TONE_MAPPING: '', SRGB_TRANSFER: '' },
       });
       this.gradePass = new ShaderPass(gradeMat);
+      this.gradePass.needsSwap = false;   // 마지막 패스(화면 직접 출력)이므로 readBuffer/depthTexture 일관 유지
       for (const pass of [this.renderPass, this.gradePass]) this.composer.addPass(pass);
     }
     if (this.q.bloom && !this.bloom) {
@@ -105,9 +115,13 @@ export class Engine {
     if (!this.composer) return;
     this.releaseBloom();
     this.gradePass.dispose();
+    this.sceneDepthTex?.dispose();
+    this.sceneDepthTex = null;
     this.composer.dispose();
     this.composer = this.renderPass = this.bloom = this.gradePass = null;
     this.grade.uniforms.tDiffuse.value = null;
+    this.grade.uniforms.tDepth.value = null;
+    this.grade.uniforms.uUseDepth.value = 0;
   }
 
   apply(q, worlds, restored = false) {
@@ -121,6 +135,7 @@ export class Engine {
     r.shadowMap.enabled = sh > 0;
     r.shadowMap.type = this.q.shadow === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     this.grade.uniforms.uDof.value = this.q.dof ? 1 : 0;
+    this.grade.uniforms.uDofMode.value = this.q.dof ? (this.q.dofMode ?? (this.q.res >= .9 ? 2 : 1)) : 0;
     for (const W of worlds) this.applyWorld(W, prevShadow !== this.q.shadow, restored);
   }
 
@@ -211,6 +226,11 @@ export class Engine {
     if (this.composer) {
       this.renderPass.scene = scene;
       if (this.bloom) this.bloom.strength = this.bloomStrength;
+      const depthTex = this.composer.readBuffer?.depthTexture || null;
+      this.grade.uniforms.tDepth.value = depthTex;
+      this.grade.uniforms.uUseDepth.value = depthTex ? 1 : 0;
+      this.grade.uniforms.uNear.value = this.camera.near;
+      this.grade.uniforms.uFar.value = this.camera.far;
       this.composer.render();
     } else this.renderer.render(scene, this.camera);
   }
