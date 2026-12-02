@@ -3,11 +3,12 @@ import {
   DynamicCameraRig,
   InputBasisLatch,
   createTownCameraProfile,
+  resolveCameraProfile,
   makeZone,
   makeBridgeSpline,
   makeStairSpline,
 } from '../js/dynamic-camera.js';
-import { UPPER_STEPS, VILLAGE_BRIDGES, bridgeSpan, villageHeightAt } from '../js/village-layout.js';
+import { UPPER_STEPS, VILLAGE_BRIDGES, VILLAGE_DISTRICTS, VILLAGE_ROUTES, bridgeSpan, villageHeightAt } from '../js/village-layout.js';
 
 function settle(rig, pos, steps = 90, opts = {}) {
   let out = null;
@@ -78,17 +79,29 @@ combatRig.setProfile(profile);
 const combatStair = settle(combatRig, { x: UPPER_STEPS.x, y: 2.0, z: -16.2 }, 180, { inCombat: true });
 assert.ok(Math.abs(combatStair.yaw) <= 8.05, `전투 중 회전 제한 초과: yaw=${combatStair.yaw}`);
 
-// 9. 입력 방향 안정화(InputBasisLatch): 카메라 회전 중 같은 키/조이스틱 유지 시 이동 벡터 불변
+// 9. 입력 방향 안정화(InputBasisLatch): 카메라 회전 중 지속 입력 고정 + 의도적 방향 변경 시 다중 프레임 수렴
 const latch = new InputBasisLatch();
 const v0 = latch.transform(0, -1, 0.0, 1 / 60);
 const v1 = latch.transform(0, -1, 0.45, 1 / 60); // 카메라가 25° 회전해도 누르고 있으면 방향 유지
 assert.ok(Math.hypot(v1[0] - v0[0], v1[1] - v0[1]) < 1e-6, '카메라 회전 중 지속 입력 방향이 흔들림');
-// 입력 해제 후 0.1초 경과 → 새 카메라 yaw(0.45 rad) 기준으로 자연 전환
-for (let i = 0; i < 6; i++) latch.transform(0, 0, 0.45, 1 / 60);
-const v2 = latch.transform(0, -1, 0.45, 1 / 60);
-assert.ok(Math.abs(v2[0] - (-Math.sin(0.45))) < 1e-4 && Math.abs(v2[1] - (-Math.cos(0.45))) < 1e-4, '입력 해제 후 새 카메라 기준 반영 실패');
+// 의도적 방향 변경(위 → 오른쪽, 90° > 24°): 1프레임에서 멈추지 않고 여러 프레임에 걸쳐 camYaw(0.45)까지 부드럽게 수렴
+latch.transform(1, 0, 0.45, 1 / 60);
+const yawAfter1 = latch.yaw;
+assert.ok(yawAfter1 > 0.02 && yawAfter1 < 0.2, `1프레임 보간 중간값 기대, 실제=${yawAfter1}`);
+for (let i = 0; i < 60; i++) latch.transform(1, 0, 0.45, 1 / 60);
+assert.ok(Math.abs(latch.yaw - 0.45) < 1e-4 && !latch.syncing, `의도적 방향 변경 후 다중 프레임 수렴 실패: yaw=${latch.yaw}`);
+// 입력 해제 후 0.1초 경과 → 새 카메라 yaw(0.60 rad) 기준으로 자연 전환
+for (let i = 0; i < 6; i++) latch.transform(0, 0, 0.60, 1 / 60);
+const v2 = latch.transform(0, -1, 0.60, 1 / 60);
+assert.ok(Math.abs(v2[0] - (-Math.sin(0.60))) < 1e-4 && Math.abs(v2[1] - (-Math.cos(0.60))) < 1e-4, '입력 해제 후 새 카메라 기준 반영 실패');
 
-// 10. 재사용성 검증: 달그림자 숲(폭포·절벽·다리·동굴) 가상 프로필도 동일 리그에서 즉시 동작
+// 10. 확장 마을 vs 기존 마을 폴백(TOWN_LEGACY): GLB 실패 폴백 시 확장 마을 전용 프로필 비적용
+const expandedTown = { id: 'town', districts: VILLAGE_DISTRICTS, routeGuides: VILLAGE_ROUTES };
+const legacyTown = { id: 'town', districts: [], routeGuides: [] };
+assert.ok(resolveCameraProfile(expandedTown) !== null, '확장 마을은 다이내믹 카메라 프로필을 적용해야 함');
+assert.equal(resolveCameraProfile(legacyTown), null, '기존 마을 폴백(TOWN_LEGACY)은 확장 마을 전용 프로필을 적용하지 않아야 함');
+
+// 11. 재사용성 검증: 달그림자 숲(폭포·절벽·다리·동굴) 가상 프로필도 동일 리그에서 즉시 동작
 const forestRig = new DynamicCameraRig();
 forestRig.setProfile({
   id: 'moonwood-sample',

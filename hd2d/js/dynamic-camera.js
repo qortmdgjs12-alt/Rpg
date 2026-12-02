@@ -321,11 +321,11 @@ export function createTownCameraProfile() {
   };
 }
 
-/** 맵 객체에서 다이내믹 카메라 프로필을 가져온다 (선언된 camProfile 우선, 없으면 id 기반) */
+/** 맵 객체에서 다이내믹 카메라 프로필을 가져온다 (선언된 camProfile 우선, 확장 마을은 districts·routeGuides 존재 시만 적용) */
 export function resolveCameraProfile(map) {
   if (!map) return null;
-  if (map.camProfile) return map.camProfile;
-  if (map.id === 'town') return createTownCameraProfile();
+  if (map.camProfile !== undefined) return map.camProfile;
+  if (map.id === 'town' && map.districts?.length && map.routeGuides?.length) return createTownCameraProfile();
   return null;
 }
 
@@ -632,6 +632,7 @@ export class InputBasisLatch {
     this.yaw = camYaw || 0;
     this.lastAngle = null;
     this.idleTime = 1;
+    this.syncing = false;
   }
   /**
    * 화면 기준 수동 입력 (ix, iy)를 월드 이동 벡터 [mx, my]로 변환한다.
@@ -647,6 +648,7 @@ export class InputBasisLatch {
       if (this.idleTime >= 0.06) {
         this.yaw = camYaw;
         this.lastAngle = null;
+        this.syncing = false;
       }
       return [ix, iy];
     }
@@ -654,15 +656,23 @@ export class InputBasisLatch {
     if (this.lastAngle === null) {
       this.yaw = camYaw;
       this.lastAngle = ang;
+      this.syncing = false;
     } else {
       let diff = ang - this.lastAngle;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       if (Math.abs(diff) > 0.42) {
-        // 사용자가 의도적으로 방향을 크게 꺾었을 때만 새 카메라 기준으로 부드럽게 추종
+        // 사용자가 의도적으로 방향을 크게 꺾었을 때 새 카메라 기준각으로의 부드러운 동기화를 시작한다
+        this.syncing = true;
+        this.lastAngle = ang;
+      }
+      if (this.syncing) {
         const k = 1 - Math.exp(-8 * dt);
         this.yaw = mix(this.yaw, camYaw, k);
-        this.lastAngle = ang;
+        if (Math.abs(this.yaw - camYaw) < 0.005) {
+          this.yaw = camYaw;
+          this.syncing = false;
+        }
       }
     }
     this.idleTime = 0;
