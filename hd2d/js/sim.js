@@ -9,7 +9,7 @@
 /* global DATA, JOBS, COMBAT_CORE, ARCA_COMBAT */
 import { SHADOW_JOB, createShadow, shadowDrain } from './shadow.js';
 import { createBerserker, hanmaJob, HANMA_BUILDS } from './berserker.js';
-import { findRoute, safePoint, segmentFree, walkCache } from './navigation.js';
+import { findRoute, safePoint, walkCache } from './navigation.js';
 import { monDef } from './monsters.js';
 export const DT = 1 / 60;
 const CC = globalThis.COMBAT_CORE;
@@ -20,6 +20,8 @@ export const BASE_MOVE_SPEED = 105;
 /** v4.4.4 펜리 화면 배율. 기존 시트를 그대로 키우고, 몸통 판정·머리 위치·이동 발자국을 같은 비율로 맞춘다 (체력·공격력·쿨다운은 그대로) */
 export const FENRI_SCALE = 1.6;
 const BOSS_HW = Math.round(24 * FENRI_SCALE), BOSS_HH = Math.round(8 * FENRI_SCALE);
+const MON_FOOT = [6, 4], BOSS_FOOT = [BOSS_HW, BOSS_HH];
+const monsterFoot = m => m.boss ? BOSS_FOOT : MON_FOOT;
 /** 직업 어댑터: 본편 JOBS 항목에 HD-2D 쪽 플레이 가능 여부·자원 문구를 덧붙인다 */
 export const JOB_IDS = ['hanma', 'ironblood', 'arca', 'heukyeong'];
 export function jobInfo(id) {
@@ -29,6 +31,31 @@ export function jobInfo(id) {
 }
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function ellipseEntry(from, to, x, y, rx, ry) {
+  const fx = (from.x - x) / rx, fy = (from.y - y) / ry;
+  const dx = (to.x - from.x) / rx, dy = (to.y - from.y) / ry;
+  const c = fx * fx + fy * fy - 1;
+  if (c < 0) return 0;
+  const a = dx * dx + dy * dy, b = fx * dx + fy * dy, d = b * b - a * c;
+  if (!a || d <= 0) return Infinity;
+  const t = (-b - Math.sqrt(d)) / a;
+  return t >= 0 && t < 1 ? t : Infinity;
+}
+
+function rectEntry(from, to, c) {
+  let enter = 0, exit = 1;
+  for (const [start, delta, min, max] of [
+    [from.x, to.x - from.x, c.x, c.x + c.w],
+    [from.y, to.y - from.y, c.y, c.y + c.h],
+  ]) {
+    if (delta === 0) { if (start <= min || start >= max) return Infinity; continue; }
+    const a = (min - start) / delta, b = (max - start) / delta;
+    enter = Math.max(enter, Math.min(a, b)); exit = Math.min(exit, Math.max(a, b));
+    if (enter >= exit) return Infinity;
+  }
+  return enter;
+}
 
 export const HERO_CONST = { HERO_HURT_TIME, IRON: CC.T.IRON };
 
@@ -57,7 +84,7 @@ export function createSim(opts = {}) {
   const berserker = createBerserker({
     hero: () => H, state: () => S, flags: () => LEG, stats: liveStats, job: () => job,
     aim, hit: damage, free: (...a) => boxFree(...a), emit, later,
-    wave: w => S.waves.push(w), shake: shakeAdd, release: deq,
+    wave: (w, origin) => { if (clearLine(origin, w)) S.waves.push(w); }, shake: shakeAdd, release: deq,
   });
   const isIron = () => job.id === 'ironblood', isArca = () => job.id === 'arca', isHanma = () => job.id === 'hanma', isShadow = () => job.id === 'heukyeong';
   const shadow = createShadow({ hero: () => H, state: () => S, flags: () => LEG, aim, damage,
@@ -71,7 +98,7 @@ export function createSim(opts = {}) {
   const arca = ARCA_COMBAT.create({
     hero: () => H, world: () => ({ mons: S.mons, map: { exits: S.map ? S.map.exits || [] : [] } }), flags: () => LEG,
     scaleSkill: key => job.scaleSkill(key, S.lv), stats: () => liveStats(),
-    damage: (...a) => damage(...a), moveBody: (...a) => moveBody(...a), boxFree: (x, y, hw, hh) => boxFree(x, y, hw, hh), dispel: m => dispel(m),
+    damage: (...a) => damage(...a), moveBody: (...a) => moveBody(...a), boxFree: (x, y, hw, hh) => boxFree(x, y, hw, hh), clearLine: (a, b) => clearLine(a, b), dispel: m => dispel(m),
     direction: dir => DIRV[dir],
     inputDirection: () => { const K = S.input.keys; return [S.input.jx + (+!!(K.ArrowRight || K.d)) - (+!!(K.ArrowLeft || K.a)), S.input.jy + (+!!(K.ArrowDown || K.s)) - (+!!(K.ArrowUp || K.w))]; },
     toast: text => emit('toast', { text }),
@@ -81,6 +108,10 @@ export function createSim(opts = {}) {
 
   // ---------------- stats ----------------
   const awakenDrain = () => isShadow() ? shadowDrain(LEG) : CC.awakenDrain(job.id, LEG, ARCA_COMBAT.drain);
+  function hasSkillResource(key) {
+    if (key === 'R') return H.T || H.tg >= (job.awakenMin || 0);
+    return isArca() ? arca.canAfford(key) : H.tg >= (job.skills[key]?.cost || 0);
+  }
   function calcStats() {
     S.lv = character?.lv ?? S.lv;
     const s = job.base(S.lv);
@@ -122,22 +153,27 @@ export function createSim(opts = {}) {
     }
     emit('map', { id: map.id });
   }
-  function staticBlocked(x, y) {
-    const M = S.map;
-    if (x < M.bounds[0] || y < M.bounds[1] || x > M.bounds[2] || y > M.bounds[3]) return true;
-    for (const c of M.colliders) {
-      if (c.rx) { const dx = (x - c.x) / c.rx, dy = (y - c.y) / c.ry; if (dx * dx + dy * dy < 1) return true; }
-      else if (x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h) return true;
+  const staticBlocked = (x, y) => !staticFootFree(x, y, 0, 0);
+  const gateBlocked = (x, y) => gateFootBlocked(x, y, 0, 0);
+  function blocked(x, y, self) { return !boxFree(x, y, 0, 0, self); }
+  function footOverlaps(x, y, hw, hh, c) {
+    if (c.rx) {
+      const dx = (clamp(c.x, x - hw, x + hw) - c.x) / c.rx;
+      const dy = (clamp(c.y, y - hh, y) - c.y) / c.ry;
+      return dx * dx + dy * dy < 1;
     }
-    return false;
+    return x + hw > c.x && x - hw < c.x + c.w && y > c.y && y - hh < c.y + c.h;
   }
-  const gateBlocked = (x, y) => { const g = S.map.gate; return S.gateClosed && g && x > g.x && x < g.x + g.w && y > g.y && y < g.y + g.h; };
-  function blocked(x, y, self) {
-    if (staticBlocked(x, y) || gateBlocked(x, y)) return true;
-    if (self === H) for (const n of S.npcs) if (n.solid !== false && Math.hypot(x - n.x, (y - n.y) * 1.4) < 9) return true;
-    return false;
+  function staticFootFree(x, y, hw, hh) {
+    const [minX, minY, maxX, maxY] = S.map.bounds;
+    return x - hw >= minX && x + hw <= maxX && y - hh >= minY && y <= maxY &&
+      !S.map.colliders.some(c => footOverlaps(x, y, hw, hh, c));
   }
-  const boxFree = (x, y, hw, hh, self) => !blocked(x - hw, y - hh, self) && !blocked(x + hw, y - hh, self) && !blocked(x - hw, y, self) && !blocked(x + hw, y, self) && !blocked(x, y, self);
+  const gateFootBlocked = (x, y, hw, hh) => S.gateClosed && S.map.gate && footOverlaps(x, y, hw, hh, S.map.gate);
+  function boxFree(x, y, hw, hh, self) {
+    if (!staticFootFree(x, y, hw, hh) || gateFootBlocked(x, y, hw, hh)) return false;
+    return self !== H || !S.npcs.some(n => n.solid !== false && footOverlaps(x, y, hw, hh, { x: n.x, y: n.y, rx: 9, ry: 9 / 1.4 }));
+  }
   // v4.4.4: 빠른 이동(넉백·돌진·처치 반동)도 2px 이하 구간으로 나눠 검사한다. 축별로 미끄러지며 막힌 축의 속도만 0.
   function moveBody(e, dx, dy, hw = 5, hh = 4) {
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 2));
@@ -160,7 +196,7 @@ export function createSim(opts = {}) {
     if (boxFree(e.x, e.y, hw, hh, e)) { e.safe = { x: e.x, y: e.y }; e.trapped = 0; return; }
     if (e.safe && boxFree(e.safe.x, e.safe.y, hw, hh, e)) { e.x = e.safe.x; e.y = e.safe.y; e.vx = e.vy = 0; return; }
     const g = S.map.gate, p = spawnPoint(e.x, e.y, hw, hh, e, 48);
-    if (p && !(g && gateBlocked(e.x, e.y) && p.y > g.y + g.h / 2 && e !== H)) { e.x = p.x; e.y = p.y; e.vx = e.vy = 0; e.safe = p; }
+    if (p && !(g && gateFootBlocked(e.x, e.y, hw, hh) && p.y > g.y + g.h / 2 && e !== H)) { e.x = p.x; e.y = p.y; e.vx = e.vy = 0; e.safe = p; }
     else e.trapped = (e.trapped || 0) + 1;
   }
   // 몬스터 길찾기용 정적 충돌 캐시 (맵·발자국 단위로 공유)
@@ -168,23 +204,35 @@ export function createSim(opts = {}) {
   function monFree(hw = 6, hh = 4) {
     const M = S.map, key = hw + 'x' + hh;
     let maps = navCache.get(M); if (!maps) navCache.set(M, maps = {});
-    const free = maps[key] || (maps[key] = walkCache(M.bounds, (x, y) => !staticBlocked(x - hw, y - hh) && !staticBlocked(x + hw, y - hh) && !staticBlocked(x - hw, y) && !staticBlocked(x + hw, y) && !staticBlocked(x, y)));
-    return (x, y) => free(x, y) && !(S.gateClosed && (gateBlocked(x - hw, y) || gateBlocked(x + hw, y) || gateBlocked(x, y - hh)));
+    const free = maps[key] || (maps[key] = walkCache(M.bounds, (x, y) => staticFootFree(x, y, hw, hh)));
+    return (x, y) => free(x, y) && !gateFootBlocked(x, y, hw, hh);
   }
-  // 근접 공격·피해 판정용 시야: 정적 벽이나 닫힌 게이트가 사이에 있으면 false
-  const clearLine = (a, b) => segmentFree(a, b, (x, y) => !staticBlocked(x, y) && !gateBlocked(x, y), 3);
+  function wallEntry(a, b) {
+    let first = Infinity;
+    for (const c of S.map.colliders) {
+      first = Math.min(first, c.rx ? ellipseEntry(a, b, c.x, c.y, c.rx, c.ry) : rectEntry(a, b, c));
+    }
+    if (S.gateClosed && S.map.gate) first = Math.min(first, rectEntry(a, b, S.map.gate));
+    return first;
+  }
+  const clearLine = (a, b) => !staticBlocked(a.x, a.y) && !staticBlocked(b.x, b.y) &&
+    !gateBlocked(a.x, a.y) && !gateBlocked(b.x, b.y) && wallEntry(a, b) === Infinity;
   function planRoute(m) {
     m.routeAt = S.tGame + .6 + Math.random() * .3;
     if (S.navBudget <= 0 || Math.hypot(H.x - m.x, H.y - m.y) > 320) return;
     S.navBudget--;
-    const r = findRoute({ bounds: S.map.bounds, isFree: monFree(), start: { x: m.x, y: m.y }, goal: { x: H.x, y: H.y }, step: 10, goalRadius: 18 * m.scale, maxNodes: 900, maxGrid: 60000 });
+    const [hw, hh] = monsterFoot(m);
+    const r = findRoute({ bounds: S.map.bounds, isFree: (x, y) => boxFree(x, y, hw, hh),
+      start: m, goal: H, step: 10, goalRadius: m.boss ? Math.hypot(m.bw, m.bd) + 8 : 18 * m.scale,
+      acceptGoal: p => clearLine(p, H) && (!m.boss || edgeDist({ x: p.x, y: p.y, bw: m.bw, bd: m.bd }, H.x, H.y) <= 14),
+      maxNodes: 900, maxGrid: 60000 });
     if (r.ok && r.points.length > 1) {
       let len = 0; for (let i = 1; i < r.points.length; i++) len += Math.hypot(r.points[i].x - r.points[i - 1].x, r.points[i].y - r.points[i - 1].y);
       m.route = { points: r.points.slice(1), i: 0, until: S.tGame + 1 + 1.6 * len / Math.max(20, m.spd) }; m.routeFail = 0; return;
     }
     m.route = null;
     m.routeFail = (m.routeFail || 0) + 1;
-    if (m.routeFail >= 3) { m.aggro = false; m.routeFail = 0; m.reaggroAt = S.tGame + 3; m.wander = 0; }
+    if (!m.boss && m.routeFail >= 3) { m.aggro = false; m.routeFail = 0; m.reaggroAt = S.tGame + 3; m.wander = 0; }
   }
 
   // ---------------- monsters ----------------
@@ -277,9 +325,11 @@ export function createSim(opts = {}) {
   }
   function ironBlade(mult, reach, angles, execute = false) {   // 본편 ironBlade 이식 (천공참 검기)
     const [x, y] = DIRV[H.dir], heading = Math.atan2(y, x), speed = 182, once = new Set();
+    const spawn = { x: H.x + x * 12, y: H.y + y * 12 };
+    if (!clearLine(H, spawn)) return;
     for (const turn of angles) {
       const dx = Math.cos(heading + turn), dy = Math.sin(heading + turn);
-      S.waves.push({ x: H.x + x * 12, y: H.y + y * 12, vx: dx * speed, vy: dy * speed, t: 0, life: reach / speed, blade: true, w: angles.length > 1 ? 16 : 23, mult, once, execute, col: H.T ? '#ffdd83' : '#b9e2e8', holy: H.T, id: ++uid });
+      S.waves.push({ ...spawn, vx: dx * speed, vy: dy * speed, t: 0, life: reach / speed, blade: true, w: angles.length > 1 ? 16 : 23, mult, once, execute, col: H.T ? '#ffdd83' : '#b9e2e8', holy: H.T, id: ++uid });
     }
     emit('blade', {});
   }
@@ -336,7 +386,7 @@ export function createSim(opts = {}) {
         m.stun = opt.bossStun; m.berserkStunUntil = S.tGame + 1.4;
       }
     } else if (!m.boss || !m.busy) m.stun = Math.max(m.stun, (V2() ? (.12 + power * .1 + (crit ? .15 : 0)) : .05) * heavy);
-    if (!m.boss) m.tele = 0;
+    if (!m.boss && (m.tele > 0 || m.dash)) cancelAttack(m);
     if (V2()) {
       S.hitstop = Math.max(S.hitstop, (opt.impactStop ?? ([0, 3, 5, 8, 11][power] + (crit ? 3 : 0) + (H.T ? 1 : 0))));
       if (!opt.meleeBeat) shakeAdd(power * 1.2 + (crit ? 2.5 : 0) + (H.T ? 1 : 0));
@@ -357,6 +407,7 @@ export function createSim(opts = {}) {
     return dmg;
   }
   function kill(m, dx, dy) {
+    cancelAttack(m);
     m.dead = .001; m.vx += dx * (V2() ? 120 : 20); m.vy += dy * 60;
     if (V2()) { S.hitstop = Math.max(S.hitstop, m.boss ? 30 : 10); shakeAdd(m.boss ? 10 : 4); emit('dust', { x: m.x, y: m.y, p: 4 }); }
     if (!H.T && !isShadow()) H.tg = Math.min(100, H.tg + 10);
@@ -383,11 +434,12 @@ export function createSim(opts = {}) {
 
   // ---------------- fx (논리 쪽: 타이밍·판정이 있는 것만) ----------------
   const addFx = o => { S.fx.push(o); emit('fx', { fx: o }); return o; };
-  function later(sec, fn) { S.timers.push({ t: sec, fn }); }
+  function later(sec, fn, owner) { S.timers.push({ t: sec, fn, owner }); }
   function label(x, y, text, cls, h = 70) { emit('label', { x, y, h, text, cls }); }
   // ---------------- update ----------------
   function update(dt) {
     S.tGame += dt; S.navBudget = 1;
+    if (!H.dead && S.boss && !S.boss.dead) enterBossPhase(S.boss);
     for (const tm of S.timers) { tm.t -= dt; if (tm.t <= 0 && !tm.done) { tm.done = true; tm.fn(); } }
     S.timers = S.timers.filter(t => !t.done);
     const M = S.map;
@@ -455,15 +507,20 @@ export function createSim(opts = {}) {
     updateMons(dt);
     stepShots(dt);
     for (const w of S.waves) {
-      w.t += dt; w.x += w.vx * dt; w.y += w.vy * dt;
-      if (w.physical && blocked(w.x, w.y)) { w.t = w.life; continue; }
-      if (w.mult) for (const m of S.mons) if (!m.dead && !w.once.has(m) && CC.waveTouches(m, w)) {
+      const end = { x: w.x + w.vx * dt, y: w.y + w.vy * dt };
+      if ((w.physical || w.blade) && !clearLine(w, end)) { w.t = w.life; continue; }
+      w.t += dt; Object.assign(w, end);
+      if (w.mult) for (const m of S.mons) if (!m.dead && !w.once.has(m) && CC.waveTouches(m, w) && clearLine(w, m)) {
         if (damage(m, w.mult, 2, 90, Math.sign(w.vx) || 0, Math.sign(w.vy) * .5, true, { noStack: !isIron(), execute: w.execute })) w.once.add(m);
       }
     }
     S.waves = S.waves.filter(w => w.t < w.life);
-    for (const tl of S.teles) { tl.t += dt; if (tl.t >= tl.dur && !tl.fired) { tl.fired = true; tl.onEnd && tl.onEnd(tl); } }
-    S.teles = S.teles.filter(t => t.t < t.dur + .12);
+    for (const tl of S.teles) {
+      if (tl.manual) { tl.t = tl.dur - Math.max(0, tl.owner.tele); continue; }
+      tl.t += dt;
+      if (tl.t >= tl.dur && !tl.fired) { tl.fired = true; tl.onEnd?.(tl); }
+    }
+    S.teles = S.teles.filter(t => t.manual ? t.owner.warning === t : !t.fired);
   }
   function deq() {
     if (!H.queue) return;
@@ -483,11 +540,13 @@ export function createSim(opts = {}) {
       if (m.squash > 0) m.squash = Math.max(0, m.squash - dt);
       m.flash -= dt; m.hitT -= dt; m.press -= dt; m.fear -= dt; m.t += dt; if (m.invuln) m.invuln -= dt;
       if (m.dead) { m.dead += dt; if (m.boss) { m.vx = m.vy = 0; continue; } moveBody(m, m.vx * dt, m.vy * dt, 6, 4); m.vx *= .9; m.vy *= .9; continue; }
+      const [hw, hh] = monsterFoot(m);
+      if (m.dash || m.charge) m.vx = m.vy = 0;
       const ox = m.x, oy = m.y, sx = m.vx * dt, sy = m.vy * dt;
       const slices = m.wallImpact ? Math.max(1, Math.ceil(Math.hypot(sx, sy) / .8)) : 1;
-      for (let i = 0; i < slices; i++) moveBody(m, m.vx * dt / slices, m.vy * dt / slices, 6, 4);
+      for (let i = 0; i < slices; i++) moveBody(m, m.vx * dt / slices, m.vy * dt / slices, hw, hh);
       if (isHanma()) berserker.wallImpact(m, dt, ox, oy, sx, sy);
-      if (m.boss) keepOut(m, BOSS_HW, BOSS_HH); else keepOut(m, 6, 4);
+      keepOut(m, hw, hh);
       m.vx *= Math.pow(.0009, dt); m.vy *= Math.pow(.0009, dt);
       if (m.boss) { bossAI(m, dt); continue; }
       if (m.stun > 0) { m.stun -= dt; continue; }
@@ -504,15 +563,14 @@ export function createSim(opts = {}) {
       const style = m.D.attack;
       if (m.tele > 0) {
         m.tele -= dt;
-        if (m.tele <= 0 && style && style !== 'bite') release(m, dx, dy, d);
-        else if (m.tele <= 0) { m.vx += dx / d * 200; m.vy += dy / d * 140; m.biteCd = rnd(1.4, 2.4) * (m.elite ? .7 : 1); emit('lunge', { id: m.id });
-          if (d < 30 * m.scale && !H.dead && clearLine(m, H)) hurtHero(m.atk, m); }
+        if (m.tele <= 0) release(m, dx, dy);
+        continue;
       } else if (m.aggro) {
         m.face = dx < 0 ? -1 : 1;
         const P = ATTACKS[style] || ATTACKS.bite, reach = (m.D.ranged || P.reach) * (m.D.ranged ? 1 : m.scale), see = clearLine(m, H);
         if (d > reach || !see) chase(m, dx, dy, d, sp, dt);
         else if (m.D.ranged && d < reach * .45) { moveBody(m, -dx / d * sp * .6 * dt, -dy / d * sp * .5 * dt, 6, 4); m.st = 'run'; m.biteCd -= dt * .5; }   // 원거리: 너무 가까우면 물러선다
-        else { m.route = null; m.stuckT = 0; m.st = 'idle'; m.biteCd -= dt; if (m.biteCd <= 0) windup(m, P, dx, dy, d); }
+        else { m.route = null; m.stuckT = 0; m.st = 'idle'; m.biteCd -= dt; if (m.biteCd <= 0) { windup(m, P, dx, dy, d); continue; } }
       } else {
         m.wander -= dt;
         if (m.wander <= 0) { m.wander = rnd(1.5, 4); m.wx = m.home.x + rnd(-40, 40); m.wy = m.home.y + rnd(-30, 30); }
@@ -532,50 +590,141 @@ export function createSim(opts = {}) {
     spit: { reach: 96, wind: .55, cd: [1.8, 2.6] }, orb: { reach: 120, wind: .7, cd: [2.2, 3] },
     slam: { reach: 30, wind: .9, cd: [2.6, 3.4] }, thrust: { reach: 40, wind: .55, cd: [1.6, 2.4] }, shield: { reach: 26, wind: .5, cd: [1.8, 2.6] },
   };
+  // A warning is also the impact shape, in logical map coordinates.
+  const circle = (x, y, r, yScale = 1) => ({ shape: 'circle', x, y, r, yScale });
+  const strip = (x, y, ang, len, w) => ({ shape: 'rect', x, y, ang, len, w });
+  function insideAttack(a, target) {
+    const dx = target.x - a.x, dy = target.y - a.y;
+    if (a.shape === 'circle') return Math.hypot(dx, dy * a.yScale) < a.r;
+    const ux = Math.cos(a.ang), uy = Math.sin(a.ang);
+    const along = dx * ux + dy * uy;
+    return along >= 0 && along < a.len && Math.abs(dy * ux - dx * uy) < a.w / 2;
+  }
+  function cancelAttack(m) {
+    S.teles = S.teles.filter(t => t.owner !== m);
+    if (m.boss) S.timers = S.timers.filter(t => t.owner !== m);
+    m.tele = 0; m.warning = null; m.preparedDash = null; m.dash = null; m.charge = null;
+  }
+
+  // Plan a straight dash with the same foot used by walking. Stop at the last reachable point.
+  function dashPlan(m, ang, speed, duration, yMul, width, front = 0) {
+    const vx = Math.cos(ang) * speed, vy = Math.sin(ang) * speed * yMul;
+    const velocity = Math.hypot(vx, vy), heading = Math.atan2(vy, vx), len = velocity * duration;
+    const ux = vx / velocity, uy = vy / velocity;
+    const [hw, hh] = monsterFoot(m);
+    const steps = Math.max(1, Math.ceil(len / 2));
+    let length = 0;
+    for (let i = 1; i <= steps; i++) {
+      const distance = len * i / steps;
+      if (!boxFree(m.x + ux * distance, m.y + uy * distance, hw, hh)) break;
+      length = distance;
+    }
+    const warningLength = length ? length + front : 0;
+    const end = { x: m.x + ux * warningLength, y: m.y + uy * warningLength };
+    const visibleLength = warningLength * Math.min(1, wallEntry(m, end));
+    return { ux, uy, velocity, length, front, along: 0,
+      area: strip(m.x, m.y, heading, visibleLength, width) };
+  }
+
   function windup(m, P, dx, dy, d) {
-    const style = m.D.attack, ang = Math.atan2(dy, dx);
-    m.tele = P.wind * (m.elite ? 1.2 : 1); m.aim = { ang, x: H.x, y: H.y };
-    if (style === 'hop') tele({ shape: 'circle', x: H.x, y: H.y, r: 24, dur: m.tele });
-    else if (style === 'charge' || style === 'swoop') tele({ shape: 'rect', x: m.x, y: m.y, ang, len: style === 'charge' ? 120 : 76, w: 18 * m.scale, dur: m.tele });
-    else if (style === 'slam') tele({ shape: 'circle', x: m.x, y: m.y, r: 44 * m.scale, dur: m.tele });
-    else if (style === 'thrust') tele({ shape: 'rect', x: m.x, y: m.y, ang, len: 44, w: 12, dur: m.tele });
-    else if (style === 'shield') { m.guard = m.tele + .9; emit('label', { x: m.x, y: m.y, h: 46 * m.scale, text: '방어', cls: 'dispel' }); }
+    const style = m.D.attack || 'bite', ang = Math.atan2(dy, dx);
+    const dur = P.wind * (m.elite ? 1.2 : 1);
+    let area;
+    if (style === 'hop') {
+      m.preparedDash = dashPlan(m, ang, Math.min(190, d / .32), .32, .85, 0);
+      const { ux, uy, length } = m.preparedDash;
+      area = circle(m.x + ux * length, m.y + uy * length, 24);
+    } else if (style === 'charge' || style === 'swoop') {
+      const charge = style === 'charge', reach = charge ? 16 * m.scale + 6 : 20;
+      m.preparedDash = dashPlan(m, ang, charge ? 240 : 250, charge ? .5 : .3, .85, 2 * reach, reach);
+      area = m.preparedDash.area;
+    } else if (style === 'thrust') area = strip(m.x, m.y, ang, 50, 24);
+    else if (style === 'slam') area = circle(m.x, m.y, 44 * m.scale, 1.2);
+    else if (style === 'bite' || style === 'slash' || style === 'shield') {
+      area = circle(m.x, m.y, (style === 'bite' ? 30 : P.reach + 8) * m.scale);
+    }
+    if (style === 'shield') { m.guard = dur + .9; emit('label', { x: m.x, y: m.y, h: 46 * m.scale, text: '방어', cls: 'dispel' }); }
+    m.vx = m.vy = 0;
+    m.tele = dur;
+    m.warning = area && (area.shape !== 'rect' || area.len > 0) ? tele({ ...area, dur, owner: m, manual: true }) : area;
     emit('monWind', { id: m.id, style });
   }
-  function release(m, dx, dy, d) {
-    const style = m.D.attack, P = ATTACKS[style], a = m.aim || { ang: Math.atan2(dy, dx), x: H.x, y: H.y };
-    m.biteCd = rnd(...(P.cd || [1.4, 2.4])); emit('lunge', { id: m.id, style });
-    const hit = (ok, mult = 1) => { if (ok && !H.dead && clearLine(m, H)) hurtHero(m.atk * mult, m); };
-    if (style === 'slash' || style === 'shield') hit(d < (P.reach + 8) * m.scale);
-    else if (style === 'hop') m.dash = { ang: Math.atan2(a.y - m.y, a.x - m.x), v: Math.min(190, Math.hypot(a.x - m.x, a.y - m.y) / .32), t: 0, dur: .32, land: { x: a.x, y: a.y, r: 24 } };
-    else if (style === 'charge') m.dash = { ang: a.ang, v: 240, t: 0, dur: .5, touch: 16 * m.scale };
-    else if (style === 'swoop') m.dash = { ang: a.ang, v: 250, t: 0, dur: .3, touch: 14 };
-    else if (style === 'slam') { emit('dust', { x: m.x, y: m.y, p: 4 }); shakeAdd(2.5); hit(Math.hypot(H.x - m.x, (H.y - m.y) * 1.2) < 44 * m.scale, 1.3); }
-    else if (style === 'thrust') {
-      const ux = Math.cos(a.ang), uy = Math.sin(a.ang), rx = H.x - m.x, ry = H.y - m.y, along = rx * ux + ry * uy, side = Math.abs(-rx * uy + ry * ux);
-      hit(along > 0 && along < 50 && side < 12, 1.15);
+
+  function release(m, dx, dy) {
+    const style = m.D.attack || 'bite', P = ATTACKS[style];
+    const area = m.warning;
+    m.warning = null;
+    m.biteCd = rnd(...(P.cd || [1.4, 2.4])) * (style === 'bite' && m.elite ? .7 : 1);
+    emit('lunge', { id: m.id, style });
+    if (style === 'hop' || style === 'charge' || style === 'swoop') {
+      if (!m.preparedDash) return;
+      m.dash = m.preparedDash; m.preparedDash = null;
+      if (style === 'hop') m.dash.land = area;
+      m.vx = m.vy = 0;
     } else if (style === 'spit' || style === 'orb') {
-      const orb = style === 'orb', v = orb ? 95 : 150, ang = Math.atan2(H.y - m.y, H.x - m.x);
+      const orb = style === 'orb', v = orb ? 95 : 150, ang = Math.atan2(dy, dx);
       S.shots.push({ x: m.x, y: m.y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, t: 0, life: (m.D.ranged + 40) / v, r: orb ? 9 : 6, dmg: m.atk * (orb ? 1.1 : .85), orb, src: m });
+    } else {
+      if (style === 'slam') { emit('dust', { x: m.x, y: m.y, p: 4 }); shakeAdd(2.5); }
+      if (style === 'bite') {
+        const d = Math.hypot(dx, dy) || 1;
+        m.vx += dx / d * 200; m.vy += dy / d * 140;
+      }
+      if (area && insideAttack(area, H) && clearLine(m, H) && clearLine(area, H)) {
+        hurtHero(m.atk * (style === 'slam' ? 1.3 : style === 'thrust' ? 1.15 : 1), m);
+      }
     }
-    m.aim = null;
   }
-  function dashStep(m, dt) {
-    const c = m.dash; c.t += dt;
+
+  function stepDash(m, c, dt, hit) {
+    const [hw, hh] = monsterFoot(m);
+    if (c.length <= 0) return true;
+    const distance = Math.min(c.length, c.along + c.velocity * dt);
+    const x = c.area.x + c.ux * distance, y = c.area.y + c.uy * distance;
+    const dx = x - m.x, dy = y - m.y;
+    // Validate the locked route again in case a gate closed after the warning.
+    const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 2));
     const ox = m.x, oy = m.y;
-    moveBody(m, Math.cos(c.ang) * c.v * dt, Math.sin(c.ang) * c.v * .85 * dt, 6, 4); m.st = 'run';
-    if (c.touch && !c.hit && Math.hypot(H.x - m.x, H.y - m.y) < c.touch + 6 && !H.dead) { c.hit = true; hurtHero(m.atk * 1.2, m); }
-    const stopped = Math.abs(m.x - ox) + Math.abs(m.y - oy) < .3 * c.v * dt;
-    if (c.t >= c.dur || stopped) {
-      if (c.land) { emit('dust', { x: m.x, y: m.y, p: 2 }); if (Math.hypot(H.x - m.x, H.y - m.y) < c.land.r && !H.dead && clearLine(m, H)) hurtHero(m.atk, m); }
-      m.dash = null; m.vx = m.vy = 0;
+    for (let i = 1; i <= n; i++) {
+      const px = ox + dx * i / n, py = oy + dy * i / n;
+      if (!boxFree(px, py, hw, hh)) return true;
+      m.x = px; m.y = py;
     }
+    if (hit && !c.hit && !H.dead && insideAttack(c.area, H)) {
+      const contact = (H.x - c.area.x) * c.ux + (H.y - c.area.y) * c.uy;
+      if (contact >= c.along - c.front && contact <= distance + c.front && clearLine(m, H)) {
+        c.hit = true; hit();
+      }
+    }
+    c.along = distance;
+    return distance >= c.length;
   }
+
+  function dashStep(m, dt) {
+    const c = m.dash;
+    m.st = 'run';
+    if (!stepDash(m, c, dt, c.land ? null : () => hurtHero(m.atk * 1.2, m))) return;
+    if (c.land && c.along === c.length) {
+      emit('dust', { x: m.x, y: m.y, p: 2 });
+      if (insideAttack(c.land, H) && clearLine(m, H)) hurtHero(m.atk, m);
+    }
+    m.dash = null; m.vx = m.vy = 0;
+  }
+
   function stepShots(dt) {
     for (const o of S.shots) {
-      o.t += dt; o.x += o.vx * dt; o.y += o.vy * dt;
-      if (staticBlocked(o.x, o.y) || gateBlocked(o.x, o.y)) { o.t = o.life; emit('dust', { x: o.x, y: o.y, p: 1 }); continue; }
-      if (!H.dead && Math.hypot(H.x - o.x, (H.y - o.y) * 1.2) < o.r + 5) { o.t = o.life; hurtHero(o.dmg, o.src); }
+      const step = Math.min(dt, o.life - o.t);
+      const end = { x: o.x + o.vx * step, y: o.y + o.vy * step };
+      const wall = wallEntry(o, end), r = o.r + 5;
+      const hero = ellipseEntry(o, end, H.x, H.y, r, r / 1.2);
+      o.t += step;
+      if (!H.dead && hero < wall && clearLine(o, H)) {
+        o.t = o.life; hurtHero(o.dmg, o.src);
+      } else if (wall !== Infinity || staticBlocked(end.x, end.y) || gateBlocked(end.x, end.y)) {
+        o.t = o.life;
+        const t = Math.min(1, wall);
+        emit('dust', { x: o.x + (end.x - o.x) * t, y: o.y + (end.y - o.y) * t, p: 1 });
+      } else { o.x = end.x; o.y = end.y; }
     }
     S.shots = S.shots.filter(o => o.t < o.life);
   }
@@ -589,10 +738,10 @@ export function createSim(opts = {}) {
       else { const p = R.points[R.i], pd = Math.hypot(p.x - m.x, p.y - m.y) || 1; tx = (p.x - m.x) / pd; ty = (p.y - m.y) / pd; }
     }
     const bx = m.x, by = m.y;
-    moveBody(m, tx * sp * dt, ty * sp * .8 * dt, 6, 4); m.st = 'run';
+    moveBody(m, tx * sp * dt, ty * sp * .8 * dt, ...monsterFoot(m)); m.st = 'run';
     if (Math.abs(tx) > .2) m.face = tx < 0 ? -1 : 1;
-    const moved = Math.hypot(m.x - bx, m.y - by);
-    m.stuckT = moved < sp * dt * .3 ? (m.stuckT || 0) + dt : 0;
+    const progress = (m.x - bx) * tx + (m.y - by) * ty;
+    m.stuckT = progress < sp * dt * .45 ? (m.stuckT || 0) + dt : 0;
     if (m.stuckT >= .8 && S.tGame >= (m.routeAt || 0)) { m.stuckT = 0; planRoute(m); }
   }
   function hurtHero(raw, src) {
@@ -620,14 +769,17 @@ export function createSim(opts = {}) {
   }
   function revive() {
     H.dead = 0; H.st = 'idle'; H.hp = H.max; H.hurt = 0; H.inv = 1;
-    if (S.boss && !S.boss.dead) { S.mons = S.mons.filter(m => m !== S.boss && !(m.kind === 'wolf' && !m.zone)); emit('despawn', { id: S.boss.id }); S.boss = null; }
+    if (S.boss && !S.boss.dead) { cancelAttack(S.boss); S.gateClosed = false; S.mons = S.mons.filter(m => m !== S.boss && !(m.kind === 'wolf' && !m.zone)); emit('despawn', { id: S.boss.id }); S.boss = null; }
     const r = S.map.respawn; H.x = r[0]; H.y = r[1];
   }
 
   // ---------------- boss: 늑대왕 펜리 (본편 bossAI 이식) ----------------
   const play = (m, name) => { m.anim = name; m.animT0 = S.tGame; };
   function startBoss(at) {
-    const a = at || S.map.arena, p = spawnPoint(a.x, a.y - 20, BOSS_HW, BOSS_HH) || { x: a.x, y: a.y - 20 };
+    const a = at || S.map.arena, g = S.map.gate;
+    const p = safePoint({ point: { x: a.x, y: a.y - 20 }, bounds: S.map.bounds, step: 3, maxRadius: 80,
+      isFree: (x, y) => boxFree(x, y, ...BOSS_FOOT) && !(g && footOverlaps(x, y, ...BOSS_FOOT, g)) });
+    if (!p) return null;
     const m = mkMon('fenri', 12, p.x, p.y, { zone: null }); m.safe = p;
     m.aggro = true; m.ai = { cd: { charge: 2.5, combo: 1, roar: 7, summon: 12 }, phase: 1 }; m.rageCd = 0; m.face = H.x < m.x ? -1 : 1;
     S.mons.push(m); S.boss = m; S.gateClosed = true;
@@ -640,57 +792,94 @@ export function createSim(opts = {}) {
   function tele(o) { o.t = 0; S.teles.push(o); emit('tele', { tele: o }); return o; }
   function roarAt(m, r, dur, then) {
     m.busy = dur + .35; play(m, 'idle');
-    later(Math.max(0, dur - ROAR_HIT - 1 / 60), () => { if (!m.dead) play(m, 'roar'); });
-    tele({ shape: 'circle', x: m.x, y: m.y, r, dur, onEnd: () => { if (m.dead) return; roarHit(m, r); then && then(); } });
+    later(Math.max(0, dur - ROAR_HIT - 1 / 60), () => { if (!m.dead) play(m, 'roar'); }, m);
+    tele({ ...circle(m.x, m.y, r, 1.2), dur, owner: m, onEnd: area => {
+      if (m.dead) return;
+      addFx({ k: 'ring', x: area.x, y: area.y, t: 0, life: .5, r0: 8, r1: r + 10, col: ['#efe7d2', '#8a7a66', '#3a3028'] });
+      shakeAdd(6); emit('roar', { x: area.x, y: area.y });
+      if (insideAttack(area, H) && clearLine(area, H) && !H.dead && H.inv <= 0) {
+        S.lastBossHit = { kind: 'roar', anim: m.anim, at: S.tGame - m.animT0 };
+        if (!hurtHero(m.atk * .9, m)) { H.stun = .7; label(H.x, H.y, '기절', 'dispel', 84); }
+      }
+      then?.();
+    } });
   }
-  function roarHit(m, r) {
-    addFx({ k: 'ring', x: m.x, y: m.y, t: 0, life: .5, r0: 8, r1: r + 10, col: ['#efe7d2', '#8a7a66', '#3a3028'] }); shakeAdd(6); emit('roar', { x: m.x, y: m.y });
-    if (Math.hypot(H.x - m.x, (H.y - m.y) * 1.2) < r && !H.dead && H.inv <= 0) { S.lastBossHit = { kind: 'roar', anim: m.anim, at: S.tGame - m.animT0 }; if (!hurtHero(m.atk * .9, m)) { H.stun = .7; label(H.x, H.y, '기절', 'dispel', 84); } }
+  function enterBossPhase(m) {
+    if (m.ai.phase !== 1 || m.hp >= m.max * .5) return false;
+    cancelAttack(m);
+    m.ai.phase = 2; m.invuln = 1.6; m.phaseLock = true; m.stun = 0; m.vx = m.vy = 0;
+    m.route = null; m.stuckT = 0;
+    emit('banner', { title: '펜리가 분노한다', sub: isArca() ? '광폭화 — 시간 왜곡으로 끌 수 있다' : isIron() ? '광폭화 — 정밀 방어로 끌 수 있다' : isHanma() ? '광폭화 — 사방멸격으로 끌 수 있다' : '광폭화 — 위압으로 끌 수 있다' });
+    roarAt(m, 80, 1.2, () => { summon(m, 3); enrage(m); m.phaseLock = false; });
+    return true;
   }
   function bossAI(m, dt) {
     const A = m.ai, dx = H.x - m.x, dy = H.y - m.y, d = edgeDist(m, H.x, H.y);
     if (H.dead) { if (m.anim !== 'idle') play(m, 'idle'); return; }
+    if (enterBossPhase(m)) return;
     for (const k in A.cd) A.cd[k] -= dt * (m.rage ? 1.4 : 1);
     if (m.rageCd > 0) { m.rageCd -= dt; if (m.rageCd <= 0 && A.phase === 2 && !m.rage) enrage(m); }
-    if (A.phase === 1 && m.hp < m.max * .5) {
-      A.phase = 2; m.invuln = 1.6; m.phaseLock = true; m.stun = 0; m.charge = null;
-      emit('banner', { title: '펜리가 분노한다', sub: isArca() ? '광폭화 — 시간 왜곡으로 끌 수 있다' : isIron() ? '광폭화 — 정밀 방어로 끌 수 있다' : isHanma() ? '광폭화 — 사방멸격으로 끌 수 있다' : '광폭화 — 위압으로 끌 수 있다' });
-      roarAt(m, 80, 1.2, () => { summon(m, 3); enrage(m); m.phaseLock = false; });
-      return;
-    }
     if (m.stun > 0) { m.stun -= dt; if (m.anim !== 'hurt') play(m, 'hurt'); return; }
     if (m.busy > 0) { m.busy -= dt; if (m.charge) chargeStep(m, dt); return; }
     if (Math.abs(dx) > 12) m.face = dx < 0 ? -1 : 1;
-    const spd = m.spd * (m.rage ? 1.35 : 1);
+    const spd = m.spd * (m.rage ? 1.35 : 1), see = clearLine(m, H);
     if (A.cd.summon <= 0 && A.phase === 2 && S.mons.filter(x => !x.dead && !x.boss).length < 3) { A.cd.summon = 16; roarAt(m, 46, .8, () => summon(m, 3)); return; }
-    if (A.cd.roar <= 0 && d < 70) { A.cd.roar = 9; roarAt(m, 86, 1.0); return; }
-    if (A.cd.charge <= 0 && d > 40) {
-      A.cd.charge = 6; m.busy = 1.45; play(m, 'idle');
-      const ang = Math.atan2(dy, dx); m.face = Math.cos(ang) < 0 ? -1 : 1;
-      tele({ shape: 'rect', x: m.x, y: m.y, ang, len: 190, w: 2 * m.bd + 12, dur: .8, onEnd: () => { if (m.dead) return; m.charge = { ang, t: 0, hit: false }; play(m, 'charge'); } });
-      return;
+    if (see && A.cd.roar <= 0 && d < 70) { A.cd.roar = 9; roarAt(m, 86, 1.0); return; }
+    if (see && A.cd.charge <= 0 && d > 40) {
+      const dash = dashPlan(m, Math.atan2(dy, dx), 300, .5, .8, 2 * (m.bd + 8), m.bw);
+      if (dash.length > 0) {
+        A.cd.charge = 6; m.busy = 1.45; play(m, 'idle');
+        m.face = dash.ux < 0 ? -1 : 1;
+        m.vx = m.vy = 0;
+        tele({ ...dash.area, dur: .8, owner: m, onEnd: () => {
+          if (m.dead || H.dead) return;
+          if (Math.hypot(m.x - dash.area.x, m.y - dash.area.y) > 2) return;
+          m.charge = dash; play(m, 'charge');
+        } });
+        return;
+      }
     }
-    if (A.cd.combo <= 0 && d < 22) {
+    if (see && A.cd.combo <= 0 && d < 22) {
       A.cd.combo = 3.4; m.busy = 1.4; play(m, 'idle');
       for (let i = 0; i < 3; i++) later(i * .42, () => {
         if (m.dead || H.dead || m.stun > 0) return;
         if (Math.abs(H.x - m.x) > 8) m.face = H.x < m.x ? -1 : 1;
-        const cx = m.x + m.face * m.headX, cy = m.y + clamp(H.y - m.y, -10, 10);
-        later(.38 - BITE_HIT, () => { if (!m.dead && m.stun <= 0) play(m, 'bite'); });
-        tele({ shape: 'circle', x: cx, y: cy, r: 28, dur: .38, onEnd: () => { if (m.dead || m.stun > 0) return; moveBody(m, m.face * 8, 0, BOSS_HW, BOSS_HH); emit('bite', { x: cx, y: cy }); if (Math.hypot(H.x - cx, (H.y - cy) * 1.2) < 30) { S.lastBossHit = { kind: 'bite', anim: m.anim, at: S.tGame - m.animT0 }; hurtHero(m.atk * .7, m); } } });
-      });
+        const face = m.face;
+        const cx = m.x + face * m.headX, cy = m.y + clamp(H.y - m.y, -10, 10);
+        later(.38 - BITE_HIT, () => { if (!m.dead && m.stun <= 0) play(m, 'bite'); }, m);
+        tele({ ...circle(cx, cy, 30, 1.2), dur: .38, owner: m, onEnd: area => {
+          if (m.dead || H.dead || m.stun > 0) return;
+          const visible = clearLine(m, H) && clearLine(m, area) && clearLine(area, H);
+          moveBody(m, face * 8, 0, ...monsterFoot(m));
+          emit('bite', { x: cx, y: cy });
+          if (visible && insideAttack(area, H)) {
+            S.lastBossHit = { kind: 'bite', anim: m.anim, at: S.tGame - m.animT0 };
+            hurtHero(m.atk * .7, m);
+          }
+        } });
+      }, m);
       return;
     }
-    const tx = H.x - m.face * (m.bw - 4), ty = H.y, ex = tx - m.x, ey = ty - m.y, el = Math.hypot(ex, ey);
-    if (d > 10 && el > 4) { moveBody(m, ex / el * spd * dt, ey / el * spd * .8 * dt, BOSS_HW, BOSS_HH); if (m.anim !== 'run') play(m, 'run'); }
-    else if (m.anim !== 'idle') play(m, 'idle');
+    if (!see || d > 10) {
+      const tx = see ? dx - m.face * (m.bw - 4) : dx;
+      const len = Math.hypot(tx, dy) || 1;
+      chase(m, tx, dy, len, spd, dt);
+      if (m.anim !== 'run') play(m, 'run');
+    } else {
+      m.route = null; m.stuckT = 0;
+      if (m.anim !== 'idle') play(m, 'idle');
+    }
   }
   function chargeStep(m, dt) {
-    const c = m.charge; c.t += dt; const v = 300;
-    const ox = m.x, oy = m.y; moveBody(m, Math.cos(c.ang) * v * dt, Math.sin(c.ang) * v * .8 * dt, BOSS_HW, BOSS_HH);
-    if (((c.t * 60) | 0) % 3 === 0) emit('dust', { x: m.x - m.face * 30, y: m.y, p: 1 });
-    if (!c.hit && Math.abs(H.x - m.x) < m.bw && Math.abs(H.y - m.y) < m.bd + 8) { c.hit = true; S.lastBossHit = { kind: 'charge', anim: m.anim, at: S.tGame - m.animT0 }; if (!hurtHero(m.atk * 1.4, m)) H.vx += Math.cos(c.ang) * 200; }
-    if (c.t > .5 || (Math.abs(m.x - ox) + Math.abs(m.y - oy) < .5)) { m.charge = null; m.busy = .3; play(m, 'idle'); if (V2()) shakeAdd(4); }
+    const c = m.charge;
+    c.dust = (c.dust || 0) + dt;
+    if (c.dust >= .05) { c.dust %= .05; emit('dust', { x: m.x - m.face * 30, y: m.y, p: 1 }); }
+    if (stepDash(m, c, dt, () => {
+      S.lastBossHit = { kind: 'charge', anim: m.anim, at: S.tGame - m.animT0 };
+      if (!hurtHero(m.atk * 1.4, m)) H.vx += c.ux * 200;
+    })) {
+      m.charge = null; m.busy = .3; play(m, 'idle'); if (V2()) shakeAdd(4);
+    }
   }
   function enrage(m) {
     if (m.dead) return; m.rage = true; m.atk *= 1.3;
@@ -779,7 +968,7 @@ export function createSim(opts = {}) {
   }
 
   return {
-    S, attachProgression(value) { progress = value; }, calcStats, get H() { return H; }, get STATS() { return STATS; }, get job() { return job; }, setJob, liveStats, awakenDrain, setMap, press, advance, usePotion, revive, nearInteract,
+    S, attachProgression(value) { progress = value; }, calcStats, get H() { return H; }, get STATS() { return STATS; }, get job() { return job; }, setJob, liveStats, awakenDrain, hasSkillResource, setMap, press, advance, usePotion, revive, nearInteract,
     startBoss, spawnMon, toggleR, validPosition: (x, y) => boxFree(x, y, 5, 4, H), heroDirs: DIRV, edgeDist, blocked, staticBlocked, clearLine,
     /** 영웅 발자국 기준 읽기 전용 이동 가능 판정 (길 안내용) */ canWalk: (x, y) => boxFree(x, y, 5, 4, H), heroWalkCache: () => monFree(5, 4),
     setHanmaBuild(id) { if (id === '' || HANMA_BUILDS.includes(id)) { hanmaBuild = id; syncBuild(); } },

@@ -101,7 +101,7 @@ export function createBerserker({ hero, state, flags, stats, job, aim, hit, free
     const angle = Math.atan2(a.dy, a.dx) + turn;
     const dx = Math.cos(angle), dy = Math.sin(angle), v = 240;
     wave({ x: origin.x + a.dx * 3, y: origin.y + a.dy * 3, vx: dx * v, vy: dy * v,
-      t: 0, life: reach / v, w: width, once, mult, physical: true, awaken: a.T });
+      t: 0, life: reach / v, w: width, once, mult, physical: true, awaken: a.T }, origin);
   }
 
   function contact(a, m, mult, power, kb, opt = {}) {
