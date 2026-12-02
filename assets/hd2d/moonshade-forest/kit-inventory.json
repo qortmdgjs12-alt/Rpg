@@ -1,0 +1,402 @@
+{
+  "oak_canopy": {
+    "triangles": 5572,
+    "materials": 4,
+    "bounds": [
+      [
+        -3.201,
+        -0.094,
+        -2.743
+      ],
+      [
+        3.229,
+        8.457,
+        3.066
+      ]
+    ]
+  },
+  "silver_birch": {
+    "triangles": 7184,
+    "materials": 4,
+    "bounds": [
+      [
+        -1.982,
+        -0.048,
+        -2.295
+      ],
+      [
+        2.184,
+        9.099,
+        2.179
+      ]
+    ]
+  },
+  "moon_cedar": {
+    "triangles": 9332,
+    "materials": 4,
+    "bounds": [
+      [
+        -3.564,
+        -0.042,
+        -3.589
+      ],
+      [
+        3.246,
+        10.202,
+        3.399
+      ]
+    ]
+  },
+  "stream_willow": {
+    "triangles": 6608,
+    "materials": 4,
+    "bounds": [
+      [
+        -2.875,
+        -0.085,
+        -3.237
+      ],
+      [
+        3.654,
+        7.879,
+        3.284
+      ]
+    ]
+  },
+  "ridge_pine": {
+    "triangles": 6148,
+    "materials": 4,
+    "bounds": [
+      [
+        -3.974,
+        -0.06,
+        -3.928
+      ],
+      [
+        3.855,
+        9.565,
+        3.478
+      ]
+    ]
+  },
+  "ancient_heartwood": {
+    "triangles": 11212,
+    "materials": 4,
+    "bounds": [
+      [
+        -6.182,
+        -0.257,
+        -6.165
+      ],
+      [
+        6.27,
+        15.446,
+        5.897
+      ]
+    ]
+  },
+  "exposed_roots": {
+    "triangles": 480,
+    "materials": 2,
+    "bounds": [
+      [
+        -1.634,
+        -0.066,
+        -1.239
+      ],
+      [
+        1.874,
+        0.838,
+        1.342
+      ]
+    ]
+  },
+  "fern_cluster": {
+    "triangles": 1210,
+    "materials": 2,
+    "bounds": [
+      [
+        -0.764,
+        0.011,
+        -0.739
+      ],
+      [
+        0.487,
+        0.72,
+        0.781
+      ]
+    ]
+  },
+  "wildflowers": {
+    "triangles": 1102,
+    "materials": 3,
+    "bounds": [
+      [
+        -0.552,
+        -0.002,
+        -0.369
+      ],
+      [
+        0.616,
+        0.588,
+        0.458
+      ]
+    ]
+  },
+  "meadow_grass": {
+    "triangles": 276,
+    "materials": 3,
+    "bounds": [
+      [
+        -0.476,
+        -0.022,
+        -0.478
+      ],
+      [
+        0.501,
+        0.465,
+        0.494
+      ]
+    ]
+  },
+  "bramble_shrub": {
+    "triangles": 1456,
+    "materials": 3,
+    "bounds": [
+      [
+        -1.156,
+        0.009,
+        -0.828
+      ],
+      [
+        1.299,
+        0.983,
+        1.084
+      ]
+    ]
+  },
+  "mossy_boulders": {
+    "triangles": 540,
+    "materials": 3,
+    "bounds": [
+      [
+        -1.495,
+        -0.171,
+        -0.892
+      ],
+      [
+        1.225,
+        1.021,
+        0.862
+      ]
+    ]
+  },
+  "cliff_strata": {
+    "triangles": 848,
+    "materials": 3,
+    "bounds": [
+      [
+        -2.96,
+        -0.192,
+        -1.073
+      ],
+      [
+        2.79,
+        2.84,
+        1.595
+      ]
+    ]
+  },
+  "stone_steps": {
+    "triangles": 1064,
+    "materials": 2,
+    "bounds": [
+      [
+        -1.398,
+        -0.019,
+        -1.757
+      ],
+      [
+        1.531,
+        1.755,
+        1.856
+      ]
+    ]
+  },
+  "footbridge": {
+    "triangles": 3772,
+    "materials": 5,
+    "bounds": [
+      [
+        -1.458,
+        -0.094,
+        -2.954
+      ],
+      [
+        1.461,
+        1.39,
+        2.958
+      ]
+    ]
+  },
+  "timber_fence": {
+    "triangles": 290,
+    "materials": 1,
+    "bounds": [
+      [
+        -1.635,
+        -0.006,
+        -0.145
+      ],
+      [
+        1.637,
+        1.108,
+        0.152
+      ]
+    ]
+  },
+  "old_waypost": {
+    "triangles": 444,
+    "materials": 4,
+    "bounds": [
+      [
+        -0.734,
+        -0.007,
+        -0.172
+      ],
+      [
+        0.694,
+        2.358,
+        0.184
+      ]
+    ]
+  },
+  "lumen_mushrooms": {
+    "triangles": 2052,
+    "materials": 4,
+    "bounds": [
+      [
+        -0.715,
+        -0.032,
+        -0.575
+      ],
+      [
+        0.662,
+        0.615,
+        0.846
+      ]
+    ]
+  },
+  "crystal_cluster": {
+    "triangles": 468,
+    "materials": 4,
+    "bounds": [
+      [
+        -0.902,
+        -0.051,
+        -0.656
+      ],
+      [
+        0.886,
+        1.56,
+        0.65
+      ]
+    ]
+  },
+  "vine_cave_entry": {
+    "triangles": 2956,
+    "materials": 5,
+    "bounds": [
+      [
+        -3.693,
+        -0.176,
+        -1.783
+      ],
+      [
+        3.768,
+        4.756,
+        1.479
+      ]
+    ]
+  },
+  "ruined_column": {
+    "triangles": 688,
+    "materials": 4,
+    "bounds": [
+      [
+        -0.817,
+        -0.071,
+        -0.618
+      ],
+      [
+        0.976,
+        2.36,
+        0.653
+      ]
+    ]
+  },
+  "lunar_altar": {
+    "triangles": 596,
+    "materials": 5,
+    "bounds": [
+      [
+        -1.645,
+        -0.021,
+        -1.162
+      ],
+      [
+        1.64,
+        2.083,
+        1.175
+      ]
+    ]
+  },
+  "temple_threshold": {
+    "triangles": 3268,
+    "materials": 6,
+    "bounds": [
+      [
+        -3.741,
+        -0.209,
+        -1.138
+      ],
+      [
+        3.832,
+        5.903,
+        1.354
+      ]
+    ]
+  },
+  "fallen_log": {
+    "triangles": 1086,
+    "materials": 4,
+    "bounds": [
+      [
+        -2.14,
+        -0.06,
+        -0.55
+      ],
+      [
+        2.074,
+        1.189,
+        0.876
+      ]
+    ]
+  },
+  "ironbound_chest": {
+    "triangles": 540,
+    "materials": 4,
+    "bounds": [
+      [
+        -0.66,
+        0.004,
+        -0.48
+      ],
+      [
+        0.66,
+        0.881,
+        0.48
+      ]
+    ]
+  }
+}
