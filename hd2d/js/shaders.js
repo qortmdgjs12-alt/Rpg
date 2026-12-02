@@ -189,7 +189,7 @@ export const GradeShader = {
       vec2 q = vUv - .5; q.x *= uRes.x / uRes.y * 1.6; float v = smoothstep(.35, .95, length(q));
       c.rgb *= 1. - v * .55 * uVig;
       c.rgb = mix(c.rgb, c.rgb * vec3(.6, .35, .32), uDark * .35);
-      c.rgb += uAwakeCol * v * v * (uAwake * .35 + uDark * .25);   // 가장자리에만 은은하게
+      c.rgb += uAwakeCol * v * v * (uAwake * .14 + uDark * .25);   // 가장자리에만 은은하게 (v4.6.2: 해방 화면 붉은 오버레이 60% 완화)
       c.rgb += vec3(1., .85, .7) * uFlash;
       c.rgb *= 1. - uFade;
       gl_FragColor = c;

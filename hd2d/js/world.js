@@ -7,11 +7,12 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TX from './textures.js';
 import { batchWorldMeshes } from './world-batching.js';
-import { bindSurface, environmentTexture, placeModel, pbrMaterial } from './environment.js';
+import { bindSurface, environmentTexture, hasVillageKit, placeModel, pbrMaterial, villageModelId } from './environment.js';
 import { hasSmithyProps, placeProp, propNode, propAnchor, hotCoalMaterial, smithyMaterials } from './smithy-kit.js';
 import { contactShadows, floorDecals, hotBlade } from './smithy-decals.js';
 import { U, flameMaterial, swayMaterial, WaterReflectorShader, ambientPoints } from './shaders.js';
-import { TOWN, TOWN_LAMPS, TOWN_TREES, TOWN_PROPS, TOWN_PUDDLES, SMITHY, SMITHY_LEGACY, RUINS, RUIN_COLS, INTERIORS, REGIONS } from './maps.js';
+import { TOWN, TOWN_LEGACY, TOWN_LAMPS, TOWN_REBUILT_LAMPS, TOWN_TREES, TOWN_PROPS, TOWN_REBUILT_PROPS, TOWN_PUDDLES, TOWN_FACADES, TOWN_GARDENS, TOWN_FENCES, TOWN_INN_SIGN, TOWN_ARCHES,
+  SMITHY, SMITHY_LEGACY, RUINS, RUIN_COLS, INTERIORS, REGIONS } from './maps.js';
 
 // ---------------------------------------------------------------- 공용 재질·도형
 const M = {};
@@ -403,29 +404,118 @@ function newWorld(map) {
 }
 
 // ================================================================ 달빛 마을
+const villageModel = (W, name, options) => placeModel(W.scene, villageModelId(name), options);
+
+function townPath(W, points, width, y, mat) {
+  const curve = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, y, z)));
+  const positions = [], uv = [], index = [], segments = 28;
+  for (let i = 0; i <= segments; i++) {
+    const p = curve.getPointAt(i / segments), t = curve.getTangentAt(i / segments);
+    const half = width / 2 + .06 * Math.sin(i * .8);
+    for (const side of [-1, 1]) {
+      const x = p.x + half * side * t.z, z = p.z - half * side * t.x;
+      positions.push(x, y, z); uv.push(x / 3.8, z / 3.8);
+    }
+    const a = i * 2;
+    if (i < segments) index.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(index); geo.computeVertexNormals();
+  W.scene.add(mesh(geo, mat, 0, 0, 0, { cast: false }));
+}
+
+function villageStreets(W) {
+  const lanes = [
+    [3.45, [0, 4.4], [0, 6.8], [.52, 9.3], [.22, 11.1], [0, 13.6]],
+    [4.25, [0, -2.1], [.15, -4.23], [-.08, -6.16], [0, -8.2]],
+    [2.68, [-2.55, .8], [-5.9, 1.3], [-8.6, -.22], [-10.05, -2.52]],
+    [3.18, [2.7, .9], [6.2, .45], [10.7, .04], [13.4, .44], [17.6, .5]],
+    [1.82, [8.7, -.02], [9.83, -.91], [10, -2.6]],
+    [2.3, [-5.85, 1.3], [-7.75, 3.85], [-9.2, 6.45], [-11.15, 6.6]],
+    [2.2, [7.4, .4], [7.34, 3.63], [7.95, 6.85], [11.16, 6.6]],
+  ];
+  lanes.forEach(([width, ...points], i) => townPath(W, points, width, .0005 + i * .0006, i < 4 ? M.cobble : M.flag));
+  const plaza = new THREE.CircleGeometry(4.66, 64).rotateX(-Math.PI / 2);
+  const uv = plaza.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2.6, uv.getY(i) * 2.6);
+  W.scene.add(mesh(plaza, M.cobble, 0, .007, 1, { cast: false }));
+  for (const [r, width] of [[2.64, .21], [4.35, .14]]) {
+    const ring = new THREE.RingGeometry(r, r + width, 56).rotateX(-Math.PI / 2);
+    W.scene.add(mesh(ring, M.stoneDark, 0, .009, 1, { cast: false }));
+  }
+}
+
+function villageFacade(W, f) {
+  const g = villageModel(W, f.model, { x: f.x, y: f.y || 0, z: f.z, scale: f.scale, ry: f.ry, align: false });
+  groundAO(W, f.x, f.z, f.w * f.scale + 1.2, f.d * f.scale + 1.2, f.ry, (f.y || 0) + .022);
+  if (f.id) W.anchors[TOWN.BLD[f.id].npc] = g;
+  const name = TOWN.BLD[f.id]?.name || (f.model === 'moon_inn' && '달빛 여관');
+  const x = f.doorX || 0, z = f.d / 2;
+  if (name) {
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .31),
+      new THREE.MeshStandardMaterial({ map: TX.signTex(name), roughness: .85 }));
+    sign.position.set(x, 2.20, z + .19);
+    g.add(sign);
+  }
+  const lamp = g.localToWorld(new THREE.Vector3(x, 2.16, z + .6));
+  W.addPoint(0xffa657, f.model === 'smithy_exterior' ? 10 : 6, 5.8, lamp, 4);
+  occluder(W, g);
+}
+
+function villageGardens(W) {
+  for (const { x, z, w, d, h, ry, hedge } of TOWN_GARDENS) {
+    box(W.scene, w, h, d, M.stone, x, h / 2, z, { ry, tile: 1.35 });
+    box(W.scene, w - .13, .075, d - .13, M.grass, x, h, z, { ry });
+    villageModel(W, hedge ? 'hedgerow' : 'flowerbed', { x, y: h + .04, z, ry, cast: false, reflect: false });
+    groundAO(W, x, z, w + .5, d + .45, ry, .02, .45);
+  }
+  for (const [x, z] of TOWN_FENCES) villageModel(W, 'timber_fence', { x, y: 1.22, z });
+  for (const { x, z, ry } of TOWN_ARCHES) {
+    occluder(W, villageModel(W, 'stone_arch', { x, z, ry, w: 6.28, d: 1.18, h: 4.65 }));
+  }
+  villageModel(W, 'hanging_sign', { x: TOWN_INN_SIGN.x, z: TOWN_INN_SIGN.z, ry: TOWN_INN_SIGN.ry, align: false });
+}
+
 export function buildTown() {
-  mats(); const W = newWorld(TOWN);
-  sky(W);
-  W.scene.add(new THREE.HemisphereLight(0x5c6a86, 0x2c2218, .85));   // 그늘은 낮게 → 등불·달빛 대비
+  const detailed = hasVillageKit();
+  mats(); const W = newWorld(detailed ? TOWN : TOWN_LEGACY);
+  sky(W, detailed ? { bg: 0x101728, fog: 0x202c43, density: .014 } : {});
+  W.scene.add(new THREE.HemisphereLight(detailed ? 0x778fbc : 0x5c6a86, 0x2c2218, .85));   // 그늘은 낮게 → 등불·달빛 대비
   W.scene.add(new THREE.AmbientLight(0x2c2e36, .35));
-  moonLight(W, 0xa4bcff, 2.5);
+  moonLight(W, 0xa4bcff, detailed ? 2.75 : 2.5);
   // 지면
   W.scene.add(groundPlane(80, 70, M.grass, 0, 0, -.02, 3));
-  W.scene.add(groundPlane(36, 23, M.cobble, 0, 1.6, 0, 5.5));
+  if (detailed) villageStreets(W);
+  else W.scene.add(groundPlane(36, 23, M.cobble, 0, 1.6, 0, 5.5));
   // 테라스 (높이 1.2) + 옹벽 + 계단
   const tH = 1.2;
   box(W.scene, 37, tH, 6.2, M.stone, 0, tH / 2, -12.6, { tile: 2 });
   W.scene.add(groundPlane(37, 6.2, M.cobble, 0, -12.6, tH + .005, 5.5));
-  box(W.scene, 37.2, .22, .5, M.stoneDark, 0, tH + .11, -9.62, { tile: 1.5 });
-  if (!placeModel(W.scene, 'terrace_stairs', { x: 0, z: -8.5, w: 4.4, h: 1.2, d: 2 })) for (let i = 0; i < 6; i++) { const sh = tH * (6 - i) / 6, z = -9.5 + i * (2 / 6) + 1 / 6; box(W.scene, 4.4, sh, 2 / 6 + .01, M.stoneDark, 0, sh / 2, z, { tile: 1 }); }
-  for (const sx of [-1, 1]) { box(W.scene, .4, tH + .5, 2.2, M.stone, sx * 2.4, (tH + .5) / 2, -8.5); box(W.scene, .55, .2, .55, M.stoneDark, sx * 2.4, tH + .6, -7.6); }
+  if (detailed) {
+    for (const side of [-1, 1]) {
+      box(W.scene, 16.31, .19, .49, M.stoneDark, side * 10.445, tH + .095, -9.58, { tile: 1.5 });
+    }
+    villageModel(W, 'timber_steps', { z: -8.52, w: 4.73, h: 2.11, d: 2.17 });
+    villageGardens(W);
+  } else {
+    box(W.scene, 37.2, .22, .5, M.stoneDark, 0, tH + .11, -9.62, { tile: 1.5 });
+    if (!placeModel(W.scene, 'terrace_stairs', { x: 0, z: -8.5, w: 4.4, h: 1.2, d: 2 })) for (let i = 0; i < 6; i++) { const sh = tH * (6 - i) / 6, z = -9.5 + i * (2 / 6) + 1 / 6; box(W.scene, 4.4, sh, 2 / 6 + .01, M.stoneDark, 0, sh / 2, z, { tile: 1 }); }
+    for (const sx of [-1, 1]) { box(W.scene, .4, tH + .5, 2.2, M.stone, sx * 2.4, (tH + .5) / 2, -8.5); box(W.scene, .55, .2, .55, M.stoneDark, sx * 2.4, tH + .6, -7.6); }
+  }
   // 북쪽 배경 (절벽·숲)
   box(W.scene, 44, 6, 3, M.stoneDark, 0, 3, -17.2, { tile: 3 });
   for (let i = 0; i < 16; i++) tree(W, -21 + i * 2.8 + Math.random(), -17.6 - Math.random() * 2, 1.3 + Math.random() * .5, 6);
   // 외곽 숲·바위 — 넓어진 시야에서 빈 땅이 보이지 않도록 (배칭되므로 드로콜 증가 없음)
   outskirts(W, [-21, -16, 21, 16], 30);
   // 건물
-  for (const b of Object.values(TOWN.BLD)) { const g = occluder(W, house(W, b)); W.anchors[b.npc] = g; }
+  if (detailed) {
+    W.anchors.guild = occluder(W, house(W, TOWN.BLD.guild));
+    for (const f of TOWN_FACADES) villageFacade(W, f);
+  } else {
+    for (const b of Object.values(TOWN.BLD)) W.anchors[b.npc] = occluder(W, house(W, b));
+  }
   // 분수대·물웅덩이
   const basin = placeModel(W.scene, 'fountain_moon', { z: 1, w: 4.9, d: 4.9 });
   if (!basin) fountain(W, 0, 1);
@@ -437,11 +527,27 @@ export function buildTown() {
     fountainFlow(W, W.anchors.water.x, W.anchors.water.z, top + .045);
   }
   // 가로등
-  TOWN_LAMPS.forEach(([x, z]) => lampPost(W, x, z, TOWN.heightAt(x, z)));
+  (detailed ? TOWN_REBUILT_LAMPS : TOWN_LAMPS).forEach(([x, z]) => {
+    const y = TOWN.heightAt(x, z);
+    if (!detailed) return lampPost(W, x, z, y);
+    villageModel(W, 'streetlamp', { x, y, z, scale: .90, reflect: false });
+    const glow = lightGlow(0xffb070, 1.23);
+    glow.position.set(x, y + 2.53, z); W.scene.add(glow);
+    W.addPoint(0xffa556, 13, 8.5, glow.position, 2);
+  });
   // 나무
-  TOWN_TREES.forEach(([x, z, s], i) => occluder(W, tree(W, x, z, s, TOWN.heightAt(x, z), 1, ['a', 'b', 'c'][i % 3])));
+  TOWN_TREES.forEach(([x, z, s], i) => {
+    const y = TOWN.heightAt(x, z);
+    if (!detailed) return occluder(W, tree(W, x, z, s, y, 1, ['a', 'b', 'c'][i % 3]));
+    occluder(W, villageModel(W, 'alder_tree', { x, y, z, scale: s, ry: x * .12, align: false, reflect: false }));
+    groundAO(W, x, z, 2.3 * s, 2.3 * s, 0, y + .019, .4);
+  });
   // 소품
-  for (const p of TOWN_PROPS) {
+  for (const p of detailed ? TOWN_REBUILT_PROPS : TOWN_PROPS) {
+    if (detailed && (p.k === 'barrel' || p.k === 'crate')) {
+      villageModel(W, p.k, { x: p.x, z: p.z, w: p.w || p.r * 2, d: p.d || p.r * 2 });
+      continue;
+    }
     const model = p.k === 'sign' ? 'signpost' : p.k;
     const dims = { barrel: { w: .68, d: .68 }, crate: { w: p.w, d: p.w }, bench: { w: 1.8, d: .52 }, cart: { w: 2.8, d: 1.3 }, well: { w: 1.9, d: 1.8 }, signpost: {} }[model];
     if (dims) {
@@ -460,18 +566,26 @@ export function buildTown() {
     else if (p.k === 'well') { const g = new THREE.Group(); g.position.set(p.x, 0, p.z); g.add(mesh(new THREE.CylinderGeometry(.85, .9, .8, 14, 1, true), M.stone, 0, .4, 0)); g.add(mesh(new THREE.CircleGeometry(.8, 14).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x0a1020, roughness: .05, metalness: .8 }), 0, .55, 0)); for (const sx of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(.12, 1.6, .12), M.woodDark, sx * .8, 1.1, 0)); g.add(mesh(gableRoof(1.9, 1.3, .6, .1), [M.woodDark, M.roof], 0, 1.85, 0)); W.scene.add(g); }
     else if (p.k === 'anvilSign') { const g = new THREE.Group(); g.position.set(p.x, 0, p.z); g.add(mesh(new THREE.BoxGeometry(.35, .5, .3), M.stoneDark, 0, .25, 0)); anvil(g, 0, .5, 0, .55); W.scene.add(g); }
   }
-  // 남쪽 담장 + 생울타리
-  for (const sx of [-1, 1]) { box(W.scene, 15.3, .7, .5, M.stone, sx * 9.85, .35, 12.9, { tile: 1.6 }); for (let i = 0; i < 9; i++) W.scene.add(mesh(new THREE.IcosahedronGeometry(.55, 1), M.leaf2, sx * (3 + i * 1.65), .9, 12.9)); }
-  // 동쪽 아치 (폐허로 가는 길)
-  for (const sz of [-1.9, 3]) box(W.scene, .7, 3.4, .7, M.stone, 17, 1.7, sz);
-  box(W.scene, .8, .6, 5.6, M.stone, 17, 3.6, .55);
+  // 남쪽 담장과 두 진입 아치
+  for (const side of [-1, 1]) {
+    box(W.scene, 15.3, .7, .5, M.stone, side * 9.85, .35, 12.9, { tile: 1.6 });
+    if (detailed) {
+      for (const x of [4.1, 7.4, 10.7, 14]) villageModel(W, 'hedgerow', { x: side * x, y: .60, z: 13.16, scale: .77, cast: false, reflect: false });
+    } else {
+      for (let i = 0; i < 9; i++) W.scene.add(mesh(new THREE.IcosahedronGeometry(.55, 1), M.leaf2, side * (3 + i * 1.65), .9, 12.9));
+    }
+  }
+  if (!detailed) {
+    for (const z of [-1.9, 3]) box(W.scene, .7, 3.4, .7, M.stone, 17, 1.7, z);
+    box(W.scene, .8, .6, 5.6, M.stone, 17, 3.6, .55);
+  }
   // 꽃밭
   const beds = [
     [-10, -2.0, 5.2, .5, 34], [10, -2.0, 5.2, .5, 34], [-6, -9.0, 6, .5, 26], [6, -9.0, 6, .5, 26], [-11, 6.6 - 3, .6, 1.2, 10], [11.1, 9.3, .6, 1.4, 10],
     [-2.8, 3.8, 1, 1, 10], [2.8, 3.8, 1, 1, 10], [-2.8, -1.8, 1, 1, 10], [2.8, -1.8, 1, 1, 10], [-13, 11.6, 6, .8, 30], [13, 11.6, 6, .8, 30],
     [-12, -11, 5, 1.6, 26, tH], [12, -11, 5, 1.6, 26, tH], [-16, 4, 1.2, 4, 18], [16.2, 6.5, .8, 3, 12], [-7.5, 11.4, 2.4, .8, 12], [7.5, 11.4, 2.4, .8, 12],
   ];
-  flowerBed(W, beds.concat(W.flowerBeds));
+  flowerBed(W, (detailed ? beds.slice(10) : beds).concat(W.flowerBeds));
   // 물웅덩이 (반사 1장 + 마스크) · 분수 수면
   const area = [-17, -9.2, 17, 13];
   const pg = new THREE.PlaneGeometry(area[2] - area[0], area[3] - area[1]);
