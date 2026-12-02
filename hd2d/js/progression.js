@@ -1,11 +1,13 @@
 /* HD-2D의 세 지역으로 본편의 퀘스트와 보상 데이터를 연결한다. */
 /* global DATA, JOBS, ITEM_RULES, createInventory, createQuests */
+import { FOREST_QUESTS, npcDefinition } from './moonshade-forest/content.js';
 export const PROFILE_KEY = 'hd2dDemo.v4';
 export const LEGACY_KEY = 'hd2dDemo.v1';
 
 const Q = DATA.quests;
 export const QUESTS = {
   ...Q,
+  ...FOREST_QUESTS,
   m1: { ...Q.m1, desc: '동쪽 문을 지나 옛 신전 폐허로 가게. 들개 다섯 마리를 쫓아내 주게.' },
   m4: { ...Q.m4, reward: { ...Q.m4.reward, exp: 320 }, desc: '옛 신전 폐허의 타락한 늑대 여덟 마리를 처치해 주게.' },
   m5: { ...Q.m5, desc: '옛 신전 폐허에서 광폭한 늑대 둘의 광폭을 꺾어 주세요.' },
@@ -73,7 +75,7 @@ export function createProgression(sim, character, notify, persist) {
   const definitions = sim.job.id === 'heukyeong' ? {
     ...QUESTS, m5: { ...QUESTS.m5, type: 'kill', mon: 'wolf', need: 2, desc: '광폭한 무리가 있는 폐허에서 타락한 늑대 둘을 처치해 주세요.', done: '암습으로 무리를 무너뜨렸군요. 촌장님께 가세요.' },
   } : QUESTS;
-  const quest = createQuests({ ...api, requireAvailable: true, hasSpace: () => inv.hasSpace() }, definitions);
+  const quest = createQuests({ ...api, npcDefinition, requireAvailable: true, hasSpace: () => inv.hasSpace() }, definitions);
   game.gainExp = gainExp;
   let savedAt = 0;
 
@@ -115,7 +117,9 @@ export function createProgression(sim, character, notify, persist) {
   }
 
   function onKill(m) {
-    gainExp(m.D.exp(m.lv)); quest.on('kill', m.kind); loot(m);
+    gainExp(m.D.exp(m.lv));
+    quest.on('kill', m.kind, { region: sim.S.map.id, encounter: m.encounter?.areaId });
+    loot(m);
     character.stats.kills++;
     dirty();
     checkpoint(true);

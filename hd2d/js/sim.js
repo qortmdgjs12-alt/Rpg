@@ -149,7 +149,13 @@ export function createSim(opts = {}) {
   }
 
   // ---------------- map / collision ----------------
+  let forestEncounters;
   function setMap(map, x, y) {
+    if (S.encounters) {
+      for (const m of S.mons) {
+        if (!m.dead && m.encounter) S.encounters.release(m.encounter);
+      }
+    }
     S.map = map; S.mons = []; S.shadowDomain = null; S.bossDone = false; S.fx = []; S.waves = []; S.teles = []; S.shots = []; S.timers = []; S.boss = null; S.gateClosed = false;
     S.npcs = (map.npcs || []).map(n => ({ ...n, x: n.x, y: n.y, vx: 0, vy: 0, face: n.face || 1, t: Math.random() * 3, st: 'idle', wp: 0, wait: rnd(.5, 2), act: null, actT: 0 }));
     if (!H) newHero();
@@ -158,7 +164,8 @@ export function createSim(opts = {}) {
     H.safe = { x: H.x, y: H.y }; H.vx = H.vy = 0; H.st = 'idle'; H.dir = map.startDir || 'u'; H.queue = null; H.queuedPoint = null; H.action = null; H.shadowAction = null; H.stealth = 0; S.hitstop = S.slowT = S.shake = S.dark = 0;
     inputLatch.reset(S.input.camYaw || 0);
     arca.reset();
-    S.encounters = map.forest?.createEncounters(S.tGame) ?? null;
+    // Keep defeated slots on cooldown across visits during this game session.
+    S.encounters = map.forest ? (forestEncounters ??= map.forest.createEncounters(S.tGame)) : null;
     if (S.encounters) tickEncounters();
     else if (map.spawns) for (const s of progress ? progress.fieldSpawns(map.spawns, map) : map.spawns) {
       spawnMon(s.kind, s.lv, s.x, s.y, { zone: s, rage: s.rage });
@@ -192,7 +199,7 @@ export function createSim(opts = {}) {
     if (S.map.forest) {
       if (!dx && !dy) return false;
       const [x, z] = toW(e.x, e.y), [wx, wz] = toW(dx, dy);
-      const step = S.map.forest.terrain.move([x, 0, z], wx, wz);
+      const step = S.map.forest.terrain.move([x, 0, z], wx, wz, e.zone?.movement);
       const [nextX, nextY] = toL(step.position[0], step.position[2]);
       if (Math.abs(nextX - e.x - dx) > 0.01) e.vx = 0;
       if (Math.abs(nextY - e.y - dy) > 0.01) e.vy = 0;
@@ -230,11 +237,11 @@ export function createSim(opts = {}) {
     const free = maps[key] || (maps[key] = walkCache(M.bounds, (x, y) => staticFootFree(x, y, hw, hh)));
     return (x, y) => free(x, y) && !gateFootBlocked(x, y, hw, hh);
   }
-  function wallEntry(a, b) {
+  function wallEntry(a, b, permits) {
     let first = Infinity;
     if (S.map.forest) {
       const [x, z] = toW(a.x, a.y), [wx, wz] = toW(b.x - a.x, b.y - a.y);
-      const move = S.map.forest.terrain.move([x, 0, z], wx, wz, { slide: false });
+      const move = S.map.forest.terrain.move([x, 0, z], wx, wz, { slide: false, permits });
       if (move.blocked) first = Math.hypot(move.position[0] - x, move.position[2] - z) / (Math.hypot(wx, wz) || 1);
     }
     for (const c of S.map.colliders) {
@@ -250,7 +257,7 @@ export function createSim(opts = {}) {
     if (S.navBudget <= 0 || Math.hypot(H.x - m.x, H.y - m.y) > 320) return;
     S.navBudget--;
     const [hw, hh] = monsterFoot(m);
-    const r = findRoute({ bounds: S.map.bounds, isFree: (x, y) => boxFree(x, y, hw, hh),
+    const r = findRoute({ bounds: S.map.bounds, isFree: (x, y) => withinTerritory(m, x, y) && boxFree(x, y, hw, hh),
       start: m, goal: H, step: 10, goalRadius: m.boss ? Math.hypot(m.bw, m.bd) + 8 : 18 * m.scale,
       acceptGoal: p => clearLine(p, H) && (!m.boss || edgeDist({ x: p.x, y: p.y, bw: m.bw, bd: m.bd }, H.x, H.y) <= 14),
       maxNodes: 900, maxGrid: 60000 });
@@ -264,8 +271,12 @@ export function createSim(opts = {}) {
   }
 
   // ---------------- monsters ----------------
+  const withinTerritory = (m, x, y) => !m?.zone?.permits || m.zone.permits(...toW(x, y));
   function mkMon(kind, lv, x, y, o = {}) {
-    const D = monDef(kind);
+    const base = monDef(kind);
+    const D = o.zone?.elite ? { ...base, elite: true, scale: base.scale * 1.16, hp: l => Math.round(base.hp(l) * 1.85),
+      atk: l => Math.round(base.atk(l) * 1.12), exp: l => base.exp(l) * 2,
+      gold: l => base.gold(l) * 2, drop: { ...base.drop, gear: .25, ore: .35 } } : base;
     const m = { kind, D, lv, x, y, vx: 0, vy: 0, hp: D.hp(lv), max: D.hp(lv), atk: D.atk(lv), def: D.def(lv), spd: D.spd, scale: D.scale,
       st: 'idle', t: Math.random() * 2, face: -1, flash: 0, stun: 0, press: 0, fear: 0, rage: !!o.rage, dead: 0, tele: 0, biteCd: 1 + Math.random() * 2,
       home: { x, y }, zone: o.zone, aggro: false, wander: 0, wx: x, wy: y, elite: !!D.elite, boss: !!D.boss, hitT: 0, id: ++uid };
@@ -280,10 +291,12 @@ export function createSim(opts = {}) {
   }
 
   function tickEncounters() {
+    S.nextEncounterCheck = S.tGame + .25;
     for (const id of S.encounters.ready(S.tGame)) {
       const claim = S.encounters.claim(id, S.tGame);
       const zone = S.map.forest.spawn(claim);
-      const m = spawnMon(zone.kind, zone.lv, zone.x, zone.y, { zone });
+      const nearHero = (zone.x - H.x) ** 2 + (zone.y - H.y) ** 2 < 25 ** 2;
+      const m = nearHero ? null : spawnMon(zone.kind, zone.lv, zone.x, zone.y, { zone });
       if (m) m.encounter = claim;
       else S.encounters.release(claim);
     }
@@ -481,7 +494,7 @@ export function createSim(opts = {}) {
     if (!H.dead && S.boss && !S.boss.dead) enterBossPhase(S.boss);
     for (const tm of S.timers) { tm.t -= dt; if (tm.t <= 0 && !tm.done) { tm.done = true; tm.fn(); } }
     S.timers = S.timers.filter(t => !t.done);
-    if (S.encounters) tickEncounters();
+    if (S.encounters && S.tGame >= S.nextEncounterCheck) tickEncounters();
     const M = S.map;
     for (const k in H.cd) H.cd[k] = Math.max(0, H.cd[k] - dt);
     H.ultCd = Math.max(0, H.ultCd - dt);
@@ -575,8 +588,21 @@ export function createSim(opts = {}) {
     S.shake *= Math.pow(.0005, dt); if (S.shake < .3) S.shake = 0;
     S.dark = Math.max(0, S.dark - dt * 2.4);
   }
+  const nearbyMons = [];
+  const alertedPacks = new Set();
   function updateMons(frameDt) {
+    nearbyMons.length = 0;
+    alertedPacks.clear();
+    const forest = !!S.encounters;
+    const separation = forest ? 28 : 16;
     for (const m of S.mons) {
+      // Keep combat and recovery on the full step while distant idle monsters skip terrain and AI work.
+      m.dormant = forest && !m.dead && !m.aggro && !m.returning && m.stun <= 0 && m.fear <= 0 &&
+        Math.abs(m.vx) + Math.abs(m.vy) < .5 && (H.x - m.x) ** 2 + (H.y - m.y) ** 2 > 390 ** 2;
+      if (!m.dormant) nearbyMons.push(m);
+      if (m.aggro && !m.dead && m.encounter) alertedPacks.add(m.encounter.areaId);
+    }
+    for (const m of nearbyMons) {
       const dt = isArca() && !m.dead ? frameDt * arca.tempo(m) : frameDt;   // 시간 왜곡
       if (m.squash > 0) m.squash = Math.max(0, m.squash - dt);
       m.flash -= dt; m.hitT -= dt; m.press -= dt; m.fear -= dt; m.t += dt; if (m.invuln) m.invuln -= dt;
@@ -596,10 +622,37 @@ export function createSim(opts = {}) {
         moveBody(m, dx / d * m.spd * .65 * dt, dy / d * m.spd * .5 * dt, 6, 4); m.st = 'run'; continue;
       }
       const dx = H.x - m.x, dy = H.y - m.y, d = Math.hypot(dx, dy) || 1;
-      if (!m.aggro && !H.dead && !(H.stealth > 0) && d < (m.elite ? 120 : 84) && S.tGame >= (m.reaggroAt || 0) && clearLine(m, H)) m.aggro = true;
-      if (m.aggro && (H.dead || (m.zone && Math.hypot(m.x - m.home.x, m.y - m.home.y) > 240))) { m.aggro = false; m.hp = m.max; }
+      const heroInTerritory = withinTerritory(m, H.x, H.y);
+      const pack = m.encounter?.areaId;
+      const alertRange = alertedPacks.has(pack) ? 148 : m.elite ? 120 : 84;
+      if (!m.aggro && !H.dead && heroInTerritory && !(H.stealth > 0) && d < alertRange &&
+          S.tGame >= (m.reaggroAt || 0) && clearLine(m, H)) {
+        m.aggro = true; m.returning = false;
+        if (pack) alertedPacks.add(pack);
+      }
+      if (m.aggro && (H.dead || !heroInTerritory || (m.zone && Math.hypot(m.x - m.home.x, m.y - m.home.y) > 240))) {
+        m.aggro = false;
+        if (m.encounter) {
+          cancelAttack(m);
+          m.returning = true; m.route = null; m.stuckT = 0;
+        } else m.hp = m.max;
+      }
       const sp = m.spd;
       if (m.guard > 0) m.guard -= dt;
+      if (m.returning && !m.aggro) {
+        const hx = m.home.x - m.x, hy = m.home.y - m.y, hd = Math.hypot(hx, hy);
+        if (hd > 5) {
+          const step = Math.min(hd, sp * dt);
+          if (moveBody(m, hx / hd * step, hy / hd * step, hw, hh)) m.stuckT = (m.stuckT || 0) + dt;
+          else m.stuckT = 0;
+          m.st = 'run'; m.face = hx < 0 ? -1 : 1;
+          if (m.stuckT < 2) continue;
+          // A leashed monster can fall back to its validated spawn if a prop blocks its return.
+          Object.assign(m, m.home);
+        }
+        m.returning = false; m.hp = m.max; m.st = 'idle';
+        continue;
+      }
       if (m.dash) { dashStep(m, dt); continue; }
       const style = m.D.attack;
       if (m.tele > 0) {
@@ -608,17 +661,32 @@ export function createSim(opts = {}) {
         continue;
       } else if (m.aggro) {
         m.face = dx < 0 ? -1 : 1;
-        const P = ATTACKS[style] || ATTACKS.bite, reach = (m.D.ranged || P.reach) * (m.D.ranged ? 1 : m.scale), see = clearLine(m, H);
-        if (d > reach || !see) chase(m, dx, dy, d, sp, dt);
+        const P = ATTACKS[style] || ATTACKS.bite;
+        // Give the hero room inside a pack while keeping a bite inside its existing hit shape.
+        const biteRoom = m.encounter && !style ? 22 : 0;
+        const reach = m.D.ranged || Math.max(biteRoom, P.reach * m.scale);
+        if (d > reach || !clearLine(m, H)) chase(m, dx, dy, d, sp, dt);
         else if (m.D.ranged && d < reach * .45) { moveBody(m, -dx / d * sp * .6 * dt, -dy / d * sp * .5 * dt, 6, 4); m.st = 'run'; m.biteCd -= dt * .5; }   // 원거리: 너무 가까우면 물러선다
         else { m.route = null; m.stuckT = 0; m.st = 'idle'; m.biteCd -= dt; if (m.biteCd <= 0) { windup(m, P, dx, dy, d); continue; } }
       } else {
         m.wander -= dt;
-        if (m.wander <= 0) { m.wander = rnd(1.5, 4); m.wx = m.home.x + rnd(-40, 40); m.wy = m.home.y + rnd(-30, 30); }
+        if (m.wander <= 0) {
+          m.wander = rnd(1.5, 4);
+          m.wx = m.home.x + rnd(-40, 40); m.wy = m.home.y + rnd(-30, 30);
+          if (!withinTerritory(m, m.wx, m.wy)) { m.wx = m.home.x; m.wy = m.home.y; }
+        }
         const wx = m.wx - m.x, wy = m.wy - m.y, wd = Math.hypot(wx, wy);
         if (wd > 4) { moveBody(m, wx / wd * sp * .4 * dt, wy / wd * sp * .3 * dt, 6, 4); m.st = 'run'; m.face = wx < 0 ? -1 : 1; } else m.st = 'idle';
       }
-      for (const o of S.mons) { if (o === m || o.dead) continue; const ox = m.x - o.x, oy = m.y - o.y, od = Math.hypot(ox, oy); if (od < 16 && od > 0) moveBody(m, ox / od * 20 * dt, oy / od * 20 * dt, 6, 4); }
+      for (const o of nearbyMons) {
+        if (o === m || o.dead) continue;
+        const ox = m.x - o.x, oy = m.y - o.y, squared = ox * ox + oy * oy;
+        if (squared > 0 && squared < separation ** 2) {
+          const distance = Math.sqrt(squared);
+          const push = forest ? 28 + (separation - distance) * 1.2 : 20;
+          moveBody(m, ox / distance * push * dt, oy / distance * push * dt, 6, 4);
+        }
+      }
     }
     const gone = S.mons.filter(m => m.dead > (m.boss ? 2.4 : 2.2));
     for (const m of gone) emit('despawn', { id: m.id });
@@ -657,12 +725,13 @@ export function createSim(opts = {}) {
     let length = 0;
     for (let i = 1; i <= steps; i++) {
       const distance = len * i / steps;
-      if (!boxFree(m.x + ux * distance, m.y + uy * distance, hw, hh)) break;
+      const x = m.x + ux * distance, y = m.y + uy * distance;
+      if (!withinTerritory(m, x, y) || !boxFree(x, y, hw, hh)) break;
       length = distance;
     }
     const warningLength = length ? length + front : 0;
     const end = { x: m.x + ux * warningLength, y: m.y + uy * warningLength };
-    const visibleLength = warningLength * Math.min(1, wallEntry(m, end));
+    const visibleLength = warningLength * Math.min(1, wallEntry(m, end, m.zone?.permits));
     return { ux, uy, velocity, length, front, along: 0,
       area: strip(m.x, m.y, heading, visibleLength, width) };
   }
@@ -728,7 +797,7 @@ export function createSim(opts = {}) {
     const ox = m.x, oy = m.y;
     for (let i = 1; i <= n; i++) {
       const px = ox + dx * i / n, py = oy + dy * i / n;
-      if (!boxFree(px, py, hw, hh)) return true;
+      if (!withinTerritory(m, px, py) || !boxFree(px, py, hw, hh)) return true;
       m.x = px; m.y = py;
     }
     if (hit && !c.hit && !H.dead && insideAttack(c.area, H)) {
@@ -786,7 +855,7 @@ export function createSim(opts = {}) {
     if (m.stuckT >= .8 && S.tGame >= (m.routeAt || 0)) { m.stuckT = 0; planRoute(m); }
   }
   function hurtHero(raw, src) {
-    if (H.inv > 0 || H.dead || S.godMode) return;
+    if (H.inv > 0 || H.dead || S.godMode || !withinTerritory(src, H.x, H.y)) return;
     if (isIron()) {
       H.tg = Math.min(100, H.tg + (H.guard > 0 ? 10 : 6));
       if (H.parry > 0) { ironCounter(src); return true; }   // 정밀 방어 → 피해 없음
@@ -993,8 +1062,19 @@ export function createSim(opts = {}) {
   }
   function nearInteract() {
     const M = S.map; let best = null, bd = 1e9;
-    for (const n of S.npcs) { if (!n.talk) continue; const d = Math.hypot(n.x - H.x, (n.y - H.y) * 1.3); if (d < (n.reach || 30) && d < bd) { bd = d; best = { kind: 'npc', npc: n, label: '대화' }; } }
-    for (const o of M.interacts || []) { const d = Math.hypot(o.x - H.x, (o.y - H.y) * 1.3); if (d < (o.r || 26) && d < bd) { bd = d; best = { kind: o.kind, obj: o, label: o.label }; } }
+    for (const n of S.npcs) {
+      if (!n.talk) continue;
+      const d = Math.hypot(n.x - H.x, (n.y - H.y) * 1.3);
+      if (d < (n.reach || 30) && d < bd && (!M.forest || clearLine(H, n))) {
+        bd = d; best = { kind: 'npc', npc: n, label: '대화' };
+      }
+    }
+    for (const o of M.interacts || []) {
+      const d = Math.hypot(o.x - H.x, (o.y - H.y) * 1.3);
+      if (d < (o.r || 26) && d < bd && (!M.forest || clearLine(H, o))) {
+        bd = d; best = { kind: o.kind, obj: o, label: o.label };
+      }
+    }
     return best;
   }
 

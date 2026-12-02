@@ -168,7 +168,7 @@ export function createMoonshadeTerrain(data, { radius = 0.22, actorHeight = 1.65
     return obstacle ? { blocked: 'prop', asset: obstacle } : { position: [x, y, z], surface };
   }
 
-  function move(start, dx, dz, { slide = true } = {}) {
+  function move(start, dx, dz, { slide = true, permits } = {}) {
     if (!point3(start) || ![dx, dz].every(Number.isFinite)) return { position: start, blocked: 'invalid' };
     let current = inspect(start[0], start[2]);
     if (current.blocked) return { position: start, ...current };
@@ -179,6 +179,7 @@ export function createMoonshadeTerrain(data, { radius = 0.22, actorHeight = 1.65
     let blocked = null;
     function attempt(x, z) {
       const [px, py, pz] = current.position;
+      if (permits && !permits(px + x, pz + z)) return 'territory';
       const next = inspect(px + x, pz + z);
       if (next.blocked) return next.blocked;
       const onBuiltSurface = current.surface !== 'ground' || next.surface !== 'ground';

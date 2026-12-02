@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
+import { runInThisContext } from 'node:vm';
 import { createMoonshadeData, loadMoonshadeData } from '../js/moonshade-forest/data.js';
 import { createMoonshadeTerrain } from '../js/moonshade-forest/terrain.js';
 import { createMoonshadeEncounters, createMoonshadeInteractions } from '../js/moonshade-forest/gameplay.js';
 import { createMoonshadeMap } from '../js/moonshade-forest/map-runtime.js';
-import { MOONWOOD, toW } from '../js/maps.js';
+import { MOONWOOD, toL, toW } from '../js/maps.js';
+import { FOREST_NPCS, FOREST_QUESTS, FOREST_TARGETS } from '../js/moonshade-forest/content.js';
 
 const threeURL = new URL('../vendor/three/three.module.min.js', import.meta.url).href;
 registerHooks({
@@ -24,6 +26,7 @@ const layout = read(new URL('layout.json', assets));
 const heightfield = read(new URL('heightfield.json', assets));
 const data = createMoonshadeData(layout, heightfield);
 const terrain = createMoonshadeTerrain(data);
+const extra = read(new URL('layout-creek-v2-extra.json', assets));
 const close = (actual, expected, tolerance = 0.002) => assert.ok(Math.abs(actual - expected) <= tolerance,
   `${actual} should be within ${tolerance} of ${expected}`);
 const at = (x, z) => terrain.inspect(x, z).position;
@@ -118,23 +121,139 @@ test('applies rotated prop footprints, sweeps long movement and leaves the upper
   assert.equal(rotated.inspect(-10.4, 21).surface, 'ground');
 });
 
-test('integrates the extra creek placements, unchanged monster roster and all routes in the playable map', () => {
-  const extra = read(new URL('layout-creek-v2-extra.json', assets));
+test('opens corridors and combat clearings while preserving all playable routes and landmark models', () => {
   const prepared = createMoonshadeMap(data, extra);
   const { map, extraPlacements } = prepared;
   assert.equal(map.id, MOONWOOD.id);
   assert.deepEqual(map.exits[0].at, MOONWOOD.exits[0].at);
   assert.ok(extraPlacements.size > 0 && extraPlacements.size < extra.placements.length);
-  assert.equal(prepared.layout.placements.length, layout.placements.length + extraPlacements.size);
+  const removed = layout.placements.filter(prop => !prepared.layout.placements.includes(prop));
+  assert.ok(removed.some(prop => prop.asset === 'oak_canopy' && prop.position[2] > 20));
+  for (const prop of removed) {
+    assert.match(prop.asset, /oak_canopy|silver_birch|moon_cedar|stream_willow|ridge_pine/);
+    assert.notEqual(map.forest.terrain.inspect(prop.position[0], prop.position[2]).asset, prop.asset);
+  }
+  for (const asset of ['ancient_heartwood', 'lunar_altar', 'vine_cave_entry', 'temple_threshold']) {
+    assert.equal(prepared.layout.placements.filter(prop => prop.asset === asset).length,
+      layout.placements.filter(prop => prop.asset === asset).length);
+  }
   for (const { from, to } of layout.routes) {
     assert.ok(map.forest.terrain.planRoute(from, to), from + ' → ' + to);
     assert.ok(map.forest.terrain.planRoute(to, from), to + ' → ' + from);
   }
-  const roster = map.forest.createEncounters(9);
-  const spawn = roster.ready(9).map(id => map.forest.spawn(roster.claim(id, 9)));
-  assert.deepEqual(spawn.map(({ kind, lv }) => [kind, lv]), MOONWOOD.spawns.map(({ kind, lv }) => [kind, lv]));
-  assert.ok(spawn.every(({ x, y }) => !map.forest.terrain.inspect(...toW(x, y)).blocked));
   assert.deepEqual(map.camProfile.splines.map(s => s.id), layout.bridges.map(b => b.from));
+});
+
+test('spawns level-appropriate packs and keeps their pursuit away from NPCs, bridges and stairs', () => {
+  const { map } = createMoonshadeMap(data, extra), { forest } = map;
+  const encounters = forest.createEncounters(9);
+  const spawns = encounters.ready(9).map(id => encounters.claim(id, 9));
+  assert.equal(spawns.length, 22);
+  assert.equal(spawns.filter(spawn => spawn.areaId === 'entrance-pack' && spawn.monsterId === 'pup').length, 5);
+  assert.equal(spawns.filter(spawn => spawn.areaId === 'grove-hunt').length, 8);
+  assert.equal(spawns.filter(spawn => spawn.kind === 'elite').length, 1);
+  const protectedPoints = [...map.npcs.map(({ x, y }) => toW(x, y)),
+    ...layout.bridges.flatMap(({ deck }) => deck.map(([x, , z]) => [x, z])),
+    ...layout.stairs.flatMap(({ lower, upper }) => [lower, upper].map(([x, , z]) => [x, z]))];
+  assert.equal(map.npcs.length, 3);
+  for (const claim of spawns) {
+    const spawn = forest.spawn(claim);
+    assert.equal(forest.terrain.inspect(...toW(spawn.x, spawn.y)).surface, 'ground');
+    assert.ok(protectedPoints.every(point => !spawn.permits(...point)));
+  }
+  const [first] = spawns;
+  assert.ok(encounters.defeat(first, 10));
+  assert.equal(encounters.claim(first.id, 33.9), null);
+  assert.ok(encounters.claim(first.id, 34));
+});
+
+function questSim(character) {
+  const sim = createSim({ character, job: character.job });
+  let saved;
+  const progress = createProgression(sim, character, () => {}, c => { saved = JSON.stringify(c); return true; });
+  sim.attachProgression(progress);
+  return { sim, progress, saved: () => JSON.parse(saved) };
+}
+
+for (const file of ['data', 'arca-data', 'jobs', 'shared/combat-core', 'arca-combat', 'shared/item-rules', 'inv', 'quest']) {
+  const source = new URL('../../js/' + file + '.js', import.meta.url);
+  runInThisContext(readFileSync(source, 'utf8'), { filename: source.pathname });
+}
+const { createSim } = await import('../js/sim.js');
+const { createProgression, freshCharacter } = await import('../js/progression.js');
+
+test('wakes nearby packs, leaves distant monsters idle and lets the grove group up for combat', () => {
+  const { map } = createMoonshadeMap(data, extra), { sim } = questSim(freshCharacter('hanma'));
+  sim.setMap(map, ...map.start);
+  sim.dev.god(true);
+  const step = seconds => { for (let i = 0; i < seconds * 60; i++) sim.advance(1 / 60); };
+  step(.25);
+  const cave = sim.S.mons.find(m => m.elite);
+  assert.ok(cave.dormant && !cave.aggro);
+  const group = sim.S.mons.filter(m => m.encounter.areaId === 'grove-hunt');
+  [sim.H.x, sim.H.y] = toL(-5.6, -4.3);
+  step(3);
+  assert.ok(group.filter(m => m.aggro).length >= 5);
+  const shelter = sim.S.npcs.find(npc => npc.kind === 'moonshade-surveyor');
+  Object.assign(sim.H, { x: shelter.x, y: shelter.y });
+  step(4);
+  assert.equal(sim.nearInteract().npc, shelter);
+  assert.ok(group.every(m => !m.aggro && m.zone.permits(...toW(m.x, m.y))));
+});
+
+test('region quests accept, save unique objectives, require the right elite and award once', () => {
+  const { map } = createMoonshadeMap(data, extra), { forest } = map;
+  const char = freshCharacter('hanma'); char.lv = 3;
+  const initial = questSim(char);
+  initial.sim.setMap(map, ...map.start);
+  const giver = key => FOREST_QUESTS[key].giver;
+  const offer = (p, id, kind) => p.quest.forNpc(giver(id)).some(q => q.id === id && q.kind === kind);
+  for (const id of ['moonshade-wolves', 'moonshade-caps', 'moonshade-runes']) {
+    assert.ok(offer(initial.progress, id, 'offer'));
+    initial.progress.quest.accept(id);
+  }
+  const gather = (p, id) => {
+    const target = forest.interaction.targets.find(t => t.id === id);
+    assert.equal(forest.interaction.interact(id, target.point).status, 'objective');
+    const changed = p.quest.on('interact', id, { region: 'moonwood' });
+    p.checkpoint(true);
+    return changed;
+  };
+  assert.ok(gather(initial.progress, FOREST_TARGETS[0].id));
+  assert.equal(initial.progress.quest.on('kill', 'pup', { region: 'ruins', encounter: 'entrance-pack' }), false);
+  assert.equal(initial.progress.quest.on('kill', 'pup', { region: 'moonwood', encounter: 'grove-hunt' }), false);
+  const resumed = questSim(initial.saved()), p = resumed.progress;
+  const { sim } = resumed;
+  sim.setMap(map, ...map.start);
+  sim.dev.god(true);
+  assert.equal(gather(p, FOREST_TARGETS[0].id), false);
+  for (const target of FOREST_TARGETS.slice(1)) assert.ok(gather(p, target.id));
+  const before = p.character.gold;
+  for (const id of ['moonshade-caps', 'moonshade-runes']) {
+    assert.ok(offer(p, id, 'turnin'));
+    assert.equal(p.quest.complete(id), true);
+    assert.equal(p.quest.complete(id), false);
+  }
+  assert.equal(p.character.gold - before, 80);
+  assert.ok(offer(p, 'moonshade-elite', 'offer'));
+  p.quest.accept('moonshade-elite');
+  assert.equal(p.quest.on('kill', 'boar', { region: 'moonwood', encounter: 'grove-hunt' }), false);
+  const elite = sim.S.mons.find(m => m.encounter.areaId === 'cave-elite');
+  const { x, y } = elite;
+  Object.assign(sim.H, { x: x + 12, y, dir: 'l' });
+  assert.ok(sim.clearLine(sim.H, elite));
+  elite.hp = 1; elite.stun = 4;
+  sim.press('A');
+  for (let i = 0; i < 60; i++) sim.advance(1 / 60);
+  assert.ok(elite.dead);
+  assert.ok(offer(p, 'moonshade-elite', 'turnin'));
+  sim.setMap(MOONWOOD, ...MOONWOOD.start);
+  sim.setMap(map, ...map.start);
+  assert.ok(!sim.S.mons.some(m => m.encounter.areaId === 'cave-elite'));
+  assert.ok(p.quest.complete('moonshade-elite'));
+  assert.equal(resumed.saved().mats.ess, 1);
+  assert.equal(resumed.saved().quests['moonshade-elite'].times, 1);
+  assert.equal(Object.keys(FOREST_NPCS).length, map.npcs.length);
 });
 
 test('uses caller-defined spawn slots, safe placement, delay, respawn and single-use encounter lifecycle', () => {
