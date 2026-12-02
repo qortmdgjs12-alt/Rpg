@@ -73,7 +73,7 @@ export function loadEnvironment() {
     }
   };
   loading = Promise.all([
-    ...modelIds.map(loadModel),
+    ...modelIds.map(id => loadModel(id)),   // map 이 (id, index) 를 넘기면 index 가 file 인자가 되어 로딩이 실패한다
     ...surfaces.flatMap(id => ['albedo', 'normal', 'orm'].map(s => loadTexture(id + '_' + s, s))),
     loadTexture('flower_moon', '', true), loadTexture('petal', '', true),
     ...v451Models.map(id => loadModel('v451/' + id, 'assets/hd2d/v451/models/' + id + '.glb')),
