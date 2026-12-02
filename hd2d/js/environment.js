@@ -124,8 +124,7 @@ export function setSurfaceQuality(q) {
   for (const hook of surfaceHooks) hook(preset.particles);
 }
 
-/** Standardize a named prefab by its mesh bounds, with the foot centered on the destination. */
-export function placeModel(parent, id, { node, anchor, x = 0, y = 0, z = 0, w, h, d, scale = 1, ry = 0, cast = true, reflect = true, align = true } = {}) {
+function modelPrefab(id, node) {
   const entry = models.get(id);
   if (!entry) return null;
   let prefab = entry.nodes.get(node);
@@ -139,6 +138,19 @@ export function placeModel(parent, id, { node, anchor, x = 0, y = 0, z = 0, w, h
     prefab = { group, bounds, size: bounds.getSize(new THREE.Vector3()), center: bounds.getCenter(new THREE.Vector3()) };
     entry.nodes.set(node, prefab);
   }
+  return prefab;
+}
+
+export function hasModel(id, node, child) {
+  const prefab = modelPrefab(id, node);
+  return !!prefab && (!child || !!prefab.group.getObjectByName(child));
+}
+
+/** Standardize a named prefab by its mesh bounds, with the foot centered on the destination. */
+export function placeModel(parent, id, { node, anchor, x = 0, y = 0, z = 0, w, h, d, scale = 1, ry = 0, cast = true, reflect = true, align = true } = {}) {
+  const prefab = modelPrefab(id, node);
+  if (!prefab) return null;
+  const entry = models.get(id);
   const g = new THREE.Group(), instance = prefab.group.clone(true);
   g.add(instance); g.name = 'environment:' + id + (node ? '/' + node : '');
   if (node && anchor) {

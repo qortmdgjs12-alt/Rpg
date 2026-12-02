@@ -8,10 +8,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TX from './textures.js';
 import { batchWorldMeshes } from './world-batching.js';
 import { bindSurface, environmentTexture, placeModel, pbrMaterial } from './environment.js';
-import { placeProp, propNode, propAnchor, hotCoalMaterial, smithyMaterials } from './smithy-kit.js';
+import { hasSmithyProps, placeProp, propNode, propAnchor, hotCoalMaterial, smithyMaterials } from './smithy-kit.js';
 import { contactShadows, floorDecals, hotBlade } from './smithy-decals.js';
 import { U, flameMaterial, swayMaterial, WaterReflectorShader, ambientPoints } from './shaders.js';
-import { TOWN, TOWN_LAMPS, TOWN_TREES, TOWN_PROPS, TOWN_PUDDLES, SMITHY, RUINS, RUIN_COLS, INTERIORS, REGIONS } from './maps.js';
+import { TOWN, TOWN_LAMPS, TOWN_TREES, TOWN_PROPS, TOWN_PUDDLES, SMITHY, SMITHY_LEGACY, RUINS, RUIN_COLS, INTERIORS, REGIONS } from './maps.js';
 
 // ---------------------------------------------------------------- 공용 재질·도형
 const M = {};
@@ -511,7 +511,7 @@ function axe(p, x, y, z, ry = 0) {
   return g;
 }
 function buildSmithyLegacy() {
-  mats(); const W = newWorld(SMITHY);
+  mats(); const W = newWorld(SMITHY_LEGACY);
   W.scene.background = new THREE.Color(0x07060a);
   W.scene.fog = new THREE.FogExp2(0x120c0a, .012);
   W.scene.add(new THREE.HemisphereLight(0x6a5a8a, 0x2a1810, .55));
@@ -635,7 +635,7 @@ function buildSmithyLegacy() {
 
 // ================================================================ v4.5.1 대장간 (품질 기준: 참고 이미지)
 // Poly Haven CC0 모델·PBR 재질(assets/hd2d/v451/CREDITS.md) + 세부 형상. 충돌·상호작용·NPC 경로는 maps.js SMITHY 그대로.
-// 재질이 없으면 기존 대장간(buildSmithyLegacy)으로 대체한다.
+// 필수 모델·재질이 없으면 기존 대장간(buildSmithyLegacy)으로 대체한다.
 function smithyEnvironment() {
   // 작은 큐브맵: 화로 쪽(+x 뒤) 주황, 창 쪽(-x) 푸른 달빛 — 금속·광택 재질의 반사용
   const face = (top, bottom, glow) => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
@@ -680,9 +680,11 @@ function rugTexture() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 export function buildSmithy() {
+  if (!hasSmithyProps() || !environmentTexture('rustic_stone_wall_diff') ||
+      !environmentTexture('cobblestone_floor_08_diff') || !environmentTexture('wood_beam_diff') ||
+      !environmentTexture('wood_furn_diff')) return buildSmithyLegacy();
   mats();
   const P = { wall: pbrMaterial('rustic_stone_wall', { color: 0xc8b8a4 }), floor: pbrMaterial('cobblestone_floor_08', { color: 0xb8aca0, normal: 1.2 }) };
-  if (!P.wall || !P.floor || !environmentTexture('wood_beam_diff')) return buildSmithyLegacy();
   { const L = smithyMaterials(); P.wood = L.wood_furn; P.woodDark = L.wood_beam; }   // v4.6.0: 구조목·가구는 소품과 같은 공용 목재 재질
   P.iron = new THREE.MeshStandardMaterial({ color: 0x5c6068, roughness: .45, metalness: .8 });
   P.steel = new THREE.MeshStandardMaterial({ color: 0xb4bcc8, roughness: .28, metalness: .92 });
@@ -728,7 +730,7 @@ export function buildSmithy() {
   lightShafts(W, [[-4.6, 1.5, -1.0, 1.2, 3.6, .7, -.9], [2.9, 2.0, -3.3, 1.1, 3.4, .5, 0]], 0x8ab0ff, .1);
   W.addPoint(0x6a8cff, 5, 7, new THREE.Vector3(2.9, 2.6, -3.6), 3);    // 뒤 창의 푸른 달빛 (오른쪽 선반·갑옷에 차가운 테두리)
   W.addPoint(0x6a8cff, 4, 6, new THREE.Vector3(-4.9, 2.2, -1.0), 3);   // 왼쪽 창
-  // ---------- 화로 (Blender 제작: 내화벽돌 화덕 · 돌 아치 재받이 · 리벳 쇠 후드 · 숯 더미) — 충돌 사각형 -6~-2.55 × -4.6~-2.45
+  // ---------- 화로 (Blender 제작: 내화벽돌 화덕 · 돌 아치 재받이 · 리벳 쇠 후드 · 숯 더미)
   const FX = -4.15, FZ = -3.55;
   W.coalMat = hotCoalMaterial();
   placeProp(W, sc, 'forge', { x: FX, z: FZ });
@@ -750,7 +752,7 @@ export function buildSmithy() {
   { const p = W.anchors.anvil; const hotMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, .8, .26), vertexColors: true });
     const hot = mesh(hotBlade(), hotMat, p.x, p.y + .012, p.z, { cast: false }); sc.add(hot); W.hotIron = hot;   // 달궈지는 검날(칼끝이 가장 뜨겁다)
     W.strikeLight = W.addPoint(0xffb060, 0, 2.6, new THREE.Vector3(p.x, p.y + .35, p.z - .1), 4); W.strikeLight.userData.base = 0; }
-  // ---------- 오른쪽 벽 무기 진열대 (충돌 4.55~6 × -4.2~1.6): 바닥 거치대 · 대표 검(붉은 천) · 방패 3 · 도끼 통
+  // ---------- 오른쪽 벽 무기 진열대: 바닥 거치대 · 대표 검(붉은 천) · 방패 3 · 도끼 통
   placeProp(W, sc, 'weapon_wall', { x: 5.55, z: -1.3 });
   // 기존 CC0 무기(Poly Haven)를 낮은 선반에 눕혀 올려 종류·높이·각도를 늘린다
   [['ornate_war_hammer', 1.9, -.78, .0], ['antique_estoc', 1.05, -.12, -.05], ['sledgehammer_01', 1.35, .22, .03], ['hatchet', 3.0, .55, -.04]].forEach(([id, sc_, z, rz]) => {
@@ -758,12 +760,12 @@ export function buildSmithy() {
   });
   placeModel(sc, 'v451/wooden_lantern_01', { x: 5.72, y: 2.75, z: -.35, scale: 1.0, ry: -Math.PI / 2, align: true });
   W.addPoint(0xffa860, 4.5, 6, new THREE.Vector3(5.1, 3.0, -.35), 3);   // 진열대 벽등 — 무기·방패가 읽히도록
-  // ---------- 뒤쪽 선반 2(내용물 다름, 충돌 1.3~4.4 × -4.6~-3.55) · 갑옷 거치대 2(완성 / 수리 중)
+  // ---------- 뒤쪽 선반 2(내용물 다름) · 갑옷 거치대 2(완성 / 수리 중)
   placeProp(W, sc, 'shelf_a', { x: 2.05, z: -4.32 }); placeProp(W, sc, 'shelf_b', { x: 3.6, z: -4.32 });
   placeProp(W, sc, 'armor_a', { x: .62, z: -3.9 }); placeProp(W, sc, 'armor_b', { x: -.68, z: -3.95, ry: .25 });
   placeProp(W, sc, 'crate_open', { x: 5.05, z: -3.7, ry: .15 });
 
-  // ---------- 작업대 (충돌 1.9~4.1 × 1.75~3.0) · 소품
+  // ---------- 작업대 · 소품
   placeProp(W, sc, 'workbench', { x: 3, z: 2.38 });
   const top = 1.3;
   const gs = placeProp(W, sc, 'grindstone', { x: 1.2, z: 2.6, ry: -.62, dynamicNodes: ['grind_wheel'] });
@@ -771,7 +773,7 @@ export function buildSmithy() {
   placeModel(sc, 'v451/wooden_lantern_01', { x: 4.0, y: top, z: 2.0, scale: 1.0, align: true });
   fire(W, 4.0, top + .18, 2.0, .14, { power: 5, dist: 5.5, prio: 3, embers: 0, glow: 0xffc070 });
   placeModel(sc, 'v451/wooden_stool_01', { x: 2.2, z: 3.35, scale: 1.4, ry: .4 });
-  // ---------- 주문 카운터 (충돌 1.35~3.85 × -1.75~-.85) · 대기 벤치 · 장작·숯 · 벽 장식 · 바닥 소품
+  // ---------- 주문 카운터 · 대기 벤치 · 장작·숯 · 벽 장식 · 바닥 소품
   placeProp(W, sc, 'counter', { x: 2.6, z: -1.3 });
   placeModel(sc, 'v451/wooden_lantern_01', { x: 1.75, y: 1.47, z: -1.2, scale: 1.0, align: true });
   fire(W, 1.75, 1.65, -1.2, .14, { power: 0, prio: 9, embers: 0, glow: 0xffc070 });

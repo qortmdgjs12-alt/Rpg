@@ -2,9 +2,18 @@
    Blender 로 만든 GLB(assets/hd2d/v460/models/smithy_v460.glb)의 재질 이름 → 공용 재질(텍스처 한 벌 공유).
    재질 수가 적어야 batchStatic 이 소품 전체를 재질별로 병합한다(드로콜 절약). */
 import * as THREE from 'three';
-import { environmentTexture, placeModel, pbrMaterial, surfaceHooks, surfaceQuality } from './environment.js';
+import { environmentTexture, hasModel, placeModel, pbrMaterial, surfaceHooks, surfaceQuality } from './environment.js';
 
 const MODEL = 'v460/smithy_v460';
+const requiredProps = [
+  ['forge'], ['anvil_set', 'anvil_top'], ['bellows', 'bellows_body'], ['quench_tub'], ['weapon_wall'],
+  ['shelf_a'], ['shelf_b'], ['armor_a'], ['armor_b'], ['workbench'], ['grindstone', 'grind_wheel'],
+  ['counter'], ['bench_wait'], ['firewood'], ['barrel_water'], ['barrel_coal'], ['barrel_lid'], ['window_arch'],
+  ['crate_open'], ['crate_closed'], ['charcoal_group'], ['coal_scuttle'],
+];
+export const hasSmithyProps = () => requiredProps.every(([node, child]) => hasModel(MODEL, node, child)) &&
+  hasModel('v451/wooden_bucket_01') && hasModel('v451/wooden_stool_01');
+
 const tex = id => environmentTexture(id) || null;
 let lib = null;
 
