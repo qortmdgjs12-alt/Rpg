@@ -17,6 +17,7 @@ import { AdaptiveQuality } from './adaptive-quality.js';
 import { FX } from './fx.js';
 import { View, CAMERA_PITCHES, HANMA_CANDIDATE_SHEETS, hanmaCandidateAvailable } from './view.js';
 import { UI } from './ui.js';
+import { resolveFpsDefaults } from './mobile-ux.js';
 import { loadUIArt } from './ui-art.js';
 import { Audio } from './audio.js';
 import { SoundDirector, musicFor } from './sound-map.js';
@@ -51,9 +52,10 @@ const App = {
     if (environmentStatus.fallback.length) console.warn('HD-2D scenery fallback:', environmentStatus.fallback);
     const legacy = store.load(LEGACY_KEY), current = store.load(PROFILE_KEY);
     const preferences = current || legacy || {};
+    const fpsDefaults = resolveFpsDefaults(preferences.settings, this.lab, params);
     this.save = {
       job: preferences.job || null, bench: preferences.bench || [],
-      settings: { preset: guessPreset(), fps: true, auto: false, sfx: true, hanmaLook: 'legacy', ...preferences.settings },
+      settings: { preset: guessPreset(), auto: false, sfx: true, hanmaLook: 'legacy', ...preferences.settings, ...fpsDefaults },
     };
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.save.settings.shake ??= !reduceMotion;
@@ -569,7 +571,16 @@ const App = {
     this.view.userPitch = this.save.settings.pitch = pitch;
     this.persist();
   },
-  toggleFps(v) { if (v === undefined) v = !this.save.settings.fps; this.save.settings.fps = v; document.getElementById('fpsBox').hidden = !v; this.persist(); },
+  toggleFps(v) {
+    if (v === undefined) v = !this.save.settings.fps;
+    this.save.settings.fps = v;
+    document.getElementById('fpsBox').hidden = !v;
+    if (v && this.ui && this.engine) {
+      const st = this.engine.stats(120);
+      if (st) this.ui.fps(st, this.engine);
+    }
+    this.persist();
+  },
   persist() { if (!this.lab && !this.pendingSelection) store.write(PROFILE_KEY, this.save); },
   onResize(W = 390, H = 844, scale = 1) {
     if (!this.engine) return;
