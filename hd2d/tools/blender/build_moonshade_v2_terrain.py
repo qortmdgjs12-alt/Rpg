@@ -110,7 +110,7 @@ def water():
             base = Vector((x + rng.uniform(-.8, .8), y + .1, z + rng.uniform(-.8, .8)))
             verts = [tuple(base - side * s / 2), tuple(base + side * s / 2), tuple(base + side * s / 2 + Vector((0, s * .42, 0))), tuple(base - side * s / 2 + Vector((0, s * .42, 0)))]
             u0, v0, uw = .75, 0, .25
-            fm.add('mist', verts, [(0, 1, 2, 3)], [(u0, v0), (u0 + uw, v0), (u0 + uw, v0 + uw), (u0, v0 + uw)], [(1, 1, 1, .0), (1, 1, 1, .0), (1, 1, 1, .5), (1, 1, 1, .5)])
+            fm.add('mist', verts, [(0, 1, 2, 3)], [(u0, v0), (u0 + uw, v0), (u0 + uw, v0 + uw), (u0, v0 + uw)], [(1, 1, 1, .0), (1, 1, 1, .0), (1, 1, 1, .22), (1, 1, 1, .22)])
     return fm, pts
 
 def main():

@@ -121,20 +121,23 @@ def scatter(rng):
     def tree_ok(x, z):
         if not ok(x, z, 1.4, 1.8): return False
         if any(math.hypot(x - tx, z - tz) < 4.2 for tx, tz in trees): return False
+        if -15 < x < -2 and 2 < z < 18: return False   # 개울·다리가 한눈에 보이게 시야 통로를 비운다
         if any(math.hypot(x - it['position'][0], z - it['position'][2]) < 3.4 for it in items if it['asset'] in kinds): return False
         return True
     sample(26, lambda x, z: tree_ok(x, z) and (add(rng.choice(kinds), x, z, rng.uniform(.85, 1.25)) or True), 200)
     return items
 
 def lights_and_world(sc, hero_xz):
-    w = bpy.data.worlds.new('w'); w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (.20, .30, .50, 1); bg.inputs[1].default_value = .85; sc.world = w
+    w = bpy.data.worlds.new('w'); w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (.20, .30, .50, 1); bg.inputs[1].default_value = 1.2; sc.world = w
     moon = bpy.data.lights.new('moon', 'SUN'); moon.energy = 3.8; moon.color = (.58, .72, 1.0); moon.angle = math.radians(2.5)
     mo = bpy.data.objects.new('moon', moon); mo.rotation_euler = (math.radians(55), 0, math.radians(35)); sc.collection.objects.link(mo)
     fill = bpy.data.lights.new('rim', 'SUN'); fill.energy = .55; fill.color = (.5, .6, 1); fo = bpy.data.objects.new('rim', fill); fo.rotation_euler = (math.radians(75), 0, math.radians(-120)); sc.collection.objects.link(fo)
+    fill2 = bpy.data.lights.new('fill2', 'SUN'); fill2.energy = .9; fill2.color = (.66, .76, 1.0); fill2.use_shadow = False; f2 = bpy.data.objects.new('fill2', fill2)
+    f2.rotation_euler = (math.radians(62), 0, math.radians(180)); sc.collection.objects.link(f2)   # 그림자 없는 부드러운 채움광(숲 속이 새까맣게 죽지 않게)
     sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 16 if draft else samples; sc.cycles.use_denoising = True
     sc.cycles.max_bounces = 5; sc.cycles.diffuse_bounces = 3; sc.cycles.transmission_bounces = 4; sc.cycles.transparent_max_bounces = 16
     sc.render.resolution_x, sc.render.resolution_y = res; sc.render.resolution_percentage = 100 if not draft else 50
-    sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = .5
+    sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = .7
 
 def lanterns(sc):
     n = 0
