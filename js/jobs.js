@@ -85,7 +85,7 @@ const JOBS = (() => {
       id: defaultId, playable: true, ...DATA.heroDisplay, role: '격투가', resource: '투기',
       skills: DATA.skills, unlock: DATA.unlock, scaleSkill: DATA.skillGrow, base: DATA.base,
       builds: hanmaBuilds, recipes: DATA.recipes, dropBases: ordinaryBases,
-      weapon: 'gauntlet', starter: '낡은 건틀릿', couponWeapon: '한마 유지로 전용 건틀릿',
+      weapon: 'gauntlet', starter: '낡은 건틀릿', couponWeapon: '귀왕 전용 건틀릿',
       art: 'art.gwiwang', portraits: ['portrait.hero_n', 'portrait.hero_t'],
       awakenMin: 15, awakenStats: '공격력 +50% · 공속 +30% · 이속 +20% · 받는 피해 −25%',
     },

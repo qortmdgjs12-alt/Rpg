@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { PX } from './maps.js';
 import { radial } from './textures.js';
-import { hdImage, hdFrame } from './sprite-hd.js';
+import { hdImage, hdFrame, resolveHD } from './sprite-hd.js';
 
 /* v4.5.2 또렷한 텍셀 샘플링: 텍셀 안쪽은 중심 색 그대로(도트 유지), 텍셀 경계만 화면 1px 폭으로 이어 붙인다 (블러 아님).
    비정수 배율·기울어진 빌보드에서 생기는 계단·깜빡임을 줄인다. 선형 필터 텍스처와 함께 쓴다. */
@@ -88,10 +88,10 @@ export class SpriteActor {
   setFrame(f, flip) {
     if (!f) return;
     if (f.img) this.sdImage = f.img;
-    // v4.5.2: 2× 재구성 시트가 준비되면 그 시트로, 프레임 좌표는 2배·월드 크기는 그대로(res)
+    // v4.5.2 / v4.6.2: 단일·분할 2× HD 시트가 준비되면 해당 파트로 교체, 프레임 좌표는 2배·월드 크기는 그대로(res)
     let img = this.sdImage;
-    const hd = hdImage(img);
-    if (hd) { f = hdFrame(f); img = hd; }
+    const hd = resolveHD(img, f);
+    if (hd) { f = hd.frame; img = hd.img; }
     if (img !== this.texture.image) this.swapImage(img);
     const t = this.texture, k = PX * this.scale / (f.res || 1);
     t.repeat.set(f.sw / this.iw, f.sh / this.ih);
