@@ -7,6 +7,24 @@
 import * as THREE from 'three';
 import { PX } from './maps.js';
 import { radial } from './textures.js';
+import { hdImage, hdFrame } from './sprite-hd.js';
+
+/* v4.5.2 또렷한 텍셀 샘플링: 텍셀 안쪽은 중심 색 그대로(도트 유지), 텍셀 경계만 화면 1px 폭으로 이어 붙인다 (블러 아님).
+   비정수 배율·기울어진 빌보드에서 생기는 계단·깜빡임을 줄인다. 선형 필터 텍스처와 함께 쓴다. */
+const CRISP = `vec2 crispUv(sampler2D t, vec2 uv) { vec2 s = vec2(textureSize(t, 0)); vec2 p = uv * s; vec2 i = floor(p + .5); vec2 f = p - i;
+  vec2 w = max(fwidth(p), vec2(1e-4)); return (i + clamp(f / w, -.5, .5)) / s; }`;
+function crispMaterial(m) {
+  m.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', CRISP + '\nvoid main() {')
+      .replace('#include <map_fragment>', '#ifdef USE_MAP\n vec4 sampledDiffuseColor = texture2D( map, crispUv( map, vMapUv ) );\n diffuseColor *= sampledDiffuseColor;\n#endif')
+      .replace('#include <emissivemap_fragment>', '#ifdef USE_EMISSIVEMAP\n vec4 emissiveColor = texture2D( emissiveMap, crispUv( emissiveMap, vEmissiveMapUv ) );\n totalEmissiveRadiance *= emissiveColor.rgb;\n#endif');
+  };
+  m.customProgramCacheKey = () => 'crisp-sprite';
+  return m;
+}
+const spriteTexture = img => { const t = baseTexture(img).clone(); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; return t; };
+/** 맵별 스프라이트 자체 발광 (낮을수록 주변 광원 색·명암을 더 받는다) */
+export const spriteLook = { emissive: .24 };
 
 const planeGeo = (() => { const g = new THREE.PlaneGeometry(1, 1); g.translate(.5, .5, 0); return g; })();
 const blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -32,9 +50,11 @@ export class SpriteActor {
     this.flipG = new THREE.Group(); this.tiltG.add(this.flipG);
     this.tiltG.rotation.x = o.tilt ?? -0.26;
     this.scale = o.scale || 1;
-    this.texture = baseTexture(image).clone();   // 같은 시트는 GPU 업로드를 공유한다 (Source 공유)
+    this.sdImage = image;
+    this.texture = spriteTexture(image);   // 같은 시트는 GPU 업로드를 공유한다 (Source 공유)
     this.iw = image.width; this.ih = image.height;
-    this.mat = new THREE.MeshLambertMaterial({ map: this.texture, alphaTest: .5, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: this.texture, emissiveIntensity: o.emissive ?? .24 });
+    this.mat = crispMaterial(new THREE.MeshLambertMaterial({ map: this.texture, alphaTest: .5, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: this.texture, emissiveIntensity: o.emissive ?? .24 }));
+    this.ownEmissive = o.emissive;
     this.mesh = new THREE.Mesh(planeGeo, this.mat);
     this.mesh.castShadow = o.shadow !== false;
     this.mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: this.texture, alphaTest: .5, side: THREE.DoubleSide });
@@ -54,8 +74,13 @@ export class SpriteActor {
   /** f: { sx, sy, sw, sh, px, py } (ASSETS.frame 형식) */
   setFrame(f, flip) {
     if (!f) return;
-    if (f.img && f.img !== this.texture.image) { this.swapImage(f.img); }
-    const t = this.texture, k = PX * this.scale;
+    if (f.img) this.sdImage = f.img;
+    // v4.5.2: 2× 재구성 시트가 준비되면 그 시트로, 프레임 좌표는 2배·월드 크기는 그대로(res)
+    let img = this.sdImage;
+    const hd = hdImage(img);
+    if (hd) { f = hdFrame(f); img = hd; }
+    if (img !== this.texture.image) this.swapImage(img);
+    const t = this.texture, k = PX * this.scale / (f.res || 1);
     t.repeat.set(f.sw / this.iw, f.sh / this.ih);
     t.offset.set(f.sx / this.iw, 1 - (f.sy + f.sh) / this.ih);
     this.mesh.scale.set(f.sw * k, f.sh * k, 1);
@@ -68,13 +93,13 @@ export class SpriteActor {
   swapImage(img) {
     this.texCache = this.texCache || new Map([[this.texture.image, this.texture]]);
     let t = this.texCache.get(img);
-    if (!t) { t = baseTexture(img).clone(); this.texCache.set(img, t); }
+    if (!t) { t = spriteTexture(img); this.texCache.set(img, t); }
     this.texture = t; this.mat.map = t; this.mat.emissiveMap = t; this.mesh.customDepthMaterial.map = t;
     if (this.silMat) this.silMat.uniforms.map.value = t;
     this.iw = img.width; this.ih = img.height;
   }
   update(dt) {
-    if (this.flash > 0) { this.flash -= dt; this.mat.emissiveIntensity = 2.2; } else this.mat.emissiveIntensity = this.baseEmissive ?? .24;
+    if (this.flash > 0) { this.flash -= dt; this.mat.emissiveIntensity = 2.2; } else this.mat.emissiveIntensity = this.baseEmissive ?? this.ownEmissive ?? spriteLook.emissive;
     if (this.tint) this.mat.color.copy(this.tint); else this.mat.color.setRGB(1, 1, 1);
   }
   setOpacity(a) {

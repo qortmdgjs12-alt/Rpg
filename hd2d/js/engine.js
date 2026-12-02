@@ -6,7 +6,6 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GradeShader } from './shaders.js';
 
 export const PRESETS = {
@@ -31,8 +30,10 @@ export class Engine {
     this.renderPass = new RenderPass(new THREE.Scene(), this.camera);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(195, 422), .42, .4, .9);
     this.grade = new ShaderPass(GradeShader);
-    this.output = new OutputPass();
-    this.composer.addPass(this.renderPass); this.composer.addPass(this.bloom); this.composer.addPass(this.grade); this.composer.addPass(this.output);
+    // v4.5.2: 톤 매핑·sRGB 출력은 grade 패스가 직접 한다 (OutputPass 제거 — 전체 화면 패스 1회 절약, 결과 동일)
+    this.grade.material.defines.GRADE_OUTPUT = ''; this.grade.material.defines.ACES_FILMIC_TONE_MAPPING = ''; this.grade.material.defines.SRGB_TRANSFER = '';
+    this.grade.uniforms.toneMappingExposure = { value: r.toneMappingExposure };
+    this.composer.addPass(this.renderPass); this.composer.addPass(this.bloom); this.composer.addPass(this.grade);
     this.q = { ...PRESETS.mid };
     this.frames = new Float32Array(600); this.fi = 0; this.fcount = 0;
     this.maxDpr = Math.min(2, window.devicePixelRatio || 1);

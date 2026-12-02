@@ -388,7 +388,7 @@ function lightShafts(W, list, color = 0x8ab0ff, opacity = .07) {
 /** v4.4.4: 캐릭터를 가릴 수 있는 그룹을 등록한다. 정적 배칭에서 빼서 그룹 단위로 페이드할 수 있게 한다 */
 function occluder(W, obj) {
   if (!obj) return obj;
-  obj.traverse(o => { if (o.isMesh) o.userData.dynamic = true; });
+  obj.traverse(o => { if (o.isMesh) o.userData.occluder = true; });
   W.occluders.push(obj);
   return obj;
 }
@@ -642,6 +642,26 @@ function smithyEnvironment() {
   const t = new THREE.CubeTexture([warm, cool, face('#2a2020', '#2a2020'), face('#120c0a', '#120c0a'), dark, warm]);
   t.needsUpdate = true; t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+/** v4.5.2: 큐브맵 → 2차 구면 조화(SH) 조도. three LightProbeGenerator 와 같은 투영(면 픽셀 · 입체각 가중). 픽셀당 텍스처 샘플 없이 같은 확산 주변광 */
+function cubeToProbe(cube, intensity) {
+  const sh = new THREE.SphericalHarmonics3(), coord = new THREE.Vector3(), color = new THREE.Color(), basis = new Array(9).fill(0);
+  let total = 0;
+  cube.image.forEach((canvas, face) => {
+    const n = canvas.width, data = canvas.getContext('2d').getImageData(0, 0, n, n).data, step = 2 / n;
+    for (let i = 0, k = 0; i < n * n; i++, k += 4) {
+      const col = -1 + (i % n + .5) * step, row = 1 - (Math.floor(i / n) + .5) * step;
+      if (face === 0) coord.set(1, row, -col); else if (face === 1) coord.set(-1, row, col); else if (face === 2) coord.set(col, 1, -row);
+      else if (face === 3) coord.set(col, -1, row); else if (face === 4) coord.set(col, row, 1); else coord.set(-col, row, -1);
+      const len = coord.lengthSq(), w = 4 / (Math.sqrt(len) * len); total += w; coord.normalize();
+      color.setRGB(data[k] / 255, data[k + 1] / 255, data[k + 2] / 255, THREE.SRGBColorSpace);
+      THREE.SphericalHarmonics3.getBasisAt(coord, basis);
+      for (let j = 0; j < 9; j++) { sh.coefficients[j].x += basis[j] * color.r * w; sh.coefficients[j].y += basis[j] * color.g * w; sh.coefficients[j].z += basis[j] * color.b * w; }
+    }
+  });
+  const norm = 4 * Math.PI / total;
+  for (const c of sh.coefficients) c.multiplyScalar(norm);
+  return new THREE.LightProbe(sh, intensity);
+}
 function rugTexture() {
   const c = document.createElement('canvas'); c.width = 512; c.height = 352; const g = c.getContext('2d');
   g.fillStyle = '#5a1214'; g.fillRect(0, 0, 512, 352);
@@ -670,7 +690,10 @@ export function buildSmithy() {
   const W = newWorld(SMITHY), sc = W.scene;
   sc.background = new THREE.Color(0x07060a);
   sc.fog = new THREE.FogExp2(0x140c0a, .01);
-  sc.environment = smithyEnvironment(); sc.environmentIntensity = .55;
+  // v4.5.2: 큐브 환경맵을 장면 전체(모든 PBR 픽셀)에 적용하면 저사양 프레임의 약 25% 를 차지했다.
+  // 확산 주변광은 같은 큐브맵에서 계산한 SH 광원 프로브로(텍스처 샘플 없음), 반사(스페큘러)는 금속 재질에만 envMap 으로 준다.
+  const envCube = smithyEnvironment(); W.envCube = envCube; W.envIntensity = .55;
+  sc.add(cubeToProbe(envCube, .55));
   sc.add(new THREE.HemisphereLight(0x4a5a8a, 0x2a1810, .35));
   sc.add(new THREE.AmbientLight(0x2a2230, .3));
   const pb = (parent, w, h, d, mat, x, y, z, tile = 1.6, o = {}) => box(parent, w, h, d, mat, x, y, z, { tile, ...o });
@@ -838,6 +861,8 @@ export function buildSmithy() {
   sc.add(motes); W.particles.push(motes);
   // 담금질 물: 반사 패스 없이 광택 재질만 (모바일 비용 — 반사면은 방 전체를 한 번 더 그린다)
   for (const s of W.waterSpots) { const wm = mesh(new THREE.PlaneGeometry(s.w, s.d), new THREE.MeshStandardMaterial({ color: 0x0c0a0e, roughness: .05, metalness: .6 }), s.x, s.y, s.z, { rx: -Math.PI / 2, cast: false }); sc.add(wm); }
+  // 금속(금속성 ≥ 0.3 또는 금속성 맵) 재질만 큐브 반사를 받는다
+  sc.traverse(o => { for (const m of [].concat(o.material || [])) if (m.isMeshStandardMaterial && (m.metalness >= .3 || m.metalnessMap)) { m.envMap = envCube; m.envMapIntensity = .55; } });
   W.v451 = true;
   return W;
 }
@@ -1159,7 +1184,7 @@ export function batchStatic(W) {
   const groups = new Map(), victims = [];
   W.scene.updateMatrixWorld(true);
   W.scene.traverse(o => {
-    if (!o.isMesh || o.isInstancedMesh || skip.has(o) || o.userData.dynamic || o.renderOrder) return;
+    if (!o.isMesh || o.isInstancedMesh || skip.has(o) || o.userData.dynamic || o.userData.occluder || o.renderOrder) return;
     if (Array.isArray(o.material) || o.material.isShaderMaterial || o.material.transparent || o.material.vertexColors) return;
     if (o.parent && (o.parent.isSprite)) return;
     const key = o.material.uuid + (o.castShadow ? 'c' : '') + (o.receiveShadow ? 'r' : '') + ':' + o.layers.mask;
@@ -1173,6 +1198,30 @@ export function batchStatic(W) {
   let n = 0;
   for (const g of groups.values()) { const geo = mergeGeometries(g.geos, false); if (!geo) continue; const m = new THREE.Mesh(geo, g.mat); m.castShadow = g.cast; m.receiveShadow = g.recv; m.layers.mask = g.layerMask; m.matrixAutoUpdate = false; W.scene.add(m); n++; }
   W.batched = { merged: victims.length, into: n };
+  // v4.5.2: 가림 그룹(건물·나무·기둥 등)은 그룹 안에서만 재질별로 합친다 → 그룹 단위 페이드는 그대로, 드로콜은 그룹당 재질 수만큼
+  let og = 0;
+  for (const root of W.occluders) {
+    root.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), parts = new Map(), gone = [];
+    root.traverse(o => {
+      if (!o.isMesh || o.isInstancedMesh || skip.has(o) || o.userData.dynamic || o.renderOrder) return;
+      if (Array.isArray(o.material) || o.material.isShaderMaterial || o.material.transparent || o.material.vertexColors) return;
+      const key = o.material.uuid + (o.castShadow ? 'c' : '') + (o.receiveShadow ? 'r' : '') + ':' + o.layers.mask;
+      let geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      for (const a of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(a)) geo.deleteAttribute(a);
+      if (!geo.attributes.uv || !geo.attributes.normal) return;
+      geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+      if (!parts.has(key)) parts.set(key, { mat: o.material, cast: o.castShadow, recv: o.receiveShadow, mask: o.layers.mask, geos: [] });
+      parts.get(key).geos.push(geo); gone.push(o);
+    });
+    if (gone.length < 2) continue;
+    for (const o of gone) o.removeFromParent();
+    for (const g of parts.values()) {
+      const geo = mergeGeometries(g.geos, false); if (!geo) continue;
+      const m = new THREE.Mesh(geo, g.mat); m.castShadow = g.cast; m.receiveShadow = g.recv; m.layers.mask = g.mask; m.userData.occluder = true; root.add(m); og++;
+    }
+  }
+  W.batched.occluderMeshes = og;
   // 반사 제외 레이어: 입자·식생 인스턴스·빛기둥
   const shafts = new Set(W.shafts);
   W.scene.traverse(o => { if (o.isPoints || (o.isInstancedMesh && o.material === M.flower) || shafts.has(o)) o.layers.set(1); });

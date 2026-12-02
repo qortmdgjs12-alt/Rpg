@@ -9,6 +9,8 @@ import { pixelPerson } from './textures.js';
 import { HERO_CONST, FENRI_SCALE } from './sim.js';
 import { OcclusionFader } from './occlusion.js';
 import { monSheet } from './mon-art.js';
+import { spriteLook } from './sprites.js';
+import { pruneHD } from './sprite-hd.js';
 import { HD_MONS } from './monsters.js';
 import { jobView } from './job-views.js';
 import { COMBO, DASH_STAGES, BARRAGE, TIMING, ULT_LEAP, ULT_REVEAL, visibleAwake } from './berserker.js';
@@ -230,6 +232,9 @@ export class View {
     for (const g of this.ghosts) this.removeGhost(g); this.ghosts = [];
     this.W = W; W.scene.add(this.heroLight, this.fillLight);
     (this.occlusion ||= new OcclusionFader()).setWorld(W);
+    spriteLook.emissive = W.map.spriteEmissive ?? .24;   // v4.5.2: 실내는 낮춰 주변 광원의 색·명암이 캐릭터에 더 드러나게
+    // v4.5.2: 이전 맵의 NPC·몬스터 HD 시트는 버린다 (플레이어 시트만 유지) → 모바일 메모리 관리
+    pruneHD(['hero', 'hero_t', 'hero.ironblood', 'hero.ironblood_t', 'hero.arca', 'hero.arca_t', 'hero.heukyeong', 'hero.heukyeong_t', 'hd2d.gwiwang.base_candidate', 'hd2d.gwiwang.base_candidate_t'].map(k => ASSETS.get(k)?.img));
     const hero = ASSETS.get('hero');
     this.hero = new SpriteActor(hero.img, { silhouette: '#e8b860', readable: true, blob: .42 }); W.scene.add(this.hero.root);
     this.hammer ??= this.makeHammer();

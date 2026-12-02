@@ -24,6 +24,7 @@ import { jobView } from './job-views.js';
 import { baseTexture } from './sprites.js';
 import * as TX from './textures.js';
 import { Travel } from './travel.js';
+import { configureHD } from './sprite-hd.js';
 
 const params = new URLSearchParams(location.search);
 const slotKey = id => PROFILE_KEY + '.' + id;
@@ -67,6 +68,7 @@ const App = {
     if (params.get('q') && PRESETS[params.get('q')]) this.save.settings.preset = params.get('q');
     this.engine = new Engine(document.getElementById('gl'), document.getElementById('stage'));
     this.fx = new FX(this.engine);
+    configureHD({ maxTextureSize: this.engine.renderer.capabilities.maxTextureSize, on: this.save.settings.hdSprites !== false });
     this.view = new View(this.engine, this.fx);
     this.audio = new Audio(this);
     this.sound = new SoundDirector(this);
