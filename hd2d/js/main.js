@@ -29,6 +29,7 @@ import * as TX from './textures.js';
 import { Travel } from './travel.js';
 import { configureHD } from './sprite-hd.js';
 import { forestPosition } from './moonshade-forest/map-runtime.js';
+import { npcDefinition } from './moonshade-forest/content.js';
 
 const params = new URLSearchParams(location.search);
 const slotKey = id => PROFILE_KEY + '.' + id;
@@ -345,7 +346,7 @@ const App = {
       S.talking = t.npc;
       t.npc.faceBeforeTalk = t.npc.face;
       t.npc.face = this.sim.H.x < t.npc.x ? -1 : 1;
-      if (DATA.npcs[t.npc.kind]) return this.talkTo(t.npc.kind, open);
+      if (npcDefinition(t.npc.kind)) return this.talkTo(t.npc.kind, open);
       return open({ name: t.npc.name, lines: t.npc.lines });
     }
     if (t.kind === 'enter') return this.go(t.obj.to);
@@ -353,6 +354,13 @@ const App = {
     if (t.kind === 'forest') {
       const character = this.progress.character, saved = character.moonshade;
       const result = S.map.forest.interaction.interact(t.obj.id, forestPosition(S.map, this.sim.H.x, this.sim.H.y), saved);
+      if (result.status === 'objective') {
+        if (this.progress.quest.on('interact', t.obj.id, { region: S.map.id })) {
+          this.progress.checkpoint(true);
+          return this.ui.toast(t.obj.label + ' 완료');
+        }
+        return this.ui.toast('관련 의뢰가 없거나 이미 확인한 곳이에요.');
+      }
       if (result.event) {
         character.moonshade = result.state;
         if (!this.progress.checkpoint(true)) { character.moonshade = saved; return; }
@@ -383,7 +391,7 @@ const App = {
       onEnd: () => { S.paused = false; back(); } });
   },
   talkTo(id, open) {
-    const n = DATA.npcs[id], { quest, definitions } = this.progress;
+    const n = npcDefinition(id), { quest, definitions } = this.progress;
     quest.on('talk', id);
     const choices = quest.forNpc(id).map(({ id: q, kind }) => ({
       label: definitions[q].title + ' · ' + { turnin: '완료 보고', offer: '새 의뢰', active: '진행 중' }[kind],

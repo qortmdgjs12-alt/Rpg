@@ -1,7 +1,8 @@
 'use strict';
-/* 퀘스트 진행 — 상태: G.quests[id] = {st:'active'|'done', n, times} */
+/* 퀘스트 진행 — 상태: G.quests[id] = {st:'active'|'done', n, times, targets?} */
 function createQuests(api, Q = DATA.quests) {
   const G = () => api.game().G;
+  const npc = api.npcDefinition ?? (id => DATA.npcs[id]);
   function state(id) { return G().quests[id] || null; }
   function prevMain(id) { return Object.keys(Q).find(k => Q[k].next === id); }
   /** can be offered now? */
@@ -47,16 +48,26 @@ function createQuests(api, Q = DATA.quests) {
     api.save('quest'); api.ui.dirty();
     return true;
   }
-  function on(ev, arg) {
+  function on(ev, arg, context) {
     const g = G(); let changed = false;
     for (const [id, s] of Object.entries(g.quests)) {
       const q = Q[id]; if (s.st !== 'active' || !q) continue;
-      if (ev === 'kill' && q.type === 'kill' && (q.mon === arg || q.mon === '*')) { s.n = Math.min(q.need, s.n + 1); changed = true; if (s.n >= q.need) api.ui.toast(`「${q.title}」 완료 — ${DATA.npcs[q.giver].name}에게 보고하세요`); }
+      if (q.region && q.region !== context?.region) continue;
+      if (q.encounter && q.encounter !== context?.encounter) continue;
+      const kill = ev === 'kill' && q.type === 'kill' && (q.mon === arg || q.mon === '*');
+      const target = ev === 'interact' && q.type === 'interact' && q.targets.includes(arg) && !s.targets?.includes(arg);
+      if ((kill || target) && s.n < q.need) {
+        if (target) (s.targets ??= []).push(arg);
+        s.n++;
+        changed = true;
+        if (s.n === q.need) api.ui.toast(`「${q.title}」 완료 — ${npc(q.giver).name}에게 보고하세요`);
+      }
       if (ev === 'talk' && q.type === 'talk' && q.npc === arg) { s.n = q.need; changed = true; }
-      if (ev === 'enhance' && q.type === 'enhance') { s.n = q.need; changed = true; api.ui.toast(`「${q.title}」 완료 — ${DATA.npcs[q.giver].name}에게 보고하세요`); }
+      if (ev === 'enhance' && q.type === 'enhance') { s.n = q.need; changed = true; api.ui.toast(`「${q.title}」 완료 — ${npc(q.giver).name}에게 보고하세요`); }
       if (ev === 'dispel' && q.type === 'dispel') { s.n = Math.min(q.need, s.n + 1); changed = true; }
     }
     if (changed) api.ui.dirty();
+    return changed;
   }
   /** quests relevant to an npc: [{id, kind:'turnin'|'offer'|'active'}] */
   function forNpc(npc) {
@@ -73,7 +84,7 @@ function createQuests(api, Q = DATA.quests) {
   }
   function tracked() {
     const g = G(); let id = g.track;
-    if (!id || !state(id) || state(id).st !== 'active') id = Object.keys(g.quests).find(k => g.quests[k].st === 'active' && Q[k].main) || Object.keys(g.quests).find(k => g.quests[k].st === 'active');
+    if (!Q[id] || state(id)?.st !== 'active') id = Object.keys(g.quests).find(k => g.quests[k].st === 'active' && Q[k]?.main) || Object.keys(g.quests).find(k => g.quests[k].st === 'active' && Q[k]);
     if (id) { const q = Q[id], s = state(id); if (q.type === 'collect') progressCollect(id); return { id, q, s }; }
     const next = Object.keys(Q).find(k => Q[k].main && available(k));
     if (next) return { id: next, q: Q[next], s: null, offer: true };
@@ -82,8 +93,9 @@ function createQuests(api, Q = DATA.quests) {
   function npcMark(npc) { const l = forNpc(npc); if (l.some(x => x.kind === 'turnin')) return '?'; if (l.some(x => x.kind === 'offer' && Q[x.id].main)) return '!'; if (l.some(x => x.kind === 'offer')) return '·'; return ''; }
   function objective(q, s) {
     const n = s ? s.n : 0;
+    if (q.objective) return `${q.objective} ${n} / ${q.need}`;
     if (q.type === 'kill') return `${q.mon === '*' ? '몬스터' : DATA.mons[q.mon].name} 처치 ${n} / ${q.need}`;
-    if (q.type === 'talk') return `${DATA.npcs[q.npc].name}와 대화`;
+    if (q.type === 'talk') return `${npc(q.npc).name}와 대화`;
     if (q.type === 'enhance') return '장비 1회 강화';
     if (q.type === 'dispel') return `${{ ironblood: '반격으로', arca: '시간 왜곡으로' }[api.jobs.of(G()).id] || '위압으로'} 광폭 해제 ${n} / ${q.need}`;
     if (q.type === 'collect') return `${DATA.mats[q.mat].name} ${n} / ${q.need}`;

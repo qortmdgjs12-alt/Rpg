@@ -89,7 +89,7 @@ export function createMoonshadeEncounters(data, terrain, { slots = [], startedAt
   };
 }
 
-export function createMoonshadeInteractions(data, terrain) {
+export function createMoonshadeInteractions(data, terrain, objectives = []) {
   const cave = data.waypoint('cave-mouth');
   const cache = data.waypoint('cave-cache');
   const chest = data.layout.placements.find(prop => prop.asset === 'ironbound_chest' &&
@@ -97,8 +97,9 @@ export function createMoonshadeInteractions(data, terrain) {
   if (!cave || !cache || !chest) throw new TypeError('Missing Moonshade Forest cave interaction anchors');
 
   const targets = [
-    { id: 'hidden-cave', point: cave, objectPosition: cave, reach: 1.45 },
-    { id: 'cave-chest', point: cache, objectPosition: chest.position, reach: 1.20 },
+    { id: 'hidden-cave', point: cave, objectPosition: cave, reach: 1.45, label: '숨겨진 동굴 조사' },
+    { id: 'cave-chest', point: cache, objectPosition: chest.position, reach: 1.20, label: '보물상자 열기' },
+    ...objectives.map(target => ({ ...target, objective: true })),
   ];
   const initialState = saved => ({
     caveDiscovered: saved?.caveDiscovered === true || saved?.chestOpened === true,
@@ -118,6 +119,7 @@ export function createMoonshadeInteractions(data, terrain) {
     const state = initialState(saved);
     const target = targets.find(item => item.id === id);
     if (!target || !reachable(target, actor)) return { status: 'unreachable', state };
+    if (target.objective) return { status: 'objective', state };
     if (id === 'hidden-cave') {
       if (state.caveDiscovered) return { status: 'already-used', state };
       return { status: 'discovered', state: { ...state, caveDiscovered: true },
