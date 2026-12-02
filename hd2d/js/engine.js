@@ -32,6 +32,7 @@ export class Engine {
     this.bloomStrength = .42;
     this.q = { ...PRESETS.mid };
     this.renderScale = 1;
+    this.renderSerial = 0;
     this.frames = new Float32Array(600); this.fi = 0; this.fcount = 0;
     this.maxDpr = Math.min(2, window.devicePixelRatio || 1);
     this.contextLost = false;
@@ -75,17 +76,30 @@ export class Engine {
     }
     if (this.q.bloom && !this.bloom) {
       this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), this.bloomStrength, .4, .9);
+      for (const target of this.bloomTargets()) target.depthBuffer = false;
       this.composer.insertPass(this.bloom, 1);
     } else if (!this.q.bloom && this.bloom) {
       this.composer.removePass(this.bloom);
-      this.bloom.dispose();
-      this.bloom = null;
+      this.releaseBloom();
     }
+  }
+
+  bloomTargets() {
+    const b = this.bloom;
+    return b ? [b.renderTargetBright, ...b.renderTargetsHorizontal, ...b.renderTargetsVertical] : [];
+  }
+
+  releaseBloom() {
+    if (!this.bloom) return;
+    // The bundled pass disposes blur/composite materials but omits its bright extraction material.
+    this.bloom.materialHighPassFilter.dispose();
+    this.bloom.dispose();
+    this.bloom = null;
   }
 
   releasePost() {
     if (!this.composer) return;
-    this.bloom?.dispose();
+    this.releaseBloom();
     this.gradePass.dispose();
     this.output.dispose();
     this.composer.dispose();
@@ -123,8 +137,21 @@ export class Engine {
         if (camera !== this.camera) return;
         const now = performance.now();
         if (now - entry.lastReflection < entry.reflectionInterval - .5) return;
+        const previous = entry.reflectionView;
+        // Reuse a single frame between captures when the camera pose and lens are stable.
+        if (previous && this.renderSerial === previous.frame + 1 &&
+            previous.projection.equals(camera.projectionMatrix) &&
+            previous.position.distanceToSquared(camera.position) < .35 ** 2 &&
+            1 - Math.abs(previous.rotation.dot(camera.quaternion)) < .000018) return;
         entry.drawReflection.call(R, renderer, scene, camera, ...args);
         entry.lastReflection = now;
+        const captured = entry.reflectionView ??= {
+          projection: new THREE.Matrix4(), position: new THREE.Vector3(), rotation: new THREE.Quaternion(),
+        };
+        captured.frame = this.renderSerial;
+        captured.projection.copy(camera.projectionMatrix);
+        captured.position.copy(camera.position);
+        captured.rotation.copy(camera.quaternion);
       };
     }
     const size = this.q.reflect === 'full' ? 512 : 256;
@@ -132,6 +159,7 @@ export class Engine {
     if (on && (target.width !== size || !entry.reflectionOn || restored)) {
       target.setSize(size, size);
       entry.lastReflection = -Infinity;
+      entry.reflectionView = null;
     }
     entry.reflectionOn = on;
     entry.reflectionInterval = this.q.reflect === 'full' ? 1000 / 60 : 1000 / 15;
@@ -169,13 +197,13 @@ export class Engine {
 
   postStats() {
     if (!this.composer) return { count: 0, estimatedBytes: 0 };
-    const targets = [this.composer.renderTarget1, this.composer.renderTarget2];
-    if (this.bloom) targets.push(this.bloom.renderTargetBright, ...this.bloom.renderTargetsHorizontal, ...this.bloom.renderTargetsVertical);
+    const targets = [this.composer.renderTarget1, this.composer.renderTarget2, ...this.bloomTargets()];
     return { count: targets.length, estimatedBytes: targets.reduce((sum, t) => sum + targetBytes(t), 0) };
   }
 
   render(scene) {
     if (this.contextLost) return;
+    this.renderSerial++;
     this.renderer.info.reset();
     if (this.composer) {
       this.renderPass.scene = scene;

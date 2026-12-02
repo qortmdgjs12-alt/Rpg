@@ -15,8 +15,9 @@ export function targetBytes(target) {
 
 function resourceBytes(resource) {
   if (resource.isTexture) {
-    const { width = 0, height = 0 } = resource.image || {};
-    return width * height * 4 * (resource.generateMipmaps ? 4 / 3 : 1);
+    const images = Array.isArray(resource.image) ? resource.image : [resource.image];
+    const pixels = images.reduce((n, image) => n + (image?.width || 0) * (image?.height || 0), 0);
+    return pixels * 4 * (resource.generateMipmaps ? 4 / 3 : 1);
   }
   if (!resource.isBufferGeometry) return 0;
   const buffers = new Set();
