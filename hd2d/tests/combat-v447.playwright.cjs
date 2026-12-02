@@ -24,7 +24,12 @@ const origin = process.env.ORIGIN || 'http://127.0.0.1:3000';
       progress.character.inv.push(tome);
       window.testTome = tome.uid;
       sim.calcStats();
-      sim.H.tg = 14;
+      // 테스트 전용: 아르카의 자연 마력 회복(초당 4)이 느린 프레임에서 탭 전에 비용(16)을 넘기지 않도록,
+      // 시뮬레이션 한 단계가 끝날 때마다 마력을 window.manaPin 으로 고정한다. Q 가 재사용 대기 중이면 고정하지 않아
+      // 실제 시전의 마력 차감은 그대로 검사된다. 게임 코드·회복량·비용은 바꾸지 않는다.
+      const advance = sim.advance;
+      sim.advance = el => { const r = advance(el); if (window.manaPin != null && sim.H.cd.Q === 0) sim.H.tg = window.manaPin; return r; };
+      window.manaPin = 14; sim.H.tg = 14;
     });
     const cdp = await ctx.newCDPSession(page);
     const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
@@ -43,7 +48,7 @@ const origin = process.env.ORIGIN || 'http://127.0.0.1:3000';
     await page.evaluate(() => {
       HD2D.progress.character.eq.weapon = window.testTome;
       HD2D.sim.calcStats();
-      HD2D.sim.H.tg = 14;
+      window.manaPin = 14; HD2D.sim.H.tg = 14;
     });
     await page.waitForFunction(() => document.querySelector('#bQ').getAttribute('aria-disabled') === 'false');
     await touch('touchStart', joy);
@@ -55,7 +60,7 @@ const origin = process.env.ORIGIN || 'http://127.0.0.1:3000';
     await page.evaluate(() => {
       const input = document.querySelector('#gl');
       input.addEventListener('pointerdown', e => { window.groundWasPrimary = e.isPrimary; }, { once: true });
-      HD2D.sim.H.tg = 14;
+      window.manaPin = 14; HD2D.sim.H.tg = 14;
     });
     await touch('touchStart', ground);
     await page.evaluate(() => document.querySelector('#gl').dispatchEvent(new PointerEvent('pointercancel', {
@@ -74,7 +79,7 @@ const origin = process.env.ORIGIN || 'http://127.0.0.1:3000';
     await page.waitForFunction(() => HD2D.sim.S.input.jx === 0);
 
     await page.waitForFunction(() => HD2D.sim.H.st === 'idle');
-    await page.evaluate(() => { HD2D.sim.H.cd.Q = 0; HD2D.sim.H.tg = 14; });
+    await page.evaluate(() => { HD2D.sim.H.cd.Q = 0; window.manaPin = 14; HD2D.sim.H.tg = 14; });
     await touch('touchStart', q); await touch('touchEnd', q);
     assert.equal(await aim(), true);
     const pinch = { ...ground, x: ground.x + 105, id: 4 };
@@ -84,6 +89,7 @@ const origin = process.env.ORIGIN || 'http://127.0.0.1:3000';
     await touch('touchEnd', ground);
     await touch('touchEnd', pinch);
     assert.equal(await page.evaluate(() => HD2D.sim.H.cd.Q), 0, '핀치 종료 시 주문이 발동하지 않음');
+    await page.evaluate(() => { window.manaPin = null; });
     assert.deepEqual(errors, []);
     console.log('HD-2D v4.4.7 mobile: coordinated joystick + non-primary aim, actual equipped mana, independent touch release, pinch cancellation passed');
   } finally { await browser.close(); }
