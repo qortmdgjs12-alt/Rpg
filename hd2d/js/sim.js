@@ -899,7 +899,7 @@ export function createSim(opts = {}) {
       const talkLock = S.talking === n;
       if (talkLock) { n.st = 'idle'; n.face = H.x < n.x ? -1 : 1; continue; }
       if (n.ai === 'patrol' || n.ai === 'wander' || n.ai === 'work') {
-        if (n.act) { n.actT += dt; if (n.actT >= n.act.dur) { n.act = null; n.actT = 0; } else { n.st = n.act.kind; continue; } }
+        if (n.act) { n.actT += dt; if (n.actT >= n.act.dur) { n.act = null; n.actT = 0; if (n.ai === 'work') n.wait = Math.max(n.wait || 0, .3); } else { n.st = n.act.kind; continue; } }
         if (n.wait > 0) { n.wait -= dt; n.st = 'idle'; continue; }
         let tx, ty;
         if (n.ai === 'wander') { if (!n.goal) { const a = n.area; n.goal = [rnd(a[0], a[2]), rnd(a[1], a[3])]; } [tx, ty] = n.goal; }
@@ -910,9 +910,12 @@ export function createSim(opts = {}) {
             const p = n.path[n.wp]; n.wp = (n.wp + 1) % n.path.length; n.wait = p[2] || 0;
             if (p[3]) { n.act = { kind: p[3], dur: p[4] || 2 }; n.actT = 0; if (p[5] != null) n.face = p[5]; }
           } else { n.goal = null; n.wait = rnd(1, 3.5); }
-          n.st = 'idle'; continue;
+          n.st = 'idle'; n.moveT = 0; continue;
         }
-        const sp = (n.speed || 26) * dt;
+        // v4.5.1: 작업 NPC 는 출발 때 천천히 가속하고 목적지 앞에서 감속한다 (경로·충돌은 그대로)
+        n.moveT = (n.moveT || 0) + dt;
+        const ease = n.ai === 'work' ? Math.min(1, .3 + n.moveT * 2.2) * Math.min(1, .35 + d / 16) : 1;
+        const sp = (n.speed || 26) * dt * ease;
         const ox = n.x, oy = n.y;
         const nx = n.x + dx / d * sp, ny = n.y + dy / d * sp * .85;
         const away = (x, y) => Math.hypot(x - H.x, (y - H.y) * 1.4) > 13;

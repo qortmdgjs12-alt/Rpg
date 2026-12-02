@@ -384,7 +384,7 @@ const App = {
     this.fx.update(el, this.sim);
     const g = this.engine.grade.uniforms;
     const awake = visibleAwake(this.sim.H), flash = this.fx.flash * (this.fx.reduced ? .22 : 1);
-    g.uFocus.value = this.view.focusY ?? .5; g.uBand.value = this.ui.land ? .34 : .26; g.uAwakeCol.value.set(...jobView(this.sim.job.id).edge); g.uDark.value = this.sim.S.dark; g.uAwake.value += ((awake ? 1 : 0) - g.uAwake.value) * Math.min(1, el * 4); g.uFlash.value = flash * .35;
+    const camCfg = this.sim.S.map?.cam || {}; g.uFocus.value = this.view.focusY ?? .5; g.uBand.value = camCfg.dofBand ?? (this.ui.land ? .34 : .26); g.uBlur.value = camCfg.dofBlur ?? .55; g.uAwakeCol.value.set(...jobView(this.sim.job.id).edge); g.uDark.value = this.sim.S.dark; g.uAwake.value += ((awake ? 1 : 0) - g.uAwake.value) * Math.min(1, el * 4); g.uFlash.value = flash * .35;
     this.engine.bloom.strength = .33 + flash * .9 + (awake ? .1 : 0);
     if (W.barrier) W.barrier.material.opacity += ((this.sim.S.gateClosed ? .55 : 0) - W.barrier.material.opacity) * Math.min(1, el * 4);
     if (W.rune) W.rune.mat.opacity = this.sim.S.boss && !this.sim.S.boss.dead ? .9 + Math.sin(t * 6) * .1 : .45;

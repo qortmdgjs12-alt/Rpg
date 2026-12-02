@@ -8,6 +8,10 @@ const modelIds = [
   'smithy_shell', 'smithy_forge', 'smithy_props', 'ruins_set',
 ];
 const surfaces = ['cobble', 'stone_wall', 'roof_tile_blue', 'wood_plank', 'flagstone_ruin'];
+// v4.5.1 대장간: Poly Haven CC0 모델·PBR 재질 (assets/hd2d/v451/CREDITS.md)
+const v451Models = ['antique_estoc', 'wine_barrel_01', 'cross_pein_hammer', 'hatchet', 'kite_shield', 'lantern_chandelier_01', 'ornate_war_hammer',
+  'pliers', 'sledgehammer_01', 'wooden_axe', 'wooden_bucket_01', 'wooden_crate_02', 'wooden_display_shelves_01', 'wooden_handle_saber', 'wooden_lantern_01', 'wooden_stool_01', 'woodentable_03'];
+const v451Surfaces = ['rustic_stone_wall', 'cobblestone_floor_08', 'castle_brick_02_red', 'weathered_brown_planks'];
 const assets = new Map(), models = new Map(), materials = new Map(), surfaceMaterials = [];
 const manager = new THREE.LoadingManager();
 const addVersion = url => url + (url.includes('?') ? '&' : '?') + 'v=' + encodeURIComponent(window.HD2D_BUILD);
@@ -22,8 +26,8 @@ export const environmentStatus = { models: [], textures: [], fallback: [] };
 export function loadEnvironment() {
   if (loading) return loading;
   THREE.Cache.enabled = true;
-  const loadTexture = async (id, suffix, pngOnly = false) => {
-    const root = 'assets/hd2d/tex/' + id;
+  const loadTexture = async (id, suffix, pngOnly = false, dir = 'assets/hd2d/tex/') => {
+    const root = dir + id;
     let tex;
     if (!pngOnly) tex = await texturesLoader.loadAsync(addVersion(root + '.webp')).catch(() => null);
     if (!tex) tex = await texturesLoader.loadAsync(addVersion(root + '.png')).catch(() => null);
@@ -33,9 +37,9 @@ export function loadEnvironment() {
     tex.anisotropy = 4;
     assets.set(id, tex); environmentStatus.textures.push(id);
   };
-  const loadModel = async id => {
+  const loadModel = async (id, file = 'assets/hd2d/models/' + id + '.glb') => {
     try {
-      const { scene, parser } = await modelsLoader.loadAsync(addVersion('assets/hd2d/models/' + id + '.glb'));
+      const { scene, parser } = await modelsLoader.loadAsync(addVersion(file));
       scene.traverse(o => {
         if (!o.isMesh) return;
         const m = o.material, ref = parser.associations.get(m)?.materials;
@@ -55,6 +59,8 @@ export function loadEnvironment() {
           materials.set(key, m);
         }
       });
+      // v4.5.1: 유리 등 transmission 재질은 장면 전체를 한 번 더 그리는 투과 패스를 만든다 → 반투명으로 대체 (모바일 비용)
+      scene.traverse(o => { const m = o.material; if (o.isMesh && m?.transmission > 0) { m.transmission = 0; m.transparent = true; m.opacity = .45; m.depthWrite = false; } });
       models.set(id, { scene, nodes: new Map() });
       environmentStatus.models.push(id);
     } catch {
@@ -65,11 +71,24 @@ export function loadEnvironment() {
     ...modelIds.map(loadModel),
     ...surfaces.flatMap(id => ['albedo', 'normal', 'orm'].map(s => loadTexture(id + '_' + s, s))),
     loadTexture('flower_moon', '', true), loadTexture('petal', '', true),
+    ...v451Models.map(id => loadModel('v451/' + id, 'assets/hd2d/v451/models/' + id + '.glb')),
+    ...v451Surfaces.flatMap(id => [['diff', 'albedo'], ['nor', 'normal'], ['arm', 'orm']].map(([f, s]) => loadTexture(id + '_' + f, s, false, 'assets/hd2d/v451/tex/'))),
   ]);
   return loading;
 }
 
 export const environmentTexture = id => assets.get(id);
+/** v4.5.1 PBR 재질: albedo · normal · ARM(AO/거칠기/금속성). 저사양은 normal·ARM 생략은 configure 가 아닌 호출 측 품질로 결정 */
+export function pbrMaterial(id, o = {}) {
+  const map = assets.get(id + '_diff');
+  if (!map) return null;
+  const m = new THREE.MeshStandardMaterial({ map, color: o.color ?? 0xffffff, roughness: 1, metalness: 0 });
+  const nor = assets.get(id + '_nor'), arm = assets.get(id + '_arm');
+  if (nor) { m.normalMap = nor; m.normalScale.set(o.normal ?? .9, o.normal ?? .9); }
+  if (arm) { m.roughnessMap = arm; m.aoMap = arm; m.aoMapIntensity = o.ao ?? .8; }
+  m.userData.pbr = id;
+  return m;
+}
 
 export function bindSurface(material, id) {
   if (!assets.has(id + '_albedo')) return material;
