@@ -30,6 +30,8 @@ export class OcclusionFader {
       m.userData.fadeSource = src;
       if (!m.userData.fadeMat) {
         const c = src.clone();
+        c.onBeforeCompile = src.onBeforeCompile;
+        c.customProgramCacheKey = src.customProgramCacheKey;
         c.transparent = true; c.depthWrite = false;   // 원본은 그대로 둔다
         m.userData.fadeMat = c;
       }

@@ -221,12 +221,21 @@ export class Travel {
     return { s, p: (x, y) => [ox + (x - x0) * s, oy + (y - y0) * ZK * s], inv: (px, py) => [x0 + (px - ox) / s, y0 + (py - oy) / s / ZK] };
   }
   staticLayer(M, w, h) {
-    const key = M.id + ':' + w + 'x' + h;
+    const key = M.id + (M.forest ? ':forest' : '') + ':' + w + 'x' + h;
     if (this.statics.has(key)) return this.statics.get(key);
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
     const g = cv.getContext('2d'), L = this.layout(M, w, h);
     const [a, b] = L.p(M.bounds[0], M.bounds[1]), [c, d] = L.p(M.bounds[2], M.bounds[3]);
     g.fillStyle = M.safe ? '#26302ccc' : '#2d2526cc'; g.fillRect(a, b, c - a, d - b);
+    if (M.forest) {
+      const line = (points, color, width) => {
+        g.beginPath(); g.strokeStyle = color; g.lineWidth = Math.max(1, width * L.s);
+        points.forEach(([x, , z], i) => g[i ? 'lineTo' : 'moveTo'](...L.p(...toL(x, z))));
+        g.stroke();
+      };
+      line(M.forest.water.centerline, '#57959b', 90);
+      for (const route of M.forest.routes) line(route.centerline, route.surface === 'bridge' ? '#e0b777' : '#a18c66', 28);
+    }
     g.strokeStyle = '#e1d7be40'; g.lineWidth = 1; g.strokeRect(a + .5, b + .5, c - a - 1, d - b - 1);
     g.fillStyle = '#0b0d10d9';
     for (const o of M.colliders) {

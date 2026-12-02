@@ -12,6 +12,7 @@ import { createBerserker, hanmaJob, HANMA_BUILDS } from './berserker.js';
 import { findRoute, safePoint, walkCache } from './navigation.js';
 import { monDef } from './monsters.js';
 import { InputBasisLatch } from './dynamic-camera.js';
+import { toL, toW } from './maps.js';
 export const DT = 1 / 60;
 const CC = globalThis.COMBAT_CORE;
 const { HERO_HURT: HERO_HURT_TIME } = CC.T;
@@ -157,7 +158,9 @@ export function createSim(opts = {}) {
     H.safe = { x: H.x, y: H.y }; H.vx = H.vy = 0; H.st = 'idle'; H.dir = map.startDir || 'u'; H.queue = null; H.queuedPoint = null; H.action = null; H.shadowAction = null; H.stealth = 0; S.hitstop = S.slowT = S.shake = S.dark = 0;
     inputLatch.reset(S.input.camYaw || 0);
     arca.reset();
-    if (map.spawns) for (const s of progress ? progress.fieldSpawns(map.spawns, map) : map.spawns) {
+    S.encounters = map.forest?.createEncounters(S.tGame) ?? null;
+    if (S.encounters) tickEncounters();
+    else if (map.spawns) for (const s of progress ? progress.fieldSpawns(map.spawns, map) : map.spawns) {
       spawnMon(s.kind, s.lv, s.x, s.y, { zone: s, rage: s.rage });
     }
     emit('map', { id: map.id });
@@ -174,6 +177,7 @@ export function createSim(opts = {}) {
     return x + hw > c.x && x - hw < c.x + c.w && y > c.y && y - hh < c.y + c.h;
   }
   function staticFootFree(x, y, hw, hh) {
+    if (S.map.forest) return !S.map.forest.terrain.inspect(...toW(x, y)).blocked;
     const [minX, minY, maxX, maxY] = S.map.bounds;
     return x - hw >= minX && x + hw <= maxX && y - hh >= minY && y <= maxY &&
       !S.map.colliders.some(c => footOverlaps(x, y, hw, hh, c));
@@ -185,6 +189,16 @@ export function createSim(opts = {}) {
   }
   // v4.4.4: 빠른 이동(넉백·돌진·처치 반동)도 2px 이하 구간으로 나눠 검사한다. 축별로 미끄러지며 막힌 축의 속도만 0.
   function moveBody(e, dx, dy, hw = 5, hh = 4) {
+    if (S.map.forest) {
+      if (!dx && !dy) return false;
+      const [x, z] = toW(e.x, e.y), [wx, wz] = toW(dx, dy);
+      const step = S.map.forest.terrain.move([x, 0, z], wx, wz);
+      const [nextX, nextY] = toL(step.position[0], step.position[2]);
+      if (Math.abs(nextX - e.x - dx) > 0.01) e.vx = 0;
+      if (Math.abs(nextY - e.y - dy) > 0.01) e.vy = 0;
+      e.x = nextX; e.y = nextY;
+      return !!step.blocked;
+    }
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 2));
     let hitX = false, hitY = false;
     for (let i = 0; i < n; i++) {
@@ -218,6 +232,11 @@ export function createSim(opts = {}) {
   }
   function wallEntry(a, b) {
     let first = Infinity;
+    if (S.map.forest) {
+      const [x, z] = toW(a.x, a.y), [wx, wz] = toW(b.x - a.x, b.y - a.y);
+      const move = S.map.forest.terrain.move([x, 0, z], wx, wz, { slide: false });
+      if (move.blocked) first = Math.hypot(move.position[0] - x, move.position[2] - z) / (Math.hypot(wx, wz) || 1);
+    }
     for (const c of S.map.colliders) {
       first = Math.min(first, c.rx ? ellipseEntry(a, b, c.x, c.y, c.rx, c.ry) : rectEntry(a, b, c));
     }
@@ -258,6 +277,16 @@ export function createSim(opts = {}) {
   function spawnMon(kind, lv, x, y, o) {
     const p = spawnPoint(x, y, 6, 4); if (!p) return null;
     const m = mkMon(kind, lv, p.x, p.y, o); m.safe = p; S.mons.push(m); return m;
+  }
+
+  function tickEncounters() {
+    for (const id of S.encounters.ready(S.tGame)) {
+      const claim = S.encounters.claim(id, S.tGame);
+      const zone = S.map.forest.spawn(claim);
+      const m = spawnMon(zone.kind, zone.lv, zone.x, zone.y, { zone });
+      if (m) m.encounter = claim;
+      else S.encounters.release(claim);
+    }
   }
 
   // ---------------- hero ----------------
@@ -425,7 +454,8 @@ export function createSim(opts = {}) {
     S.stats.kills++; S.exp += m.D.exp(m.lv);
     label(H.x, H.y, `+${Math.round(m.D.exp(m.lv))} EXP`, 'exp', 84);
     progress?.onKill(m);
-    if (progress && m.zone?.respawn) {
+    if (m.encounter) S.encounters.defeat(m.encounter, S.tGame);
+    else if (progress && m.zone?.respawn) {
       const s = m.zone;
       later(12, () => spawnMon(s.kind, s.lv, s.x, s.y, { zone: s, rage: s.rage }));
     }
@@ -451,6 +481,7 @@ export function createSim(opts = {}) {
     if (!H.dead && S.boss && !S.boss.dead) enterBossPhase(S.boss);
     for (const tm of S.timers) { tm.t -= dt; if (tm.t <= 0 && !tm.done) { tm.done = true; tm.fn(); } }
     S.timers = S.timers.filter(t => !t.done);
+    if (S.encounters) tickEncounters();
     const M = S.map;
     for (const k in H.cd) H.cd[k] = Math.max(0, H.cd[k] - dt);
     H.ultCd = Math.max(0, H.ultCd - dt);

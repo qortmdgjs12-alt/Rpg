@@ -405,6 +405,14 @@ function newWorld(map) {
   return W;
 }
 
+export function moonshadeWorldBase(map) {
+  const W = newWorld(map);
+  sky(W, { bg: 0x111d2d, fog: 0x25394a, density: .018 });
+  W.scene.add(new THREE.HemisphereLight(0x869fcb, 0x62604e, 1.7));
+  moonLight(W, 0xa9c5ff, 2.65, [-9, 20, -12]);
+  return W;
+}
+
 // ================================================================ 달빛 마을
 const villageModel = (W, name, options) => placeModel(W.scene, villageModelId(name), options);
 
