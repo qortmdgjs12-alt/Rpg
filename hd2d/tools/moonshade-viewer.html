@@ -1,0 +1,59 @@
+<!doctype html><meta charset="utf-8"><title>Moonshade Forest v2 viewer</title>
+<style>html,body{margin:0;background:#0d1626}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/":"../vendor/three/addons/"}}</script>
+<script type="module">
+// 달그림자 숲 v2 GLB 가 실제 three.js GLTFLoader 에서 읽히는지(알파 마스크 · 정점색 · _splat) 확인하고, 게임 같은 낮은 사선 카메라로 한 장 렌더하는 개발용 뷰어.
+// 사용: moonshade-viewer.html?view=bridge|heartwood&w=1366&h=768   (엔진/게임 코드와 무관 — 공용 렌더러·카메라를 쓰지 않는다)
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { forestGroundMaterial, softFoliage } from '../js/forest-ground.js';
+const q = new URLSearchParams(location.search), view = q.get('view') || 'bridge', W = +q.get('w') || 1366, H = +q.get('h') || 768;
+const V = { bridge: { cam: [-6, 12, 30], look: [-11.4, 1.5, 6.4], fov: 30, hero: [-11.6, 12.6] }, heartwood: { cam: [-15.5, 5.6, 13.5], look: [-6.6, 6, -8], fov: 44, hero: [-9.4, -3] } }[view];
+const R = '../../assets/hd2d/moonshade-forest/';
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15; renderer.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0d1626); scene.fog = new THREE.FogExp2(0x1a2a40, .0105);
+const vf = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(V.fov / 2)) * H / W) * 180 / Math.PI;
+const cam = new THREE.PerspectiveCamera(vf, W / H, .5, 200); cam.position.set(...V.cam); cam.lookAt(...V.look);
+scene.add(new THREE.HemisphereLight(0x7f98d0, 0x2c3b2a, 1.15));
+const moon = new THREE.DirectionalLight(0x9ab8ff, 2.4); moon.position.set(-9, 16, -10); scene.add(moon);
+const warm = new THREE.DirectionalLight(0xffb070, .35); warm.position.set(10, 6, 12); scene.add(warm);
+const gl = new GLTFLoader(), tl = new THREE.TextureLoader();
+const load = f => gl.loadAsync(R + f);
+const [kit, terr, lay, extra] = await Promise.all([load('forest-kit-v2.glb'), load('forest-terrain-v2-creek.glb'), fetch(R + 'layout.json').then(r => r.json()), fetch(R + 'layout-creek-v2-extra.json').then(r => r.json())]);
+// 지면: 스플랫 재질로 교체
+const gt = {}; await Promise.all(['grass', 'soil', 'litter', 'gravel', 'path', 'rock'].map(async k => { const t = await tl.loadAsync(R + 'tex/' + k + '_diff.webp'); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; gt[k] = t; }));
+const nor = await tl.loadAsync(R + 'tex/grass_nor.webp'); nor.wrapS = nor.wrapT = THREE.RepeatWrapping;
+let splatFound = false;
+terr.scene.traverse(o => { if (!o.isMesh) return; if (o.material.name === 'MS2_mist') softFoliage(o.material); if (o.geometry.attributes._splat) { splatFound = true; o.material = forestGroundMaterial(gt, { normal: nor }); o.receiveShadow = true; } if (o.material.transparent) { o.material.depthWrite = false; o.renderOrder = 2; } });
+scene.add(terr.scene);
+// 프리팹을 배치 단위로 묶어 InstancedMesh 로 (정점색·알파 마스크 재질을 그대로 사용)
+const prefabs = {}; kit.scene.children.forEach(r => { prefabs[r.name] = r; });
+const items = [...lay.placements, ...extra.placements].filter(p => prefabs[p.asset] && p.position[0] > -33 && p.position[0] < 11 && p.position[2] > -17 && p.position[2] < 27);
+const [lx, ly, lz] = V.look, [cx, cy, cz] = V.cam, ux = lx - cx, uz = lz - cz;
+const TALL = new Set(['oak_canopy', 'silver_birch', 'moon_cedar', 'stream_willow', 'ridge_pine', 'ancient_heartwood']);
+const keep = items.filter(p => { if (!TALL.has(p.asset)) return Math.hypot(p.position[0] - cx, p.position[2] - cz) > 2.5; if (p.asset === 'ancient_heartwood') return true;
+  const t = Math.max(0, Math.min(1, ((p.position[0] - cx) * ux + (p.position[2] - cz) * uz) / (ux * ux + uz * uz))), d = Math.hypot(p.position[0] - cx - t * ux, p.position[2] - cz - t * uz);
+  return !(d < (view === 'bridge' ? 5 : 6.5) && t < .97) && Math.hypot(p.position[0] - cx, p.position[2] - cz) > (view === 'bridge' ? 9 : 12); });
+const byAsset = {}; keep.forEach(p => (byAsset[p.asset] ||= []).push(p));
+const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), s3 = new THREE.Vector3(), p3 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+const lamps = [];
+for (const [name, list] of Object.entries(byAsset)) {
+  prefabs[name].updateMatrixWorld(true);
+  prefabs[name].traverse(o => { if (!o.isMesh) return; if (o.material.name === 'MS2_foliage') softFoliage(o.material); const im = new THREE.InstancedMesh(o.geometry, o.material, list.length); const local = o.matrixWorld;
+    if (o.material.transparent) { o.material.depthWrite = false; im.renderOrder = 2; }
+    list.forEach((p, i) => { m4.compose(p3.set(...p.position), q4.setFromAxisAngle(up, p.yaw), s3.set(...p.scale)); im.setMatrixAt(i, m4.clone().multiply(local));
+      if (o.material.name === 'MS2_glow') { const l = new THREE.PointLight(0xff9a4a, 14, 9, 2); l.position.set(...p.position).add(new THREE.Vector3(0, 1.0, 0)); lamps.push(l); } });
+    im.instanceMatrix.needsUpdate = true; scene.add(im); });
+}
+lamps.slice(0, 6).forEach(l => scene.add(l));
+// 귀왕 스프라이트(실제 시트 프레임, 2배 HD 192 px = 2.82 m)
+const hs = await tl.loadAsync('../../assets/hd2d/sprites-hd/gwiwang_v421_base.webp'); hs.colorSpace = THREE.SRGBColorSpace; hs.magFilter = THREE.NearestFilter; hs.repeat.set(192 / 1152, 192 / 2496); hs.offset.set(0, 1 - 2 * 192 / 2496);
+const hm = new THREE.Mesh(new THREE.PlaneGeometry(192 / 2 / 34, 192 / 2 / 34), new THREE.MeshBasicMaterial({ map: hs, transparent: true, alphaTest: .5, color: 0xdddddd }));
+const hy = (() => { let best = 0; terr.scene.traverse(() => {}); return 0; })();
+const ray = new THREE.Raycaster(new THREE.Vector3(V.hero[0], 40, V.hero[1]), new THREE.Vector3(0, -1, 0)); const hit = ray.intersectObject(terr.scene, true).filter(h => !h.object.material.transparent)[0];
+hm.position.set(V.hero[0], (hit ? hit.point.y : 0) + 192 / 2 / 34 / 2 - (192 - 180) / 192 * 192 / 2 / 34, V.hero[1]); hm.lookAt(cam.position.x, hm.position.y, cam.position.z); scene.add(hm);
+renderer.render(scene, cam);
+window.STATS = { splatFound, placed: keep.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, lamps: lamps.length };
+window.READY = true;
+</script>

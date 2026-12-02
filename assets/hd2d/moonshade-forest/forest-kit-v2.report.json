@@ -1,0 +1,58 @@
+{
+ "oak_canopy": {
+  "triangles": 9356,
+  "materials": 3
+ },
+ "silver_birch": {
+  "triangles": 9460,
+  "materials": 3
+ },
+ "moon_cedar": {
+  "triangles": 1884,
+  "materials": 3
+ },
+ "stream_willow": {
+  "triangles": 7606,
+  "materials": 3
+ },
+ "ridge_pine": {
+  "triangles": 5096,
+  "materials": 3
+ },
+ "ancient_heartwood": {
+  "triangles": 13850,
+  "materials": 3
+ },
+ "fern_cluster": {
+  "triangles": 84,
+  "materials": 1
+ },
+ "meadow_grass": {
+  "triangles": 18,
+  "materials": 1
+ },
+ "wildflowers": {
+  "triangles": 18,
+  "materials": 1
+ },
+ "bramble_shrub": {
+  "triangles": 846,
+  "materials": 2
+ },
+ "exposed_roots": {
+  "triangles": 656,
+  "materials": 2
+ },
+ "fallen_log": {
+  "triangles": 260,
+  "materials": 3
+ },
+ "mossy_boulders": {
+  "triangles": 264,
+  "materials": 2
+ },
+ "cliff_strata": {
+  "triangles": 738,
+  "materials": 2
+ }
+}
