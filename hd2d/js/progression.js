@@ -51,9 +51,19 @@ export function createProgression(sim, character, notify, persist) {
   const ui = { dirty, toast, questDone: (q, exp) => notify('banner', { title: '퀘스트 완료', sub: q.title + ' · EXP ' + exp }) };
   function checkpoint(position = false) {
     if (position && sim.H && sim.S.map && !sim.H.dead) {
-      const h = sim.H;
-      character.map = sim.S.map.id;
+      const h = sim.H, map = sim.S.map;
+      character.map = map.id;
       character.position = { x: h.x, y: h.y, dir: h.dir };
+      if (map.forest) character.position.forest = 2;
+      // Keep uncollected drops reachable when switching between the two terrain layouts.
+      if (map.id === 'moonwood') {
+        const forest = map.forest ? 2 : 1;
+        for (const drop of character.loot) {
+          if (drop.map !== map.id || (drop.forest ?? 1) === forest) continue;
+          [drop.x, drop.y] = map.start;
+          drop.forest = forest;
+        }
+      }
       character.hp = h.hp; character.tg = h.tg;
     }
     return persist(character);
@@ -93,7 +103,7 @@ export function createProgression(sim, character, notify, persist) {
     const drop = (kind, value) => {
       if (kind === 'gold') character.gold += value;
       else if (kind === 'mat') character.mats[value.k] = (character.mats[value.k] || 0) + value.n;
-      else character.loot.push({ map, x: m.x, y: m.y, item: value });
+      else character.loot.push({ map, x: m.x, y: m.y, item: value, ...(sim.S.map.forest && { forest: 2 }) });
     };
     ITEM_RULES.rollLoot(m, sim.job, makeItem, drop);
     if (m.boss && !character.boss.fenriKills && !character.loot.some(d => d.item.legend && sim.job.builds.includes(d.item.legend))) {

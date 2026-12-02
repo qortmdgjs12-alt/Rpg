@@ -45,9 +45,8 @@ function nearest(segments, x, z, clamp = false) {
   return best;
 }
 
-function streamSegments({ centerline, halfWidths }) {
+export function sampleMoonshadeStream(centerline) {
   // Match the terrain baker's six Catmull–Rom samples per source segment.
-  const source = makeSegments(centerline);
   const points = centerline.slice(1).flatMap((c, i) => {
     const a = centerline[Math.max(0, i - 1)], b = centerline[i], d = centerline[Math.min(i + 2, centerline.length - 1)];
     return Array.from({ length: 6 }, (_, j) => {
@@ -58,6 +57,12 @@ function streamSegments({ centerline, halfWidths }) {
     });
   });
   points.push(centerline.at(-1));
+  return points;
+}
+
+function streamSegments({ centerline, halfWidths }) {
+  const source = makeSegments(centerline);
+  const points = sampleMoonshadeStream(centerline);
   const widths = points.map(([x, , z]) => {
     const { segment, u } = nearest(source, x, z, true);
     return 1.16 * between(halfWidths[segment.i], halfWidths[segment.i + 1], u);

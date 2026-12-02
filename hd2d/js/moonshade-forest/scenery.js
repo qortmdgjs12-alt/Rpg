@@ -25,18 +25,14 @@ function prefabMeshes(root) {
   return meshes;
 }
 
-/**
- * Mount the preloaded GLB roots. A Map of optional LOD levels uses increasing maxDistance values.
- * The cache owns the mounted GPU references, including each alternate LOD.
- */
-export function mountMoonshadeScenery(data, {
-  prefabs, terrain, lod = new Map(), chunkSize = 12, cache = new WorldCache(), cacheKey = 'moonshade-forest',
+/** Build chunked instances before the host registers its complete scene with the cache. */
+export function buildMoonshadeScenery(data, {
+  prefabs, terrain, lod = new Map(), chunkSize = 12, scene = new Scene(),
 } = {}) {
   if (!(prefabs instanceof Map) || !(lod instanceof Map) || !Number.isFinite(chunkSize) || chunkSize <= 0 ||
-      (terrain && !terrain.isObject3D) || typeof cacheKey !== 'string' || !cacheKey) {
+      (terrain && !terrain.isObject3D)) {
     throw new TypeError('Invalid Moonshade Forest scenery options');
   }
-  if (cache.entries.has(cacheKey)) throw new Error('Moonshade Forest cache key already mounted: ' + cacheKey);
 
   const variants = new Map();
   for (const { asset } of data.layout.placements) {
@@ -56,18 +52,20 @@ export function mountMoonshadeScenery(data, {
 
   const cells = new Map();
   const axis = new Vector3(0, 1, 0), pos = new Vector3(), scale = new Vector3(), rot = new Quaternion();
-  for (const { asset, position, yaw, scale: size } of data.layout.placements) {
+  for (const { asset, position, yaw, scale: size, detail } of data.layout.placements) {
     const key = JSON.stringify([Math.floor(position[0] / chunkSize), Math.floor(position[2] / chunkSize), asset]);
-    if (!cells.has(key)) cells.set(key, { asset, matrices: [] });
-    cells.get(key).matrices.push(new Matrix4().compose(pos.fromArray(position), rot.setFromAxisAngle(axis, yaw), scale.fromArray(size)));
+    if (!cells.has(key)) cells.set(key, { asset, base: [], detail: [] });
+    const cell = cells.get(key);
+    const matrix = new Matrix4().compose(pos.fromArray(position), rot.setFromAxisAngle(axis, yaw), scale.fromArray(size));
+    (detail ? cell.detail : cell.base).push(matrix);
   }
 
-  const scene = new Scene();
   scene.name = 'Moonshade Forest';
   if (terrain) scene.add(terrain.clone(true));
   const placements = [];
   const matrix = new Matrix4();
-  for (const { asset, matrices } of cells.values()) {
+  for (const { asset, base, detail } of cells.values()) {
+    const matrices = [...base, ...detail];
     const bounds = new Box3();
     const levels = variants.get(asset).map(({ maxDistance, meshes }, index) => ({
       maxDistance,
@@ -75,6 +73,7 @@ export function mountMoonshadeScenery(data, {
         const mesh = new InstancedMesh(part.geometry, part.material, matrices.length);
         mesh.name = asset + ' LOD ' + index;
         mesh.castShadow = part.castShadow;
+        mesh.userData.forestShadow = part.castShadow;
         mesh.receiveShadow = part.receiveShadow;
         mesh.layers.mask = part.layers.mask;
         mesh.visible = index === 0;
@@ -87,34 +86,43 @@ export function mountMoonshadeScenery(data, {
         return mesh;
       }),
     }));
-    placements.push({ bounds, levels });
+    placements.push({ bounds, levels, base: base.length, detail: detail.length });
   }
 
-  const world = cache.get(cacheKey, () => ({ scene, reflectors: [] }));
   const frustum = new Frustum(), viewProjection = new Matrix4(), eye = new Vector3();
-  const mounted = () => cache.entries.get(cacheKey)?.world === world;
 
-  function updateVisibility(camera) {
-    if (!mounted()) return false;
+  function updateVisibility(camera, { density = 1, distanceScale = 1, shadowDistance = Infinity } = {}) {
     camera.updateWorldMatrix(true, false);
     eye.setFromMatrixPosition(camera.matrixWorld);
     frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
       camera.coordinateSystem, camera.reversedDepth);
-    for (const { bounds, levels } of placements) {
+    for (const { bounds, levels, base, detail } of placements) {
       const distance = bounds.distanceToPoint(eye);
-      const visible = frustum.intersectsBox(bounds) ? levels.find(level => distance <= level.maxDistance) : null;
+      const visible = frustum.intersectsBox(bounds) ? levels.find(level => distance <= level.maxDistance * distanceScale) : null;
+      const count = base + Math.round(detail * density);
       for (const level of levels) {
-        for (const mesh of level.batches) mesh.visible = level === visible;
+        for (const mesh of level.batches) {
+          mesh.visible = level === visible && count > 0;
+          mesh.count = count;
+          mesh.castShadow = mesh.userData.forestShadow && distance <= shadowDistance;
+        }
       }
     }
     return true;
   }
+  return { scene, updateVisibility, clear: () => { placements.length = 0; } };
+}
 
+export function mountMoonshadeScenery(data, { cache = new WorldCache(), cacheKey = 'moonshade-forest', ...options } = {}) {
+  if (typeof cacheKey !== 'string' || !cacheKey) throw new TypeError('Invalid Moonshade Forest cache key');
+  if (cache.entries.has(cacheKey)) throw new Error('Moonshade Forest cache key already mounted: ' + cacheKey);
+  const built = buildMoonshadeScenery(data, options);
+  const world = cache.get(cacheKey, () => ({ scene: built.scene, reflectors: [] }));
+  const mounted = () => cache.entries.get(cacheKey)?.world === world;
   function dispose() {
     if (mounted()) cache.remove(cacheKey);
-    scene.removeFromParent();
-    placements.length = 0;
+    built.scene.removeFromParent();
+    built.clear();
   }
-
-  return { world, updateVisibility, dispose };
+  return { world, updateVisibility: (camera, quality) => mounted() && built.updateVisibility(camera, quality), dispose };
 }

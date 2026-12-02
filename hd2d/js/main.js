@@ -27,6 +27,7 @@ import { baseTexture } from './sprites.js';
 import * as TX from './textures.js';
 import { Travel } from './travel.js';
 import { configureHD } from './sprite-hd.js';
+import { forestPosition } from './moonshade-forest/map-runtime.js';
 
 const params = new URLSearchParams(location.search);
 const slotKey = id => PROFILE_KEY + '.' + id;
@@ -165,7 +166,9 @@ const App = {
   savedPosition(map) {
     const c = this.progress.character, p = c.position;
     if (c.map !== map || !Number.isFinite(p?.x) || !Number.isFinite(p?.y)) return null;
-    return [...toW(p.x, p.y), ['d', 'u', 'l', 'r'].includes(p.dir) ? p.dir : 'u'];
+    const position = [...toW(p.x, p.y), ['d', 'u', 'l', 'r'].includes(p.dir) ? p.dir : 'u'];
+    if (map === 'moonwood') position.push(p.forest ?? 1);
+    return position;
   },
   async setHanmaLook(look, notify = true) {
     const s = this.save.settings;
@@ -212,7 +215,18 @@ const App = {
       r.initTexture(texture);
     }
   },
-  getWorld(id) {
+  async getWorld(id) {
+    if (id === 'moonwood' && !this.cache.entries.has(id)) {
+      try {
+        const { loadMoonshadeWorld } = await import('./moonshade-forest/world-runtime.js');
+        const W = await loadMoonshadeWorld(window.HD2D_BUILD);
+        this.engine.applyWorld(W, true);
+        return this.cache.get(id, () => W);
+      } catch (err) {
+        console.warn('Moonshade Forest assets:', err);
+        this.ui.toast('달그림자 숲의 기본 지형을 불러왔어요.');
+      }
+    }
     return this.cache.get(id, () => {
       const W = BUILDERS[id]();
       this.engine.applyWorld(W, true);
@@ -242,20 +256,24 @@ const App = {
     this.sim.S.paused = true;
     try {
       if (!first) await fadeTo(this.ui, 1, .25);
-      const W = this.getWorld(id), M = W.map;
+      const previous = this.world_;
+      const W = await this.getWorld(id), M = W.map;
       this.travel?.onMap();
-      const [x, y] = at ? toL(at[0], at[1]) : M.start;
+      const matchingTerrain = at?.[3] === undefined || at[3] === (M.forest ? 2 : 1);
+      const [x, y] = at && matchingTerrain ? toL(at[0], at[1]) : M.start;
       this.sim.setMap(M, x, y);
       if (!this.sim.validPosition(x, y)) [this.sim.H.x, this.sim.H.y] = M.start;
-      if (at && at[2]) this.sim.H.dir = at[2];
+      if (at?.[2] && matchingTerrain) this.sim.H.dir = at[2];
       this.sim.clearExit();
       this.view.setWorld(W, this.sim); this.fx.setScene(W); this.world_ = W;
       // Detach app-owned actors, particles and fade materials before evicting old regions.
+      if (previous?.map.id === 'moonwood' && previous !== W) this.cache.remove('moonwood');
       this.trimWorlds();
       this.ui.clearWorldLabels(); this.ui.mapName(M); this.ui.bossBar(null);
       if (!warm) { this.travel?.visit(id); this.progress.checkpoint(true); this.persist(); }
       this.ui.refreshProgress();
       this.view.update(this.sim, 0, 0); this.view.updateCamera(this.sim, 1 / 60);
+      W.updateForestVisibility?.(this.engine.camera, this.engine.q, this.engine.renderScale);
       this.warmWorld(W);
       if (!first) {
         await fadeTo(this.ui, 0, .3);
@@ -330,6 +348,17 @@ const App = {
     }
     if (t.kind === 'enter') return this.go(t.obj.to);
     if (t.kind === 'read') return open({ name: '이정표', lines: [t.obj.text] });
+    if (t.kind === 'forest') {
+      const character = this.progress.character, saved = character.moonshade;
+      const result = S.map.forest.interaction.interact(t.obj.id, forestPosition(S.map, this.sim.H.x, this.sim.H.y), saved);
+      if (result.event) {
+        character.moonshade = result.state;
+        if (!this.progress.checkpoint(true)) { character.moonshade = saved; return; }
+      }
+      return this.ui.toast({ discovered: '숨겨진 동굴을 발견했어요.', opened: '보물상자를 열었어요.',
+        'already-used': t.obj.id === 'hidden-cave' ? '이미 조사한 동굴이에요.' : '이미 열어 본 상자예요.',
+        hidden: '동굴 입구를 먼저 조사해 보세요.', unreachable: '조금 더 가까이 다가가세요.' }[result.status]);
+    }
     if (t.kind === 'tablet') {
       if (S.boss && !S.boss.dead) return this.ui.toast('펜리와의 전투가 진행 중이에요');
       return open({ name: '갈라진 석판', lines: ['늑대왕의 이름이 새겨진 석판이다. 붉은 빛이 맥박친다.'], choices: [
@@ -436,6 +465,7 @@ const App = {
     const W = this.world_;
     this.view.update(this.sim, el, t);
     const hp = this.view.updateCamera(this.sim, el, shake);
+    W.updateForestVisibility?.(this.engine.camera, this.engine.q, this.engine.renderScale);
     animateWorld(W, t, el, hp);
     this.fx.syncDynamic(this.sim, this.view);
     this.fx.update(el, this.sim);

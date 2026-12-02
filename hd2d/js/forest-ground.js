@@ -6,12 +6,15 @@ import * as THREE from 'three';
 
 export const GROUND_TEXTURES = ['grass', 'soil', 'litter', 'gravel', 'path', 'rock'];
 
-export function forestGroundMaterial(tex, { normal = null, normalScale = .7 } = {}) {
+export function forestGroundMaterial(tex, { normal = null, normalScale = .7, legacy = null } = {}) {
   const m = new THREE.MeshStandardMaterial({ map: tex.grass, roughness: .95, metalness: 0, vertexColors: true, normalMap: normal });
   if (normal) m.normalScale.set(normalScale, normalScale);
   m.name = 'forest_ground_splat';
+  // WorldCache sees the uniform textures before the first shader compilation.
+  m.uniforms = Object.fromEntries(GROUND_TEXTURES.filter(k => k !== 'grass').map(k => ['t_' + k, { value: tex[k] }]));
+  if (legacy) m.uniforms.t_legacy = { value: legacy };
   m.onBeforeCompile = sh => {
-    for (const k of GROUND_TEXTURES) if (k !== 'grass') sh.uniforms['t_' + k] = { value: tex[k] };
+    Object.assign(sh.uniforms, m.uniforms);
     sh.vertexShader = 'attribute vec4 _splat;\nvarying vec4 vSplat;\nvarying vec2 vGuv;\n' +
       sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSplat = _splat; vGuv = uv;');
     sh.fragmentShader = `
@@ -33,8 +36,17 @@ export function forestGroundMaterial(tex, { normal = null, normalScale = .7 } = 
       c = mix(c, anti(t_path, vGuv, 1.23), smoothstep(.25, .7, vSplat.r));
       c = mix(c, texture2D(t_rock, vGuv * 1.6).rgb, smoothstep(.15, .6, vSplat.a));
       diffuseColor.rgb *= c;`);
+    if (legacy) {
+      sh.vertexShader = 'attribute vec3 legacyColor; attribute float legacyWeight; varying vec3 vLegacyColor; varying float vLegacyWeight;\n' +
+        sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLegacyColor = legacyColor; vLegacyWeight = legacyWeight;');
+      sh.fragmentShader = 'uniform sampler2D t_legacy; varying vec3 vLegacyColor; varying float vLegacyWeight;\n' +
+        sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+          if (vLegacyWeight > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb,
+            texture2D(t_legacy, vGuv * (3.2 / 3.4)).rgb * vLegacyColor, vLegacyWeight);`)
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(mix(normal, nonPerturbedNormal, vLegacyWeight));');
+    }
   };
-  m.customProgramCacheKey = () => 'forest-ground-v2';
+  m.customProgramCacheKey = () => legacy ? 'forest-ground-v2-seam' : 'forest-ground-v2';
   return m;
 }
 

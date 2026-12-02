@@ -5,6 +5,8 @@ import { test } from 'node:test';
 import { createMoonshadeData, loadMoonshadeData } from '../js/moonshade-forest/data.js';
 import { createMoonshadeTerrain } from '../js/moonshade-forest/terrain.js';
 import { createMoonshadeEncounters, createMoonshadeInteractions } from '../js/moonshade-forest/gameplay.js';
+import { createMoonshadeMap } from '../js/moonshade-forest/map-runtime.js';
+import { MOONWOOD, toW } from '../js/maps.js';
 
 const threeURL = new URL('../vendor/three/three.module.min.js', import.meta.url).href;
 registerHooks({
@@ -114,6 +116,25 @@ test('applies rotated prop footprints, sweeps long movement and leaves the upper
   const rotated = createMoonshadeTerrain({ ...data, layout: { ...layout, placements: [placed] } });
   assert.equal(rotated.inspect(-12, 22.6).asset, 'fallen_log');
   assert.equal(rotated.inspect(-10.4, 21).surface, 'ground');
+});
+
+test('integrates the extra creek placements, unchanged monster roster and all routes in the playable map', () => {
+  const extra = read(new URL('layout-creek-v2-extra.json', assets));
+  const prepared = createMoonshadeMap(data, extra);
+  const { map, extraPlacements } = prepared;
+  assert.equal(map.id, MOONWOOD.id);
+  assert.deepEqual(map.exits[0].at, MOONWOOD.exits[0].at);
+  assert.ok(extraPlacements.size > 0 && extraPlacements.size < extra.placements.length);
+  assert.equal(prepared.layout.placements.length, layout.placements.length + extraPlacements.size);
+  for (const { from, to } of layout.routes) {
+    assert.ok(map.forest.terrain.planRoute(from, to), from + ' → ' + to);
+    assert.ok(map.forest.terrain.planRoute(to, from), to + ' → ' + from);
+  }
+  const roster = map.forest.createEncounters(9);
+  const spawn = roster.ready(9).map(id => map.forest.spawn(roster.claim(id, 9)));
+  assert.deepEqual(spawn.map(({ kind, lv }) => [kind, lv]), MOONWOOD.spawns.map(({ kind, lv }) => [kind, lv]));
+  assert.ok(spawn.every(({ x, y }) => !map.forest.terrain.inspect(...toW(x, y)).blocked));
+  assert.deepEqual(map.camProfile.splines.map(s => s.id), layout.bridges.map(b => b.from));
 });
 
 test('uses caller-defined spawn slots, safe placement, delay, respawn and single-use encounter lifecycle', () => {
