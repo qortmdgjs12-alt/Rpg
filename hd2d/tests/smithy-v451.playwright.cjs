@@ -1,4 +1,4 @@
-// HD-2D v4.5.1 대장간 — CC0 에셋 로딩 · 셸/화로/진열대 구성 · 렌더 예산 · 대장장이 작업(가열·망치질) · 가림 페이드 · 충돌 보존 (실제 게임)
+// HD-2D v4.5.1 → v4.6.0 대장간 — CC0 에셋 로딩 · Blender 소품 · 셸/화로/진열대 구성 · 렌더 예산 · 대장장이 작업(가열·망치질) · 가림 페이드 · 충돌 보존 (실제 게임)
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const ORIGIN = process.env.ORIGIN || 'http://127.0.0.1:3000';
@@ -13,10 +13,10 @@ const ORIGIN = process.env.ORIGIN || 'http://127.0.0.1:3000';
     await p.waitForTimeout(1200);
     const r = await p.evaluate(() => {
       const W = HD2D.world, R = HD2D.engine.renderer; R.info.reset(); HD2D.engine.render(W.scene);
-      const names = new Set(); W.scene.traverse(o => { if (o.name?.startsWith('environment:v451/')) names.add(o.name.slice(17)); });
+      const names = new Set(), props = new Set(); W.scene.traverse(o => { if (o.name?.startsWith('environment:v451/')) names.add(o.name.slice(17)); if (o.userData?.prop) props.add(o.userData.prop); });
       let pbr = 0; W.scene.traverse(o => { if (o.isMesh && o.material?.userData?.pbr) pbr++; });
-      return { v451: !!W.v451, models: [...names].sort(), pbr, calls: R.info.render.calls, tris: R.info.render.triangles, occluders: HD2D.view.occlusion.groups.length, env: !!(W.envCube && W.scene.children.some(o => o.isLightProbe)),   // v4.5.2: 확산은 SH 프로브, 반사는 금속 envMap
-        fallback: HD2D.environment.fallback.filter(f => f.includes('v451') || /rustic|cobblestone_floor|castle_brick|weathered/.test(f)) };
+      return { v451: !!W.v451, models: [...names].sort(), props: [...props].sort(), bellows: !!W.bellows, grind: !!W.grindWheel, anvilY: +W.anchors.anvil.y.toFixed(2), pbr, calls: R.info.render.calls, tris: R.info.render.triangles, occluders: HD2D.view.occlusion.groups.length, env: !!(W.envCube && W.scene.children.some(o => o.isLightProbe)),   // v4.5.2: 확산은 SH 프로브, 반사는 금속 envMap
+        fallback: HD2D.environment.fallback.filter(f => /v451|v460|rustic|cobblestone_floor|wood_beam|wood_furn|iron|steel|bark|leather|burlap|firebrick|coal|cloth|sand|endgrain/.test(f)) };
     });
     // Observe each rendered frame over 15 seconds of game time, even on a slow renderer.
     await p.evaluate(() => {
@@ -53,15 +53,18 @@ const ORIGIN = process.env.ORIGIN || 'http://127.0.0.1:3000';
   for (const q of ['low', 'high']) {
     const r = out[q];
     assert(r.v451 && r.env, q + ' v451 scene'); assert.deepEqual(r.fallback, []);
-    for (const m of ['wooden_handle_saber', 'antique_estoc', 'kite_shield', 'wooden_display_shelves_01', 'woodentable_03', 'wine_barrel_01', 'lantern_chandelier_01', 'pliers']) assert(r.models.includes(m), q + ' model ' + m);
-    assert(r.pbr >= 4, 'PBR surfaces');
+    for (const m of ['antique_estoc', 'ornate_war_hammer', 'sledgehammer_01', 'hatchet', 'lantern_chandelier_01', 'wooden_stool_01', 'wooden_bucket_01']) assert(r.models.includes(m), q + ' model ' + m);
+    // v4.6.0 Blender 소품: 핵심 시설이 모두 배치되고, 풀무·숫돌 바퀴가 움직이는 노드로 연결된다
+    for (const m of ['forge', 'anvil_set', 'bellows', 'quench_tub', 'workbench', 'grindstone', 'shelf_a', 'shelf_b', 'armor_a', 'armor_b', 'weapon_wall', 'counter', 'bench_wait', 'barrel_water', 'window_arch']) assert(r.props.includes(m), q + ' prop ' + m);
+    assert(r.bellows && r.grind, 'animated nodes'); assert(r.anvilY > 1.3 && r.anvilY < 1.5, 'anvil_top height ' + r.anvilY);
+    assert(r.pbr >= 2, 'PBR surfaces');
     assert(r.occluders >= 5);
     assert(['heat', 'hammer'].every(a => r.acts.includes(a)), 'smith work cycle');
     assert(r.heatHidden && r.hammerShown && r.strikes > 0);
     assert(r.fade >= 1 && r.clear === 0, 'occlusion fade and restore');
     assert.deepEqual(r.errs, []);
   }
-  assert(out.low.tris <= 60000, 'low preset triangle budget ' + out.low.tris);
-  assert(out.high.tris <= 150000, 'high preset triangle budget ' + out.high.tris);
-  console.log(`HD-2D v4.5.1 smithy: CC0 models/PBR loaded, budgets low ${out.low.calls} calls/${out.low.tris} tris · high ${out.high.calls}/${out.high.tris}, smith heat/hammer cycle, occlusion fade/restore passed`);
+  assert(out.low.tris <= 80000, 'low preset triangle budget ' + out.low.tris);
+  assert(out.high.tris <= 170000, 'high preset triangle budget ' + out.high.tris);
+  console.log(`HD-2D v4.6.0 smithy: Blender props + CC0 models/PBR loaded, budgets low ${out.low.calls} calls/${out.low.tris} tris · high ${out.high.calls}/${out.high.tris}, smith heat/hammer cycle, occlusion fade/restore passed`);
 })().catch(e => { console.error(e); process.exit(1); });

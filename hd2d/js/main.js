@@ -242,7 +242,7 @@ const App = {
     this.sim.S.paused = true;
     try {
       if (!first) await fadeTo(this.ui, 1, .25);
-      const M = MAPS[id], W = this.getWorld(id);
+      const W = this.getWorld(id), M = W.map;
       this.travel?.onMap();
       const [x, y] = at ? toL(at[0], at[1]) : M.start;
       this.sim.setMap(M, x, y);

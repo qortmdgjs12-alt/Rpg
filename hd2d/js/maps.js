@@ -71,19 +71,29 @@ export const TOWN = {
 };
 
 // ---------------------------------------------------------------- 대장간 실내
+const smithyFrontWall = [rect(-6, 4.25, -1.05, 5), rect(1.05, 4.25, 6, 5)];
 export const SMITHY = {
   id: 'smithy', name: '바르크의 대장간', sub: 'Smithy of Bark', safe: true, moveMul: .9,
   bounds: bounds(-5.55, -4.05, 5.55, 4.4),
   colliders: [
-    rect(-6, -4.6, -2.55, -2.45),            // 화로
-    rect(-1.45, -1.62, -.2, -1.0),           // 모루
-    rect(-5.7, -1.3, -4.45, .55),            // 담금질 수조
-    rect(4.55, -4.2, 6, 1.6),                // 무기 진열대 (오른쪽 벽)
-    rect(1.3, -4.6, 4.4, -3.55),             // 선반·갑옷 거치대
-    rect(1.9, 1.75, 4.1, 3.0),               // 작업대
-    circ(-5.0, 3.4, .42), circ(-4.2, 3.7, .38), circ(5.0, 3.6, .42),   // 통
-    rect(-3.0, -4.6, -1.6, -3.45),           // 석탄 더미
-    rect(-6, 4.25, -1.05, 5), rect(1.05, 4.25, 6, 5),                // 앞벽(문 양옆)
+    rect(-5.8, -4.65, -2.5, -2.42),          // 화로
+    rect(-1.5, -1.77, .05, -.82),            // 모루
+    rect(-5.73, -1.31, -4.47, .61),          // 담금질 수조
+    rect(4.84, -4.08, 6.18, 1.52),           // 무기 진열대
+    rect(1.29, -4.59, 4.36, -4.05),          // 선반
+    rect(.01, -4.27, 1.23, -3.53), rect(-1.45, -4.32, .27, -3.39),   // 갑옷 거치대
+    rect(1.84, 1.84, 4.16, 3.0),             // 작업대
+    rect(1.8, 2.94, 2.6, 3.76),              // 작업용 의자
+    circ(-5, 3.4, .45), circ(-4.2, 3.7, .44), circ(5, 3.6, .45),     // 통
+    rect(-2.83, -4.19, -1.49, -3.5),          // 풀무 받침
+    rect(1.25, -1.74, 3.95, -.81),           // 주문 카운터
+    rect(.68, 2.08, 1.72, 3.12),             // 숫돌 받침
+    rect(5.35, 1.59, 5.85, 3.31),            // 대기 벤치
+    rect(-5.93, 1.31, -4.91, 2.59),          // 장작 더미
+    rect(4.53, -4.13, 5.57, -3.27), rect(3.93, 3.55, 4.93, 4.35),   // 상자
+    rect(-4.84, 1.26, -4, 2.09),             // 숯 자루
+    circ(-3, -2.3, .22), circ(-4.3, .85, .23),                       // 석탄통·양동이
+    ...smithyFrontWall,
   ],
   exits: [{ ...rect(-1, 4.3, 1, 5), to: 'town', at: [-10, -1.75], dir: 'd', label: '마을로' }],
   interacts: [],
@@ -96,6 +106,20 @@ export const SMITHY = {
   heightAt: () => 0,
   cam: { fov: 30, pitch: 44, width: 8.6, wide: 12.8, area: [-7, 7], areaZ: [-6, 7.5], maxView: 19.5,  minX: -2.0, maxX: 1.7, minZ: -1.6, maxZ: 1.6 },
   env: 'smithy',
+};
+export const SMITHY_LEGACY = {
+  ...SMITHY,
+  colliders: [
+    rect(-6, -4.65, -2.7, -2.55),            // 화로
+    rect(-1.35, -1.6, -.29, -1),             // 모루
+    rect(-5.7, -1.25, -4.5, .55),            // 담금질 수조
+    rect(5.25, -4.0, 6, 1.4),                // 무기 진열대
+    rect(1.35, -4.45, 4.35, -3.85), rect(.45, -4.5, 1.25, -3.7),   // 선반·갑옷 거치대
+    rect(1.9, 1.78, 4.1, 2.98),              // 작업대
+    circ(-5, 3.4, .38), circ(-4.2, 3.7, .34), circ(5, 3.6, .38),     // 통
+    rect(-3.05, -4.65, -1.55, -3.4),         // 풀무·석탄 더미
+    ...smithyFrontWall,
+  ],
 };
 function DATA_NAME(id) { return (typeof DATA !== 'undefined' && DATA.npcs[id] && DATA.npcs[id].name) || id; }
 
@@ -213,5 +237,6 @@ TOWN.exits.push({ ...rect(-2.1, 12.45, 2.1, 13.4), to: 'regions', at: null, labe
 // v4.5.1 대장간 카메라: 시야 폭을 줄여 캐릭터를 약 1.7배 크게 (실내 다른 방은 기존 값 유지), 전경 흐림을 조금 강하게
 // v4.5.2: 줌을 v4.5.1 의 약 0.78배로 넓혀 대장간 전체와 시설이 보이게 하고, 심도는 NPC·시설이 흐려지지 않게 완화 (각도·추적 방식은 그대로)
 SMITHY.spriteEmissive = .16;   // v4.5.2: 화로의 주황·창의 푸른빛이 캐릭터 명암에 드러나도록 자체 발광을 낮춤
+SMITHY_LEGACY.spriteEmissive = SMITHY.spriteEmissive;
 Object.assign(SMITHY.cam, { lookZ: -1.2, lookY: .4, fov: 32, wide: 9.75, width: 7.9, maxView: 16, area: [-6.6, 6.6], areaZ: [-5.6, 7.2], dofBand: .32, dofBlur: .4 });
 export const MAPS = { town: TOWN, smithy: SMITHY, ...INTERIORS, ruins: RUINS, moonwood: MOONWOOD, mistmarsh: MISTMARSH, ironmine: IRONMINE, frostpass: FROSTPASS };

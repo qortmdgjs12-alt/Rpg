@@ -9,9 +9,14 @@ const modelIds = [
 ];
 const surfaces = ['cobble', 'stone_wall', 'roof_tile_blue', 'wood_plank', 'flagstone_ruin'];
 // v4.5.1 대장간: Poly Haven CC0 모델·PBR 재질 (assets/hd2d/v451/CREDITS.md)
-const v451Models = ['antique_estoc', 'wine_barrel_01', 'cross_pein_hammer', 'hatchet', 'kite_shield', 'lantern_chandelier_01', 'ornate_war_hammer',
-  'pliers', 'sledgehammer_01', 'wooden_axe', 'wooden_bucket_01', 'wooden_crate_02', 'wooden_display_shelves_01', 'wooden_handle_saber', 'wooden_lantern_01', 'wooden_stool_01', 'woodentable_03'];
-const v451Surfaces = ['rustic_stone_wall', 'cobblestone_floor_08', 'castle_brick_02_red', 'weathered_brown_planks'];
+// v4.6.0: 화로·모루·작업대·선반·통·상자를 Blender 소품으로 바꿔, 더는 쓰지 않는 v4.5.1 모델/PBR(벽돌·판자)은 불러오지 않는다
+const v451Models = ['antique_estoc', 'hatchet', 'lantern_chandelier_01', 'ornate_war_hammer',
+  'sledgehammer_01', 'wooden_bucket_01', 'wooden_lantern_01', 'wooden_stool_01'];
+const v451Surfaces = ['rustic_stone_wall', 'cobblestone_floor_08'];
+// v4.6.0 대장간 소품(Blender 제작): GLB 한 개 + 모든 소품이 공유하는 재질 텍스처 한 벌(d 확산·n 노멀·a ARM·e 발광)
+const v460Textures = { wood_beam: 'dna', wood_furn: 'dna', bark: 'dna', iron: 'dna', steel: 'da', leather: 'dna', burlap: 'dna', cloth: 'dn', firebrick: 'dna', sand: 'dna', coal: 'dna', endgrain: 'd', coal_hot: 'e' };
+const v460Suffix = { d: ['diff', 'albedo'], n: ['nor', 'normal'], a: ['arm', 'orm'], e: ['emi', 'albedo'] };
+export const surfaceHooks = new Set();
 const assets = new Map(), models = new Map(), materials = new Map(), surfaceMaterials = [];
 const manager = new THREE.LoadingManager();
 const addVersion = url => url + (url.includes('?') ? '&' : '?') + 'v=' + encodeURIComponent(window.HD2D_BUILD);
@@ -73,6 +78,8 @@ export function loadEnvironment() {
     loadTexture('flower_moon', '', true), loadTexture('petal', '', true),
     ...v451Models.map(id => loadModel('v451/' + id, 'assets/hd2d/v451/models/' + id + '.glb')),
     ...v451Surfaces.flatMap(id => [['diff', 'albedo'], ['nor', 'normal'], ['arm', 'orm']].map(([f, s]) => loadTexture(id + '_' + f, s, false, 'assets/hd2d/v451/tex/'))),
+    loadModel('v460/smithy_v460', 'assets/hd2d/v460/models/smithy_v460.glb'),
+    ...Object.entries(v460Textures).flatMap(([id, keys]) => [...keys].map(k => loadTexture(id + '_' + v460Suffix[k][0], v460Suffix[k][1], false, 'assets/hd2d/v460/tex/'))),
   ]);
   return loading;
 }
@@ -90,6 +97,7 @@ export function pbrMaterial(id, o = {}) {
   return m;
 }
 
+export const surfaceQuality = () => preset.particles;
 export function bindSurface(material, id) {
   if (!assets.has(id + '_albedo')) return material;
   surfaceMaterials.push({ material, id });
@@ -113,10 +121,10 @@ export function setSurfaceQuality(q) {
   if (!Number.isFinite(q.particles) || preset.particles === q.particles) return;
   preset.particles = q.particles;
   for (const { material, id } of surfaceMaterials) configureSurface(material, id);
+  for (const hook of surfaceHooks) hook(preset.particles);
 }
 
-/** Standardize a named prefab by its mesh bounds, with the foot centered on the destination. */
-export function placeModel(parent, id, { node, anchor, x = 0, y = 0, z = 0, w, h, d, scale = 1, ry = 0, cast = true, reflect = true, align = true } = {}) {
+function modelPrefab(id, node) {
   const entry = models.get(id);
   if (!entry) return null;
   let prefab = entry.nodes.get(node);
@@ -130,6 +138,19 @@ export function placeModel(parent, id, { node, anchor, x = 0, y = 0, z = 0, w, h
     prefab = { group, bounds, size: bounds.getSize(new THREE.Vector3()), center: bounds.getCenter(new THREE.Vector3()) };
     entry.nodes.set(node, prefab);
   }
+  return prefab;
+}
+
+export function hasModel(id, node, child) {
+  const prefab = modelPrefab(id, node);
+  return !!prefab && (!child || !!prefab.group.getObjectByName(child));
+}
+
+/** Standardize a named prefab by its mesh bounds, with the foot centered on the destination. */
+export function placeModel(parent, id, { node, anchor, x = 0, y = 0, z = 0, w, h, d, scale = 1, ry = 0, cast = true, reflect = true, align = true } = {}) {
+  const prefab = modelPrefab(id, node);
+  if (!prefab) return null;
+  const entry = models.get(id);
   const g = new THREE.Group(), instance = prefab.group.clone(true);
   g.add(instance); g.name = 'environment:' + id + (node ? '/' + node : '');
   if (node && anchor) {
