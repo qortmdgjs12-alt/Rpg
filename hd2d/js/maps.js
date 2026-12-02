@@ -1,3 +1,6 @@
+import { VILLAGE_BOUNDS, VILLAGE_DISTRICTS, VILLAGE_ROUTES, VILLAGE_STREAM, VILLAGE_BRIDGES, VILLAGE_GROVES,
+  VILLAGE_GARDEN_BEDS, VILLAGE_LANTERNS, UPPER_TERRACE, UPPER_STEPS, UPPER_HOMES, bridgeSpan, streamSection, villageHeightAt } from './village-layout.js';
+
 /* =========================================================
    HD-2D 데모 — 맵 정의 (논리 + 3D 배치 공통 데이터)
    좌표는 미터(X 오른쪽, Z 카메라 쪽)로 적고, 논리 좌표(본편 픽셀 평면)로 변환한다.
@@ -41,13 +44,14 @@ export const TOWN_FACADES = [
   facadeAtDoor('chief', home, 1.06),
   { ...home, x: -10.2, z: -13.45, y: 1.2, scale: .91, ry: 0 },
   { ...home, x: 9.6, z: -13.4, y: 1.2, scale: 1, ry: 0 },
+  ...UPPER_HOMES.map(house => ({ ...home, ...house, y: UPPER_TERRACE.height })),
   { model: 'moon_inn', x: 9.9, z: 3.15, w: 5.6, d: 4.05, scale: .87, ry: -quarterTurn },
 ];
 export const TOWN_GARDENS = [
   { x: -3.48, z: 4.1, w: 2.28, d: 1.12, h: .25, ry: -.40 },
-  { x: 3.48, z: 4.1, w: 2.28, d: 1.12, h: .25, ry: .40 },
+  { x: 3.65, z: 4.64, w: 2.12, d: 1.06, h: .28, ry: .22 },
   { x: -4.65, z: -4.52, w: 2.35, d: 1.28, h: .34, ry: .32 },
-  { x: 4.65, z: -4.52, w: 2.35, d: 1.28, h: .34, ry: -.32 },
+  { x: 4.90, z: -4.82, w: 2.10, d: 1.28, h: .38, ry: -.46 },
   { x: -7.8, z: 10.75, w: 3.38, d: 1.45, h: .42, ry: -.12, hedge: true },
   { x: 7.8, z: 10.75, w: 3.38, d: 1.45, h: .42, ry: .12, hedge: true },
 ];
@@ -65,6 +69,42 @@ function townFootprint({ x, z, ry = 0, scale = 1 }, [dx, dz, w, d]) {
   const rz = (w * Math.abs(s) + d * Math.abs(c)) * scale / 2;
   return rect(cx - rx, cz - rz, cx + rx, cz + rz);
 }
+function villageLandscapeColliders() {
+  const { left, right, front } = UPPER_TERRACE;
+  const { x, width, north, south } = UPPER_STEPS;
+  const min = x - width / 2, max = x + width / 2;
+  const solid = [
+    rect(-28, -25, -17.5, -9.1),
+    rect(-28, 12.2, -17.5, 13.5),
+    rect(left, front - .36, min, front + .29), rect(max, front - .36, right, front + .29),
+    rect(min - .18, north, min + .12, south), rect(max - .12, north, max + .18, south),
+  ];
+  const water = (a, b) => {
+    for (let z = a; z < b; z += .56) {
+      const end = Math.min(b, z + .56), mid = (z + end) / 2;
+      const section = streamSection(mid);
+      solid.push(rect(section.x - section.width, z, section.x + section.width, end));
+    }
+  };
+  let z = VILLAGE_STREAM.north;
+  for (const bridge of VILLAGE_BRIDGES) {
+    const [left, right] = bridgeSpan(bridge), band = bridge.halfWidth;
+    water(z, bridge.z - band);
+    for (const side of [-1, 1]) {
+      const rail = bridge.z + side * band;
+      solid.push(rect(left, rail - .09, right, rail + .09));
+    }
+    z = bridge.z + band;
+  }
+  water(z, Math.min(VILLAGE_STREAM.south, VILLAGE_BOUNDS[3] + 1));
+  for (const [x, z, s] of VILLAGE_GROVES) solid.push(circ(x, z, .39 * s));
+  for (const [x, z] of VILLAGE_LANTERNS) solid.push(circ(x, z, .25));
+  for (const [x, z, w, d, ry] of VILLAGE_GARDEN_BEDS) solid.push(townFootprint({ x, z, ry }, [0, 0, w, d]));
+  return solid;
+}
+const legacyTownHeight = (x, z) => z < -9.5 ? 1.2
+  : z < -7.5 && Math.abs(x) < 2.25 ? 1.2 * (1 - (z + 9.5) / 2) : 0;
+
 const townColliders = detailed => {
   const c = [];
   for (const [id, b] of Object.entries(TOWN_BLD)) {
@@ -80,6 +120,7 @@ const townColliders = detailed => {
       for (const side of [-1, 1]) c.push(townFootprint(arch, [side * 2.53, 0, 1.10, 1.13]));
     }
     for (const [x, z] of TOWN_FENCES) c.push(rect(x - 1.53, z - .13, x + 1.53, z + .13));
+    c.push(...villageLandscapeColliders());
   }
   // 테라스 앞 단(계단 구간 제외)과 계단 난간
   c.push(rect(-17.5, -9.9, -2.25, -9.25), rect(2.25, -9.9, 17.5, -9.25));
@@ -109,10 +150,11 @@ export const TOWN_PUDDLES = [[-2.8, 4.8, 1.3, .7], [3.4, -1.6, 1.0, .55], [6.8, 
 
 export const TOWN = {
   id: 'town', name: '달빛 마을', sub: 'Moonlit Hamlet', safe: true, moveMul: 1.3,   // v4.4.4: 마을 걷기만 1.3배 (실내·전투 지역·스킬 속도는 그대로)
-  bounds: bounds(-17, -15.2, 17, 13), BLD: TOWN_BLD, doorPos,
+  bounds: bounds(...VILLAGE_BOUNDS), BLD: TOWN_BLD, doorPos,
+  districts: VILLAGE_DISTRICTS, routeGuides: VILLAGE_ROUTES,
   get colliders() { return this._c || (this._c = townColliders(true)); },
   exits: [{ ...rect(16.2, -1.6, 17.5, 2.6), to: 'ruins', at: [0, 8.6], label: '폐허 전투 구역' }],
-  interacts: Object.entries(TOWN_BLD).map(([id, b]) => { const [X, Z] = doorPos(b); const off = b.door === 'front' ? [0, .55] : b.door === 'east' ? [.55, 0] : [-.55, 0]; const [x, y] = toL(X + off[0], Z + off[1]); return { id, kind: 'enter', x, y, r: 30, label: b.name + ' 들어가기', bld: b, to: b.enter || id }; })
+  interacts: Object.entries(TOWN_BLD).map(([id, b]) => { const [X, Z] = doorPos(b); const off = b.door === 'front' ? [0, .55] : b.door === 'east' ? [.55, 0] : [-.55, 0]; const [x, y] = toL(X + off[0], Z + off[1]); return { id, kind: 'enter', x, y, r: 30, guideRadius: id === 'guild' ? 14 : undefined, label: b.name + ' 들어가기', bld: b, to: b.enter || id }; })
     .concat([{ id: 'sign', kind: 'read', ...(([x, y]) => ({ x, y }))(toL(15.2, 3.4)), r: 26, label: '읽기', text: '동쪽 길 — 옛 신전 폐허. 늑대의 울음이 그치지 않는다.' }]),
   respawn: toL(0, 6.5), start: toL(0, 6.5), startDir: 'u',
   npcs: [
@@ -123,18 +165,19 @@ export const TOWN = {
     { id: 'villB', kind: 'villagerB', name: '늙은 어부', ai: 'wander', speed: 14, area: [...toL(3.2, 5.8), ...toL(8, 10.8)], talk: true, lines: ['이 마을 물웅덩이는 마르질 않아. 달이 비칠 때 보게.'], ...(([x, y]) => ({ x, y }))(toL(6, 7)) },
     { id: 'villC', kind: 'villagerC', name: '수습 연금술사', ai: 'wander', speed: 20, area: [...toL(-9, -1.6), ...toL(-5.2, 5.2)], talk: true, lines: ['세라 선생님은 공방 안에 계세요. 문을 두드려 보세요.'], ...(([x, y]) => ({ x, y }))(toL(-7, 0)) },
   ],
-  heightAt(X, Z) {
-    if (Z < -9.5) return 1.2;
-    if (Z < -7.5 && X > -2.25 && X < 2.25) return 1.2 * (1 - (Z + 9.5) / 2);   // 계단
-    return 0;
-  },
-  cam: { fov: 30, pitch: 38, width: 6.4, wide: 18.2, portLookZ: 1.8, area: [-20, 20], areaZ: [-20, 16], minX: -12.4, maxX: 12.4, minZ: -11, maxZ: 8.2, dofBand: .38, dofBlur: .30 },
+  heightAt: villageHeightAt,
+  cam: { fov: 30, pitch: 38, width: 6.4, wide: 18.2, portLookZ: 1.8, area: [-30.5, 20], areaZ: [-28.3, 16], minX: -12.4, maxX: 12.4, minZ: -11, maxZ: 8.2, dofBand: .38, dofBlur: .30 },
   env: 'town',
 };
 // Copy property descriptors so the rebuilt collision cache stays lazy and independent.
 export const TOWN_LEGACY = Object.defineProperties({}, {
   ...Object.getOwnPropertyDescriptors(TOWN),
   colliders: { enumerable: true, get() { return this._c || (this._c = townColliders(false)); } },
+  bounds: { enumerable: true, value: bounds(-17, -15.2, 17, 13) },
+  heightAt: { enumerable: true, value: legacyTownHeight },
+  districts: { enumerable: true, value: [] },
+  routeGuides: { enumerable: true, value: [] },
+  cam: { enumerable: true, value: { ...TOWN.cam, area: [-20, 20], areaZ: [-20, 16] } },
 });
 
 // ---------------------------------------------------------------- 대장간 실내

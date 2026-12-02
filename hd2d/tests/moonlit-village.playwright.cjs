@@ -32,6 +32,7 @@ async function openTown(browser, options, quality, missing = false) {
 async function checkTown(page) {
   const result = await page.evaluate(async () => {
     const { TOWN, TOWN_FACADES, TOWN_GARDENS, toL } = await import('/hd2d/js/maps.js');
+    const { VILLAGE_BRIDGES, VILLAGE_ROUTES, UPPER_STEPS, bridgeSpan, streamSection } = await import('/hd2d/js/village-layout.js');
     const { segmentFree } = await import('/hd2d/js/navigation.js');
     const A = HD2D, { sim, world } = A;
     const models = new Set(), oak = new Set();
@@ -42,6 +43,7 @@ async function checkTown(page) {
     const blocked = (x, z) => sim.staticBlocked(...toL(x, z));
     const free = sim.heroWalkCache();
     const point = ([x, y]) => ({ x, y });
+    const worldPoint = (x, z) => point(toL(x, z));
     return {
       sameMap: sim.S.map === world.map && world.map === TOWN,
       models: [...models].sort(), oak: oak.size,
@@ -50,13 +52,55 @@ async function checkTown(page) {
       lanes: [[0, 12.65], [16.62, .5], [0, 6.5], [0, -8.55], [0, -10.15]].every(p => free(...toL(...p))),
       patrols: TOWN.npcs.filter(n => n.path).every(n => n.path.every((p, i) =>
         segmentFree(point(p), point(n.path[(i + 1) % n.path.length]), free))),
+      expansion: TOWN.bounds[0] < toL(-24, 0)[0] && TOWN.bounds[1] < toL(0, -23)[1]
+        && VILLAGE_BRIDGES.every(b => {
+          const [left, right] = bridgeSpan(b);
+          return segmentFree(worldPoint(left, b.z), worldPoint(right, b.z), free)
+            && TOWN.heightAt(streamSection(b.z).x, b.z) > .20;
+        })
+        && [-5, 5.8, 11.2].every(z => blocked(streamSection(z).x, z))
+        && segmentFree(worldPoint(UPPER_STEPS.x, -14.1), worldPoint(UPPER_STEPS.x, -17.8), free)
+        && TOWN.heightAt(UPPER_STEPS.x, -17.8) > TOWN.heightAt(UPPER_STEPS.x, -14.1)
+        && blocked(8.1, -17.35)
+        && VILLAGE_ROUTES.filter(route => route.to.includes('footbridge') || route.to === 'upper-homes'
+          || route.to === 'upper-steps' || route.to.endsWith('lookout') || route.to.endsWith('overlook'))
+          .every(({ points }) => points.slice(1).every((p, i) =>
+            segmentFree(worldPoint(...points[i]), worldPoint(...p), free))),
       reflection: world.reflectors.filter(({ R }) => R.getRenderTarget).length,
     };
   });
-  assert(result.sameMap && result.solids && result.lanes && result.patrols, JSON.stringify(result));
+  assert(result.sameMap && result.solids && result.lanes && result.patrols && result.expansion, JSON.stringify(result));
   assert.deepEqual(result.models, preset);
   assert.equal(result.oak, 1, 'shared oak texture across the GLB collection');
   assert.equal(result.reflection, 1, 'one town reflection target');
+}
+
+async function walkExpansion(page) {
+  const result = await page.evaluate(async () => {
+    const { toL } = await import('/hd2d/js/maps.js');
+    const A = HD2D, { sim, travel } = A;
+    const put = (wx, wz) => {
+      const [x, y] = toL(wx, wz);
+      Object.assign(sim.H, { x, y, vx: 0, vy: 0, safe: { x, y } });
+    };
+    const walk = (wx, wz) => {
+      const [x, y] = toL(wx, wz);
+      travel.guide({ label: '경로 검증', x, y, r: 7 });
+      for (let i = 0; i < 2600 && travel.route.active; i++) {
+        travel.stepRoute(1 / 60); sim.advance(1 / 60);
+      }
+      return Math.hypot(sim.H.x - x, sim.H.y - y) < 12;
+    };
+    put(-15.5, 2.5);
+    const bridgeWest = walk(-21.1, 2.5);
+    const garden = walk(-23.0, 5.65);
+    const bridgeEast = walk(-15.35, 8.9);
+    put(5.77, -13.65);
+    const upperHomes = walk(4.7, -19.02);
+    put(0, 6.5);
+    return { bridgeWest, garden, bridgeEast, upperHomes };
+  });
+  assert(Object.values(result).every(Boolean), JSON.stringify(result));
 }
 
 async function checkDoors(page) {
@@ -135,16 +179,17 @@ async function checkTouch(mobile) {
   assert.equal(await page.evaluate(() => HD2D.sim.S.input.jy), 0);
 }
 
-async function capture(session, name, at, pitch) {
+async function capture(session, name, at, pitch, quality) {
   const { context, page } = session;
-  await page.evaluate(async ({ at, pitch }) => {
+  await page.evaluate(async ({ at, pitch, quality }) => {
     const A = HD2D;
+    if (quality) A.setPreset(quality);
     A.setZoom(2); A.setPitch(pitch);
     await A.go('town', at, true);
     A.view.first = true;
     A.view.updateCamera(A.sim, 1 / 60, false);
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-  }, { at, pitch });
+  }, { at, pitch, quality });
   const cdp = await context.newCDPSession(page);
   const { data } = await cdp.send('Page.captureScreenshot', { format: 'webp', quality: 87, captureBeyondViewport: false });
   await writeFile(path.join(shots, name + '.webp'), Buffer.from(data, 'base64'));
@@ -154,15 +199,16 @@ async function capture(session, name, at, pitch) {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    const desktop = await openTown(browser, { viewport: { width: 1366, height: 768 } }, 'mid');
+    const desktop = await openTown(browser, { viewport: { width: 1366, height: 768 } }, 'low');
     await checkTown(desktop.page);
+    await walkExpansion(desktop.page);
     await checkDoors(desktop.page);
     await checkGate(desktop.page);
     assert.deepEqual(desktop.errors, []);
-    console.log('Desktop: village assets, patrols, collision, five building round trips, quest NPC and south exit passed');
+    console.log('Desktop: bridges, garden, upper stairs, patrols, collision, five facilities, quest NPC and south exit passed');
     if (shots) {
       await mkdir(shots, { recursive: true });
-      await capture(desktop, 'pc', [0, 5.35], 50);
+      await capture(desktop, 'pc', [-10.9, 5.15], 50, 'mid');
     }
     await desktop.context.close();
 
@@ -172,7 +218,7 @@ async function capture(session, name, at, pitch) {
     await checkTouch(mobile);
     assert.deepEqual(mobile.errors, []);
     console.log('Mobile: portrait layout and touch movement passed');
-    if (shots) await capture(mobile, 'mobile', [-.75, 6.75], 50);
+    if (shots) await capture(mobile, 'mobile', [5.77, -15.48], 50);
     await mobile.context.close();
 
     const fallback = await openTown(browser, { viewport: { width: 740, height: 420 } }, 'low', true);

@@ -10,6 +10,8 @@ import { batchWorldMeshes } from './world-batching.js';
 import { bindSurface, environmentTexture, hasVillageKit, placeModel, pbrMaterial, villageModelId } from './environment.js';
 import { hasSmithyProps, placeProp, propNode, propAnchor, hotCoalMaterial, smithyMaterials } from './smithy-kit.js';
 import { contactShadows, floorDecals, hotBlade } from './smithy-decals.js';
+import { buildVillageLandscape, villageTree } from './village-landscape.js';
+import { VILLAGE_ROUTES, VILLAGE_GROVES, VILLAGE_LANTERNS, VILLAGE_GARDEN_BEDS } from './village-layout.js';
 import { U, flameMaterial, swayMaterial, WaterReflectorShader, ambientPoints } from './shaders.js';
 import { TOWN, TOWN_LEGACY, TOWN_LAMPS, TOWN_REBUILT_LAMPS, TOWN_TREES, TOWN_PROPS, TOWN_REBUILT_PROPS, TOWN_PUDDLES, TOWN_FACADES, TOWN_GARDENS, TOWN_FENCES, TOWN_INN_SIGN, TOWN_ARCHES,
   SMITHY, SMITHY_LEGACY, RUINS, RUIN_COLS, INTERIORS, REGIONS } from './maps.js';
@@ -414,7 +416,7 @@ function townPath(W, points, width, y, mat) {
     const half = width / 2 + .06 * Math.sin(i * .8);
     for (const side of [-1, 1]) {
       const x = p.x + half * side * t.z, z = p.z - half * side * t.x;
-      positions.push(x, y, z); uv.push(x / 3.8, z / 3.8);
+      positions.push(x, W.map.heightAt(x, z) + y, z); uv.push(x / 3.8, z / 3.8);
     }
     const a = i * 2;
     if (i < segments) index.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
@@ -426,17 +428,11 @@ function townPath(W, points, width, y, mat) {
   W.scene.add(mesh(geo, mat, 0, 0, 0, { cast: false }));
 }
 
-function villageStreets(W) {
-  const lanes = [
-    [3.45, [0, 4.4], [0, 6.8], [.52, 9.3], [.22, 11.1], [0, 13.6]],
-    [4.25, [0, -2.1], [.15, -4.23], [-.08, -6.16], [0, -8.2]],
-    [2.68, [-2.55, .8], [-5.9, 1.3], [-8.6, -.22], [-10.05, -2.52]],
-    [3.18, [2.7, .9], [6.2, .45], [10.7, .04], [13.4, .44], [17.6, .5]],
-    [1.82, [8.7, -.02], [9.83, -.91], [10, -2.6]],
-    [2.3, [-5.85, 1.3], [-7.75, 3.85], [-9.2, 6.45], [-11.15, 6.6]],
-    [2.2, [7.4, .4], [7.34, 3.63], [7.95, 6.85], [11.16, 6.6]],
-  ];
-  lanes.forEach(([width, ...points], i) => townPath(W, points, width, .0005 + i * .0006, i < 4 ? M.cobble : M.flag));
+function villageStreets(W, dirt) {
+  const materials = { cobble: M.cobble, flag: M.flag, dirt };
+  VILLAGE_ROUTES.forEach(({ width, points, surface }, i) => {
+    townPath(W, points, width, .0035 + i * .00020, materials[surface]);
+  });
   const plaza = new THREE.CircleGeometry(4.66, 64).rotateX(-Math.PI / 2);
   const uv = plaza.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2.6, uv.getY(i) * 2.6);
@@ -471,6 +467,11 @@ function villageGardens(W) {
     villageModel(W, hedge ? 'hedgerow' : 'flowerbed', { x, y: h + .04, z, ry, cast: false, reflect: false });
     groundAO(W, x, z, w + .5, d + .45, ry, .02, .45);
   }
+  for (const [x, z, w, d, ry] of VILLAGE_GARDEN_BEDS) {
+    const y = W.map.heightAt(x, z);
+    box(W.scene, w, .21, d, M.stone, x, y + .075, z, { ry, tile: 1.3 });
+    villageModel(W, 'flowerbed', { x, y: y + .155, z, w: w * .96, d: d * .94, ry, cast: false, reflect: false });
+  }
   for (const [x, z] of TOWN_FENCES) villageModel(W, 'timber_fence', { x, y: 1.22, z });
   for (const { x, z, ry } of TOWN_ARCHES) {
     occluder(W, villageModel(W, 'stone_arch', { x, z, ry, w: 6.28, d: 1.18, h: 4.65 }));
@@ -481,18 +482,21 @@ function villageGardens(W) {
 export function buildTown() {
   const detailed = hasVillageKit();
   mats(); const W = newWorld(detailed ? TOWN : TOWN_LEGACY);
-  sky(W, detailed ? { bg: 0x101728, fog: 0x202c43, density: .014 } : {});
-  W.scene.add(new THREE.HemisphereLight(detailed ? 0x778fbc : 0x5c6a86, 0x2c2218, .85));   // 그늘은 낮게 → 등불·달빛 대비
-  W.scene.add(new THREE.AmbientLight(0x2c2e36, .35));
-  moonLight(W, 0xa4bcff, detailed ? 2.75 : 2.5);
+  sky(W, detailed ? { bg: 0x172339, fog: 0x314461, density: .0155 } : {});
+  W.scene.add(new THREE.HemisphereLight(detailed ? 0xb7ccf1 : 0x5c6a86,
+    detailed ? 0x6e7153 : 0x2c2218, detailed ? 1.48 : .85));
+  W.scene.add(new THREE.AmbientLight(detailed ? 0x8794a9 : 0x2c2e36, detailed ? .48 : .35));
+  moonLight(W, detailed ? 0xb8caff : 0xa4bcff, detailed ? 2.45 : 2.5);
   // 지면
-  W.scene.add(groundPlane(80, 70, M.grass, 0, 0, -.02, 3));
-  if (detailed) villageStreets(W);
-  else W.scene.add(groundPlane(36, 23, M.cobble, 0, 1.6, 0, 5.5));
+  if (detailed) villageStreets(W, buildVillageLandscape(W, M));
+  else {
+    W.scene.add(groundPlane(80, 70, M.grass, 0, 0, -.02, 3));
+    W.scene.add(groundPlane(36, 23, M.cobble, 0, 1.6, 0, 5.5));
+  }
   // 테라스 (높이 1.2) + 옹벽 + 계단
   const tH = 1.2;
   box(W.scene, 37, tH, 6.2, M.stone, 0, tH / 2, -12.6, { tile: 2 });
-  W.scene.add(groundPlane(37, 6.2, M.cobble, 0, -12.6, tH + .005, 5.5));
+  if (!detailed) W.scene.add(groundPlane(37, 6.2, M.cobble, 0, -12.6, tH + .005, 5.5));
   if (detailed) {
     for (const side of [-1, 1]) {
       box(W.scene, 16.31, .19, .49, M.stoneDark, side * 10.445, tH + .095, -9.58, { tile: 1.5 });
@@ -504,11 +508,13 @@ export function buildTown() {
     if (!placeModel(W.scene, 'terrace_stairs', { x: 0, z: -8.5, w: 4.4, h: 1.2, d: 2 })) for (let i = 0; i < 6; i++) { const sh = tH * (6 - i) / 6, z = -9.5 + i * (2 / 6) + 1 / 6; box(W.scene, 4.4, sh, 2 / 6 + .01, M.stoneDark, 0, sh / 2, z, { tile: 1 }); }
     for (const sx of [-1, 1]) { box(W.scene, .4, tH + .5, 2.2, M.stone, sx * 2.4, (tH + .5) / 2, -8.5); box(W.scene, .55, .2, .55, M.stoneDark, sx * 2.4, tH + .6, -7.6); }
   }
-  // 북쪽 배경 (절벽·숲)
-  box(W.scene, 44, 6, 3, M.stoneDark, 0, 3, -17.2, { tile: 3 });
-  for (let i = 0; i < 16; i++) tree(W, -21 + i * 2.8 + Math.random(), -17.6 - Math.random() * 2, 1.3 + Math.random() * .5, 6);
-  // 외곽 숲·바위 — 넓어진 시야에서 빈 땅이 보이지 않도록 (배칭되므로 드로콜 증가 없음)
-  outskirts(W, [-21, -16, 21, 16], 30);
+  if (!detailed) {
+    box(W.scene, 44, 6, 3, M.stoneDark, 0, 3, -17.2, { tile: 3 });
+    for (let i = 0; i < 16; i++) tree(W, -21 + i * 2.8 + Math.random(), -17.6 - Math.random() * 2, 1.3 + Math.random() * .5, 6);
+    outskirts(W, [-21, -16, 21, 16], 30);
+  } else {
+    outskirts(W, [-28, -31, 20, 17], 18);
+  }
   // 건물
   if (detailed) {
     W.anchors.guild = occluder(W, house(W, TOWN.BLD.guild));
@@ -527,8 +533,8 @@ export function buildTown() {
     fountainFlow(W, W.anchors.water.x, W.anchors.water.z, top + .045);
   }
   // 가로등
-  (detailed ? TOWN_REBUILT_LAMPS : TOWN_LAMPS).forEach(([x, z]) => {
-    const y = TOWN.heightAt(x, z);
+  (detailed ? [...TOWN_REBUILT_LAMPS, ...VILLAGE_LANTERNS] : TOWN_LAMPS).forEach(([x, z]) => {
+    const y = W.map.heightAt(x, z);
     if (!detailed) return lampPost(W, x, z, y);
     villageModel(W, 'streetlamp', { x, y, z, scale: .90, reflect: false });
     const glow = lightGlow(0xffb070, 1.23);
@@ -536,10 +542,10 @@ export function buildTown() {
     W.addPoint(0xffa556, 13, 8.5, glow.position, 2);
   });
   // 나무
-  TOWN_TREES.forEach(([x, z, s], i) => {
-    const y = TOWN.heightAt(x, z);
+  (detailed ? [...TOWN_TREES, ...VILLAGE_GROVES] : TOWN_TREES).forEach(([x, z, s], i) => {
+    const y = W.map.heightAt(x, z);
     if (!detailed) return occluder(W, tree(W, x, z, s, y, 1, ['a', 'b', 'c'][i % 3]));
-    occluder(W, villageModel(W, 'alder_tree', { x, y, z, scale: s, ry: x * .12, align: false, reflect: false }));
+    occluder(W, villageTree(W, x, z, s));
     groundAO(W, x, z, 2.3 * s, 2.3 * s, 0, y + .019, .4);
   });
   // 소품
