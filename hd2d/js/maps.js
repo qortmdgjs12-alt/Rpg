@@ -210,4 +210,6 @@ export const REGIONS = [MOONWOOD, MISTMARSH, IRONMINE, FROSTPASS];
 // 마을 남문: 지나가면 여행 안내(지역 선택). 기존 남쪽 담장 틈(-2.2~2.2 m)과 일치한다.
 TOWN.exits.push({ ...rect(-2.1, 12.45, 2.1, 13.4), to: 'regions', at: null, label: '남문 · 사냥터 길' });
 
+// v4.5.1 대장간 카메라: 시야 폭을 줄여 캐릭터를 약 1.7배 크게 (실내 다른 방은 기존 값 유지), 전경 흐림을 조금 강하게
+Object.assign(SMITHY.cam, { lookZ: -1.5, lookY: .5, fov: 32, wide: 7.6, width: 6.2, maxView: 12.5, area: [-6.6, 6.6], areaZ: [-5.6, 7.2], dofBand: .2, dofBlur: .85 });
 export const MAPS = { town: TOWN, smithy: SMITHY, ...INTERIORS, ruins: RUINS, moonwood: MOONWOOD, mistmarsh: MISTMARSH, ironmine: IRONMINE, frostpass: FROSTPASS };
