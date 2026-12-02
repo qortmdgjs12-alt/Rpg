@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TX from './textures.js';
+import { batchWorldMeshes } from './world-batching.js';
 import { bindSurface, environmentTexture, placeModel, pbrMaterial } from './environment.js';
 import { U, flameMaterial, swayMaterial, WaterReflectorShader, ambientPoints } from './shaders.js';
 import { TOWN, TOWN_LAMPS, TOWN_TREES, TOWN_PROPS, TOWN_PUDDLES, SMITHY, RUINS, RUIN_COLS, INTERIORS, REGIONS } from './maps.js';
@@ -350,7 +351,7 @@ function shareWater(W, geo, pos, src, opts) {
   const mat = new THREE.ShaderMaterial({ name: 'HD2DWaterShared', uniforms: u, transparent: true, depthWrite: false,
     vertexShader: sh.vertexShader.replace('uniform mat4 textureMatrix;', 'uniform mat4 textureMatrix; uniform mat4 uToMirror;').replace('vUvR = textureMatrix * vec4(position, 1.);', 'vUvR = textureMatrix * uToMirror * vec4(position, 1.);'),
     fragmentShader: sh.fragmentShader });
-  const m = new THREE.Mesh(geo, mat); m.position.copy(pos); m.rotation.x = -Math.PI / 2; m.renderOrder = 2;
+  const m = new THREE.Mesh(geo, mat); m.position.copy(pos); m.rotation.x = -Math.PI / 2; m.renderOrder = 2; m.layers.set(1);
   m.updateMatrixWorld(true); src.updateMatrixWorld(true);
   u.uToMirror.value.copy(src.matrixWorld).invert().multiply(m.matrixWorld);
   const fb = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: opts.fallback || 0x1a2850, roughness: .08, metalness: .7, transparent: true, opacity: .9, depthWrite: false }));
@@ -851,7 +852,10 @@ export function buildSmithy() {
     G.add(mesh(at(boxGeoT(5.0, .45, .45, 1.6), sx * 3.55, .22), P.wall));
     const parts = [at(boxGeoT(5.0, .12, .16, 1.2), sx * 3.55, 1.02)];
     for (let i = 0; i < 6; i++) parts.push(at(boxGeoT(.16, .62, .16, 1), sx * (1.25 + i * .92), .74));
-    G.add(mesh(mergeGeometries(parts.map(g => g.toNonIndexed()), false), P.woodDark));
+    const railParts = parts.map(g => g.toNonIndexed());
+    G.add(mesh(mergeGeometries(railParts, false), P.woodDark));
+    for (const g of parts) g.dispose();
+    for (const g of railParts) g.dispose();
     occluder(W, G);
   }
   for (const sx of [-1, 1]) pb(sc, .3, 1.2, .5, P.woodDark, sx * 1.15, .6, 4.72, 1);   // 문설주
@@ -861,8 +865,15 @@ export function buildSmithy() {
   sc.add(motes); W.particles.push(motes);
   // 담금질 물: 반사 패스 없이 광택 재질만 (모바일 비용 — 반사면은 방 전체를 한 번 더 그린다)
   for (const s of W.waterSpots) { const wm = mesh(new THREE.PlaneGeometry(s.w, s.d), new THREE.MeshStandardMaterial({ color: 0x0c0a0e, roughness: .05, metalness: .6 }), s.x, s.y, s.z, { rx: -Math.PI / 2, cast: false }); sc.add(wm); }
-  // 금속(금속성 ≥ 0.3 또는 금속성 맵) 재질만 큐브 반사를 받는다
-  sc.traverse(o => { for (const m of [].concat(o.material || [])) if (m.isMeshStandardMaterial && (m.metalness >= .3 || m.metalnessMap)) { m.envMap = envCube; m.envMapIntensity = .55; } });
+  // 금속(금속성 ≥ 0.3 또는 금속성 맵) 재질만 큐브 반사를 받는다 (전역 공용 M.* 재질은 제외해 다른 월드 오염 방지)
+  const sharedMats = new Set(Object.values(M));
+  sc.traverse(o => {
+    for (const m of [].concat(o.material || [])) {
+      if (m.isMeshStandardMaterial && !sharedMats.has(m) && (m.metalness >= .3 || m.metalnessMap)) {
+        m.envMap = envCube; m.envMapIntensity = .55; m.needsUpdate = true;
+      }
+    }
+  });
   W.v451 = true;
   return W;
 }
@@ -1180,48 +1191,7 @@ function buildRegion(R) {
 }
 
 export function batchStatic(W) {
-  const skip = new Set(); for (const g of [...W.sway, ...W.flags]) g.traverse(o => skip.add(o));
-  const groups = new Map(), victims = [];
-  W.scene.updateMatrixWorld(true);
-  W.scene.traverse(o => {
-    if (!o.isMesh || o.isInstancedMesh || skip.has(o) || o.userData.dynamic || o.userData.occluder || o.renderOrder) return;
-    if (Array.isArray(o.material) || o.material.isShaderMaterial || o.material.transparent || o.material.vertexColors) return;
-    if (o.parent && (o.parent.isSprite)) return;
-    const key = o.material.uuid + (o.castShadow ? 'c' : '') + (o.receiveShadow ? 'r' : '') + ':' + o.layers.mask;
-    let geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
-    for (const n of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(n)) geo.deleteAttribute(n);
-    if (!geo.attributes.uv) return; geo.applyMatrix4(o.matrixWorld);
-    if (!groups.has(key)) groups.set(key, { mat: o.material, cast: o.castShadow, recv: o.receiveShadow, layerMask: o.layers.mask, geos: [] });
-    groups.get(key).geos.push(geo); victims.push(o);
-  });
-  for (const o of victims) o.removeFromParent();
-  let n = 0;
-  for (const g of groups.values()) { const geo = mergeGeometries(g.geos, false); if (!geo) continue; const m = new THREE.Mesh(geo, g.mat); m.castShadow = g.cast; m.receiveShadow = g.recv; m.layers.mask = g.layerMask; m.matrixAutoUpdate = false; W.scene.add(m); n++; }
-  W.batched = { merged: victims.length, into: n };
-  // v4.5.2: 가림 그룹(건물·나무·기둥 등)은 그룹 안에서만 재질별로 합친다 → 그룹 단위 페이드는 그대로, 드로콜은 그룹당 재질 수만큼
-  let og = 0;
-  for (const root of W.occluders) {
-    root.updateMatrixWorld(true);
-    const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), parts = new Map(), gone = [];
-    root.traverse(o => {
-      if (!o.isMesh || o.isInstancedMesh || skip.has(o) || o.userData.dynamic || o.renderOrder) return;
-      if (Array.isArray(o.material) || o.material.isShaderMaterial || o.material.transparent || o.material.vertexColors) return;
-      const key = o.material.uuid + (o.castShadow ? 'c' : '') + (o.receiveShadow ? 'r' : '') + ':' + o.layers.mask;
-      let geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
-      for (const a of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(a)) geo.deleteAttribute(a);
-      if (!geo.attributes.uv || !geo.attributes.normal) return;
-      geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
-      if (!parts.has(key)) parts.set(key, { mat: o.material, cast: o.castShadow, recv: o.receiveShadow, mask: o.layers.mask, geos: [] });
-      parts.get(key).geos.push(geo); gone.push(o);
-    });
-    if (gone.length < 2) continue;
-    for (const o of gone) o.removeFromParent();
-    for (const g of parts.values()) {
-      const geo = mergeGeometries(g.geos, false); if (!geo) continue;
-      const m = new THREE.Mesh(geo, g.mat); m.castShadow = g.cast; m.receiveShadow = g.recv; m.layers.mask = g.mask; m.userData.occluder = true; root.add(m); og++;
-    }
-  }
-  W.batched.occluderMeshes = og;
+  W.batched = batchWorldMeshes(W);
   // 반사 제외 레이어: 입자·식생 인스턴스·빛기둥
   const shafts = new Set(W.shafts);
   W.scene.traverse(o => { if (o.isPoints || (o.isInstancedMesh && o.material === M.flower) || shafts.has(o)) o.layers.set(1); });

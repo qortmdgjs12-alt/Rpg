@@ -35,6 +35,13 @@ export function baseTexture(img) {
   if (!t) { t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; baseTex.set(img, t); }
   return t;
 }
+export function releaseBaseTexture(img) {
+  const t = baseTex.get(img);
+  if (!t) return;
+  baseTex.delete(img);
+  t.dispose();
+}
+export function cachedBaseTextures() { return baseTex.values(); }
 
 const SIL_VS = `uniform vec4 uFrame; varying vec2 vUv; void main(){ vUv = uFrame.xy + uv * uFrame.zw; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`;
 const SIL_FS = `uniform sampler2D map; uniform vec3 color; uniform float opacity; uniform float readable; varying vec2 vUv; void main(){ vec4 t = texture2D(map, vUv); if (t.a < .5) discard; gl_FragColor = vec4(mix(color, t.rgb * .8 + color * .22, readable), opacity); }`;

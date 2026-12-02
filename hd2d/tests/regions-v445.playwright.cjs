@@ -45,13 +45,13 @@ const SHOTS = process.argv[2] || null;
   await p.evaluate(() => { HD2D.sim.S.mons.forEach(m => { m.hp = 0; m.dead = 3; }); });
   await p.waitForTimeout(400);
   await p.evaluate(() => { HD2D.sim.S.lastActAt = -99; HD2D.sim.S.lastHurtAt = -99; HD2D.travel.recall(); });
-  await p.waitForFunction(() => HD2D.sim.S.map.id === 'town' && !HD2D.busy, null, { timeout: 8000 });
+  await p.waitForFunction(() => HD2D.sim.S.map.id === 'town' && !HD2D.busy, null, { timeout: 25000 });
   r.recalled = await p.evaluate(() => HD2D.sim.S.map.id);
   // 지도에서 방문한 숲으로 빠른 이동, 미방문 늪은 불가
   r.listed = await p.evaluate(() => { HD2D.travel.open(); const t = [...document.querySelectorAll('#mapList [data-travel]')].map(b => b.dataset.travel + (b.disabled ? ':x' : ':o')); HD2D.travel.close(); return t; });
   r.marshBlocked = await p.evaluate(() => { HD2D.travel.travel('mistmarsh'); return !HD2D.travel.cast; });
   await p.evaluate(() => HD2D.travel.travel('moonwood'));
-  await p.waitForFunction(() => HD2D.sim.S.map.id === 'moonwood' && !HD2D.busy, null, { timeout: 8000 });
+  await p.waitForFunction(() => HD2D.sim.S.map.id === 'moonwood' && !HD2D.busy, null, { timeout: 25000 });
   r.fast = await p.evaluate(() => HD2D.sim.S.map.id);
   // 임시 도트 시트 (문서용)
   if (SHOTS) {

@@ -582,7 +582,13 @@ Chromium SwiftShader, 같은 머신과 뷰포트 844×390@1, 카메라 33°·시
 - `smithy-v451.playwright.cjs` 는 고품질 프리셋에서 가림 페이드 판정이 고정 1.2초 대기 때문에 간헐 실패했다(2회 중 1회). 소프트웨어 렌더에서 카메라 추적이 늦기 때문이며, 상태를 최대 8초 기다리도록 테스트만 고쳤다(수정 후 3회 연속 통과).
 - **`combat-v447.playwright.cjs` 실패 (병합 전 `main` `a780105` 에서도 같은 실패)**: "기본 무기의 마력 14는 중력 붕괴에 부족" 단계에서 탭 직전 마력이 자연 회복으로 14 → 16.0(비용 16)에 도달해 조준이 정상 허용된다. 게임 동작 문제가 아니라 테스트 타이밍(이 환경의 느린 SwiftShader 프레임) 문제로 보이며, v4.4.7 범위라 이번 병합에서 고치지 않았다.
 
-## 2026-12-02 · HD-2D v4.5.2 GPU 최적화 · 캐릭터/NPC 2× 스프라이트 · 대장간 카메라 (`feature/v4.5.2-gpu-optimization`)
+## 2026-12-02 · HD-2D v4.5.2 대장간·GPU 최적화 통합 (PR #30)
+
+- `main` `400ec613`을 `hd2d-performance-v452`에 반영했다. 대장간 에셋, 카메라·조명, NPC 작업과 상호작용을 기존 캐시·이펙트 풀·배칭·자동 해상도 조절과 함께 검증했다.
+- 카메라가 안정적인 마을에서 반사 렌더 호출을 줄였고, 블룸 타깃과 심도 셰이더를 조정했다. 아르카 마력 및 대장간 작업 주기의 회귀 테스트는 관측 조건을 수정했다.
+- 월드 연결도, 성능 수치와 검증 범위, PC·모바일 캡처는 [통합 보고서](HD2D_INTEGRATION_REPORT.md)에 정리했다.
+
+## 2026-12-02 · HD-2D v4.5.2 GPU 최적화 · 캐릭터/NPC 2× 스프라이트 · 대장간 카메라 (`feature/v4.5.2-gpu-optimization`, PR #31 원안)
 
 > 기준: `main` `400ec61`(v4.5.1 병합). "진행 중인 v4.5.2 GPU 최적화 브랜치"를 원격 브랜치 35개·전체 PR·커밋 메시지·reflog 에서 찾았으나 없었다(이름이 다른 성능 관련 이력은 v3.0.0 의 PR #12 뿐이며 이미 main 에 포함). 지시대로 새 브랜치를 만들어 처음부터 진행했다.
 
@@ -626,3 +632,28 @@ Chromium SwiftShader, 같은 머신과 뷰포트 844×390@1, 카메라 33°·시
 - **최종 HD 도트는 아직 없다.** 알고리즘 재구성은 윤곽·대각선·외곽선을 정리하지만 머리카락 가닥·눈·근육 결 같은 새 디테일을 만들지 못한다. 손작업 시트(규격 문서 3절)가 필요하다.
 - WebGL "Feedback loop formed between Framebuffer and active Texture" 경고는 원본 main 에서도 같은 조건에서 나온다(기존 문제, 이번에 조사하지 않음).
 - 실제 iPhone(Safari·인앱 브라우저)에서의 FPS·발열·메모리는 측정하지 않았다(SwiftShader 상대 비교만). WebKit 렌더링 미검증.
+
+## 2026-12-02 · HD-2D v4.5.3 GPU 최적화 최종 통합 (`feature/v4.5.2-gpu-optimization`, PR #31 갱신)
+
+> 기준 `main` `048ec2f`(PR #30 병합본)과 PR #31(`154981b`)을 충돌 없이 단일 엔진 경로로 통합했다. 기존 캐릭터·NPC·전투 밸런스·저장 데이터·조명·상호작용을 모두 보존한다.
+
+### 충돌 해결 및 통합 구조
+- `hd2d/js/engine.js` · `hd2d/js/shaders.js`: PR #30의 지연 후처리(`preparePost`/`releasePost`), 블룸 깊이 버퍼 제거, 반사 최적화(256²/15Hz · 512²/60Hz · 정지 카메라 1프레임 재사용 · 공유 수면 레이어 1 격리), `dofTaps` 사전 전개, WebGL 컨텍스트 손실·복구를 유지하면서 PR #31의 `OutputPass` 제거(`GradeShader` `GRADE_OUTPUT` 톤 매핑·sRGB 직접 출력)를 통합했다.
+- `hd2d/js/world-batching.js` · `hd2d/js/world.js`: PR #30의 인덱스 보존 정적 병합·인스턴싱·사냥터 16m 공간 배칭을 유지한 채 PR #31의 가림 그룹 내 재질별 메시 병합을 `batchWorldMeshes()`에 통합했다(임시 지오메트리 해제, 동일 레이아웃 인덱스 보존, 미러링 가드 포함).
+- 대장간 환경광 및 리소스 격리(`world.js` · `world-cache.js`): SH 광원 프로브(확산) + 금속 전용 `envCube`(반사)를 유지하되, 전역 공용 `M.*` 재질(`M.cobble`·`M.door` 등)을 `envCube` 대상에서 제외해 다른 월드로의 오염을 막고, `WorldCache`가 `W.envCube`를 추적·퇴출 시 참조 해제하도록 보강했다.
+- 2× HD 스프라이트 리소스 해제(`sprite-hd.js` · `sprites.js` · `view.js`): 맵 전환 시 `pruneHD()`가 대기열의 이전 맵 항목을 취소하고, 제거된 HD 캔버스의 `baseTex` GPU 텍스처(`releaseBaseTexture`)와 캔버스 백킹 스토어를 함께 해제하도록 수정했다. WebGL 컨텍스트 복구 시 활성 `baseTex`도 `view.cachedResources()`에 포함해 재업로드를 보장했다.
+- `hd2d/tests/combat-v447.playwright.cjs` · `smithy-v451.playwright.cjs` · `render-v452.playwright.cjs` · `performance-v452.playwright.cjs` · `sprites-v452.playwright.cjs`: PR #30의 `manaFixture` 및 게임 시간 15초 관측과 PR #31의 SH 프로브·0.78× 카메라·`dofBand 0.32` 검증을 통합하고, 소프트웨어 렌더 타임아웃만 보정했다. 게임 밸런스 및 시뮬레이션 로직은 변경하지 않았다.
+
+### 검증 결과
+- Node 회귀 7종(`adaptive-quality-v452`, `berserker`, `collision-v444`, `combat-v447`, `environment-v41`, `regions-v445`, `v4`) 전원 통과.
+- `combat-v447.playwright.cjs` 3회 연속 통과.
+- 브라우저 회귀 10종(`sprites-v452`, `performance-v452`, `smithy-v451`, `render-v452`, `mobile-v446`, `navigation-v444`, `regions-v445`, `ui-v43`, `ui-art-v431`, `audio-v442`) 전원 통과.
+- 심층 검증: 전 맵·전 프리셋 WebGL `Feedback loop` 경고 0건 및 `gl.getError() === 0` (`shareWater` 레이어 1 격리 확인), 대장간 활성(`134.41 MiB`, 텍스처 92) → 퇴출 후 마을(`13.62 MiB`, 텍스처 37, `envMap` 누수 0건) → 재진입(`134.41 MiB`, 금속 `envMap` 40개, GL 오류 0), HD 스프라이트 활성 중 WebGL 손실·복구 통과, 지속 전투(80초) 중 지오메트리(`58`)·텍스처(`22`)·HD 스프라이트(`21.9 MB`) 증가 없음 확인.
+- 동일 조건 성능 비교(`main` `048ec2f` vs `v4.5.3`): [hd2d/perf/v453-gpu-bench.md](hd2d/perf/v453-gpu-bench.md) — 마을 드로콜 저/중/고 `304→193`(-36.5%) · `636→377`(-40.7%) · `649→385`(-40.7%), 마을·사냥터 지오메트리 -23~35%, 대장간 고품질(동일 카메라) 평균 프레임 시간 `1701.2→1054.3ms`(-38.0%).
+- PC(`1366×768`) 및 모바일 에뮬레이션(`844×390`, `390×844`) 캡처: `hd2d/screenshots/v453/`.
+
+### 남은 문제
+- 실기기(iPhone Safari / Android Chrome)에서의 FPS·발열·실제 GPU 메모리 바이트는 미검증(Chromium SwiftShader 측정만 수행).
+- 손작업 2× HD 스프라이트 시트는 미제작(`HD2D_SPRITE_SPEC.md` 3절 규격에 따라 `assets/hd2d/sprites-hd/`에 교체 가능).
+- 기존 `hd2d/js/environment.js` 71행(`modelIds.map(loadModel)`)에서 배열 인덱스가 2번째 인자(`file`)로 전달되어 v4.1 기본 GLB 14종이 절차 생성 폴백으로 동작하는 기존 버그가 확인됐다(v4.5.1 이후 `main`에도 동일 존재, 이번 통합 범위 밖이므로 별도 이슈로 분리 권장).
+- 대장간 활성 월드의 134.4 MiB 추정치는 4종 1024px PBR(48.0 MiB)과 17종 GLB 텍스처(81.3 MiB)에 기인하며, 퇴출 시 정상 해제되나 실기기 저메모리 환경에서 활성 중 피크 절감이 필요하면 압축 텍스처(KTX2/BasisU) 또는 에셋별 해상도 검토가 필요하다(화질 저하 없는 범위에서 후속 진행).

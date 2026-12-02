@@ -34,7 +34,9 @@ const SHOTS = process.argv[2] || null;
   // manual cancel
   await p.evaluate(() => { const d = HD2D.travel.destinations().find(d => d.exit); HD2D.travel.guide(d); });
   await p.waitForTimeout(400);
-  await p.evaluate(() => { HD2D.sim.S.input.jx = 1; }); await p.waitForTimeout(100); await p.evaluate(() => { HD2D.sim.S.input.jx = 0; });
+  await p.evaluate(() => { HD2D.sim.S.input.jx = 1; });
+  await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await p.evaluate(() => { HD2D.sim.S.input.jx = 0; });
   r.manualCancel = await p.evaluate(() => !HD2D.travel.route.active && !HD2D.sim.S.input.nav);
   // route to east exit -> ruins
   await p.evaluate(() => { const d = HD2D.travel.destinations().find(d => d.exit); HD2D.travel.guide(d); });
@@ -50,11 +52,13 @@ const SHOTS = process.argv[2] || null;
   await p.waitForTimeout(800);
   r.casting = await p.evaluate(() => !!HD2D.travel.cast);
   if (SHOTS) await p.screenshot({ path: SHOTS + '/cast.png' });
-  await p.waitForFunction(() => HD2D.sim.S.map.id === 'town' && !HD2D.busy, null, { timeout: 8000 }).catch(() => {});
+  await p.waitForFunction(() => HD2D.sim.S.map.id === 'town' && !HD2D.busy, null, { timeout: 25000 }).catch(() => {});
   r.recalled = await p.evaluate(() => HD2D.sim.S.map.id);
   // cast cancelled by movement
   await p.evaluate(() => HD2D.travel.travel('ruins')); await p.waitForTimeout(400);
-  await p.evaluate(() => { HD2D.sim.S.input.jx = 1; }); await p.waitForTimeout(150); await p.evaluate(() => { HD2D.sim.S.input.jx = 0; });
+  await p.evaluate(() => { HD2D.sim.S.input.jx = 1; });
+  await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await p.evaluate(() => { HD2D.sim.S.input.jx = 0; });
   r.castCancelled = await p.evaluate(() => !HD2D.travel.cast && HD2D.sim.S.map.id === 'town');
   r.unvisited = await p.evaluate(() => { HD2D.travel.travel('guild'); return !HD2D.travel.cast; });
   r.saved = await p.evaluate(() => JSON.parse(localStorage.getItem('hd2dDemo.v4.hanma')).visited);

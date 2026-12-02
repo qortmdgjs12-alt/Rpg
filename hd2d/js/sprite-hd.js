@@ -115,10 +115,12 @@ function pump() {
   const img = queue.shift();
   authored(img).then(hand => {
     try {
-      const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
-      if (hand && hand.width === w * SCALE && hand.height === h * SCALE) ready.set(img, hand);
-      else { ready.set(img, remasterImage(img)); }
-      hdStats.sheets++;
+      if (ready.has(img)) {
+        const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+        if (hand && hand.width === w * SCALE && hand.height === h * SCALE) ready.set(img, hand);
+        else { ready.set(img, remasterImage(img)); }
+        hdStats.sheets++;
+      }
     } catch (e) { failed.add(img); ready.delete(img); console.warn('HD sprite remaster failed', e); }
     busy = false;
     setTimeout(pump, 16);   // 다음 시트는 다음 프레임 이후 (끊김 방지)
@@ -140,10 +142,18 @@ export function hdImage(img) {
   queue.push(img); pump();
   return null;
 }
-/** 맵 전환 시: 남길 원본 이미지(현재 플레이어 시트)를 뺀 HD 판을 버린다. 필요하면 다시 만든다 (시트당 수십 ms, 그동안 원본 표시) */
-export function pruneHD(keep = []) {
+/** 맵 전환 시: 남길 원본 이미지(현재 플레이어 시트)를 뺀 HD 판과 GPU 텍스처를 버린다. 필요하면 다시 만든다 (시트당 수십 ms, 그동안 원본 표시) */
+export function pruneHD(keep = [], onRelease) {
   const k = new Set(keep.filter(Boolean));
-  for (const [img, hd] of ready) if (hd && !k.has(img)) { ready.delete(img); hdStats.released = (hdStats.released || 0) + 1; }
+  for (let i = queue.length - 1; i >= 0; i--) if (!k.has(queue[i])) queue.splice(i, 1);
+  for (const [img, hd] of [...ready]) {
+    if (k.has(img)) continue;
+    ready.delete(img);
+    if (!hd) continue;
+    onRelease?.(hd);
+    if (hd instanceof HTMLCanvasElement) { hd.width = 0; hd.height = 0; }
+    hdStats.released = (hdStats.released || 0) + 1;
+  }
 }
 export function hdMemoryMB() { let px = 0; for (const hd of ready.values()) if (hd) px += hd.width * hd.height; return +(px * 4 / 1048576).toFixed(1); }
 /** 프레임 좌표를 HD 시트 좌표로 */

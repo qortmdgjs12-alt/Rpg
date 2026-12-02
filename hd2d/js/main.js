@@ -12,6 +12,8 @@ import { MAPS, REGIONS, toL, toW } from './maps.js';
 import { BUILDERS, animateWorld } from './world.js';
 import { loadEnvironment, setSurfaceQuality, environmentStatus } from './environment.js';
 import { Engine, PRESETS, summarize } from './engine.js';
+import { WorldCache, WORLD_BUDGETS } from './world-cache.js';
+import { AdaptiveQuality } from './adaptive-quality.js';
 import { FX } from './fx.js';
 import { View, CAMERA_PITCHES, HANMA_CANDIDATE_SHEETS, hanmaCandidateAvailable } from './view.js';
 import { UI } from './ui.js';
@@ -34,7 +36,7 @@ const store = {
 };
 
 const App = {
-  worlds: {}, near: null, busy: false, lab: params.get('lab') === '1',
+  near: null, busy: false, lab: params.get('lab') === '1',
   input: { keys: {}, jx: 0, jy: 0, hold: false },
   async boot() {
     if (await staleBuild()) return;
@@ -67,6 +69,9 @@ const App = {
     this.save.job = jobInfo(wantJob)?.playableHere ? wantJob : 'hanma';
     if (params.get('q') && PRESETS[params.get('q')]) this.save.settings.preset = params.get('q');
     this.engine = new Engine(document.getElementById('gl'), document.getElementById('stage'));
+    this.cache = new WorldCache();
+    this.worlds = this.cache.worlds;
+    this.adaptive = new AdaptiveQuality();
     this.fx = new FX(this.engine);
     configureHD({ maxTextureSize: this.engine.renderer.capabilities.maxTextureSize, on: this.save.settings.hdSprites !== false });
     this.view = new View(this.engine, this.fx);
@@ -82,6 +87,24 @@ const App = {
     this.ui = new UI(this);
     this.ui.icons();
     this.ui.bindInput(this.sim);
+    this.engine.onContextLost = () => {
+      this.ui.releaseInput?.();
+      this.cache.resetGraphics(this.world_, [...this.fx.cachedResources(), ...this.view.cachedResources()]);
+      this.ui.toast('그래픽 연결을 복구하고 있어요.', 5000);
+    };
+    this.engine.onContextRestored = () => {
+      this.engine.apply(this.engine.q, Object.values(this.worlds), true);
+      this.adaptive.reset(performance.now());
+      if (this.world_) this.warmWorld(this.world_);
+      this.ui.toast('그래픽 연결을 복구했어요.');
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        this.engine.resetStats();
+        this.adaptive.reset(performance.now());
+        this.last = performance.now();
+      }
+    });
     this.travel = new Travel(this);
     this.view.onStrike = () => this.audio.clang(true);
     this.view.userZoom = Math.max(1.3, Math.min(2, +(params.get('zoom') || this.save.settings.zoom || 1.7)));
@@ -94,17 +117,9 @@ const App = {
       await this.setHanmaLook('candidate', false);
     }
     this.toggleFps(this.save.settings.fps);
-    // 로딩 화면에서 세 지역을 만들고 한 번씩 진입해 셰이더를 컴파일하고, 캐릭터·보스 시트와 이펙트 텍스처를 GPU 에 미리 올린다.
-    // → 첫 지역 이동(약 1.2초 정지)·첫 각성(시트 교체) 때의 순간 프레임 저하 제거
     this.preloadTextures();
-    const ids = ['town', 'smithy', 'ruins'];
     const requestedMap = this.lab ? params.get('map') : this.progress.character.map;
     const start = Object.hasOwn(MAPS, requestedMap) ? requestedMap : 'town';
-    for (const id of ids.filter(i => i !== start)) {
-      await this.go(id, null, true, true); this.engine.render(this.world_.scene);
-      bar.style.width = (72 + ids.indexOf(id) * 4) + '%';
-      await new Promise(r => setTimeout(r, 0));
-    }
     bar.style.width = '85%';
     await this.go(start, this.savedPosition(start), true);
     bar.style.width = '100%';
@@ -182,38 +197,77 @@ const App = {
     }
   },
   preloadTextures() {
-    const r = this.engine.renderer, keys = ['hero', 'hero_t', 'hero.ironblood', 'hero.ironblood_t', 'hero.arca', 'hero.arca_t', 'hero.heukyeong', 'hero.heukyeong_t', 'boss.fenri', 'boss.fenri_enrage', 'wolf'];
-    for (const k of keys) { const o = ASSETS.get(k); if (o && o.img) try { r.initTexture(baseTexture(o.img)); } catch (e) { /* 무시 */ } }
-    for (const t of [TX.crack(), TX.crackGlow(), TX.softDot(), TX.petal(), TX.glow()]) try { r.initTexture(t); } catch (e) { /* 무시 */ }
+    const r = this.engine.renderer, job = this.sim.job.id;
+    const hero = job === 'hanma' ? 'hero' : 'hero.' + job;
+    for (const key of [hero, hero + '_t']) {
+      const { img } = ASSETS.get(key);
+      if (img) {
+        const texture = baseTexture(img);
+        this.cache.pin(texture);
+        r.initTexture(texture);
+      }
+    }
+    for (const texture of [TX.crack(), TX.crackGlow(), TX.softDot(), TX.petal(), TX.glow()]) {
+      this.cache.pin(texture);
+      r.initTexture(texture);
+    }
   },
   getWorld(id) {
-    if (!this.worlds[id]) { this.worlds[id] = BUILDERS[id](); this.engine.applyWorld(this.worlds[id], true); }
-    return this.worlds[id];
+    return this.cache.get(id, () => {
+      const W = BUILDERS[id]();
+      this.engine.applyWorld(W, true);
+      return W;
+    });
+  },
+  trimWorlds() {
+    this.cache.prune(this.world_, WORLD_BUDGETS[this.save.settings.preset] || WORLD_BUDGETS.mid);
+  },
+  warmWorld(W) {
+    if (this.engine.contextLost) return;
+    const { renderer, camera } = this.engine;
+    try {
+      if (!W.warmed) {
+        this.fx.prewarm(W, renderer, camera, this.sim.H.x, this.sim.H.y);
+        this.view.ghost(this.sim.H);
+        W.warmed = true;
+      }
+      renderer.compile(W.scene, camera);
+    } catch (e) { /* Some mobile drivers defer compilation until the first draw. */ }
   },
   async go(id, at, first, warm = false) {
-    if (this.busy) return; this.busy = true;
+    if (this.busy) return;
+    this.busy = true;
     this.ui.cancelAim();
     const paused = this.sim.S.paused;
     this.sim.S.paused = true;
-    if (!first) { await fadeTo(this.ui, 1, .25); }
-    this.travel?.onMap();
-    const M = MAPS[id], W = this.getWorld(id);
-    const [x, y] = at ? toL(at[0], at[1]) : M.start;
-    this.sim.setMap(M, x, y);
-    if (!this.sim.validPosition(x, y)) [this.sim.H.x, this.sim.H.y] = M.start;
-    if (at && at[2]) this.sim.H.dir = at[2];
-    this.sim.clearExit();
-    this.view.setWorld(W, this.sim); this.fx.setScene(W); this.world_ = W;
-    this.ui.clearWorldLabels(); this.ui.mapName(M); this.ui.bossBar(null);
-    if (!warm) { this.travel?.visit(id); this.progress.checkpoint(true); this.persist(); }
-    this.ui.refreshProgress();
-    // 셰이더 예열: 첫 렌더 전 컴파일 (전환 직후 끊김 방지)
-    this.view.update(this.sim, 0, 0); this.view.updateCamera(this.sim, 1 / 60);
-    if (!W.warmed) { W.warmed = true; this.fx.prewarm(W, this.engine.renderer, this.engine.camera, this.sim.H.x, this.sim.H.y); this.view.ghost(this.sim.H); }
-    try { this.engine.renderer.compile(W.scene, this.engine.camera); } catch (e) { /* 일부 드라이버 */ }
-    if (!first) await fadeTo(this.ui, 0, .3); else this.ui.fade(0);
-    this.sim.S.paused = paused; this.busy = false;
-    if (!first) this.ui.banner(M.name, M.sub);
+    try {
+      if (!first) await fadeTo(this.ui, 1, .25);
+      const M = MAPS[id], W = this.getWorld(id);
+      this.travel?.onMap();
+      const [x, y] = at ? toL(at[0], at[1]) : M.start;
+      this.sim.setMap(M, x, y);
+      if (!this.sim.validPosition(x, y)) [this.sim.H.x, this.sim.H.y] = M.start;
+      if (at && at[2]) this.sim.H.dir = at[2];
+      this.sim.clearExit();
+      this.view.setWorld(W, this.sim); this.fx.setScene(W); this.world_ = W;
+      // Detach app-owned actors, particles and fade materials before evicting old regions.
+      this.trimWorlds();
+      this.ui.clearWorldLabels(); this.ui.mapName(M); this.ui.bossBar(null);
+      if (!warm) { this.travel?.visit(id); this.progress.checkpoint(true); this.persist(); }
+      this.ui.refreshProgress();
+      this.view.update(this.sim, 0, 0); this.view.updateCamera(this.sim, 1 / 60);
+      this.warmWorld(W);
+      if (!first) {
+        await fadeTo(this.ui, 0, .3);
+        this.ui.banner(M.name, M.sub);
+      }
+    } finally {
+      this.ui.fade(0);
+      this.sim.S.paused = paused;
+      this.busy = false;
+      this.engine.resetStats();
+      this.adaptive.reset(performance.now());
+    }
   },
   get world() { return this.world_; },
   /** 오프닝 재생 — 게임 상태를 바꾸지 않는다. 끝나면 after() */
@@ -365,10 +419,11 @@ const App = {
   },
   frame(now) {
     requestAnimationFrame(t => this.frame(t));
-    const el = Math.min(.1, (now - this.last) / 1000), ms = now - this.last; this.last = now;
+    const ms = now - this.last, el = Math.max(0, Math.min(.1, ms / 1000));
+    this.last = now;
     const covered = this.intro.active || !!this.intro.titleEl?.isConnected;
     if (this.sim.H) this.audio.music(this.intro.active ? 'intro' : covered || this.ui.pickerOpen ? 'title' : musicFor(this));
-    if (!this.sim.H || this.ui.pickerOpen || covered) return;
+    if (!this.sim.H || this.ui.pickerOpen || covered || this.engine.contextLost) return;
     if (this.autopilot) this.autopilot(el);
     this.sim.S.settings.shake = this.save.settings.shake;
     this.fx.reduced = this.save.settings.reduceFlash;
@@ -386,37 +441,77 @@ const App = {
     this.fx.update(el, this.sim);
     const g = this.engine.grade.uniforms;
     const awake = visibleAwake(this.sim.H), flash = this.fx.flash * (this.fx.reduced ? .22 : 1);
-    const camCfg = this.sim.S.map?.cam || {}; g.uFocus.value = this.view.focusY ?? .5; g.uBand.value = camCfg.dofBand ?? (this.ui.land ? .34 : .26); g.uBlur.value = camCfg.dofBlur ?? .55; g.uAwakeCol.value.set(...jobView(this.sim.job.id).edge); g.uDark.value = this.sim.S.dark; g.uAwake.value += ((awake ? 1 : 0) - g.uAwake.value) * Math.min(1, el * 4); g.uFlash.value = flash * .35;
-    this.engine.bloom.strength = .33 + flash * .9 + (awake ? .1 : 0);
+    const camCfg = this.sim.S.map.cam;
+    g.uFocus.value = this.view.focusY ?? .5;
+    g.uBand.value = camCfg.dofBand ?? (this.ui.land ? .34 : .26);
+    g.uBlur.value = camCfg.dofBlur ?? .55;
+    g.uAwakeCol.value.set(...jobView(this.sim.job.id).edge);
+    g.uDark.value = this.sim.S.dark;
+    g.uAwake.value += ((awake ? 1 : 0) - g.uAwake.value) * Math.min(1, el * 4);
+    g.uFlash.value = flash * .35;
+    this.engine.bloomStrength = .33 + flash * .9 + (awake ? .1 : 0);
     if (W.barrier) W.barrier.material.opacity += ((this.sim.S.gateClosed ? .55 : 0) - W.barrier.material.opacity) * Math.min(1, el * 4);
     if (W.rune) W.rune.mat.opacity = this.sim.S.boss && !this.sim.S.boss.dead ? .9 + Math.sin(t * 6) * .1 : .45;
     this.engine.render(W.scene);
-    this.engine.tick(ms);
+    if (!this.busy && !this.sim.S.paused) this.engine.tick(ms);
     this.ui.tick(this.sim, el);
     if (this.benchRec) this.benchRec.push(ms);
     this.fpsT = (this.fpsT || 0) + el;
     if (this.fpsT > .5) {
       this.fpsT = 0; const st = this.engine.stats(120);
+      this.trimWorlds();
       if (this.save.settings.fps) this.ui.fps(st, this.engine);
       this.autoQuality(st);
     }
   },
-  autoQuality(st) {
-    if (!this.save.settings.auto || !st || this.benchRec) return;
-    this.lowT = st.avgFps < 28 ? (this.lowT || 0) + .5 : 0;
-    if (this.lowT >= 4) {
-      this.lowT = 0; const order = ['high', 'mid', 'low'], cur = this.save.settings.preset, i = order.indexOf(cur);
-      if (cur === 'custom' || i < 0) this.setPreset('mid'); else if (i < 2) this.setPreset(order[i + 1]); else if (this.engine.q.res > .4) this.applyQuality({ res: Math.max(.35, this.engine.q.res - .1) }, 'custom');
-      this.ui.toast(`프레임 저하 → 그래픽 품질 자동 조정 (${this.engine.q.label || '사용자'})`);
+  setAutoQuality(on) {
+    this.save.settings.auto = on;
+    this.resetAutoQuality();
+    this.persist();
+  },
+  resetAutoQuality() {
+    this.adaptive.scale = 1;
+    this.adaptive.reset(performance.now());
+    this.engine.setRenderScale(1);
+    this.updateParticleScale();
+  },
+  updateParticleScale() {
+    for (const W of Object.values(this.worlds)) {
+      for (const p of W.particles) if (p.material.uniforms.uPR) p.material.uniforms.uPR.value = this.engine.pixelRatio;
     }
   },
-  setPreset(k) { this.save.settings.preset = k; this.applyQuality(PRESETS[k], k); },
+  autoQuality(st) {
+    if (!this.save.settings.auto || this.benchRec || this.busy || this.sim.S.paused || document.hidden) return;
+    const target = this.save.settings.preset === 'high' ? 60 : 30;
+    const scale = this.adaptive.sample(st, performance.now(), target);
+    if (scale !== this.engine.renderScale) {
+      this.engine.setRenderScale(scale);
+      this.updateParticleScale();
+    }
+  },
+  setPreset(k) { this.applyQuality(PRESETS[k], k); },
   applyQuality(q, preset) {
+    this.save.settings.preset = preset;
+    this.resetAutoQuality();
     setSurfaceQuality(q);
     this.engine.apply(q, Object.values(this.worlds));
+    this.cache.refresh();
+    this.trimWorlds();
+    this.engine.resetStats();
     this.fx.particleScale = this.engine.q.particles;
-    this.save.settings.preset = preset; if (preset === 'custom') this.save.settings.custom = { ...this.engine.q, label: '사용자' };
+    if (preset === 'custom') this.save.settings.custom = { ...this.engine.q, label: '사용자' };
     this.persist();
+  },
+  performanceStats() {
+    const { renderer, q, renderScale } = this.engine;
+    const cache = this.cache.stats(), post = this.engine.postStats();
+    const ambientParticles = (this.world_?.particles || []).reduce((count, p) =>
+      count + (p.visible ? p.geometry.drawRange.count : 0), 0);
+    return { ...this.engine.stats(120), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
+      ...renderer.info.memory, worlds: cache.worlds, renderTargets: cache.targets + post.count,
+      estimatedBytes: cache.estimatedBytes + post.estimatedBytes,
+      quality: this.save.settings.preset === 'custom' ? '사용자' : q.label, renderScale,
+      particles: this.fx.particleCount + ambientParticles, effects: this.fx.effectCount + (this.sim.S.shots?.length || 0) };
   },
   /** 시야 배율 (근 1.3 · 기본 1.7 · 원 2.0). 데모 설정에만 저장 */
   setZoom(z) {
@@ -435,7 +530,7 @@ const App = {
     if (!this.engine) return;
     this.engine.maxDpr = Math.min(2, scale * (window.devicePixelRatio || 1));
     this.engine.setPixelRatio(); this.engine.resize(W, H);
-    if (this.world_) for (const p of this.world_.particles) if (p.material.uniforms.uPR) p.material.uniforms.uPR.value = this.engine.pixelRatio;
+    this.updateParticleScale();
   },
   /** 성능 측정: 자동 조작(이동·공격·스킬)으로 N초간 프레임 시간을 기록 */
   bench(sec = 15) {
