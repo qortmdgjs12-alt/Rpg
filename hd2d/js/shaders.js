@@ -154,6 +154,13 @@ export function teleMaterial(col = '#ff3a2a') {
   });
 }
 
+// The original golden-angle taps are constant. Emit their offsets once, outside the fragment shader.
+const dofTaps = Array.from({ length: 12 }, (_, i) => {
+  const angle = i * 2.39996, radius = Math.sqrt(i + .5) * 3 / 3.5;
+  const x = (Math.cos(angle) * radius).toFixed(8), y = (Math.sin(angle) * radius).toFixed(8);
+  return `acc += texture2D(tDiffuse, vUv + vec2(${x}, ${y}) * px).rgb;`;
+}).join('\n          ');
+
 /** 마지막 합성 — 틸트 시프트 심도 + 비네트 + 색보정 + 해방 시 검붉은 가장자리 */
 export const GradeShader = {
   name: 'HD2DGrade',
@@ -168,10 +175,9 @@ export const GradeShader = {
       if (uDof > .5) {
         float k = smoothstep(uBand, uBand + .28, abs(vUv.y - uFocus)) * uBlur;
         if (k > .02) {
-          vec2 px = k * 2.6 / uRes; vec3 acc = c.rgb; float wsum = 1.;
-          for (int i = 0; i < 12; i++) { float fi = float(i); float a = fi * 2.39996; float r = sqrt(fi + .5) / 3.5;
-            vec2 o = vec2(cos(a), sin(a)) * r * px * 3.; acc += texture2D(tDiffuse, vUv + o).rgb; wsum += 1.; }
-          c.rgb = mix(c.rgb, acc / wsum, clamp(k * 1.4, 0., 1.));
+          vec2 px = k * 2.6 / uRes; vec3 acc = c.rgb;
+          ${dofTaps}
+          c.rgb = mix(c.rgb, acc / 13., clamp(k * 1.4, 0., 1.));
         }
       }
       float l = dot(c.rgb, vec3(.299, .587, .114));

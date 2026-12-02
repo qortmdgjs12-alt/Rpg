@@ -584,7 +584,7 @@ export class UI {
     el.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { A.setZoom(+b.dataset.z); this.openSettings(); });
     el.querySelectorAll('[data-pitch]').forEach(b => b.onclick = () => { A.setPitch(+b.dataset.pitch); this.openSettings(); });
     $('sFps').onchange = () => { s.fps = $('sFps').checked; A.persist(); A.toggleFps(s.fps); };
-    $('sAuto').onchange = () => { s.auto = $('sAuto').checked; A.persist(); };
+    $('sAuto').onchange = () => A.setAutoQuality($('sAuto').checked);
     $('sSfx').onchange = () => { s.sfx = $('sSfx').checked; A.persist(); };
     // 음량·음소거는 hd2dDemo.v4.sound 에 즉시 저장 (캐릭터 선택 전에도 유지)
     $('sBgm').oninput = () => { $('sBgmV').textContent = $('sBgm').value; A.audio.setPref('bgmVol', +$('sBgm').value / 100); };
@@ -617,6 +617,10 @@ export class UI {
   fps(st, eng) {
     if (!st) return; const q = eng.q, r = eng.renderer.info.render;
     $('fpsBox').innerHTML = `<b class="${st.avgFps < 30 ? 'bad' : st.avgFps < 50 ? 'mid' : 'ok'}">${st.avgFps.toFixed(0)}</b> FPS · 1% ${st.low1Fps.toFixed(0)} · ${st.avgMs.toFixed(1)}ms<br>DC ${r.calls} · ${(r.triangles / 1000).toFixed(0)}k tri · ${esc(this.app.save.settings.preset === 'custom' ? '사용자' : q.label)} ${eng.pixelRatio.toFixed(2)}x`;
+    if (this.app.lab) {
+      const p = this.app.performanceStats();
+      $('fpsBox').innerHTML += `<br>p95 ${st.p95Ms.toFixed(1)} ms · 자동 ${p.renderScale.toFixed(2)}×<br>Geo ${p.geometries} · Tex ${p.textures} · RT ${p.renderTargets} · 월드 ${p.worlds}<br>입자 ${p.particles} · FX ${p.effects} · 월드/RT 추정 ${(p.estimatedBytes / 1048576).toFixed(1)} MiB`;
+    }
   }
   deathScreen(on, fn) {
     $('death').hidden = !on; this.syncOverlay();

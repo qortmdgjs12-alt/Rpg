@@ -18,13 +18,25 @@ const ORIGIN = process.env.ORIGIN || 'http://127.0.0.1:3000';
       return { v451: !!W.v451, models: [...names].sort(), pbr, calls: R.info.render.calls, tris: R.info.render.triangles, occluders: HD2D.view.occlusion.groups.length, env: !!W.scene.environment,
         fallback: HD2D.environment.fallback.filter(f => f.includes('v451') || /rustic|cobblestone_floor|castle_brick|weathered/.test(f)) };
     });
-    // 대장장이 작업 15초 관찰
-    const seen = new Set(); let heatHidden = true, hammerShown = true, strikes = 0;
-    for (let i = 0; i < 60; i++) {
-      const s = await p.evaluate(() => { const n = HD2D.sim.S.npcs[0], W = HD2D.world; return [n.act?.kind || n.st, W.hotIron.visible, W.strikeLight?.intensity || 0]; });
-      seen.add(s[0]); if (s[0] === 'heat' && s[1]) heatHidden = false; if (s[0] === 'hammer' && !s[1]) hammerShown = false; if (s[2] > .3) strikes++;
-      await p.waitForTimeout(250);
-    }
+    // Observe each rendered frame over 15 seconds of game time, even on a slow renderer.
+    await p.evaluate(() => {
+      const { sim, world } = HD2D;
+      const stopAt = sim.S.tGame + 15;
+      const work = window.smithWork = { acts: [], heatHidden: true, hammerShown: true, strikes: 0, done: false };
+      const observe = () => {
+        const npc = sim.S.npcs[0];
+        const act = npc.act?.kind || npc.st;
+        if (!work.acts.includes(act)) work.acts.push(act);
+        if (act === 'heat' && world.hotIron.visible) work.heatHidden = false;
+        if (act === 'hammer' && !world.hotIron.visible) work.hammerShown = false;
+        if (world.strikeLight?.intensity > .3) work.strikes++;
+        work.done = sim.S.tGame >= stopAt;
+        if (!work.done) requestAnimationFrame(observe);
+      };
+      requestAnimationFrame(observe);
+    });
+    await p.waitForFunction(() => window.smithWork.done, null, { timeout: 150000 });
+    const { acts, heatHidden, hammerShown, strikes } = await p.evaluate(() => window.smithWork);
     // 가림: 샹들리에 뒤 → 페이드, 탁 트인 곳 → 복귀
     await p.evaluate(() => { const H = HD2D.sim.H; H.x = .4 / (1 / 34); H.y = -2.9 / (1 / 34 * 1.18); });
     // 소프트웨어 렌더(고품질)는 프레임이 느려 카메라 추적이 늦다 → 고정 대기 대신 상태를 최대 8초 기다린다
@@ -33,7 +45,7 @@ const ORIGIN = process.env.ORIGIN || 'http://127.0.0.1:3000';
     await p.evaluate(() => { const H = HD2D.sim.H; H.x = -.2 / (1 / 34); H.y = 1.5 / (1 / 34 * 1.18); });
     await p.waitForFunction(() => HD2D.view.occlusion.fading === 0, null, { timeout: 8000 }).catch(() => {});
     const clear = await p.evaluate(() => HD2D.view.occlusion.fading);
-    out[q] = { ...r, acts: [...seen], heatHidden, hammerShown, strikes, fade, clear, errs };
+    out[q] = { ...r, acts, heatHidden, hammerShown, strikes, fade, clear, errs };
     await ctx.close();
   }
   await b.close();

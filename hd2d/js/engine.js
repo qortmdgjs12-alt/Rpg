@@ -8,6 +8,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GradeShader } from './shaders.js';
+import { releaseShadow, targetBytes } from './world-cache.js';
 
 export const PRESETS = {
   low: { label: '저사양', res: .5, shadow: 'off', bloom: false, dof: false, reflect: 'off', post: false, particles: .35, lights: 3 },
@@ -27,58 +28,196 @@ export class Engine {
     this.camera = new THREE.PerspectiveCamera(30, 390 / 844, .5, 260);
     this.camera.layers.enable(1);   // 레이어 1 = 반사에서 제외되는 장식(입자·꽃)
     this.size = { w: 390, h: 844 };
-    this.composer = new EffectComposer(r);
-    this.renderPass = new RenderPass(new THREE.Scene(), this.camera);
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(195, 422), .42, .4, .9);
-    this.grade = new ShaderPass(GradeShader);
-    this.output = new OutputPass();
-    this.composer.addPass(this.renderPass); this.composer.addPass(this.bloom); this.composer.addPass(this.grade); this.composer.addPass(this.output);
+    this.grade = { uniforms: THREE.UniformsUtils.clone(GradeShader.uniforms) };
+    this.bloomStrength = .42;
     this.q = { ...PRESETS.mid };
+    this.renderScale = 1;
+    this.renderSerial = 0;
     this.frames = new Float32Array(600); this.fi = 0; this.fcount = 0;
     this.maxDpr = Math.min(2, window.devicePixelRatio || 1);
+    this.contextLost = false;
+    canvas.addEventListener('webglcontextlost', e => {
+      e.preventDefault();
+      this.contextLost = true;
+      this.resetStats();
+      this.releasePost();
+      this.onContextLost?.();
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      this.contextLost = false;
+      r.info.autoReset = false;
+      this.onContextRestored?.();
+    });
   }
-  get pixelRatio() { return Math.max(.4, this.maxDpr * this.q.res); }
-  setPixelRatio() { this.renderer.setPixelRatio(this.pixelRatio); this.composer.setPixelRatio(this.pixelRatio); }
-  apply(q, worlds) {
+
+  get pixelRatio() { return Math.max(.4, this.maxDpr * this.q.res * this.renderScale); }
+  setPixelRatio() {
+    if (this.renderer.getPixelRatio() !== this.pixelRatio) this.renderer.setPixelRatio(this.pixelRatio);
+    if (this.composer) this.composer.setPixelRatio(this.pixelRatio);
+  }
+  setRenderScale(scale) {
+    if (this.renderScale === scale) return;
+    this.renderScale = scale;
+    this.setPixelRatio();
+    this.resize(this.size.w, this.size.h);
+    this.resetStats();
+  }
+  resetStats() { this.fi = this.fcount = 0; }
+
+  preparePost() {
+    if (!this.q.post || this.contextLost) { this.releasePost(); return; }
+    if (!this.composer) {
+      this.composer = new EffectComposer(this.renderer);
+      this.renderPass = new RenderPass(null, this.camera);
+      const { name, vertexShader, fragmentShader } = GradeShader;
+      this.gradePass = new ShaderPass(new THREE.ShaderMaterial({ name, vertexShader, fragmentShader, uniforms: this.grade.uniforms }));
+      this.output = new OutputPass();
+      for (const pass of [this.renderPass, this.gradePass, this.output]) this.composer.addPass(pass);
+    }
+    if (this.q.bloom && !this.bloom) {
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), this.bloomStrength, .4, .9);
+      for (const target of this.bloomTargets()) target.depthBuffer = false;
+      this.composer.insertPass(this.bloom, 1);
+    } else if (!this.q.bloom && this.bloom) {
+      this.composer.removePass(this.bloom);
+      this.releaseBloom();
+    }
+  }
+
+  bloomTargets() {
+    const b = this.bloom;
+    return b ? [b.renderTargetBright, ...b.renderTargetsHorizontal, ...b.renderTargetsVertical] : [];
+  }
+
+  releaseBloom() {
+    if (!this.bloom) return;
+    // The bundled pass disposes blur/composite materials but omits its bright extraction material.
+    this.bloom.materialHighPassFilter.dispose();
+    this.bloom.dispose();
+    this.bloom = null;
+  }
+
+  releasePost() {
+    if (!this.composer) return;
+    this.releaseBloom();
+    this.gradePass.dispose();
+    this.output.dispose();
+    this.composer.dispose();
+    this.composer = this.renderPass = this.bloom = this.gradePass = this.output = null;
+    this.grade.uniforms.tDiffuse.value = null;
+  }
+
+  apply(q, worlds, restored = false) {
     const prevShadow = this.q.shadow;
     this.q = { ...this.q, ...q };
+    this.preparePost();
     this.setPixelRatio();
     this.resize(this.size.w, this.size.h);
     const r = this.renderer;
     const sh = SHADOW_SIZES[this.q.shadow];
-    r.shadowMap.enabled = sh > 0; r.shadowMap.type = this.q.shadow === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
-    this.bloom.enabled = this.q.bloom; this.grade.uniforms.uDof.value = this.q.dof ? 1 : 0;
-    for (const W of worlds) this.applyWorld(W, prevShadow !== this.q.shadow);
+    r.shadowMap.enabled = sh > 0;
+    r.shadowMap.type = this.q.shadow === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+    this.grade.uniforms.uDof.value = this.q.dof ? 1 : 0;
+    for (const W of worlds) this.applyWorld(W, prevShadow !== this.q.shadow, restored);
   }
-  applyWorld(W, shadowChanged) {
+
+  applyReflection(entry, restored) {
+    const { R, fb, prio } = entry;
+    const on = this.q.reflect === 'full' || (this.q.reflect === 'half' && prio <= 1);
+    R.visible = on; fb.visible = !on;
+    if (!R.getRenderTarget) {
+      // A shared surface must not sample the texture while its reflector is writing to it.
+      if (entry.shared) R.layers.set(1);
+      return;
+    }
+    const target = R.getRenderTarget();
+    if (!entry.drawReflection) {
+      entry.drawReflection = R.onBeforeRender;
+      R.onBeforeRender = (renderer, scene, camera, ...args) => {
+        if (camera !== this.camera) return;
+        const now = performance.now();
+        if (now - entry.lastReflection < entry.reflectionInterval - .5) return;
+        const previous = entry.reflectionView;
+        // Reuse a single frame between captures when the camera pose and lens are stable.
+        if (previous && this.renderSerial === previous.frame + 1 &&
+            previous.projection.equals(camera.projectionMatrix) &&
+            previous.position.distanceToSquared(camera.position) < .35 ** 2 &&
+            1 - Math.abs(previous.rotation.dot(camera.quaternion)) < .000018) return;
+        entry.drawReflection.call(R, renderer, scene, camera, ...args);
+        entry.lastReflection = now;
+        const captured = entry.reflectionView ??= {
+          projection: new THREE.Matrix4(), position: new THREE.Vector3(), rotation: new THREE.Quaternion(),
+        };
+        captured.frame = this.renderSerial;
+        captured.projection.copy(camera.projectionMatrix);
+        captured.position.copy(camera.position);
+        captured.rotation.copy(camera.quaternion);
+      };
+    }
+    const size = this.q.reflect === 'full' ? 512 : 256;
+    if (entry.reflectionOn && !on) target.dispose();
+    if (on && (target.width !== size || !entry.reflectionOn || restored)) {
+      target.setSize(size, size);
+      entry.lastReflection = -Infinity;
+      entry.reflectionView = null;
+    }
+    entry.reflectionOn = on;
+    entry.reflectionInterval = this.q.reflect === 'full' ? 1000 / 60 : 1000 / 15;
+  }
+
+  applyWorld(W, shadowChanged, restored = false) {
     const sh = SHADOW_SIZES[this.q.shadow];
-    if (W.moon && sh) { W.moon.castShadow = true; if (W.moon.shadow.mapSize.x !== sh) { W.moon.shadow.mapSize.set(sh, sh); if (W.moon.shadow.map) { W.moon.shadow.map.dispose(); W.moon.shadow.map = null; } } }
-    else if (W.moon) W.moon.castShadow = false;
-    // 점광원 예산 (우선순위 순). 영웅 광원 등 동적 광원은 항상 켜 둔다.
+    if (W.moon) {
+      W.moon.castShadow = sh > 0;
+      if (sh && W.moon.shadow.mapSize.x !== sh) {
+        releaseShadow(W.moon.shadow);
+        W.moon.shadow.mapSize.set(sh, sh);
+      }
+    }
+    if (!sh || restored) W.scene.traverse(o => { if (o.shadow) releaseShadow(o.shadow); });
+    // Existing light placement and intensity are preserved.
     const pts = [...W.points].sort((a, b) => a.userData.prio - b.userData.prio);
     pts.forEach((l, i) => { l.visible = i < this.q.lights || l.userData.always; });
-    for (const { R, fb, prio } of W.reflectors) {
-      const on = this.q.reflect === 'full' || (this.q.reflect === 'half' && prio <= 1); R.visible = on; fb.visible = !on;
-      const s = this.q.reflect === 'full' ? 1 : .5;
-      if (R.getRenderTarget) R.getRenderTarget().setSize(Math.round(512 * s), Math.round(512 * s));   // 공유 수면(분수)은 렌더 타깃이 없다
+    for (const entry of W.reflectors) this.applyReflection(entry, restored);
+    for (const p of W.particles) {
+      const n = Math.round(p.userData.max * this.q.particles);
+      p.geometry.setDrawRange(0, Math.max(4, n));
+      if (p.material.uniforms.uPR) p.material.uniforms.uPR.value = this.pixelRatio;
     }
-    for (const p of W.particles) { const n = Math.round(p.userData.max * this.q.particles); p.geometry.setDrawRange(0, Math.max(4, n)); if (p.material.uniforms.uPR) p.material.uniforms.uPR.value = this.pixelRatio; }
     if (shadowChanged) W.scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
   }
+
   resize(w, h) {
     this.size = { w, h };
-    this.renderer.setSize(w, h, false); this.composer.setSize(w, h);
+    this.renderer.setSize(w, h, false); this.composer?.setSize(w, h);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
-    this.bloom.setSize(Math.round(w * this.pixelRatio / 2), Math.round(h * this.pixelRatio / 2));
+    this.bloom?.setSize(Math.round(w * this.pixelRatio / 2), Math.round(h * this.pixelRatio / 2));
     this.grade.uniforms.uRes.value.set(w * this.pixelRatio, h * this.pixelRatio);
   }
+
+  postStats() {
+    if (!this.composer) return { count: 0, estimatedBytes: 0 };
+    const targets = [this.composer.renderTarget1, this.composer.renderTarget2, ...this.bloomTargets()];
+    return { count: targets.length, estimatedBytes: targets.reduce((sum, t) => sum + targetBytes(t), 0) };
+  }
+
   render(scene) {
+    if (this.contextLost) return;
+    this.renderSerial++;
     this.renderer.info.reset();
-    if (this.q.post) { this.renderPass.scene = scene; this.composer.render(); }
-    else this.renderer.render(scene, this.camera);
+    if (this.composer) {
+      this.renderPass.scene = scene;
+      if (this.bloom) this.bloom.strength = this.bloomStrength;
+      this.composer.render();
+    } else this.renderer.render(scene, this.camera);
   }
   /** 프레임 시간 기록 (ms) */
-  tick(ms) { this.frames[this.fi] = ms; this.fi = (this.fi + 1) % this.frames.length; this.fcount = Math.min(this.frames.length, this.fcount + 1); }
+  tick(ms) {
+    if (!(ms > 0 && Number.isFinite(ms))) return;
+    this.frames[this.fi] = ms;
+    this.fi = (this.fi + 1) % this.frames.length;
+    this.fcount = Math.min(this.frames.length, this.fcount + 1);
+  }
   stats(windowN = 120) {
     const n = Math.min(this.fcount, windowN); if (!n) return null;
     const arr = []; for (let i = 0; i < n; i++) arr.push(this.frames[(this.fi - 1 - i + this.frames.length) % this.frames.length]);
