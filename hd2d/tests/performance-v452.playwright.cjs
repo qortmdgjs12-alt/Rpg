@@ -34,7 +34,7 @@ async function travel(page) {
 
 async function cacheReferences(page) {
   await page.evaluate(async () => {
-    const { WorldCache } = await import('/hd2d/js/world-cache.js?v=4.5.2');
+    const { WorldCache } = await import('/hd2d/js/world-cache.js?v=' + window.HD2D_BUILD);
     const THREE = await import('three');
     const cache = new WorldCache();
     const texture = new THREE.Texture();

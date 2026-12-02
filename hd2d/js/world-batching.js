@@ -25,7 +25,7 @@ export function batchWorldMeshes(W) {
 
   W.scene.traverse(o => {
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.morphTargetInfluences ||
-        skip.has(o) || o.userData.dynamic || o.renderOrder || o.customDepthMaterial || o.customDistanceMaterial) return;
+        skip.has(o) || o.userData.dynamic || o.userData.occluder || o.renderOrder || o.customDepthMaterial || o.customDistanceMaterial) return;
     const m = o.material;
     if (Array.isArray(m) || m.isShaderMaterial || m.transparent || m.vertexColors || o.parent?.isSprite ||
         !o.geometry.attributes.uv || Object.values(o.geometry.attributes).some(a => a.isInterleavedBufferAttribute)) return;
@@ -38,7 +38,7 @@ export function batchWorldMeshes(W) {
     }
   });
 
-  const result = { merged: 0, into: 0, instanced: 0 };
+  const result = { merged: 0, into: 0, instanced: 0, occluderMerged: 0, occluderMeshes: 0 };
   const attach = (replacement, sources) => {
     const source = sources[0];
     replacement.castShadow = source.castShadow;
@@ -65,6 +65,57 @@ export function batchWorldMeshes(W) {
     const geometry = mergeGeometries(geometries);
     for (const g of geometries) g.dispose();
     if (geometry) attach(new THREE.Mesh(geometry, sources[0].material), sources);
+  }
+
+  // v4.5.3: 가림 그룹(건물·나무·기둥 등)은 그룹 안에서만 재질별로 병합한다 → 그룹 단위 페이드 유지, 드로콜 절감
+  const inv = new THREE.Matrix4(), rel = new THREE.Matrix4();
+  for (const root of W.occluders || []) {
+    root.updateMatrixWorld(true);
+    inv.copy(root.matrixWorld).invert();
+    const parts = new Map();
+    let eligible = 0;
+    root.traverse(o => {
+      if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.morphTargetInfluences ||
+          skip.has(o) || o.userData.dynamic || o.renderOrder || o.customDepthMaterial || o.customDistanceMaterial) return;
+      const m = o.material;
+      if (Array.isArray(m) || m.isShaderMaterial || m.transparent || m.vertexColors || o.parent?.isSprite ||
+          !o.geometry.attributes.uv || !o.geometry.attributes.normal ||
+          Object.values(o.geometry.attributes).some(a => a.isInterleavedBufferAttribute)) return;
+      if (o.matrixWorld.determinant() <= 0) return;
+      enqueue(parts, keyOf(o), o);
+      eligible++;
+    });
+    if (eligible < 2) continue;
+    for (const sources of parts.values()) {
+      if (sources.length < 2) continue;
+      const firstLayout = layout(sources[0].geometry);
+      const uniform = sources.every(o => layout(o.geometry) === firstLayout);
+      const geometries = sources.map(o => {
+        const g = uniform
+          ? o.geometry.clone()
+          : (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone());
+        if (!uniform) {
+          for (const attr of Object.keys(g.attributes)) {
+            if (!['position', 'normal', 'uv'].includes(attr)) g.deleteAttribute(attr);
+          }
+        }
+        return g.applyMatrix4(rel.multiplyMatrices(inv, o.matrixWorld));
+      });
+      const geometry = mergeGeometries(geometries, false);
+      for (const g of geometries) g.dispose();
+      if (!geometry) continue;
+      geometry.computeBoundingSphere();
+      const source = sources[0];
+      const merged = new THREE.Mesh(geometry, source.material);
+      merged.castShadow = source.castShadow;
+      merged.receiveShadow = source.receiveShadow;
+      merged.layers.mask = source.layers.mask;
+      merged.userData.occluder = true;
+      for (const o of sources) o.removeFromParent();
+      root.add(merged);
+      result.occluderMerged += sources.length;
+      result.occluderMeshes++;
+    }
   }
   return result;
 }

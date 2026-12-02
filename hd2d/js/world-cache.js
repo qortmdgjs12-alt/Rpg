@@ -86,7 +86,7 @@ export class WorldCache {
     const old = entry.resources;
     const next = new Set([...entry.base, ...entry.materials]);
     const { background, environment } = entry.world.scene;
-    for (const t of [background, environment]) if (t?.isTexture) next.add(t);
+    for (const t of [background, environment, entry.world.envCube]) if (t?.isTexture) next.add(t);
     for (const material of entry.materials) collectTextures(material, next);
     for (const resource of next) if (!old.has(resource)) {
       const ref = this.refs.get(resource);
@@ -110,6 +110,13 @@ export class WorldCache {
     const entry = this.entries.get(id);
     for (const o of entry.instances) o.dispose();
     for (const o of entry.lights) releaseShadow(o.shadow);
+    // Detach world-owned cube envMap from shared GLB materials before disposal so evicted worlds leave no stale pointer.
+    const envCube = entry.world.envCube;
+    if (envCube && this.refs.get(envCube)?.count === 1) {
+      for (const m of entry.materials) {
+        if (m.envMap === envCube) { m.envMap = null; m.needsUpdate = true; }
+      }
+    }
     // Reflector.dispose() also disposes its material, so release that via the reflector only.
     const reflectorMaterials = new Set();
     for (const r of entry.reflectors) { reflectorMaterials.add(r.material); r.dispose(); }
@@ -155,6 +162,21 @@ export class WorldCache {
       }
     }
     return { worlds: this.entries.size, targets, estimatedBytes };
+  }
+
+  breakdown() {
+    let textures = 0, envMaps = 0, geometries = 0, instances = 0, shadows = 0, reflections = 0;
+    for (const [resource, r] of this.refs) {
+      if (resource.isCubeTexture) envMaps += r.bytes;
+      else if (resource.isTexture) textures += r.bytes;
+      else if (resource.isBufferGeometry) geometries += r.bytes;
+    }
+    for (const entry of this.entries.values()) {
+      for (const o of entry.instances) instances += o.instanceMatrix.array.byteLength;
+      for (const o of entry.lights) for (const target of shadowTargets(o.shadow)) shadows += targetBytes(target);
+      for (const r of entry.reflectors) if (r.visible) reflections += targetBytes(r.getRenderTarget());
+    }
+    return { textures, envMaps, geometries, instances, shadows, reflections };
   }
 
   prune(active, budget) {

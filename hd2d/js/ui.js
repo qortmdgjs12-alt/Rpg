@@ -11,6 +11,7 @@ import { jobInfo, JOB_IDS } from './sim.js';
 import { CAMERA_PITCHES, heroFrame } from './view.js';
 import { jobArt, paintBackdrop, paintImage, paintJobImage, paintMenu, paintSkill } from './ui-art.js';
 import { renderProgress } from './progress-ui.js';
+import { configureHD } from './sprite-hd.js';
 import { visibleAwake } from './berserker.js';
 
 const $ = id => document.getElementById(id);
@@ -570,7 +571,7 @@ export class UI {
       <div class="srow chk"><label><input type="checkbox" id="sPost" ${q.post ? 'checked' : ''}> 후처리</label><label><input type="checkbox" id="sBloom" ${q.bloom ? 'checked' : ''}> 빛 번짐</label><label><input type="checkbox" id="sDof" ${q.dof ? 'checked' : ''}> 심도</label></div>
       <div class="srow chk"><label><input type="checkbox" id="sFps" ${s.fps ? 'checked' : ''}> FPS 표시</label><label><input type="checkbox" id="sAuto" ${s.auto ? 'checked' : ''}> 자동 품질</label></div></fieldset>
       <fieldset><legend>기타</legend>
-      <div class="srow chk"><label><input type="checkbox" id="sCutin" ${s.cutin ? 'checked' : ''}> 격투가 컷인</label><label><input type="checkbox" id="sShake" ${s.shake ? 'checked' : ''}> 카메라 진동</label><label><input type="checkbox" id="sReduceFlash" ${s.reduceFlash ? 'checked' : ''}> 섬광 줄이기</label></div>
+      <div class="srow chk"><label><input type="checkbox" id="sCutin" ${s.cutin ? 'checked' : ''}> 격투가 컷인</label><label><input type="checkbox" id="sShake" ${s.shake ? 'checked' : ''}> 카메라 진동</label><label><input type="checkbox" id="sReduceFlash" ${s.reduceFlash ? 'checked' : ''}> 섬광 줄이기</label><label><input type="checkbox" id="sHdSprites" ${s.hdSprites !== false ? 'checked' : ''}> HD 캐릭터 도트</label></div>
       ${A.sim.job.id === 'hanma' ? `<div class="srow"><label for="sHanmaLook">격투가 외형</label>${sel('sHanmaLook', [['legacy', '기존 외형'], ['candidate', '신규 외형']], s.hanmaLook)}</div>` : ''}
       ${A.sim.job.id === 'hanma' && ASSETS.url('hd2d.gwiwang.preview') ? `<details class="gwiPreview"><summary>격투가 신규 외형 미리보기</summary><img src="${ASSETS.url('hd2d.gwiwang.preview')}" width="288" height="192" loading="lazy" alt="귀왕 일반 및 각성 상태의 정면, 후면, 측면 도트"><div class="xs muted">위 일반 · 아래 각성 / 정면 · 후면 · 측면</div><a href="assets/hd2d/gwiwang/approved_design.png" target="_blank" rel="noopener">승인 원화 보기</a></details>` : ''}
       <div class="srow"><button class="btn gold" id="sBench">성능 측정 (15초)</button></div>
@@ -592,6 +593,7 @@ export class UI {
     $('sSfxVol').onchange = () => A.audio.sfx('ui_click');
     $('sMute').onchange = () => A.audio.setPref('mute', $('sMute').checked);
     $('sIntro').onclick = () => { this.closeSettings(); A.replayIntro(); };
+    $('sHdSprites').onchange = () => { s.hdSprites = $('sHdSprites').checked; configureHD({ on: s.hdSprites }); A.persist(); };
     for (const [id, key] of [['sCutin', 'cutin'], ['sShake', 'shake'], ['sReduceFlash', 'reduceFlash']]) {
       $(id).onchange = () => { s[key] = $(id).checked; A.persist(); };
     }

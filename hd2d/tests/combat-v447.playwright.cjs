@@ -105,6 +105,7 @@ const origin = process.env.ORIGIN || 'http://127.0.0.1:3000';
     await touch('touchEnd', ground);
     await touch('touchEnd', pinch);
     assert.equal(await page.evaluate(() => HD2D.sim.H.cd.Q), 0, '핀치 종료 시 주문이 발동하지 않음');
+    await page.evaluate(() => { window.manaFixture.fixed = null; });
     assert.deepEqual(errors, []);
     console.log('HD-2D v4.4.7 mobile: coordinated joystick + non-primary aim, actual equipped mana, independent touch release, pinch cancellation passed');
   } finally { await browser.close(); }

@@ -211,5 +211,7 @@ export const REGIONS = [MOONWOOD, MISTMARSH, IRONMINE, FROSTPASS];
 TOWN.exits.push({ ...rect(-2.1, 12.45, 2.1, 13.4), to: 'regions', at: null, label: '남문 · 사냥터 길' });
 
 // v4.5.1 대장간 카메라: 시야 폭을 줄여 캐릭터를 약 1.7배 크게 (실내 다른 방은 기존 값 유지), 전경 흐림을 조금 강하게
-Object.assign(SMITHY.cam, { lookZ: -1.5, lookY: .5, fov: 32, wide: 7.6, width: 6.2, maxView: 12.5, area: [-6.6, 6.6], areaZ: [-5.6, 7.2], dofBand: .2, dofBlur: .85 });
+// v4.5.2: 줌을 v4.5.1 의 약 0.78배로 넓혀 대장간 전체와 시설이 보이게 하고, 심도는 NPC·시설이 흐려지지 않게 완화 (각도·추적 방식은 그대로)
+SMITHY.spriteEmissive = .16;   // v4.5.2: 화로의 주황·창의 푸른빛이 캐릭터 명암에 드러나도록 자체 발광을 낮춤
+Object.assign(SMITHY.cam, { lookZ: -1.2, lookY: .4, fov: 32, wide: 9.75, width: 7.9, maxView: 16, area: [-6.6, 6.6], areaZ: [-5.6, 7.2], dofBand: .32, dofBlur: .4 });
 export const MAPS = { town: TOWN, smithy: SMITHY, ...INTERIORS, ruins: RUINS, moonwood: MOONWOOD, mistmarsh: MISTMARSH, ironmine: IRONMINE, frostpass: FROSTPASS };

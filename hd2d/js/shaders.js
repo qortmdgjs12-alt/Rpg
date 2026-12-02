@@ -169,6 +169,8 @@ export const GradeShader = {
     uVig: { value: .55 }, uDark: { value: 0 }, uAwake: { value: 0 }, uLift: { value: new THREE.Vector3(.006, .006, .008) }, uSat: { value: 1.04 }, uFlash: { value: 0 }, uFade: { value: 0 }, uAwakeCol: { value: new THREE.Vector3(.45, .03, .02) },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+  // v4.5.2: 마지막 OutputPass(톤 매핑 · sRGB 변환)를 이 패스 끝에 합쳤다 (같은 three 셰이더 청크, 같은 계산).
+  // 전체 화면 렌더 타깃 읽기/쓰기 1회 절약. GRADE_OUTPUT 정의가 없으면 예전처럼 선형 출력. (톤 매핑·색 공간 함수는 three 가 ShaderMaterial 앞에 넣어 준다)
   fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uFocus, uBand, uBlur, uDof, uVig, uDark, uAwake, uSat, uFlash, uFade; uniform vec3 uLift, uAwakeCol; varying vec2 vUv;
     void main(){
       vec4 c = texture2D(tDiffuse, vUv);
@@ -191,5 +193,13 @@ export const GradeShader = {
       c.rgb += vec3(1., .85, .7) * uFlash;
       c.rgb *= 1. - uFade;
       gl_FragColor = c;
+      #ifdef GRADE_OUTPUT
+      #ifdef ACES_FILMIC_TONE_MAPPING
+      gl_FragColor.rgb = ACESFilmicToneMapping( gl_FragColor.rgb );
+      #endif
+      #ifdef SRGB_TRANSFER
+      gl_FragColor = sRGBTransferOETF( gl_FragColor );
+      #endif
+      #endif
     }`,
 };

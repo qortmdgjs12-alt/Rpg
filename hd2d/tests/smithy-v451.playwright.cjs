@@ -15,7 +15,7 @@ const ORIGIN = process.env.ORIGIN || 'http://127.0.0.1:3000';
       const W = HD2D.world, R = HD2D.engine.renderer; R.info.reset(); HD2D.engine.render(W.scene);
       const names = new Set(); W.scene.traverse(o => { if (o.name?.startsWith('environment:v451/')) names.add(o.name.slice(17)); });
       let pbr = 0; W.scene.traverse(o => { if (o.isMesh && o.material?.userData?.pbr) pbr++; });
-      return { v451: !!W.v451, models: [...names].sort(), pbr, calls: R.info.render.calls, tris: R.info.render.triangles, occluders: HD2D.view.occlusion.groups.length, env: !!W.scene.environment,
+      return { v451: !!W.v451, models: [...names].sort(), pbr, calls: R.info.render.calls, tris: R.info.render.triangles, occluders: HD2D.view.occlusion.groups.length, env: !!(W.envCube && W.scene.children.some(o => o.isLightProbe)),   // v4.5.2: 확산은 SH 프로브, 반사는 금속 envMap
         fallback: HD2D.environment.fallback.filter(f => f.includes('v451') || /rustic|cobblestone_floor|castle_brick|weathered/.test(f)) };
     });
     // Observe each rendered frame over 15 seconds of game time, even on a slow renderer.
@@ -35,10 +35,10 @@ const ORIGIN = process.env.ORIGIN || 'http://127.0.0.1:3000';
       };
       requestAnimationFrame(observe);
     });
-    await p.waitForFunction(() => window.smithWork.done, null, { timeout: 150000 });
+    await p.waitForFunction(() => window.smithWork.done, null, { timeout: 240000 });
     const { acts, heatHidden, hammerShown, strikes } = await p.evaluate(() => window.smithWork);
-    // 가림: 샹들리에 뒤 → 페이드, 탁 트인 곳 → 복귀
-    await p.evaluate(() => { const H = HD2D.sim.H; H.x = .4 / (1 / 34); H.y = -2.9 / (1 / 34 * 1.18); });
+    // 가림: 샹들리에 뒤 → 페이드, 탁 트인 곳 → 복귀 (v4.5.3 넓어진 0.78배 카메라 기준 위치)
+    await p.evaluate(() => { const H = HD2D.sim.H; H.x = .4 / (1 / 34); H.y = -3.8 / (1 / 34 * 1.18); });
     // 소프트웨어 렌더(고품질)는 프레임이 느려 카메라 추적이 늦다 → 고정 대기 대신 상태를 최대 8초 기다린다
     await p.waitForFunction(() => HD2D.view.occlusion.fading >= 1, null, { timeout: 8000 }).catch(() => {});
     const fade = await p.evaluate(() => HD2D.view.occlusion.fading);

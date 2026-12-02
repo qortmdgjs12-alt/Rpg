@@ -351,7 +351,7 @@ function shareWater(W, geo, pos, src, opts) {
   const mat = new THREE.ShaderMaterial({ name: 'HD2DWaterShared', uniforms: u, transparent: true, depthWrite: false,
     vertexShader: sh.vertexShader.replace('uniform mat4 textureMatrix;', 'uniform mat4 textureMatrix; uniform mat4 uToMirror;').replace('vUvR = textureMatrix * vec4(position, 1.);', 'vUvR = textureMatrix * uToMirror * vec4(position, 1.);'),
     fragmentShader: sh.fragmentShader });
-  const m = new THREE.Mesh(geo, mat); m.position.copy(pos); m.rotation.x = -Math.PI / 2; m.renderOrder = 2;
+  const m = new THREE.Mesh(geo, mat); m.position.copy(pos); m.rotation.x = -Math.PI / 2; m.renderOrder = 2; m.layers.set(1);
   m.updateMatrixWorld(true); src.updateMatrixWorld(true);
   u.uToMirror.value.copy(src.matrixWorld).invert().multiply(m.matrixWorld);
   const fb = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: opts.fallback || 0x1a2850, roughness: .08, metalness: .7, transparent: true, opacity: .9, depthWrite: false }));
@@ -389,7 +389,7 @@ function lightShafts(W, list, color = 0x8ab0ff, opacity = .07) {
 /** v4.4.4: 캐릭터를 가릴 수 있는 그룹을 등록한다. 정적 배칭에서 빼서 그룹 단위로 페이드할 수 있게 한다 */
 function occluder(W, obj) {
   if (!obj) return obj;
-  obj.traverse(o => { if (o.isMesh) o.userData.dynamic = true; });
+  obj.traverse(o => { if (o.isMesh) o.userData.occluder = true; });
   W.occluders.push(obj);
   return obj;
 }
@@ -643,6 +643,26 @@ function smithyEnvironment() {
   const t = new THREE.CubeTexture([warm, cool, face('#2a2020', '#2a2020'), face('#120c0a', '#120c0a'), dark, warm]);
   t.needsUpdate = true; t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+/** v4.5.2: 큐브맵 → 2차 구면 조화(SH) 조도. three LightProbeGenerator 와 같은 투영(면 픽셀 · 입체각 가중). 픽셀당 텍스처 샘플 없이 같은 확산 주변광 */
+function cubeToProbe(cube, intensity) {
+  const sh = new THREE.SphericalHarmonics3(), coord = new THREE.Vector3(), color = new THREE.Color(), basis = new Array(9).fill(0);
+  let total = 0;
+  cube.image.forEach((canvas, face) => {
+    const n = canvas.width, data = canvas.getContext('2d').getImageData(0, 0, n, n).data, step = 2 / n;
+    for (let i = 0, k = 0; i < n * n; i++, k += 4) {
+      const col = -1 + (i % n + .5) * step, row = 1 - (Math.floor(i / n) + .5) * step;
+      if (face === 0) coord.set(1, row, -col); else if (face === 1) coord.set(-1, row, col); else if (face === 2) coord.set(col, 1, -row);
+      else if (face === 3) coord.set(col, -1, row); else if (face === 4) coord.set(col, row, 1); else coord.set(-col, row, -1);
+      const len = coord.lengthSq(), w = 4 / (Math.sqrt(len) * len); total += w; coord.normalize();
+      color.setRGB(data[k] / 255, data[k + 1] / 255, data[k + 2] / 255, THREE.SRGBColorSpace);
+      THREE.SphericalHarmonics3.getBasisAt(coord, basis);
+      for (let j = 0; j < 9; j++) { sh.coefficients[j].x += basis[j] * color.r * w; sh.coefficients[j].y += basis[j] * color.g * w; sh.coefficients[j].z += basis[j] * color.b * w; }
+    }
+  });
+  const norm = 4 * Math.PI / total;
+  for (const c of sh.coefficients) c.multiplyScalar(norm);
+  return new THREE.LightProbe(sh, intensity);
+}
 function rugTexture() {
   const c = document.createElement('canvas'); c.width = 512; c.height = 352; const g = c.getContext('2d');
   g.fillStyle = '#5a1214'; g.fillRect(0, 0, 512, 352);
@@ -671,7 +691,10 @@ export function buildSmithy() {
   const W = newWorld(SMITHY), sc = W.scene;
   sc.background = new THREE.Color(0x07060a);
   sc.fog = new THREE.FogExp2(0x140c0a, .01);
-  sc.environment = smithyEnvironment(); sc.environmentIntensity = .55;
+  // v4.5.2: 큐브 환경맵을 장면 전체(모든 PBR 픽셀)에 적용하면 저사양 프레임의 약 25% 를 차지했다.
+  // 확산 주변광은 같은 큐브맵에서 계산한 SH 광원 프로브로(텍스처 샘플 없음), 반사(스페큘러)는 금속 재질에만 envMap 으로 준다.
+  const envCube = smithyEnvironment(); W.envCube = envCube; W.envIntensity = .55;
+  sc.add(cubeToProbe(envCube, .55));
   sc.add(new THREE.HemisphereLight(0x4a5a8a, 0x2a1810, .35));
   sc.add(new THREE.AmbientLight(0x2a2230, .3));
   const pb = (parent, w, h, d, mat, x, y, z, tile = 1.6, o = {}) => box(parent, w, h, d, mat, x, y, z, { tile, ...o });
@@ -829,7 +852,10 @@ export function buildSmithy() {
     G.add(mesh(at(boxGeoT(5.0, .45, .45, 1.6), sx * 3.55, .22), P.wall));
     const parts = [at(boxGeoT(5.0, .12, .16, 1.2), sx * 3.55, 1.02)];
     for (let i = 0; i < 6; i++) parts.push(at(boxGeoT(.16, .62, .16, 1), sx * (1.25 + i * .92), .74));
-    G.add(mesh(mergeGeometries(parts.map(g => g.toNonIndexed()), false), P.woodDark));
+    const railParts = parts.map(g => g.toNonIndexed());
+    G.add(mesh(mergeGeometries(railParts, false), P.woodDark));
+    for (const g of parts) g.dispose();
+    for (const g of railParts) g.dispose();
     occluder(W, G);
   }
   for (const sx of [-1, 1]) pb(sc, .3, 1.2, .5, P.woodDark, sx * 1.15, .6, 4.72, 1);   // 문설주
@@ -839,6 +865,15 @@ export function buildSmithy() {
   sc.add(motes); W.particles.push(motes);
   // 담금질 물: 반사 패스 없이 광택 재질만 (모바일 비용 — 반사면은 방 전체를 한 번 더 그린다)
   for (const s of W.waterSpots) { const wm = mesh(new THREE.PlaneGeometry(s.w, s.d), new THREE.MeshStandardMaterial({ color: 0x0c0a0e, roughness: .05, metalness: .6 }), s.x, s.y, s.z, { rx: -Math.PI / 2, cast: false }); sc.add(wm); }
+  // 금속(금속성 ≥ 0.3 또는 금속성 맵) 재질만 큐브 반사를 받는다 (전역 공용 M.* 재질은 제외해 다른 월드 오염 방지)
+  const sharedMats = new Set(Object.values(M));
+  sc.traverse(o => {
+    for (const m of [].concat(o.material || [])) {
+      if (m.isMeshStandardMaterial && !sharedMats.has(m) && (m.metalness >= .3 || m.metalnessMap)) {
+        m.envMap = envCube; m.envMapIntensity = .55; m.needsUpdate = true;
+      }
+    }
+  });
   W.v451 = true;
   return W;
 }

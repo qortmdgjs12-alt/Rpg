@@ -6,7 +6,6 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GradeShader } from './shaders.js';
 import { releaseShadow, targetBytes } from './world-cache.js';
 
@@ -29,6 +28,7 @@ export class Engine {
     this.camera.layers.enable(1);   // 레이어 1 = 반사에서 제외되는 장식(입자·꽃)
     this.size = { w: 390, h: 844 };
     this.grade = { uniforms: THREE.UniformsUtils.clone(GradeShader.uniforms) };
+    this.grade.uniforms.toneMappingExposure = { value: r.toneMappingExposure };
     this.bloomStrength = .42;
     this.q = { ...PRESETS.mid };
     this.renderScale = 1;
@@ -70,9 +70,13 @@ export class Engine {
       this.composer = new EffectComposer(this.renderer);
       this.renderPass = new RenderPass(null, this.camera);
       const { name, vertexShader, fragmentShader } = GradeShader;
-      this.gradePass = new ShaderPass(new THREE.ShaderMaterial({ name, vertexShader, fragmentShader, uniforms: this.grade.uniforms }));
-      this.output = new OutputPass();
-      for (const pass of [this.renderPass, this.gradePass, this.output]) this.composer.addPass(pass);
+      // v4.5.3: 톤 매핑·sRGB 출력은 grade 패스가 직접 한다 (OutputPass 제거 — 전체 화면 패스 1회 절약, 결과 동일)
+      const gradeMat = new THREE.ShaderMaterial({
+        name, vertexShader, fragmentShader, uniforms: this.grade.uniforms,
+        defines: { GRADE_OUTPUT: '', ACES_FILMIC_TONE_MAPPING: '', SRGB_TRANSFER: '' },
+      });
+      this.gradePass = new ShaderPass(gradeMat);
+      for (const pass of [this.renderPass, this.gradePass]) this.composer.addPass(pass);
     }
     if (this.q.bloom && !this.bloom) {
       this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), this.bloomStrength, .4, .9);
@@ -101,9 +105,8 @@ export class Engine {
     if (!this.composer) return;
     this.releaseBloom();
     this.gradePass.dispose();
-    this.output.dispose();
     this.composer.dispose();
-    this.composer = this.renderPass = this.bloom = this.gradePass = this.output = null;
+    this.composer = this.renderPass = this.bloom = this.gradePass = null;
     this.grade.uniforms.tDiffuse.value = null;
   }
 

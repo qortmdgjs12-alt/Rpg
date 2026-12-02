@@ -79,7 +79,7 @@ const origin = process.env.ORIGIN || 'http://127.0.0.1:3000';
       }, { map, preset, off });
       console.log(JSON.stringify(result));
       assert(result.fps > 0 && result.trisMean > 0);
-      if (map === 'smithy') assert.equal(result.dofBand, .2);
+      if (map === 'smithy') assert.equal(result.dofBand, .32);
     }
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
