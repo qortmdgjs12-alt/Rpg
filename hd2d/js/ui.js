@@ -190,6 +190,7 @@ export class UI {
       releaseJoy();
       for (const b of buttons) b.clear();
       attackKeys.clear(); touchAttack = null; updateHold(); IN.keys = {}; IN.jx = IN.jy = 0;
+      pinch = null; this.cancelAim();
     };
     addEventListener('blur', () => this.releaseInput());
     addEventListener('orientationchange', () => this.releaseInput());
@@ -226,13 +227,23 @@ export class UI {
     // v4.4.3 좌측 메뉴: 장비·가방·스킬·퀘스트·설정·캐릭터 선택 사이를 바로 이동
     for (const nav of document.querySelectorAll('[data-nav]')) nav.onclick = () => this.navigate(nav.dataset.nav);
     const gl = $('gl');
-    let aimPointer = null;
-    gl.addEventListener('pointerdown', e => { if (this.aiming && e.isPrimary) aimPointer = e.pointerId; });
-    gl.addEventListener('pointercancel', () => { aimPointer = null; });
-    gl.addEventListener('pointerup', e => {
-      if (this.aiming && e.pointerId === aimPointer) this.castAim(e);
-      aimPointer = null;
+    this.releaseAimPointer = () => {
+      const id = this.aimPointer;
+      this.aimPointer = null;
+      if (id != null && gl.hasPointerCapture(id)) gl.releasePointerCapture(id);
+    };
+    gl.addEventListener('pointerdown', e => {
+      if (!this.aiming || pinch || this.aimPointer != null || e.button !== 0) return;
+      this.aimPointer = e.pointerId; capture(gl, e.pointerId);
     });
+    const cancelGround = e => { if (e.pointerId === this.aimPointer) this.releaseAimPointer(); };
+    document.addEventListener('pointercancel', cancelGround, true);
+    gl.addEventListener('lostpointercapture', cancelGround);
+    document.addEventListener('pointerup', e => {
+      if (e.pointerId !== this.aimPointer) return;
+      this.releaseAimPointer();
+      if (this.aiming && document.elementFromPoint(e.clientX, e.clientY) === gl) this.castAim(e);
+    }, true);
     $('fpsBox').onclick = () => this.openSettings();
     $('porBtn').onclick = () => this.openPicker();
     // 시야 줌: PC 휠 · 모바일 핀치(게임 화면 위 두 손가락, 조이스틱·버튼 제외) · ＋/－ 버튼
@@ -252,13 +263,13 @@ export class UI {
     paintSkill(img, id, key, awake, jobView(id).icon(key, awake));
   }
   toggleAim() {
-    const { S, H } = this.app.sim;
+    const sim = this.app.sim, { S, H } = sim;
     if (S.map.safe) { this.app.press('Q'); return; }
-    if (S.paused || H.dead || H.cd.Q || H.tg < this.job.skills.Q.cost) return;
     if (this.aiming) return this.cancelAim();
+    if (S.paused || H.dead || H.cd.Q || S.lv < (this.job.unlock.Q || 1) || !sim.hasSkillResource('Q')) return;
     this.aiming = true; $('aimHint').hidden = false; $('gl').classList.add('aiming');
   }
-  cancelAim() { this.aiming = false; $('aimHint').hidden = true; $('gl').classList.remove('aiming'); }
+  cancelAim() { this.releaseAimPointer?.(); this.aiming = false; $('aimHint').hidden = true; $('gl').classList.remove('aiming'); }
   castAim(e) {
     const r = $('gl').getBoundingClientRect(), cam = this.app.engine.camera;
     this.aimRay.setFromCamera({ x: (e.clientX - r.left) / r.width * 2 - 1, y: 1 - (e.clientY - r.top) / r.height * 2 }, cam);
@@ -443,9 +454,9 @@ export class UI {
     // 비활성: 안전 지역 · 쓰러짐 · 자원 부족(각성 최소치, 아르카 주문 비용)
     const safe = !!S.map.safe || H.dead > 0;
     const ult = J.id === 'hanma' && !H.T && H.ultCd > 0;
-    $('rTxt').textContent = visibleAwake(H) ? 'ON' : H.action?.key === 'R' ? '강림' : ult ? Math.ceil(H.ultCd) + '초' : S.lv < J.unlock.R ? '잠김' : H.tg < J.awakenMin ? '자원 부족' : '준비';
+    $('rTxt').textContent = visibleAwake(H) ? 'ON' : H.action?.key === 'R' ? '강림' : ult ? Math.ceil(H.ultCd) + '초' : S.lv < J.unlock.R ? '잠김' : !sim.hasSkillResource('R') ? '자원 부족' : '준비';
     for (const [k, id] of [['A', 'bA'], ['Q', 'bQ'], ['W', 'bW'], ['E', 'bE'], ['R', 'bR']]) {
-      const sk = J.skills[k], lack = k === 'R' ? (!H.T && (ult || H.tg < (J.awakenMin || 0) || (J.id === 'hanma' && S.lv < J.unlock.R))) : (sk && sk.cost ? H.tg < sk.cost : false);
+      const lack = !sim.hasSkillResource(k) || (k === 'R' && ult);
       const locked = S.lv < (J.unlock[k] || 1);
       $(id).classList.toggle('off', safe || lack || locked);
       $(id).classList.toggle('locked', locked);
