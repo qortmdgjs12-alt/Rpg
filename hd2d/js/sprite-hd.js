@@ -83,42 +83,83 @@ function thinOutline(px, W, H) {
   }
 }
 
-function canvasOf(img) {
-  const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+function canvasOf(img, sy = 0, sh = null) {
+  const w = img.naturalWidth || img.width, fullH = img.naturalHeight || img.height;
+  const h = sh ?? fullH;
   const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, sy, w, h, 0, 0, w, h);
   return { c, g, w, h };
 }
-function remasterImage(img) {
+function remasterImage(img, sy = 0, sh = null) {
   const t0 = performance.now();
-  const { g, w, h } = canvasOf(img);
+  const { c: src, g, w, h } = canvasOf(img, sy, sh);
   const hd = remasterData(g.getImageData(0, 0, w, h), w, h);
+  src.width = 0; src.height = 0;
   const c = document.createElement('canvas'); c.width = hd.width; c.height = hd.height;
   c.getContext('2d').putImageData(hd, 0, 0);
   hdStats.ms += performance.now() - t0; hdStats.pixels += hd.width * hd.height;
   return c;
 }
-let authoredList = null;   // assets/hd2d/sprites-hd/index.json 의 sheets (없는 파일은 요청하지 않는다 → 404 없음)
-function authoredIndex() {
-  return authoredList ??= fetch('assets/hd2d/sprites-hd/index.json?v=' + encodeURIComponent(window.HD2D_BUILD || ''))
-    .then(r => r.ok ? r.json() : null).then(j => new Set(j?.sheets || [])).catch(() => new Set());
+/** 2× 세로 높이가 maxTexture(4096 등)를 넘는 시트를 프레임 높이(rowH) 배수로 분할해 HD 파트 배열로 재구성한다. */
+function splitRemasterImage(img, rowH = 96) {
+  const h = img.naturalHeight || img.height;
+  const step = Math.max(rowH, Math.floor(maxTexture / SCALE / rowH) * rowH);
+  const parts = [];
+  for (let y0 = 0; y0 < h; y0 += step) {
+    const sh = Math.min(step, h - y0);
+    parts.push({ img: remasterImage(img, y0, sh), y0, y1: y0 + sh });
+  }
+  return { split: true, parts };
 }
-async function authored(img) {   // 손으로 그린 HD 시트 (목록에 있으면 우선)
+let authoredMeta = null;   // assets/hd2d/sprites-hd/index.json 의 sheets / splitSheets (없는 파일은 요청하지 않음 → 404 없음)
+function authoredIndex() {
+  return authoredMeta ??= fetch('assets/hd2d/sprites-hd/index.json?v=' + encodeURIComponent(window.HD2D_BUILD || ''))
+    .then(r => r.ok ? r.json() : null)
+    .then(j => ({ sheets: new Set(j?.sheets || []), splitSheets: j?.splitSheets || {} }))
+    .catch(() => ({ sheets: new Set(), splitSheets: {} }));
+}
+function loadWebp(name) {
+  return new Promise(res => {
+    const i = new Image();
+    i.onload = () => res(i);
+    i.onerror = () => res(null);
+    i.src = 'assets/hd2d/sprites-hd/' + name + '.webp?v=' + encodeURIComponent(window.HD2D_BUILD || '');
+  });
+}
+async function authored(img, w, h) {   // 손으로 그린 HD 시트 (단일 또는 splitSheets 우선)
   const src = img.currentSrc || img.src || '';
   const m = src.match(/assets\/(?:external|hd2d)\/(?:[^?]*\/)?([^/?]+)\.(?:png|webp)/);
-  if (!m || !(await authoredIndex()).has(m[1])) return null;
-  return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'assets/hd2d/sprites-hd/' + m[1] + '.webp?v=' + encodeURIComponent(window.HD2D_BUILD || ''); });
+  if (!m) return null;
+  const meta = await authoredIndex();
+  const splitSpec = meta.splitSheets[m[1]];
+  if (splitSpec && Array.isArray(splitSpec.parts) && Array.isArray(splitSpec.heights) && splitSpec.parts.length === splitSpec.heights.length) {
+    const imgs = await Promise.all(splitSpec.parts.map(loadWebp));
+    let y0 = 0;
+    const parts = [];
+    for (let k = 0; k < imgs.length; k++) {
+      const partImg = imgs[k], sdH = splitSpec.heights[k];
+      if (!partImg || partImg.width !== w * SCALE || partImg.height !== sdH * SCALE || partImg.height > maxTexture) return null;
+      parts.push({ img: partImg, y0, y1: y0 + sdH });
+      y0 += sdH;
+    }
+    return y0 === h ? { split: true, parts } : null;
+  }
+  if (!meta.sheets.has(m[1]) || h * SCALE > maxTexture) return null;
+  const hand = await loadWebp(m[1]);
+  return hand && hand.width === w * SCALE && hand.height === h * SCALE ? hand : null;
 }
 function pump() {
   if (busy || !queue.length) return;
   busy = true;
-  const img = queue.shift();
-  authored(img).then(hand => {
+  const item = queue.shift();
+  const img = item.img, rowH = item.rowH;
+  const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+  authored(img, w, h).then(hand => {
     try {
       if (ready.has(img)) {
-        const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
-        if (hand && hand.width === w * SCALE && hand.height === h * SCALE) ready.set(img, hand);
-        else { ready.set(img, remasterImage(img)); }
+        if (hand) ready.set(img, hand);
+        else if (h * SCALE > maxTexture) ready.set(img, splitRemasterImage(img, rowH));
+        else ready.set(img, remasterImage(img));
         hdStats.sheets++;
       }
     } catch (e) { failed.add(img); ready.delete(img); console.warn('HD sprite remaster failed', e); }
@@ -127,35 +168,63 @@ function pump() {
   });
 }
 
-/** 원본 이미지의 HD 판을 돌려준다. 아직 없으면 예약하고 null (그동안 원본 사용) */
-export function hdImage(img) {
+/** 원본 이미지의 HD 판(단일 이미지/캔버스 또는 { split: true, parts })을 돌려준다. 아직 없으면 예약하고 null (그동안 원본 사용) */
+export function hdImage(img, rowH = 96) {
   if (!enabled || !img || failed.has(img)) return null;
   const hd = ready.get(img);
   if (hd) return hd;
   if (ready.has(img)) return null;
   const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
-  if (!w || !h || w * SCALE > maxTexture || h * SCALE > maxTexture) { failed.add(img); return null; }
+  if (!w || !h || w * SCALE > maxTexture) { failed.add(img); return null; }
+  const stepH = Math.max(1, rowH || 96);
+  if (h * SCALE > maxTexture && stepH * SCALE > maxTexture) { failed.add(img); return null; }
   ready.set(img, null);
   if (w * h <= 128 * 128) {   // 프레임 단위 합성 캔버스(철혈 무기 색 등)는 즉시 처리
     try { ready.set(img, remasterImage(img)); hdStats.frames++; return ready.get(img); } catch (e) { failed.add(img); return null; }
   }
-  queue.push(img); pump();
+  queue.push({ img, rowH: stepH }); pump();
   return null;
 }
-/** 맵 전환 시: 남길 원본 이미지(현재 플레이어 시트)를 뺀 HD 판과 GPU 텍스처를 버린다. 필요하면 다시 만든다 (시트당 수십 ms, 그동안 원본 표시) */
+/** 단일·분할 HD 시트 공통 프레임 해석기. 준비 전이면 null 반환(원본 SD 폴백). */
+export function resolveHD(img, f) {
+  if (!f) return null;
+  const hd = hdImage(img, f.sh || 96);
+  if (!hd) return null;
+  if (!hd.split) return { img: hd, frame: hdFrame(f) };
+  const part = hd.parts.find(p => f.sy >= p.y0 && f.sy + f.sh <= p.y1);
+  if (!part) return null;
+  return { img: part.img, frame: { ...hdFrame(f), sy: (f.sy - part.y0) * SCALE } };
+}
+function releaseHDEntry(hd, onRelease) {
+  if (!hd) return;
+  if (hd.split) {
+    for (const p of hd.parts) releaseHDEntry(p.img, onRelease);
+    return;
+  }
+  onRelease?.(hd);
+  if (hd instanceof HTMLCanvasElement) { hd.width = 0; hd.height = 0; }
+}
+/** 맵 전환 시: 남길 원본 이미지(현재 플레이어 시트)를 뺀 HD 판과 GPU 텍스처를 버린다. 필요하면 다시 만든다 */
 export function pruneHD(keep = [], onRelease) {
   const k = new Set(keep.filter(Boolean));
-  for (let i = queue.length - 1; i >= 0; i--) if (!k.has(queue[i])) queue.splice(i, 1);
+  for (let i = queue.length - 1; i >= 0; i--) if (!k.has(queue[i].img)) queue.splice(i, 1);
   for (const [img, hd] of [...ready]) {
     if (k.has(img)) continue;
     ready.delete(img);
     if (!hd) continue;
-    onRelease?.(hd);
-    if (hd instanceof HTMLCanvasElement) { hd.width = 0; hd.height = 0; }
+    releaseHDEntry(hd, onRelease);
     hdStats.released = (hdStats.released || 0) + 1;
   }
 }
-export function hdMemoryMB() { let px = 0; for (const hd of ready.values()) if (hd) px += hd.width * hd.height; return +(px * 4 / 1048576).toFixed(1); }
+export function hdMemoryMB() {
+  let px = 0;
+  for (const hd of ready.values()) {
+    if (!hd) continue;
+    if (hd.split) { for (const p of hd.parts) px += p.img.width * p.img.height; }
+    else px += hd.width * hd.height;
+  }
+  return +(px * 4 / 1048576).toFixed(1);
+}
 /** 프레임 좌표를 HD 시트 좌표로 */
 export function hdFrame(f, k = SCALE) {
   return { ...f, sx: f.sx * k, sy: f.sy * k, sw: f.sw * k, sh: f.sh * k, px: f.px * k, py: f.py * k, res: (f.res || 1) * k };

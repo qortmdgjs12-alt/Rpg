@@ -1,1 +1,10 @@
-{"note":"손으로 그린 2× HD 시트 목록. 원본 파일 이름(확장자 제외) → 이 폴더의 .webp. HD2D_SPRITE_SPEC.md 3절.","sheets":[]}
+{
+  "note": "손으로 그린 2× HD 시트 목록. 원본 파일 이름(확장자 제외) → 이 폴더의 .webp. HD2D_SPRITE_SPEC.md 3절. splitSheets는 4096px 한도 초과 시트 분할용.",
+  "sheets": [
+    "hero_sheet",
+    "hero_awaken_sheet",
+    "gwiwang_v421_base",
+    "gwiwang_v421_base_awaken"
+  ],
+  "splitSheets": {}
+}
