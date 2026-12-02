@@ -6,7 +6,7 @@
 // 사용: moonshade-viewer.html?view=bridge|heartwood&w=1366&h=768   (엔진/게임 코드와 무관 — 공용 렌더러·카메라를 쓰지 않는다)
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { forestGroundMaterial } from '../js/forest-ground.js';
+import { forestGroundMaterial, softFoliage } from '../js/forest-ground.js';
 const q = new URLSearchParams(location.search), view = q.get('view') || 'bridge', W = +q.get('w') || 1366, H = +q.get('h') || 768;
 const V = { bridge: { cam: [-6, 12, 30], look: [-11.4, 1.5, 6.4], fov: 30, hero: [-11.6, 12.6] }, heartwood: { cam: [-15.5, 5.6, 13.5], look: [-6.6, 6, -8], fov: 44, hero: [-9.4, -3] } }[view];
 const R = '../../assets/hd2d/moonshade-forest/';
@@ -25,7 +25,7 @@ const [kit, terr, lay, extra] = await Promise.all([load('forest-kit-v2.glb'), lo
 const gt = {}; await Promise.all(['grass', 'soil', 'litter', 'gravel', 'path', 'rock'].map(async k => { const t = await tl.loadAsync(R + 'tex/' + k + '_diff.webp'); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; gt[k] = t; }));
 const nor = await tl.loadAsync(R + 'tex/grass_nor.webp'); nor.wrapS = nor.wrapT = THREE.RepeatWrapping;
 let splatFound = false;
-terr.scene.traverse(o => { if (!o.isMesh) return; if (o.geometry.attributes._splat) { splatFound = true; o.material = forestGroundMaterial(gt, { normal: nor }); o.receiveShadow = true; } if (o.material.transparent) { o.material.depthWrite = false; o.renderOrder = 2; } });
+terr.scene.traverse(o => { if (!o.isMesh) return; if (o.material.name === 'MS2_mist') softFoliage(o.material); if (o.geometry.attributes._splat) { splatFound = true; o.material = forestGroundMaterial(gt, { normal: nor }); o.receiveShadow = true; } if (o.material.transparent) { o.material.depthWrite = false; o.renderOrder = 2; } });
 scene.add(terr.scene);
 // 프리팹을 배치 단위로 묶어 InstancedMesh 로 (정점색·알파 마스크 재질을 그대로 사용)
 const prefabs = {}; kit.scene.children.forEach(r => { prefabs[r.name] = r; });
@@ -40,7 +40,7 @@ const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), s3 = new THREE.Vect
 const lamps = [];
 for (const [name, list] of Object.entries(byAsset)) {
   prefabs[name].updateMatrixWorld(true);
-  prefabs[name].traverse(o => { if (!o.isMesh) return; const im = new THREE.InstancedMesh(o.geometry, o.material, list.length); const local = o.matrixWorld;
+  prefabs[name].traverse(o => { if (!o.isMesh) return; if (o.material.name === 'MS2_foliage') softFoliage(o.material); const im = new THREE.InstancedMesh(o.geometry, o.material, list.length); const local = o.matrixWorld;
     if (o.material.transparent) { o.material.depthWrite = false; im.renderOrder = 2; }
     list.forEach((p, i) => { m4.compose(p3.set(...p.position), q4.setFromAxisAngle(up, p.yaw), s3.set(...p.scale)); im.setMatrixAt(i, m4.clone().multiply(local));
       if (o.material.name === 'MS2_glow') { const l = new THREE.PointLight(0xff9a4a, 14, 9, 2); l.position.set(...p.position).add(new THREE.Vector3(0, 1.0, 0)); lamps.push(l); } });

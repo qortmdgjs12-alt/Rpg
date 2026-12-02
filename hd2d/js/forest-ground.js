@@ -37,3 +37,13 @@ export function forestGroundMaterial(tex, { normal = null, normalScale = .7 } = 
   m.customProgramCacheKey = () => 'forest-ground-v2';
   return m;
 }
+
+/** 잎 카드(양면 + 정점 노멀 전이) 재질 패치. three 는 양면 재질의 뒷면에서 노멀을 뒤집는다 — 전이한 부드러운 노멀이 아래를 향해 뒷면이 새까맣게 된다.
+ *  카드는 앞뒤 구분 없이 같은 노멀로 밝혀야 하므로 뒤집기를 끈다(MS2_foliage · MS2_mist 에 적용). */
+export function softFoliage(material) {
+  const prev = material.onBeforeCompile;
+  material.onBeforeCompile = (sh, r) => { prev?.call(material, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\n normal *= faceDirection; nonPerturbedNormal = normal;   // 카드: 뒷면도 앞면과 같은 노멀(뒤집기 되돌림)\n#endif'); };
+  material.customProgramCacheKey = () => 'soft-foliage';
+  material.needsUpdate = true;
+  return material;
+}
