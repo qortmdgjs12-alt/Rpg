@@ -14,6 +14,7 @@ import { HD_MONS } from './monsters.js';
 import { jobView } from './job-views.js';
 import { COMBO, DASH_STAGES, BARRAGE, TIMING, ULT_LEAP, ULT_REVEAL, visibleAwake } from './berserker.js';
 import { SHADOW_TIMES } from './shadow.js';
+import { DynamicCameraRig, resolveCameraProfile } from './dynamic-camera.js';
 
 export const CAMERA_PITCHES = [33, 40, 50];
 
@@ -219,6 +220,7 @@ function npcSource(n) {
 export class View {
   constructor(engine, fx) {
     this.engine = engine; this.fx = fx; this.actors = new Map(); this.npcActors = new Map(); this.camPos = new THREE.Vector3(); this.camLook = new THREE.Vector3(); this.first = true;
+    this.camRig = new DynamicCameraRig(); this.camYaw = 0; this.camDyn = null;
     this.heroLight = new THREE.PointLight(0xff3a1a, 0, 6, 2); this.heroLight.userData.always = true;
     this.fillLight = new THREE.PointLight(0xe6ddd0, 1.0, 4.5, 2); this.fillLight.userData.always = true;   // 캐릭터 가독성용 보조광
     this.ghosts = []; this.userZoom = 1.7; this.bossZoom = .26; this.zoom = 0; this.userPitch = 33; this.pitch = 33;
@@ -268,6 +270,10 @@ export class View {
     this.hero = new SpriteActor(hero.img, { silhouette: '#e8b860', readable: true, blob: .34 }); W.scene.add(this.hero.root);
     this.hammer ??= this.makeHammer();
     this.first = true; this.zoom = 0; this.focusY = .5;
+    this.camRig.setProfile(resolveCameraProfile(W.map));
+    this.camYaw = (W.map.cam?.yaw || 0) * Math.PI / 180;
+    this.camDyn = null;
+    if (sim?.S?.input) sim.S.input.camYaw = this.camYaw;
     for (const n of sim.S.npcs) {
       const src = npcSource(n);
       const sc = npcVisualScale(n, src);
@@ -488,19 +494,23 @@ export class View {
     this.fx.sprite(p.clone().add(new THREE.Vector3(0, .05, 0)), this.fx.burstTex, .57, '#ffd27a', .1);
     this.onStrike?.(p);
   }
-  /** 카메라: 쿼터뷰 추적 + 맵 경계 + 진동 */
+  /** 카메라: 쿼터뷰 + v4.7.0 다이내믹 Zone/Spline 구도 전환 + 맵 경계 + 진동 */
   updateCamera(sim, dt, shakeOn = true) {
     const W = this.W, c = W.map.cam, cam = this.engine.camera, H = sim.H, S = sim.S;
     const a = shakeOn && H.action?.key === 'R' && !H.dead ? H.action : null;
     const ease = 1 - Math.exp(-7.5 * dt);
-    this.pitch = this.first ? this.userPitch : THREE.MathUtils.lerp(this.pitch, this.userPitch, ease);
-    const pitch = this.pitch * Math.PI / 180;
     if (cam.fov !== c.fov) { cam.fov = c.fov; cam.updateProjectionMatrix(); }
     const hp = this.wpos(H.x, H.y);
     // v4.6.1 가로·세로별 디오라마 프레이밍:
     // - 가로(PC 16:9 · 모바일 19.5:9): 16:9 기준 시야 폭 c.wide 로 거리를 통일하고 maxView 도 16:9 기준으로 제한해 울트라와이드에서 위아래가 잘리지 않게 한다.
     // - 세로(모바일 390×844 등): c.width 기준 + 실내 세로 높이 상한(portMaxH)으로 상하 과도한 검은 여백을 막고 좌우 추적 여유를 확보한다.
     const land = cam.aspect > 1, th = Math.tan(cam.fov * Math.PI / 360);
+    const inCombat = !W.map.safe && (!!H.action || H.hurt > 0 || !!(S.boss && !S.boss.dead) || (S.mons || []).some(m => !m.dead && Math.hypot(m.x - H.x, m.y - H.y) < 150));
+    const dyn = this.camRig.update(hp, dt, { snap: this.first, inCombat, land });
+    this.camDyn = dyn;
+    const wantPitch = THREE.MathUtils.clamp(this.userPitch + dyn.pitchOffset, 22, 54);
+    this.pitch = this.first ? wantPitch : THREE.MathUtils.lerp(this.pitch, wantPitch, ease);
+    const pitch = this.pitch * Math.PI / 180;
     const base = c.dist || (land ? (c.wide / 2) / (th * 16 / 9) : (c.width / 2) / (th * cam.aspect));
     let cap = 9;
     if (land) {
@@ -512,32 +522,46 @@ export class View {
     }
     const boss = S.boss && !S.boss.dead ? (land ? (c.bossZoom ?? this.bossZoom) : (c.portBossZoom ?? (c.bossZoom ?? this.bossZoom) * .65)) : 0;
     const cinematic = a ? H.hitDone ? 1 + .12 * (1 - Math.min(1, (H.t - TIMING.R[0]) / .32)) : .91 : 1;
-    const want = Math.min(cap, this.userZoom * (1 + boss) * cinematic);
+    const want = Math.min(cap, this.userZoom * dyn.zoomMul * (1 + boss) * cinematic);
     this.zoom = (this.first || !this.zoom) ? want : this.zoom + (want - this.zoom) * (1 - Math.exp(-3.4 * dt));
     const dist = base * this.zoom;
+    let fxWant = hp.x + dyn.lookX + dyn.leadVecX;
+    let fzWant = hp.z + dyn.lookZ + dyn.leadVecZ;
+    if (dyn.focusWeight > 0) {
+      fxWant = THREE.MathUtils.lerp(fxWant, dyn.focusX, dyn.focusWeight);
+      fzWant = THREE.MathUtils.lerp(fzWant, dyn.focusZ, dyn.focusWeight);
+    }
     let tx, tz;
     const hw = dist * th * cam.aspect * .92, hz = dist * th / Math.sin(pitch) * .55;
     const clampTo = (v, a, h) => { const lo = a[0] + h, hi = a[1] - h; return lo > hi ? (a[0] + a[1]) / 2 : Math.max(lo, Math.min(hi, v)); };
-    tx = c.area ? clampTo(hp.x, c.area, hw) : Math.max(c.minX, Math.min(c.maxX, hp.x));
-    tz = c.areaZ ? clampTo(hp.z, c.areaZ, hz) : Math.max(c.minZ, Math.min(c.maxZ, hp.z));
+    tx = c.area ? clampTo(fxWant, c.area, hw) : Math.max(c.minX, Math.min(c.maxX, fxWant));
+    tz = c.areaZ ? clampTo(fzWant, c.areaZ, hz) : Math.max(c.minZ, Math.min(c.maxZ, fzWant));
     if (W.scene.fog && W.fogBase) W.scene.fog.density = W.fogBase / Math.pow(this.zoom, .8);   // 멀어진 카메라만큼 안개를 옅게
     const lookY = land ? (c.lookY || 0) : (c.portLookY ?? c.lookY ?? 0);
     const lookZ = land ? (c.lookZ ?? .6) : (c.portLookZ ?? c.lookZ ?? .6);
-    const target = new THREE.Vector3(tx, hp.y * .6 + .9 + lookY, tz + lookZ);   // 실내는 뒤쪽 벽이, 세로는 상하 HUD 사이 공간이 읽히도록
+    const target = new THREE.Vector3(tx, hp.y * .6 + .9 + lookY + dyn.lookY, tz + lookZ);   // 실내는 뒤쪽 벽이, 세로는 상하 HUD 사이 공간이 읽히도록
     if (a && !H.hitDone) {
       const landing = this.wpos(a.tx, a.ty);
       target.x = THREE.MathUtils.lerp(tx, landing.x, .34);
       target.z = THREE.MathUtils.lerp(tz, landing.z + .6, .34);
       target.y += this.heroLift * .55;
     }
-    const yaw = (c.yaw || 0) * Math.PI / 180;
+    const yaw = ((c.yaw || 0) + dyn.yaw) * Math.PI / 180;
+    this.camYaw = yaw;
+    if (S.input) S.input.camYaw = yaw;
     const off = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist);
+    off.y += dyn.heightOffset;
     const snap = this.first;
     if (snap) { this.camLook.copy(target); this.first = false; }
     else this.camLook.lerp(target, a ? 1 - Math.exp(-13 * dt) : ease);
     cam.position.copy(this.camLook).add(off);
     if (shakeOn && S.shake > 0) { const k = S.shake * .045; cam.position.x += (Math.random() - .5) * k; cam.position.y += (Math.random() - .5) * k * .7; }
     cam.lookAt(this.camLook); cam.updateMatrixWorld();
+    // v4.7.0 원통형 빌보딩: 카메라가 수평 회전해도 2D HD-2D 스프라이트가 카메라 정면을 자연스럽게 바라보도록 동기화
+    if (this.hero?.root) this.hero.root.rotation.y = yaw;
+    for (const ac of this.actors.values()) ac.root.rotation.y = yaw;
+    for (const nc of this.npcActors.values()) nc.root.rotation.y = yaw;
+    for (const gh of this.ghosts) if (gh?.root) gh.root.rotation.y = yaw;
     // 그림자 카메라를 주인공 주변에 맞춤 (텍셀 단위 스냅으로 떨림 방지)
     if (W.moon && W.moon.isDirectionalLight) {
       const L = W.moon, half = Math.max(19, Math.ceil(dist * th * cam.aspect * 1.25)), sc = L.shadow.camera;
