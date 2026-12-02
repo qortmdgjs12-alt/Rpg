@@ -8,6 +8,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TX from './textures.js';
 import { batchWorldMeshes } from './world-batching.js';
 import { bindSurface, environmentTexture, placeModel, pbrMaterial } from './environment.js';
+import { placeProp, propNode, propAnchor, hotCoalMaterial, smithyMaterials } from './smithy-kit.js';
+import { contactShadows, floorDecals, hotBlade } from './smithy-decals.js';
 import { U, flameMaterial, swayMaterial, WaterReflectorShader, ambientPoints } from './shaders.js';
 import { TOWN, TOWN_LAMPS, TOWN_TREES, TOWN_PROPS, TOWN_PUDDLES, SMITHY, RUINS, RUIN_COLS, INTERIORS, REGIONS } from './maps.js';
 
@@ -679,10 +681,9 @@ function rugTexture() {
 }
 export function buildSmithy() {
   mats();
-  const P = { wall: pbrMaterial('rustic_stone_wall', { color: 0xc8b8a4 }), floor: pbrMaterial('cobblestone_floor_08', { color: 0xb8aca0, normal: 1.2 }),
-    brick: pbrMaterial('castle_brick_02_red', { color: 0xd0a090 }), wood: pbrMaterial('weathered_brown_planks', { color: 0xc8a888 }) };
-  if (!P.wall || !P.floor || !P.brick || !P.wood) return buildSmithyLegacy();
-  P.woodDark = P.wood.clone(); P.woodDark.color.set(0x6a5040);
+  const P = { wall: pbrMaterial('rustic_stone_wall', { color: 0xc8b8a4 }), floor: pbrMaterial('cobblestone_floor_08', { color: 0xb8aca0, normal: 1.2 }) };
+  if (!P.wall || !P.floor || !environmentTexture('wood_beam_diff')) return buildSmithyLegacy();
+  { const L = smithyMaterials(); P.wood = L.wood_furn; P.woodDark = L.wood_beam; }   // v4.6.0: 구조목·가구는 소품과 같은 공용 목재 재질
   P.iron = new THREE.MeshStandardMaterial({ color: 0x5c6068, roughness: .45, metalness: .8 });
   P.steel = new THREE.MeshStandardMaterial({ color: 0xb4bcc8, roughness: .28, metalness: .92 });
   P.brass = new THREE.MeshStandardMaterial({ color: 0xc89a4a, roughness: .35, metalness: .85 });
@@ -715,18 +716,9 @@ export function buildSmithy() {
   for (const z of [-3.9, -2.0]) { const b = pb(sc, 12.4, .34, .34, P.woodDark, 0, 4.35, z, 1.2); occluder(W, b); }
   // ---------- 창문 (왼쪽 벽 · 뒤쪽 벽): 아치 틀 · 격자 · 푸른 유리
   const glass = new THREE.MeshBasicMaterial({ color: new THREE.Color(.42, .58, 1.35), fog: false });
-  const windowAt = (g) => {
-    const shape = new THREE.Shape(); shape.moveTo(-.62, 0); shape.lineTo(-.62, 1.2); shape.absarc(0, 1.2, .62, Math.PI, 0, true); shape.lineTo(.62, 0); shape.lineTo(-.62, 0);
-    const pane = new THREE.Mesh(new THREE.ShapeGeometry(shape, 16), glass); pane.position.z = .02; g.add(pane);
-    const frame = new THREE.Shape(); frame.moveTo(-.8, -.12); frame.lineTo(-.8, 1.2); frame.absarc(0, 1.2, .8, Math.PI, 0, true); frame.lineTo(.8, -.12); frame.lineTo(-.8, -.12); frame.holes.push(shape);
-    g.add(mesh(new THREE.ExtrudeGeometry(frame, { depth: .16, bevelEnabled: false, curveSegments: 16 }), P.woodDark, 0, 0, -.04));
-    for (const x of [-.31, 0, .31]) g.add(mesh(new THREE.BoxGeometry(.04, 1.75, .05), P.iron, x, .9, .06, { cast: false }));
-    for (const y of [.42, .9, 1.38]) g.add(mesh(new THREE.BoxGeometry(1.24, .04, .05), P.iron, 0, y, .06, { cast: false }));
-    g.add(mesh(new THREE.BoxGeometry(1.8, .12, .34), P.wall, 0, -.16, .1));   // 창턱
-    sc.add(g); return g;
-  };
-  const wl = new THREE.Group(); wl.position.set(-5.98, 1.45, -1.0); wl.rotation.y = Math.PI / 2; windowAt(wl);
-  const wb = new THREE.Group(); wb.position.set(2.9, 2.15, -4.58); windowAt(wb);
+  // 창: 두꺼운 목재 틀 · 마름모 납 격자 · 돌 창턱 (Blender 제작), 유리는 발광 재질 유지(푸른 달빛)
+  placeProp(W, sc, 'window_arch', { x: -5.98, y: 1.45, z: -1.0, ry: Math.PI / 2 });
+  placeProp(W, sc, 'window_arch', { x: 2.9, y: 2.15, z: -4.58 });
   // 창 화분 · 꽃 (참고 이미지의 보랏빛 꽃)
   const pot = mesh(new THREE.BoxGeometry(.3, .22, 1.1), P.wood, -5.75, 1.42, -1.0); sc.add(pot);
   const flowerMat = new THREE.MeshLambertMaterial({ color: 0xa47ae0, emissive: 0x201030 });
@@ -736,107 +728,77 @@ export function buildSmithy() {
   lightShafts(W, [[-4.6, 1.5, -1.0, 1.2, 3.6, .7, -.9], [2.9, 2.0, -3.3, 1.1, 3.4, .5, 0]], 0x8ab0ff, .1);
   W.addPoint(0x6a8cff, 5, 7, new THREE.Vector3(2.9, 2.6, -3.6), 3);    // 뒤 창의 푸른 달빛 (오른쪽 선반·갑옷에 차가운 테두리)
   W.addPoint(0x6a8cff, 4, 6, new THREE.Vector3(-4.9, 2.2, -1.0), 3);   // 왼쪽 창
-  // ---------- 석조 화로 (충돌 사각형 -6~-2.55 × -4.6~-2.45 안)
-  const F = new THREE.Group(); F.position.set(-4.3, 0, -3.6); sc.add(F);
-  F.add(mesh(boxGeoT(3.3, .95, 2.05, 1.1), P.brick, 0, .475, .02));
-  F.add(mesh(boxGeoT(3.4, .14, 2.15, 1), P.wall, 0, 1.0, .02));                                  // 화덕 상판
-  for (const sx of [-1, 1]) F.add(mesh(boxGeoT(.55, 2.3, 1.7, 1.1), P.brick, sx * 1.38, 2.2, -.12));  // 양 기둥
-  F.add(mesh(boxGeoT(2.3, 2.3, .35, 1.1), P.brick, 0, 2.2, -.82));                                 // 화실 뒷벽
-  { const outer = new THREE.Shape(); outer.moveTo(-1.65, 0); outer.lineTo(-1.65, .55); outer.absarc(0, .55, 1.65, Math.PI, 0, true); outer.lineTo(1.65, 0); outer.lineTo(-1.65, 0);
-    const inner = new THREE.Path(); inner.moveTo(-1.1, 0); inner.lineTo(-1.1, .55); inner.absarc(0, .55, 1.1, Math.PI, 0, true); inner.lineTo(1.1, 0); inner.lineTo(-1.1, 0); outer.holes.push(inner);
-    const arch = new THREE.ExtrudeGeometry(outer, { depth: .55, bevelEnabled: false, curveSegments: 20 });
-    const uv = arch.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 1.1, uv.getY(i) / 1.1);
-    F.add(mesh(arch, P.brick, 0, 2.2, .45, { rx: 0 }));
-    F.add(mesh(boxGeoT(3.4, .5, 1.95, 1.1), P.brick, 0, 3.9, -.12)); }                           // 아치 위 몸체
-  { const hood = new THREE.CylinderGeometry(.62, 1.35, 1.1, 4, 1, true); hood.rotateY(Math.PI / 4); F.add(mesh(hood, P.brick, 0, 4.7, -.25)); F.add(mesh(boxGeoT(1, 2.2, .95, 1), P.brick, 0, 6.2, -.35)); }
-  F.add(mesh(new THREE.BoxGeometry(3.5, .09, .16), P.iron, 0, 1.12, 1.05));                        // 쇠 테두리
-  const coal = M.coal.clone(); coal.emissiveIntensity = 2.4; W.coalMat = coal;
-  for (let i = 0; i < 34; i++) F.add(mesh(new THREE.IcosahedronGeometry(.1 + Math.random() * .08, 0), coal, (Math.random() - .5) * 1.9, 1.12 + Math.random() * .08, -.35 + (Math.random() - .5) * .8, { cast: false }));
-  const glowPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.8), new THREE.MeshBasicMaterial({ map: TX.glow(), color: new THREE.Color(1.6, .6, .2), transparent: true, opacity: .26, blending: THREE.AdditiveBlending, depthWrite: false }));
-  glowPlane.position.set(0, 1.9, -.6); glowPlane.renderOrder = 6; F.add(glowPlane);
-  // 화로 옆 도구 (CC0 집게·망치)
-  placeModel(F, 'v451/pliers', { x: -1.72, y: 1.55, z: .8, scale: 2.2, ry: .3, align: false });
-  placeModel(F, 'v451/cross_pein_hammer', { x: 1.75, y: 1.45, z: .82, scale: 2.4, ry: -.2, align: false });
-  W.anchors.forge = new THREE.Vector3(-4.3, 1.3, -3.8);
-  fire(W, -4.3, 1.15, -3.75, .95, { power: 13, dist: 10, prio: 1, embers: 60, i: 1.9, light: 0xffa050 });
-  fire(W, -4.95, 1.15, -3.9, .5, { power: 0, prio: 9, embers: 0, i: 1.6 }); fire(W, -3.65, 1.15, -3.55, .46, { power: 0, prio: 9, embers: 0, i: 1.6 });
+  // ---------- 화로 (Blender 제작: 내화벽돌 화덕 · 돌 아치 재받이 · 리벳 쇠 후드 · 숯 더미) — 충돌 사각형 -6~-2.55 × -4.6~-2.45
+  const FX = -4.15, FZ = -3.55;
+  W.coalMat = hotCoalMaterial();
+  placeProp(W, sc, 'forge', { x: FX, z: FZ });
+  W.anchors.forge = new THREE.Vector3(FX, 1.5, FZ + .05);
+  fire(W, FX, 1.38, FZ - .05, .85, { power: 13, dist: 10, prio: 1, embers: 60, i: 1.9, light: 0xffa050 });
+  fire(W, FX - .6, 1.36, FZ - .1, .42, { power: 0, prio: 9, embers: 0, i: 1.6 }); fire(W, FX + .55, 1.36, FZ + .05, .4, { power: 0, prio: 9, embers: 0, i: 1.6 });
   const spot = new THREE.SpotLight(0xffb070, 22, 20, 1.15, .6, 1.6); spot.position.set(-4.1, 2.1, -2.7); spot.target.position.set(-.6, 0, .4);
   spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -.0006; spot.shadow.normalBias = .025; spot.shadow.radius = 3; spot.shadow.camera.near = .4; spot.shadow.camera.far = 20;
   sc.add(spot, spot.target); W.moon = spot; W.forgeSpot = spot; W.spotBase = 22;
-  // 풀무 · 석탄 더미 · 담금질 수조 (기존 모델/위치 유지)
-  if (!placeModel(sc, 'smithy_props', { node: 'bellows', x: -2.2, z: -3.95, w: .88, d: .9 })) pb(sc, .9, .5, .9, P.wood, -2.2, .25, -3.95);
-  for (let i = 0; i < 26; i++) sc.add(mesh(new THREE.IcosahedronGeometry(.09 + Math.random() * .09, 0), M.coal, -2.35 + (Math.random() - .5) * 1.0, .08 + Math.random() * .22, -3.0 + (Math.random() - .5) * .6, { cast: false }));
-  if (!placeModel(sc, 'smithy_props', { node: 'quench_tub', x: -5.1, z: -.35, w: 1.2, d: 1.8, h: .72 })) pb(sc, 1.2, .7, 1.8, P.wood, -5.1, .35, -.35);
-  W.waterSpots.push({ x: -5.1, z: -.35, w: 1.0, d: 1.6, y: .66 });
+  // 풀무(가죽 주름 · 레버 · 쇠 관) · 담금질 수조(쇠테 목재)
+  const bel = placeProp(W, sc, 'bellows', { x: -2.0, z: -3.85, dynamicNodes: ['bellows_body'] });
+  W.bellows = propNode(bel, 'bellows_body');
+  const tub = placeProp(W, sc, 'quench_tub', { x: -5.1, z: -.35 });
+  W.waterSpots.push({ x: -5.1, z: -.35, w: 1.0, d: 1.52, y: .69 });
   placeModel(sc, 'v451/wooden_bucket_01', { x: -4.3, z: .85, scale: 1.25 });
-  // ---------- 모루 (기존 모델) + 나무 받침
-  const anv = placeModel(sc, 'smithy_props', { node: 'anvil', anchor: 'anvil_top', x: -.82, z: -1.3, w: 1.05, d: .58, h: 1.42 });
-  if (!anv) { const AN = new THREE.Group(); AN.position.set(-.82, 0, -1.3); sc.add(AN); AN.add(mesh(new THREE.CylinderGeometry(.42, .5, .55, 10), P.woodDark, 0, .27, 0)); anvil(AN, 0, .55, 0, 1); }
-  W.anchors.anvil = anv?.getObjectByName('anvil_top')?.getWorldPosition(new THREE.Vector3()) || new THREE.Vector3(-.82, 1.42, -1.3);
-  { const p = W.anchors.anvil; const hotMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, .8, .26) });
-    const hot = mesh(new THREE.BoxGeometry(.4, .05, .1), hotMat, p.x, p.y + .03, p.z, { cast: false }); sc.add(hot); W.hotIron = hot;
+  // ---------- 모루 + 통나무 받침 (Blender 제작). 윗판 중심(anvil_top)이 대장장이 망치질 기준점
+  const anv = placeProp(W, sc, 'anvil_set', { x: -.88, z: -1.3 });
+  W.anchors.anvil = propAnchor(anv, 'anvil_top') || new THREE.Vector3(-.88, 1.41, -1.3);
+  { const p = W.anchors.anvil; const hotMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, .8, .26), vertexColors: true });
+    const hot = mesh(hotBlade(), hotMat, p.x, p.y + .012, p.z, { cast: false }); sc.add(hot); W.hotIron = hot;   // 달궈지는 검날(칼끝이 가장 뜨겁다)
     W.strikeLight = W.addPoint(0xffb060, 0, 2.6, new THREE.Vector3(p.x, p.y + .35, p.z - .1), 4); W.strikeLight.userData.base = 0; }
-  // ---------- 오른쪽 벽 무기 진열대 (충돌 4.55~6 × -4.2~1.6)
-  const R = new THREE.Group(); R.position.set(5.55, 0, -1.3); sc.add(R);
-  R.add(mesh(boxGeoT(.12, 2.6, 5.3, 1.2), P.woodDark, .3, 1.5, 0));
-  for (const y of [.35, 1.05, 2.45]) R.add(mesh(boxGeoT(.5, .1, 5.3, 1.2), P.wood, .05, y, 0));
-  for (const z of [-2.6, -.9, .9, 2.6]) R.add(mesh(boxGeoT(.14, 2.75, .14, 1), P.woodDark, .12, 1.37, z));
-  const weapons = [['wooden_handle_saber', 1.55], ['antique_estoc', 1.05], ['ornate_war_hammer', 1.9], ['wooden_axe', 2.1], ['sledgehammer_01', 1.35], ['hatchet', 3.0], ['wooden_handle_saber', 1.55], ['antique_estoc', 1.05]];
-  weapons.forEach(([id, s], i) => {
-    const z = -2.25 + i * .64, w = placeModel(R, 'v451/' + id, { x: -.02, y: id === 'sledgehammer_01' ? 1.05 : id === 'kite_shield' ? 1.6 : .42, z, scale: s, ry: -Math.PI / 2, align: false });
-    if (w) { w.rotation.z = (i % 2 ? .06 : -.05); }
+  // ---------- 오른쪽 벽 무기 진열대 (충돌 4.55~6 × -4.2~1.6): 바닥 거치대 · 대표 검(붉은 천) · 방패 3 · 도끼 통
+  placeProp(W, sc, 'weapon_wall', { x: 5.55, z: -1.3 });
+  // 기존 CC0 무기(Poly Haven)를 낮은 선반에 눕혀 올려 종류·높이·각도를 늘린다
+  [['ornate_war_hammer', 1.9, -.78, .0], ['antique_estoc', 1.05, -.12, -.05], ['sledgehammer_01', 1.35, .22, .03], ['hatchet', 3.0, .55, -.04]].forEach(([id, sc_, z, rz]) => {
+    const w = placeModel(sc, 'v451/' + id, { x: 5.55 + .08, y: .42, z: -1.3 + z, scale: sc_, ry: -Math.PI / 2, align: false }); if (w) w.rotation.z = rz;
   });
-  for (const [z, ry] of [[-1.5, -Math.PI / 2], [.6, -Math.PI / 2]]) placeModel(R, 'v451/kite_shield', { x: .2, y: 3.05, z, scale: .95, ry, align: false });
   placeModel(sc, 'v451/wooden_lantern_01', { x: 5.72, y: 2.75, z: -.35, scale: 1.0, ry: -Math.PI / 2, align: true });
   W.addPoint(0xffa860, 4.5, 6, new THREE.Vector3(5.1, 3.0, -.35), 3);   // 진열대 벽등 — 무기·방패가 읽히도록
-  // ---------- 뒤쪽 선반 (충돌 1.3~4.4 × -4.6~-3.55) · 갑옷 거치대
-  for (const x of [2.0, 3.45]) { const sh = placeModel(sc, 'v451/wooden_display_shelves_01', { x, z: -4.15, scale: 1.3, ry: Math.PI / 2 }); }
-  // 선반 위 물건: 쇠·놋 주괴, 작은 상자, 병
-  const jar = new THREE.MeshStandardMaterial({ color: 0x3e5a4c, roughness: .22, metalness: .15 });
-  for (const [x0, lv] of [[1.45, 0], [2.9, 0], [1.45, 1], [2.9, 1], [1.45, 2], [2.9, 2]]) {
-    const y = [.62, 1.18, 1.72][lv], kind = (x0 > 2 ? 1 : 0) + lv;
-    for (let i = 0; i < 4; i++) {
-      const x = x0 + .18 + i * .28;
-      if (kind % 3 === 0) sc.add(mesh(new THREE.BoxGeometry(.22, .07, .12), i % 2 ? P.steel : P.brass, x, y + .04, -4.05 + (i % 2) * .08, { ry: i * .3 }));
-      else if (kind % 3 === 1) sc.add(mesh(new THREE.CylinderGeometry(.06, .07, .2, 8), jar, x, y + .1, -4.05));
-      else if (i < 2) sc.add(mesh(new THREE.BoxGeometry(.3, .22, .28), P.wood, x + i * .1, y + .11, -4.05));
-    }
-  }
-  placeModel(sc, 'v451/wooden_lantern_01', { x: 3.9, y: 1.45, z: -4.1, scale: 1.2, align: true });
-  placeModel(sc, 'v451/wooden_crate_02', { x: 4.95, z: -3.75, scale: 1.05, ry: Math.PI / 2 });
-  { // 판금 갑옷 거치대 (세부 형상): 나무 십자 받침 + 흉갑 · 견갑 · 투구 · 건틀릿
-    const A = new THREE.Group(); A.position.set(.6, 0, -3.85); sc.add(A);
-    A.add(mesh(new THREE.CylinderGeometry(.3, .36, .1, 12), P.woodDark, 0, .05, 0)); A.add(mesh(new THREE.CylinderGeometry(.045, .045, 1.6, 6), P.woodDark, 0, .85, 0));
-    A.add(mesh(new THREE.BoxGeometry(1.05, .06, .06), P.woodDark, 0, 1.68, 0));
-    const torso = new THREE.LatheGeometry([[0, 0], [.27, .02], [.33, .25], [.36, .5], [.34, .68], [.2, .78], [0, .8]].map(([x, y]) => new THREE.Vector2(x, y)), 18);
-    const t = mesh(torso, P.steel, 0, .98, 0); t.scale.set(1, 1, .72); A.add(t);
-    A.add(mesh(new THREE.TorusGeometry(.3, .03, 6, 18), P.brass, 0, 1.02, 0, { rx: Math.PI / 2 }));
-    for (const sx of [-1, 1]) { const pa = mesh(new THREE.SphereGeometry(.2, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), P.steel, sx * .38, 1.68, 0); pa.scale.set(1.1, .8, 1); A.add(pa);
-      A.add(mesh(new THREE.CylinderGeometry(.09, .1, .5, 10), P.steel, sx * .44, 1.32, 0, { rz: sx * .12 })); }
-    const helm = mesh(new THREE.SphereGeometry(.2, 14, 10), P.steel, 0, 2.0, 0); helm.scale.set(1, 1.12, 1.05); A.add(helm);
-    A.add(mesh(new THREE.BoxGeometry(.3, .035, .05), P.iron, 0, 2.0, .2));
-    const plume = mesh(new THREE.ConeGeometry(.06, .4, 6), new THREE.MeshStandardMaterial({ color: 0x8a1a18, roughness: .9 }), 0, 2.32, -.02, { rx: -.5 }); A.add(plume);
-    A.add(mesh(new THREE.PlaneGeometry(.7, .9), P.cloth, 0, 1.35, -.1));
-  }
+  // ---------- 뒤쪽 선반 2(내용물 다름, 충돌 1.3~4.4 × -4.6~-3.55) · 갑옷 거치대 2(완성 / 수리 중)
+  placeProp(W, sc, 'shelf_a', { x: 2.05, z: -4.32 }); placeProp(W, sc, 'shelf_b', { x: 3.6, z: -4.32 });
+  placeProp(W, sc, 'armor_a', { x: .62, z: -3.9 }); placeProp(W, sc, 'armor_b', { x: -.68, z: -3.95, ry: .25 });
+  placeProp(W, sc, 'crate_open', { x: 5.05, z: -3.7, ry: .15 });
+
   // ---------- 작업대 (충돌 1.9~4.1 × 1.75~3.0) · 소품
-  placeModel(sc, 'v451/woodentable_03', { x: 3, z: 2.38, scale: 1.65 });
-  const top = .83 * 1.65;
-  const benchHammer = placeModel(sc, 'v451/cross_pein_hammer', { x: 2.4, y: top + .03, z: 2.3, scale: 2.2, align: false });
-  if (benchHammer) benchHammer.rotation.set(Math.PI / 2, 0, 1.2);
-  const benchTongs = placeModel(sc, 'v451/pliers', { x: 3.1, y: top + .03, z: 2.55, scale: 2.2, align: false });
-  if (benchTongs) benchTongs.rotation.set(Math.PI / 2, 0, .4);
-  { const paper = mesh(new THREE.PlaneGeometry(.5, .36), new THREE.MeshStandardMaterial({ color: 0xd8c8a0, roughness: 1 }), 3.3, top + .012, 2.3, { rx: -Math.PI / 2, cast: false }); paper.rotation.z = .2; sc.add(paper);
-    for (let i = 0; i < 3; i++) sc.add(mesh(new THREE.BoxGeometry(.32, .07, .24), new THREE.MeshStandardMaterial({ color: [0x2a3a6a, 0x6a2a24, 0x3a4a2a][i], roughness: .8 }), 2.0 + i * .02, top + .04 + i * .07, 2.55, { ry: i * .2 }));
-    const mug = mesh(new THREE.CylinderGeometry(.08, .075, .17, 12), P.iron, 3.8, top + .09, 2.6); sc.add(mug);
-    sc.add(mesh(new THREE.TorusGeometry(.05, .015, 6, 10), P.iron, 3.89, top + .09, 2.6, { ry: Math.PI / 2 })); }
-  placeModel(sc, 'v451/wooden_lantern_01', { x: 3.75, y: top, z: 2.15, scale: 1.0, align: true });
-  fire(W, 3.75, top + .18, 2.15, .14, { power: 5, dist: 5.5, prio: 3, embers: 0, glow: 0xffc070 });
+  placeProp(W, sc, 'workbench', { x: 3, z: 2.38 });
+  const top = 1.3;
+  const gs = placeProp(W, sc, 'grindstone', { x: 1.2, z: 2.6, ry: -.62, dynamicNodes: ['grind_wheel'] });
+  W.grindWheel = propNode(gs, 'grind_wheel');
+  placeModel(sc, 'v451/wooden_lantern_01', { x: 4.0, y: top, z: 2.0, scale: 1.0, align: true });
+  fire(W, 4.0, top + .18, 2.0, .14, { power: 5, dist: 5.5, prio: 3, embers: 0, glow: 0xffc070 });
   placeModel(sc, 'v451/wooden_stool_01', { x: 2.2, z: 3.35, scale: 1.4, ry: .4 });
+  // ---------- 주문 카운터 (충돌 1.35~3.85 × -1.75~-.85) · 대기 벤치 · 장작·숯 · 벽 장식 · 바닥 소품
+  placeProp(W, sc, 'counter', { x: 2.6, z: -1.3 });
+  placeModel(sc, 'v451/wooden_lantern_01', { x: 1.75, y: 1.47, z: -1.2, scale: 1.0, align: true });
+  fire(W, 1.75, 1.65, -1.2, .14, { power: 0, prio: 9, embers: 0, glow: 0xffc070 });
+  placeProp(W, sc, 'bench_wait', { x: 5.6, z: 2.45, ry: Math.PI / 2 });
+  placeProp(W, sc, 'crate_closed', { x: 4.4, z: 3.95, ry: .2 }); placeProp(W, sc, 'crate_small', { x: 4.55, y: .62, z: 3.9, ry: -.3 });
+  placeProp(W, sc, 'firewood', { x: -5.42, z: 1.95, ry: Math.PI / 2 });
+  placeProp(W, sc, 'charcoal_group', { x: -4.45, z: 1.55, ry: .3 });
+  placeProp(W, sc, 'pelt', { x: -3.6, z: 1.3, ry: -.5 });
+  placeProp(W, sc, 'coal_scuttle', { x: -3.0, z: -2.3 });
+  placeProp(W, sc, 'iron_bundle', { x: -5.75, z: -2.35, ry: .4 });
+  placeProp(W, sc, 'scrap_pile', { x: -.55, z: -.7, ry: .5 }); placeProp(W, sc, 'ingot_pile', { x: -1.75, z: -.55, ry: .3 });
+  placeProp(W, sc, 'sign_smithy', { x: .02, y: 3.35, z: -4.54 });
+  placeProp(W, sc, 'tool_board', { x: -1.75, y: 2.45, z: -4.55 });
+  placeProp(W, sc, 'herbs', { x: 1.4, y: 3.3, z: -4.5 });
+  placeProp(W, sc, 'banner_moon', { x: -5.9, y: 3.6, z: 1.15, ry: Math.PI / 2 });
+  placeProp(W, sc, 'post_brace', { x: 1.14, y: 3.15, z: -4.42 }); placeProp(W, sc, 'post_brace', { x: 4.6, y: 3.15, z: -4.42, ry: Math.PI });
+  // ---------- 접지감: 접촉 그림자(합쳐서 2메시) + 사용 흔적 데칼(저사양 숨김)
+  contactShadows(W, [[FX, FZ, 3.9, 2.7], [-.88, -1.3, 1.6, 1.15], [-5.1, -.35, 1.5, 2.1], [-2.0, -3.85, 1.5, .95], [3.0, 2.38, 2.9, 1.5], [1.2, 2.6, 1.4, 1.2, -.62],
+    [2.6, -1.3, 3.0, 1.2], [2.05, -4.32, 1.8, .9], [3.6, -4.32, 1.8, .9], [.62, -3.9, 1.0, 1.0], [-.68, -3.95, 1.0, 1.0], [5.5, -1.3, 1.4, 5.7], [-5.0, 3.4, 1.1, 1.1], [-4.2, 3.7, 1.1, 1.1],
+    [5.0, 3.6, 1.1, 1.1], [5.6, 2.45, .8, 1.9], [5.05, -3.7, 1.2, 1.0], [4.4, 3.95, 1.1, .9], [-5.4, 1.95, 1.3, 1.5], [-4.45, 1.55, 1.2, .9, 0, true], [-3.6, 1.3, 2.0, 1.1, -.5, true]]);
+  floorDecals(W, [{ kind: 'soot', x: FX, z: -2.1, w: 3.6, d: 1.5 }, { kind: 'scale', x: -.88, z: -1.05, w: 2.4, d: 1.7, ry: .2 }, { kind: 'dust', x: 3.0, z: 3.0, w: 2.8, d: 1.1 },
+    { kind: 'scale', x: -2.3, z: -3.0, w: 1.6, d: 1.0 }, { kind: 'dust', x: -4.8, z: 2.0, w: 1.6, d: 2.0, ry: 1.57 }]);
   // ---------- 카펫 (중앙 앞)
   const rug = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.3), new THREE.MeshStandardMaterial({ map: rugTexture(), roughness: .95, normalMap: P.wood.normalMap, normalScale: new THREE.Vector2(.15, .15) }));
-  rug.rotation.x = -Math.PI / 2; rug.position.set(.4, .045, 1.55); rug.receiveShadow = true; sc.add(rug);
+  rug.rotation.x = -Math.PI / 2; rug.position.set(-.25, .045, 1.55); rug.receiveShadow = true; sc.add(rug);
   // ---------- 통 · 상자 (기존 충돌 위치)
-  for (const [x, z, s] of [[-5.0, 3.4, 1.05], [-4.2, 3.7, .95], [5.0, 3.6, 1.05]]) placeModel(sc, 'v451/wine_barrel_01', { x, z, scale: s, ry: x * 1.7 });
+  placeProp(W, sc, 'barrel_water', { x: -5.0, z: 3.4 }); placeProp(W, sc, 'barrel_coal', { x: -4.2, z: 3.7, ry: 1 }); placeProp(W, sc, 'barrel_lid', { x: 5.0, z: 3.6, ry: .5 });
   // ---------- 샹들리에 · 벽등
   const ch = placeModel(sc, 'v451/lantern_chandelier_01', { x: .4, y: 4.5, z: -.9, scale: 1.6, align: false });
   if (ch) occluder(W, ch);
@@ -870,7 +832,7 @@ export function buildSmithy() {
   sc.traverse(o => {
     for (const m of [].concat(o.material || [])) {
       if (m.isMeshStandardMaterial && !sharedMats.has(m) && (m.metalness >= .3 || m.metalnessMap)) {
-        m.envMap = envCube; m.envMapIntensity = .55; m.needsUpdate = true;
+        m.envMap = envCube; m.envMapIntensity = m.userData.envI ?? .55; m.needsUpdate = true;
       }
     }
   });
@@ -1073,6 +1035,15 @@ export function animateWorld(W, t, dt, focus) {
   }
   if (W.forgeSpot) { const n = Math.sin(t * 11) * .5 + Math.sin(t * 6.7) * .5; W.forgeSpot.intensity = W.spotBase * (1 + n * .12); }
   if (W.coalMat) W.coalMat.emissiveIntensity = (W.coalBoost ?? 2) + Math.sin(t * 2.3) * .5;   // v4.5.1: 대장장이가 데울 때 coalBoost ↑
+  if (W.bellows) {   // v4.6.0: 대장장이가 데울수록 풀무가 빠르고 깊게 펌프질한다
+    const heat = Math.min(1, Math.max(0, ((W.coalBoost ?? 2) - 2.1) / 1.1));
+    W.bellowsPh = (W.bellowsPh || 0) + dt * (1.6 + 3.4 * heat);
+    W.bellows.scale.y = 1 - (.035 + .11 * heat) * (.5 + .5 * Math.sin(W.bellowsPh));
+  }
+  if (W.grindWheel) {   // 숫돌 바퀴: 대장장이가 날을 살필 때(inspect) 돌고, 멈추면 관성으로 서서히 선다
+    W.grindSpin = (W.grindSpin || 0) + ((W.smithAct === 'inspect' ? 5 : 0) - (W.grindSpin || 0)) * (1 - Math.exp(-dt * 1.6));
+    W.grindWheel.rotation.x += (W.grindSpin || 0) * dt;
+  }
   for (const f of W.flags) { const p = f.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) + .45; p.setZ(i, Math.sin(t * 5 + x * 6) * .08 * x); } p.needsUpdate = true; }
   for (const s of W.shafts) s.material.opacity = (s.userData.o ??= s.material.opacity) * (.8 + .2 * Math.sin(t * .6 + s.position.x));
   if (W.follow && focus) for (const p of W.follow) p.material.uniforms.uCenter.value.copy(focus);

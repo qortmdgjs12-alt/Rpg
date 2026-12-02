@@ -441,7 +441,7 @@ export class View {
     W.ironHeat ??= .8;
     if (act === 'heat') W.ironHeat = Math.min(1, W.ironHeat + dt * .6);
     else W.ironHeat = Math.max(.15, W.ironHeat - dt * (act === 'hammer' ? .09 : .03));
-    const h = W.ironHeat;
+    const h = W.ironHeat; W.smithAct = act;
     W.hotIron.visible = act !== 'heat';
     W.hotIron.material.color.setRGB(.35 + 2.0 * h, .08 + .9 * h * h, .05 + .28 * h * h);
     W.coalBoost = (W.coalBoost ?? 2) + ((act === 'heat' ? 3.2 : 2.1) - (W.coalBoost ?? 2)) * Math.min(1, dt * 3);
