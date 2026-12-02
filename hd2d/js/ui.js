@@ -13,6 +13,7 @@ import { jobArt, paintBackdrop, paintImage, paintJobImage, paintMenu, paintSkill
 import { renderProgress } from './progress-ui.js';
 import { configureHD } from './sprite-hd.js';
 import { visibleAwake } from './berserker.js';
+import { readViewport, syncWrapToViewport, syncResponsiveClasses, joyMaxRadius, renderFpsBox, bindFpsBoxActions } from './mobile-ux.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -66,19 +67,21 @@ export class UI {
   }
   /** 실제 보이는 영역(px). iOS Safari·인앱 브라우저는 회전 직후 innerWidth/Height 가 늦게 바뀌므로 visualViewport 를 우선한다 */
   viewportSize() {
-    const vv = window.visualViewport, de = document.documentElement;
-    let w = vv && vv.width, h = vv && vv.height;
-    if (!w || !h) { w = window.innerWidth || de.clientWidth; h = window.innerHeight || de.clientHeight; }
-    return [Math.max(1, Math.round(w)), Math.max(1, Math.round(h))];
+    const vp = readViewport();
+    this._vp = vp;
+    return [vp.w, vp.h];
   }
   /** 회전·주소창 변화 감지: resize · orientationchange · visualViewport · screen.orientation + 0.4초 폴링(이벤트를 안 주는 인앱 브라우저 대비) */
   watchViewport() {
     const go = () => { if (this._fitRaf) return; this._fitRaf = requestAnimationFrame(() => { this._fitRaf = 0; this.fit(); }); };
-    const burst = () => { go(); for (const ms of [80, 250, 500, 900]) setTimeout(go, ms); };   // iOS 회전 애니메이션 동안 값이 여러 번 바뀜
+    const burst = () => { go(); for (const ms of [50, 150, 350, 700, 1100]) setTimeout(go, ms); };   // iOS 회전 애니메이션 및 인앱 툴바 리플로우 대응
     addEventListener('resize', go); addEventListener('orientationchange', burst); addEventListener('pageshow', burst); addEventListener('focus', go);
     if (window.visualViewport) { visualViewport.addEventListener('resize', go); visualViewport.addEventListener('scroll', go); }
     if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', burst);
-    setInterval(() => { const [w, h] = this.viewportSize(); if (w !== this._vw || h !== this._vh) go(); }, 400);
+    setInterval(() => {
+      const vp = readViewport();
+      if (vp.w !== this._vw || vp.h !== this._vh || vp.ox !== this._vox || vp.oy !== this._voy) go();
+    }, 400);
     this.fit();
   }
   /** 안전 영역(노치·홈 인디케이터) px — env() 를 측정용 요소로 읽는다 */
@@ -91,18 +94,18 @@ export class UI {
   /** 실제 뷰포트 비율로 논리 스테이지를 다시 만든다 (세로 고정 390×844 를 확대하지 않음).
       세로: 폭 390 기준 / 가로: 높이 430 기준, 폭 = 430 × 화면비 → 16:9 이면 764×430, 19.5:9 이면 932×430. 남는 여백 없이 뷰포트 전체를 채운다. */
   fit() {
-    const [iw, ih] = this.viewportSize(), land = iw > ih;
-    this._vw = iw; this._vh = ih;
+    const vp = readViewport(), iw = vp.w, ih = vp.h, land = iw > ih;
+    this._vp = vp; this._vw = iw; this._vh = ih; this._vox = vp.ox; this._voy = vp.oy;
     let W, H;
     if (land) { H = LAND_H; W = Math.round(H * iw / ih); }
     else { W = PORTRAIT.w; H = Math.round(W * ih / iw); if (H > 980) { W = Math.round(W * H / 980); H = 980; } }
     const s = Math.min(iw / W, ih / H);
     this.stage.style.setProperty('--ui-scale', s);
-    const wrap = $('wrap'); Object.assign(wrap.style, { width: iw + 'px', height: ih + 'px' });
+    const rotated = this.land !== undefined && land !== this.land;
+    syncWrapToViewport($('wrap'), vp, rotated);
     const sa = this.safeArea();
     for (const [k, v] of [['--sl', sa.l], ['--sr', sa.r], ['--st', sa.t], ['--sb', sa.b]]) this.stage.style.setProperty(k, (v / s).toFixed(1) + 'px');
     const changed = W !== this.W || H !== this.H || Math.abs(s - (this.scale || 0)) > 1e-4 || land !== this.land;
-    const rotated = this.land !== undefined && land !== this.land;
     this.W = W; this.H = H; this.scale = s; this.land = land;
     Object.assign(this.stage.style, { width: W + 'px', height: H + 'px', left: ((iw - W * s) / 2) + 'px', top: ((ih - H * s) / 2) + 'px', transform: `scale(${s})` });
     if (rotated) this.releaseInput?.();   // 회전 직후 남은 이동 입력 제거
@@ -110,6 +113,7 @@ export class UI {
     this.stage.classList.toggle('hud-compact', W - (sa.l + sa.r) / s < 875);
     this.stage.classList.toggle('picker-wide', iw - sa.l - sa.r >= 1050);
     document.body.classList.toggle('port', !land);
+    syncResponsiveClasses(document.body, vp, land);
     if (this.pickState && this.pickerOpen) paintBackdrop($('pickBackdrop'), this.pickState.id);
     if (changed && this.app.onResize) this.app.onResize(W, H, s, land);
   }
@@ -122,7 +126,7 @@ export class UI {
     // v4.4.6 모바일 입력 복구: 손가락 수(e.touches)를 따로 추적해 pointerup 이 빠져도 입력이 남지 않게 한다
     this.touches = 0;
     const capture = (el, id) => { try { el.setPointerCapture(id); } catch (e) { /* iOS·인앱 브라우저에서 실패해도 문서 단위 해제가 처리 */ } };
-    const moveJoy = ([x, y]) => { let dx = x - J[0], dy = y - J[1]; const d = Math.hypot(dx, dy), m = 40; if (d > m) { dx *= m / d; dy *= m / d; } IN.jx = dx / m; IN.jy = dy / m; $('knob').style.transform = `translate(${dx}px,${dy}px)`; };
+    const moveJoy = ([x, y]) => { let dx = x - J[0], dy = y - J[1]; const d = Math.hypot(dx, dy), m = joyMaxRadius($('joy'), $('knob')); if (d > m) { dx *= m / d; dy *= m / d; } IN.jx = dx / m; IN.jy = dy / m; $('knob').style.transform = `translate(${dx}px,${dy}px)`; };
     const z = $('joyZone'); let joyId = null;
     z.addEventListener('pointerdown', e => {
       const r = $('joy').getBoundingClientRect(), sr = st.getBoundingClientRect(), s = sr.width / this.W;
@@ -245,7 +249,7 @@ export class UI {
       this.releaseAimPointer();
       if (this.aiming && document.elementFromPoint(e.clientX, e.clientY) === gl) this.castAim(e);
     }, true);
-    $('fpsBox').onclick = () => this.openSettings();
+    bindFpsBoxActions($('fpsBox'), this.app);
     $('porBtn').onclick = () => this.openPicker();
     // 시야 줌: PC 휠 · 모바일 핀치(게임 화면 위 두 손가락, 조이스틱·버튼 제외) · ＋/－ 버튼
     const A = this.app;
@@ -567,7 +571,7 @@ export class UI {
       <div class="srow"><span>그림자 품질</span>${sel('sSh', [['off', '끄기'], ['low', '낮음 512'], ['mid', '중간 1024'], ['high', '높음 2048']], q.shadow)}</div>
       <div class="srow"><span>수면 반사</span>${sel('sRef', [['off', '끄기'], ['half', '절반'], ['full', '전체']], q.reflect)}</div>
       <div class="srow chk"><label><input type="checkbox" id="sPost" ${q.post ? 'checked' : ''}> 후처리</label><label><input type="checkbox" id="sBloom" ${q.bloom ? 'checked' : ''}> 빛 번짐</label><label><input type="checkbox" id="sDof" ${q.dof ? 'checked' : ''}> 심도</label></div>
-      <div class="srow chk"><label><input type="checkbox" id="sFps" ${s.fps ? 'checked' : ''}> FPS 표시</label><label><input type="checkbox" id="sAuto" ${s.auto ? 'checked' : ''}> 자동 품질</label></div></fieldset>
+      <div class="srow chk"><label><input type="checkbox" id="sFps" ${s.fps ? 'checked' : ''}> FPS 표시</label><label><input type="checkbox" id="sFpsDetail" ${s.fpsDetail ? 'checked' : ''}> 상세 디버그 정보</label><label><input type="checkbox" id="sAuto" ${s.auto ? 'checked' : ''}> 자동 품질</label></div></fieldset>
       <fieldset><legend>기타</legend>
       <div class="srow chk"><label><input type="checkbox" id="sCutin" ${s.cutin ? 'checked' : ''}> 격투가 컷인</label><label><input type="checkbox" id="sShake" ${s.shake ? 'checked' : ''}> 카메라 진동</label><label><input type="checkbox" id="sReduceFlash" ${s.reduceFlash ? 'checked' : ''}> 섬광 줄이기</label><label><input type="checkbox" id="sHdSprites" ${s.hdSprites !== false ? 'checked' : ''}> HD 캐릭터 도트</label></div>
       ${A.sim.job.id === 'hanma' ? `<div class="srow"><label for="sHanmaLook">격투가 외형</label>${sel('sHanmaLook', [['legacy', '기존 외형'], ['candidate', '신규 외형']], s.hanmaLook)}</div>` : ''}
@@ -582,7 +586,12 @@ export class UI {
     ['sSh', 'sRef', 'sPost', 'sBloom', 'sDof'].forEach(id => $(id).onchange = upd);
     el.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { A.setZoom(+b.dataset.z); this.openSettings(); });
     el.querySelectorAll('[data-pitch]').forEach(b => b.onclick = () => { A.setPitch(+b.dataset.pitch); this.openSettings(); });
-    $('sFps').onchange = () => { s.fps = $('sFps').checked; A.persist(); A.toggleFps(s.fps); };
+    $('sFps').onchange = () => { s.fps = $('sFps').checked; if (!s.fps) { s.fpsDetail = false; $('sFpsDetail').checked = false; } A.persist(); A.toggleFps(s.fps); };
+    $('sFpsDetail').onchange = () => {
+      s.fpsDetail = $('sFpsDetail').checked;
+      if (s.fpsDetail && !s.fps) { s.fps = true; $('sFps').checked = true; A.toggleFps(true); }
+      else { A.persist(); if (s.fps) this.fps(A.engine.stats(120), A.engine); }
+    };
     $('sAuto').onchange = () => A.setAutoQuality($('sAuto').checked);
     $('sSfx').onchange = () => { s.sfx = $('sSfx').checked; A.persist(); };
     // 음량·음소거는 hd2dDemo.v4.sound 에 즉시 저장 (캐릭터 선택 전에도 유지)
@@ -615,12 +624,7 @@ export class UI {
   }
   closeSettings() { $('settings').hidden = true; this.syncOverlay(); if (!this.dlg && !this.progressPanel && $('picker').hidden) this.app.sim.S.paused = false; }
   fps(st, eng) {
-    if (!st) return; const q = eng.q, r = eng.renderer.info.render;
-    $('fpsBox').innerHTML = `<b class="${st.avgFps < 30 ? 'bad' : st.avgFps < 50 ? 'mid' : 'ok'}">${st.avgFps.toFixed(0)}</b> FPS · 1% ${st.low1Fps.toFixed(0)} · ${st.avgMs.toFixed(1)}ms<br>DC ${r.calls} · ${(r.triangles / 1000).toFixed(0)}k tri · ${esc(this.app.save.settings.preset === 'custom' ? '사용자' : q.label)} ${eng.pixelRatio.toFixed(2)}x`;
-    if (this.app.lab) {
-      const p = this.app.performanceStats();
-      $('fpsBox').innerHTML += `<br>p95 ${st.p95Ms.toFixed(1)} ms · 자동 ${p.renderScale.toFixed(2)}×<br>Geo ${p.geometries} · Tex ${p.textures} · RT ${p.renderTargets} · 월드 ${p.worlds}<br>입자 ${p.particles} · FX ${p.effects} · 월드/RT 추정 ${(p.estimatedBytes / 1048576).toFixed(1)} MiB`;
-    }
+    renderFpsBox($('fpsBox'), st, eng, this.app);
   }
   deathScreen(on, fn) {
     $('death').hidden = !on; this.syncOverlay();
