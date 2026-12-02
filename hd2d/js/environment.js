@@ -7,6 +7,13 @@ const modelIds = [
   'tree_moon_a', 'tree_moon_b', 'tree_moon_c', 'terrace_stairs', 'props_town',
   'smithy_shell', 'smithy_forge', 'smithy_props', 'ruins_set',
 ];
+const villageModels = [
+  'timber_house', 'smithy_exterior', 'general_store', 'moon_inn', 'stone_arch',
+  'timber_fence', 'timber_steps', 'flowerbed', 'alder_tree', 'hedgerow',
+  'streetlamp', 'barrel', 'crate', 'hanging_sign',
+];
+export const villageModelId = name => 'moonlit/' + name;
+export const hasVillageKit = () => villageModels.every(name => hasModel(villageModelId(name)));
 const surfaces = ['cobble', 'stone_wall', 'roof_tile_blue', 'wood_plank', 'flagstone_ruin'];
 // v4.5.1 대장간: Poly Haven CC0 모델·PBR 재질 (assets/hd2d/v451/CREDITS.md)
 // v4.6.0: 화로·모루·작업대·선반·통·상자를 Blender 소품으로 바꿔, 더는 쓰지 않는 v4.5.1 모델/PBR(벽돌·판자)은 불러오지 않는다
@@ -53,8 +60,14 @@ export function loadEnvironment() {
         const color = spec.pbrMetallicRoughness?.baseColorTexture;
         const texture = color && parser.json.textures[color.index];
         const source = texture?.extensions?.EXT_texture_webp?.source ?? texture?.source;
-        const file = parser.json.images?.[source]?.uri;
-        const key = JSON.stringify([spec, file]);
+        const image = parser.json.images?.[source];
+        // The village kit embeds the same named palette across independent GLBs.
+        // Texture indices are local to each GLB, so they do not identify a swatch.
+        const key = id.startsWith('moonlit/')
+          ? JSON.stringify(['moonlit', { ...spec, pbrMetallicRoughness: {
+              ...spec.pbrMetallicRoughness, baseColorTexture: color && { ...color, index: 0 },
+            } }, image?.name])
+          : JSON.stringify([spec, image?.uri]);
         if (materials.has(key)) {
           const cached = materials.get(key);
           if (m !== cached) m.dispose();
@@ -74,6 +87,7 @@ export function loadEnvironment() {
   };
   loading = Promise.all([
     ...modelIds.map(id => loadModel(id)),   // map 이 (id, index) 를 넘기면 index 가 file 인자가 되어 로딩이 실패한다
+    ...villageModels.map(name => loadModel(villageModelId(name), 'assets/hd2d/moonlit-village/models/' + name + '.glb')),
     ...surfaces.flatMap(id => ['albedo', 'normal', 'orm'].map(s => loadTexture(id + '_' + s, s))),
     loadTexture('flower_moon', '', true), loadTexture('petal', '', true),
     ...v451Models.map(id => loadModel('v451/' + id, 'assets/hd2d/v451/models/' + id + '.glb')),

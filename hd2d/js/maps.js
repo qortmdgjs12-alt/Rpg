@@ -22,20 +22,78 @@ const TOWN_BLD = {
   chief: { cx: 13.6, cz: 6.6, w: 4.6, d: 5, h: 3.4, door: 'west', name: '촌장의 집', npc: 'chief' },
 };
 const doorPos = b => b.door === 'front' ? [b.cx, b.cz + b.d / 2] : b.door === 'east' ? [b.cx + b.w / 2, b.cz] : [b.cx - b.w / 2, b.cz];
-const townColliders = () => {
+const quarterTurn = Math.PI / 2;
+const home = { model: 'timber_house', w: 4.2, d: 3.45, doorX: -.56 };
+const facing = { front: 0, east: quarterTurn, west: -quarterTurn };
+const facadeAtDoor = (id, spec, scale, solids = []) => {
+  const b = TOWN_BLD[id], [doorX, doorZ] = doorPos(b), ry = facing[b.door];
+  // Native GLB door face, including the timber door's offset from the wall.
+  const x = spec.doorX * scale, z = (spec.d / 2 + .20) * scale;
+  return { ...spec, id, x: doorX - x * Math.cos(ry) - z * Math.sin(ry),
+    z: doorZ + x * Math.sin(ry) - z * Math.cos(ry), scale, ry, solids };
+};
+export const TOWN_FACADES = [
+  facadeAtDoor('smith', { model: 'smithy_exterior', w: 4.95, d: 3.75, doorX: -.95 }, 1.13,
+    [[-.41, 3, .24, .24], [2.09, 3, .24, .24], [.84, 2.14, 1.48, .53]]),
+  facadeAtDoor('shop', { model: 'general_store', w: 5.2, d: 3.55, doorX: -1.45 }, 1.01,
+    [[-.43, 2.895, .24, .24], [2.20, 2.895, .24, .24], [.88, 2.06, 1.63, .56]]),
+  facadeAtDoor('alch', home, 1.06),
+  facadeAtDoor('chief', home, 1.06),
+  { ...home, x: -10.2, z: -13.45, y: 1.2, scale: .91, ry: 0 },
+  { ...home, x: 9.6, z: -13.4, y: 1.2, scale: 1, ry: 0 },
+  { model: 'moon_inn', x: 9.9, z: 3.15, w: 5.6, d: 4.05, scale: .87, ry: -quarterTurn },
+];
+export const TOWN_GARDENS = [
+  { x: -3.48, z: 4.1, w: 2.28, d: 1.12, h: .25, ry: -.40 },
+  { x: 3.48, z: 4.1, w: 2.28, d: 1.12, h: .25, ry: .40 },
+  { x: -4.65, z: -4.52, w: 2.35, d: 1.28, h: .34, ry: .32 },
+  { x: 4.65, z: -4.52, w: 2.35, d: 1.28, h: .34, ry: -.32 },
+  { x: -7.8, z: 10.75, w: 3.38, d: 1.45, h: .42, ry: -.12, hedge: true },
+  { x: 7.8, z: 10.75, w: 3.38, d: 1.45, h: .42, ry: .12, hedge: true },
+];
+export const TOWN_FENCES = [[-5.3, -9.55], [5.3, -9.55], [-8.22, -9.55], [8.22, -9.55]];
+export const TOWN_INN_SIGN = { x: 7.65, z: 5.55, w: .48, d: .44, ry: .24 };
+export const TOWN_ARCHES = [
+  { x: 0, z: 12.84, ry: 0 },
+  { x: 17, z: .50, ry: -quarterTurn },
+];
+
+function townFootprint({ x, z, ry = 0, scale = 1 }, [dx, dz, w, d]) {
+  const c = Math.cos(ry), s = Math.sin(ry);
+  const cx = x + (dx * c + dz * s) * scale, cz = z + (dz * c - dx * s) * scale;
+  const rx = (w * Math.abs(c) + d * Math.abs(s)) * scale / 2;
+  const rz = (w * Math.abs(s) + d * Math.abs(c)) * scale / 2;
+  return rect(cx - rx, cz - rz, cx + rx, cz + rz);
+}
+const townColliders = detailed => {
   const c = [];
-  for (const b of Object.values(TOWN_BLD)) c.push(rect(b.cx - b.w / 2 - .1, b.cz - b.d / 2 - .1, b.cx + b.w / 2 + .1, b.cz + b.d / 2 + .05));
+  for (const [id, b] of Object.entries(TOWN_BLD)) {
+    if (!detailed || id === 'guild') c.push(rect(b.cx - b.w / 2 - .1, b.cz - b.d / 2 - .1, b.cx + b.w / 2 + .1, b.cz + b.d / 2 + .05));
+  }
+  if (detailed) {
+    for (const f of TOWN_FACADES) {
+      c.push(townFootprint(f, [0, 0, f.w + .05, f.d + .05]));
+      for (const solid of f.solids || []) c.push(townFootprint(f, solid));
+    }
+    for (const bed of [...TOWN_GARDENS, TOWN_INN_SIGN]) c.push(townFootprint(bed, [0, 0, bed.w, bed.d]));
+    for (const arch of TOWN_ARCHES) {
+      for (const side of [-1, 1]) c.push(townFootprint(arch, [side * 2.53, 0, 1.10, 1.13]));
+    }
+    for (const [x, z] of TOWN_FENCES) c.push(rect(x - 1.53, z - .13, x + 1.53, z + .13));
+  }
   // 테라스 앞 단(계단 구간 제외)과 계단 난간
   c.push(rect(-17.5, -9.9, -2.25, -9.25), rect(2.25, -9.9, 17.5, -9.25));
-  c.push(rect(-2.6, -9.6, -2.15, -7.4), rect(2.15, -9.6, 2.6, -7.4));
+  const stairRail = detailed ? 1.72 : 2.15;
+  c.push(rect(-2.6, -9.6, -stairRail, -7.4), rect(stairRail, -9.6, 2.6, -7.4));
   c.push(circ(0, 1, 2.45));                                       // 분수대
-  for (const [x, z] of TOWN_LAMPS) c.push(circ(x, z, .28));
+  for (const [x, z] of detailed ? TOWN_REBUILT_LAMPS : TOWN_LAMPS) c.push(circ(x, z, .28));
   for (const [x, z, s] of TOWN_TREES) c.push(circ(x, z, .5 * s));
-  for (const p of TOWN_PROPS) if (p.col) c.push(p.r ? circ(p.x, p.z, p.r) : rect(p.x - p.w / 2, p.z - p.d / 2, p.x + p.w / 2, p.z + p.d / 2));
+  for (const p of detailed ? TOWN_REBUILT_PROPS : TOWN_PROPS) if (p.col) c.push(p.r ? circ(p.x, p.z, p.r) : rect(p.x - p.w / 2, p.z - p.d / 2, p.x + p.w / 2, p.z + p.d / 2));
   c.push(rect(-17.5, 12.2, -2.2, 13.6), rect(2.2, 12.2, 17.5, 13.6)); // 남쪽 담장
   return c;
 };
 export const TOWN_LAMPS = [[-4.2, -2.6], [4.2, -2.6], [-4.2, 5.2], [4.2, 5.2], [-9, 9.6], [9, 9.6], [-1.6, -12.8 + 3.6], [15.6, -1.2]];
+export const TOWN_REBUILT_LAMPS = [[-4.2, -1.76], [4.2, -1.76], ...TOWN_LAMPS.slice(2)];
 export const TOWN_TREES = [[-16, -1.2, 1.1], [-16.2, 11, 1.3], [16.2, 11, 1.2], [-6.5, -8.8, .8], [6.5, -8.8, .8], [-15.8, -11, 1.2], [15.8, -11, 1.2]];
 export const TOWN_PROPS = [
   { k: 'barrel', x: -6.2, z: -2.2, r: .38, col: 1 }, { k: 'barrel', x: -6.2, z: -1.4, r: .38, col: 1 }, { k: 'crate', x: 6.3, z: -2.1, w: .8, d: .8, col: 1 },
@@ -43,12 +101,16 @@ export const TOWN_PROPS = [
   { k: 'cart', x: -10.5, z: 1.2, w: 2.2, d: 1.2, col: 1 }, { k: 'sign', x: 15.2, z: 3.1, r: .2, col: 1, text: '폐허 →' }, { k: 'well', x: 8.6, z: 9.4, r: .9, col: 1 },
   { k: 'anvilSign', x: -12.9, z: -2.1, r: .25, col: 1 },
 ];
+export const TOWN_REBUILT_PROPS = [
+  { k: 'barrel', x: -7.48, z: -1.17, r: .38, col: 1 }, { k: 'barrel', x: -8.28, z: -1.28, r: .38, col: 1 },
+  ...TOWN_PROPS.filter(p => p.k !== 'barrel'),
+];
 export const TOWN_PUDDLES = [[-2.8, 4.8, 1.3, .7], [3.4, -1.6, 1.0, .55], [6.8, 3.4, 1.5, .8], [-6.6, 2.6, 1.1, .6], [1.5, 9.2, 1.2, .5], [-1.4, -6.2, .9, .45], [11.8, 0.8, 1.3, .6]];
 
 export const TOWN = {
   id: 'town', name: '달빛 마을', sub: 'Moonlit Hamlet', safe: true, moveMul: 1.3,   // v4.4.4: 마을 걷기만 1.3배 (실내·전투 지역·스킬 속도는 그대로)
   bounds: bounds(-17, -15.2, 17, 13), BLD: TOWN_BLD, doorPos,
-  get colliders() { return this._c || (this._c = townColliders()); },
+  get colliders() { return this._c || (this._c = townColliders(true)); },
   exits: [{ ...rect(16.2, -1.6, 17.5, 2.6), to: 'ruins', at: [0, 8.6], label: '폐허 전투 구역' }],
   interacts: Object.entries(TOWN_BLD).map(([id, b]) => { const [X, Z] = doorPos(b); const off = b.door === 'front' ? [0, .55] : b.door === 'east' ? [.55, 0] : [-.55, 0]; const [x, y] = toL(X + off[0], Z + off[1]); return { id, kind: 'enter', x, y, r: 30, label: b.name + ' 들어가기', bld: b, to: b.enter || id }; })
     .concat([{ id: 'sign', kind: 'read', ...(([x, y]) => ({ x, y }))(toL(15.2, 3.4)), r: 26, label: '읽기', text: '동쪽 길 — 옛 신전 폐허. 늑대의 울음이 그치지 않는다.' }]),
@@ -69,6 +131,11 @@ export const TOWN = {
   cam: { fov: 30, pitch: 38, width: 6.4, wide: 18.2, portLookZ: 1.8, area: [-20, 20], areaZ: [-20, 16], minX: -12.4, maxX: 12.4, minZ: -11, maxZ: 8.2, dofBand: .38, dofBlur: .30 },
   env: 'town',
 };
+// Copy property descriptors so the rebuilt collision cache stays lazy and independent.
+export const TOWN_LEGACY = Object.defineProperties({}, {
+  ...Object.getOwnPropertyDescriptors(TOWN),
+  colliders: { enumerable: true, get() { return this._c || (this._c = townColliders(false)); } },
+});
 
 // ---------------------------------------------------------------- 대장간 실내
 const smithyFrontWall = [rect(-6, 4.25, -1.05, 5), rect(1.05, 4.25, 6, 5)];
