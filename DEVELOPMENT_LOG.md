@@ -1,5 +1,21 @@
 # 개발 기록
 
+## 2026-12-02 · HD-2D v4.7.1 — 옥토패스 스타일 카메라·깊이 심도(DoF)·업적 UI 개선
+
+- 최신 `main`(`b71577e`, v4.7.0 / PR #40)에서 `feature/hd2d-camera-refinement` 브랜치를 생성해 작업했다.
+- **카메라 워크 안정화** (`hd2d/js/dynamic-camera.js`, `hd2d/js/view.js`, `hd2d/js/maps.js`, `hd2d/js/main.js`):
+  - 일반 탐험·전투 중 카메라 `yaw` 회전과 구역별 `pitch` 변동, 과도한 줌 변동을 제거했다(`allowYaw: false`, `pitchOffset: 0`; 향후 궁극기·보스 연출용 `allowYaw: true` 기능은 `DynamicCameraRig`에 보존).
+  - 기본 사선 시점을 낮춰(`CAMERA_PITCHES = [24, 32, 42]`, 기본 `24°`) 건물 정면·측면·지붕과 지형 높낮이가 입체적으로 드러나도록 개선했고, 실제 지형 높이(`hp.y * 0.85`)와 캐릭터 이동 방향에 맞춰 카메라 위치·초점을 부드럽게 추적한다.
+  - 상업 거리·대장간 골목은 좌우 스크롤 중심, 고지대 계단은 회전 없이 상승·하행 시선 이동(하행 시 아래 마을 선행 조망), 다리·전망 지점은 최대 5~7% 완만한 줌아웃(`zoomMul 1.05~1.07`)만 허용했다. 기존 v4.7.0 대장간 12% 확대 카메라(`wide: 9.45`, `minPitch: 30`)는 유지했다.
+- **실제 깊이 버퍼 기반 피사계 심도(DoF) & 전경 가림 개선** (`hd2d/js/shaders.js`, `hd2d/js/engine.js`, `hd2d/js/occlusion.js`):
+  - WebGL2에서 `EffectComposer.readBuffer`에 `THREE.DepthTexture`(`UnsignedIntType`)를 연결하고 `renderTarget1.depthBuffer = false`·`gradePass.needsSwap = false`로 추가 깊이 버퍼 비용과 피드백 루프 없이 실제 깊이 기반 DoF를 구현했다(`high` 12-tap / `mid` 6-tap / `low` 비활성 / WebGL1 화면 Y 경량 폴백).
+  - 캐릭터까지 뷰 공간 초점 거리(`focusDist`)를 부드럽게 추적해 가까운 전경(아치·담장·지붕·나무)에 옥토패스 스타일 광학 보케를 적용하고, 중경 캐릭터·길은 100% 선명하게, 원경은 완만하게 흐려지도록 분리했다.
+  - `OcclusionFader`는 발·바닥·짧은 통과를 자연스러운 전경 연출(실루엣 패스 유지)로 허용하고, 상반신(`y+0.88`, `y+1.42`)이 탐험 중 `0.55초` 이상(전투 중 `0.08초`) 가려질 때만 부분 투명(`0.54` / `0.42`) 처리한다.
+- **칭호 제거 및 독립 업적 UI** (`hd2d/js/achievements.js`, `hd2d/js/ui.js`, `hd2d/js/progress-ui.js`, `hd2d/js/ui-art.js`, `hd2d/ui-v443.css`, `hd2d/index.html`, `assets/hd2d/ui/v443/icons/achievement.svg`):
+  - `?lab=1` 테스트 모드를 포함한 모든 모드에서 캐릭터 머리 위 `'한림고등학교최고아웃풋'` 칭호 표시를 완전히 제거했다.
+  - 상단 메뉴(`#hudNav`, 단축키 `U`)와 패널 탐색 바(`.sheetNav`)에 독립 **업적** 탭과 트로피 라인 아이콘을 추가했고, `'한림고등학교'`를 금색 테두리·금색 텍스트 특별 업적 카드(`.achCard.special`)로 표시한다. 기존 저장·본편 쿠폰 기록(`pxrpg3.save`/`pxrpg3.dev` `coupon.redeemedAt`)이 있을 때만 해금하며 미획득 상태에서는 자동 해금하지 않는다.
+- **검증**: `node hd2d/tests/dynamic-camera.mjs` 및 `node hd2d/tests/berserker.mjs` 통과. Playwright 실렌더(PC 1366×768 · 모바일 세로 390×844, `?q=high` 및 `?lab=1`, JS/WebGL 오류·피드백 경고 0건)에서 `tDepth` 연결(`uUseDepth=1, uDofMode=2`), 광장·상업 거리·다리(`zoomMul 1.059`)·계단 상/하행(`yaw=0, pitch=24°`)·전경 짧은 통과(`alpha 1.0`) vs 장시간 가림(`alpha 0.54`)·달그림자 숲 전투 가독성·대장간(`pitch 30°, wide 9.45`)·모바일 6버튼 HUD 정렬·업적 잠금/기존 쿠폰 해금 및 머리 위 칭호 0건을 확인했다(`hd2d/screenshots/v471/before_after_v470_v471.webp`, `walk_demo.webp`).
+
 ## 2026-12-02 · HD-2D v4.7.0 — 다이내믹 카메라 시스템
 
 - 최신 `main`(`4fb13c1`, v4.6.3 / PR #39 달빛 마을 확장)에서 `feature/dynamic-camera` 브랜치를 생성해 작업했다.

@@ -162,24 +162,114 @@ const dofTaps = Array.from({ length: 12 }, (_, i) => {
 }).join('\n          ');
 
 /** 마지막 합성 — 틸트 시프트 심도 + 비네트 + 색보정 + 해방 시 검붉은 가장자리 */
+const dofRingHigh = [
+  [.56, 0], [.17, .53], [-.45, .33], [-.45, -.33], [.17, -.53],
+  [1.18, .26], [.64, 1.02], [-.26, 1.18], [-1.02, .64], [-1.18, -.26], [-.64, -1.02], [.64, -1.02],
+];
+const dofRingMid = [
+  [.85, 0], [.42, .74], [-.42, .74], [-.85, 0], [-.42, -.74], [.42, -.74],
+];
+const dofTapsHigh = dofRingHigh.map(([x, y]) => `sampleDof(vUv + px * vec2(${x}, ${y}), zC, cocC, acc, wSum, fgAcc, fgW);`).join('\n');
+const dofTapsMid = dofRingMid.map(([x, y]) => `sampleDof(vUv + px * vec2(${x}, ${y}), zC, cocC, acc, wSum, fgAcc, fgW);`).join('\n');
+const dofTapsFallback = dofRingMid.map(([x, y]) => `acc += texture2D(tDiffuse, vUv + px * vec2(${x}, ${y})).rgb;`).join('\n');
+
 export const GradeShader = {
   name: 'HD2DGrade',
   uniforms: {
-    tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(390, 844) }, uFocus: { value: .55 }, uBand: { value: .26 }, uBlur: { value: .55 }, uDof: { value: 1 },
+    tDiffuse: { value: null }, tDepth: { value: null }, uUseDepth: { value: 0 }, uDofMode: { value: 2 },
+    uRes: { value: new THREE.Vector2(390, 844) }, uNear: { value: .2 }, uFar: { value: 140 },
+    uFocusDist: { value: 18 }, uNearBand: { value: 2.8 }, uNearRamp: { value: 6.0 }, uFarBand: { value: 6.0 }, uFarRamp: { value: 14.0 },
+    uNearBlur: { value: 1.0 }, uFarBlur: { value: .50 },
+    uFocus: { value: .55 }, uBand: { value: .26 }, uBlur: { value: .55 }, uDof: { value: 1 },
     uVig: { value: .55 }, uDark: { value: 0 }, uAwake: { value: 0 }, uLift: { value: new THREE.Vector3(.006, .006, .008) }, uSat: { value: 1.04 }, uFlash: { value: 0 }, uFade: { value: 0 }, uAwakeCol: { value: new THREE.Vector3(.45, .03, .02) },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
-  // v4.5.2: 마지막 OutputPass(톤 매핑 · sRGB 변환)를 이 패스 끝에 합쳤다 (같은 three 셰이더 청크, 같은 계산).
-  // 전체 화면 렌더 타깃 읽기/쓰기 1회 절약. GRADE_OUTPUT 정의가 없으면 예전처럼 선형 출력. (톤 매핑·색 공간 함수는 three 가 ShaderMaterial 앞에 넣어 준다)
-  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uFocus, uBand, uBlur, uDof, uVig, uDark, uAwake, uSat, uFlash, uFade; uniform vec3 uLift, uAwakeCol; varying vec2 vUv;
+  // v4.5.2 OutputPass 통합 + v4.7.1 실제 깊이 버퍼(tDepth) 기반 전경/중경/후경 피사계 심도(DoF)
+  fragmentShader: `uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform float uUseDepth, uDofMode, uNear, uFar, uFocusDist, uNearBand, uNearRamp, uFarBand, uFarRamp, uNearBlur, uFarBlur;
+    uniform vec2 uRes; uniform float uFocus, uBand, uBlur, uDof, uVig, uDark, uAwake, uSat, uFlash, uFade; uniform vec3 uLift, uAwakeCol; varying vec2 vUv;
+    float linearDepth(vec2 uv) {
+      float d = texture2D(tDepth, clamp(uv, vec2(0.001), vec2(0.999))).r;
+      return (uNear * uFar) / max(1e-4, uFar - d * (uFar - uNear));
+    }
+    // 음수 = 전경(카메라에 가까움), 0 = 선명한 중경(캐릭터), 양수 = 원경(후경)
+    float signedCoc(float z) {
+      if (z < uFocusDist - uNearBand) {
+        return -smoothstep(0.0, uNearRamp, (uFocusDist - uNearBand) - z) * uNearBlur;
+      }
+      if (z > uFocusDist + uFarBand) {
+        return smoothstep(0.0, uFarRamp, z - (uFocusDist + uFarBand)) * uFarBlur;
+      }
+      return 0.0;
+    }
+    void sampleDof(vec2 uv, float zC, float cocC, inout vec3 acc, inout float wSum, inout vec3 fgAcc, inout float fgW) {
+      vec2 suv = clamp(uv, vec2(0.001), vec2(0.999));
+      float zS = linearDepth(suv);
+      float cocS = signedCoc(zS);
+      vec3 sCol = texture2D(tDiffuse, suv).rgb;
+      // 전경 오브젝트의 광학 보케가 인접 중경 가장자리로 자연스럽게 번지도록 분리 누적
+      if (cocS < -0.10 && zS < zC - 0.7) {
+        float fw = clamp(-cocS, 0.0, 1.0);
+        fgAcc += sCol * fw;
+        fgW += fw;
+      }
+      float w = 0.0;
+      if (cocC < -0.03) {
+        // 전경 픽셀: 전경끼리 매끄럽게 보케 혼합, 뒤쪽 중경 기여는 낮춰 윤곽 번짐 유지
+        w = (zS < uFocusDist - uNearBand * 0.45) ? 1.0 : 0.35;
+      } else if (cocC > 0.03) {
+        // 후경 픽셀: 중경(선명한 캐릭터)이 후경으로 번지지 않도록 깊이 가중치 제한
+        w = (zS > uFocusDist + uFarBand * 0.35) ? 1.0 : 0.06;
+      }
+      if (w > 0.001) {
+        acc += sCol * w;
+        wSum += w;
+      }
+    }
     void main(){
       vec4 c = texture2D(tDiffuse, vUv);
-      if (uDof > .5) {
-        float k = smoothstep(uBand, uBand + .28, abs(vUv.y - uFocus)) * uBlur;
-        if (k > .02) {
-          vec2 px = k * 2.6 / uRes; vec3 acc = c.rgb;
-          ${dofTaps}
-          c.rgb = mix(c.rgb, acc / 13., clamp(k * 1.4, 0., 1.));
+      if (uDof > .5 && uDofMode > .5 && uBlur > .01) {
+        if (uUseDepth > .5) {
+          float zC = linearDepth(vUv);
+          float cocC = signedCoc(zC);
+          float absC = abs(cocC);
+          float scaleY = uRes.y / 768.0;
+          float blurK = clamp(uBlur / 0.34, 0.4, 1.5);
+          // 전경은 풍부한 옥토패스 스타일 광학 보케(최대 10.5px), 후경은 완만한 공간감(최대 5.5px)
+          float fgMax = (uDofMode > 1.5 ? 10.5 : 6.4) * scaleY * blurK;
+          float bgMax = (uDofMode > 1.5 ? 5.6 : 3.6) * scaleY * blurK;
+          float pxRad = cocC < -0.02 ? (absC * fgMax) : (cocC > 0.02 ? (absC * bgMax) : (zC < uFocusDist + 3.5 ? fgMax * 0.42 : 0.0));
+          if (pxRad > 0.35) {
+            vec2 px = vec2(pxRad) / uRes;
+            float centerW = max(0.20, 1.0 - absC * 0.80);
+            vec3 acc = c.rgb * centerW;
+            float wSum = centerW;
+            vec3 fgAcc = vec3(0.0);
+            float fgW = 0.0;
+            if (uDofMode > 1.5) {
+              ${dofTapsHigh}
+            } else {
+              ${dofTapsMid}
+            }
+            vec3 col = c.rgb;
+            if (absC > 0.02 && wSum > centerW + 0.01) {
+              col = mix(col, acc / wSum, clamp(absC * 1.35, 0.0, 1.0));
+            }
+            // 전경 보케 가장자리 광학 번짐 (중경 캐릭터는 전경 물체 바로 인접 외곽만 부드럽게 감쌈)
+            if (fgW > 0.05 && cocC >= -0.25) {
+              float tapCount = uDofMode > 1.5 ? 12.0 : 6.0;
+              float leak = clamp((fgW / tapCount) * 1.15, 0.0, 0.72);
+              col = mix(col, fgAcc / fgW, leak);
+            }
+            c.rgb = col;
+          }
+        } else {
+          // 비깊이 경량 폴백 (WebGL1 등)
+          float k = smoothstep(uBand, uBand + .28, abs(vUv.y - uFocus)) * uBlur;
+          if (k > .02) {
+            vec2 px = k * 2.4 / uRes; vec3 acc = c.rgb;
+            ${dofTapsFallback}
+            c.rgb = mix(c.rgb, acc / 7., clamp(k * 1.35, 0., 1.));
+          }
         }
       }
       float l = dot(c.rgb, vec3(.299, .587, .114));

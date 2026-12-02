@@ -166,7 +166,7 @@ export const TOWN = {
     { id: 'villC', kind: 'villagerC', name: '수습 연금술사', ai: 'wander', speed: 20, area: [...toL(-9, -1.6), ...toL(-5.2, 5.2)], talk: true, lines: ['세라 선생님은 공방 안에 계세요. 문을 두드려 보세요.'], ...(([x, y]) => ({ x, y }))(toL(-7, 0)) },
   ],
   heightAt: villageHeightAt,
-  cam: { fov: 30, pitch: 38, width: 6.4, wide: 18.2, portLookZ: 1.8, area: [-30.5, 20], areaZ: [-28.3, 16], minX: -12.4, maxX: 12.4, minZ: -11, maxZ: 8.2, dofBand: .38, dofBlur: .30 },
+  cam: { fov: 30, pitch: 24, width: 6.4, wide: 18.2, portLookZ: 1.8, area: [-30.5, 20], areaZ: [-28.3, 16], minX: -12.4, maxX: 12.4, minZ: -11, maxZ: 8.2, dofBand: .38, dofBlur: .36, dofNearBand: 2.8, dofNearRamp: 5.5, dofFarBand: 5.8, dofFarRamp: 13.0, dofNearBlur: 1.05, dofFarBlur: .55 },
   env: 'town',
 };
 // Copy property descriptors so the rebuilt collision cache stays lazy and independent.
@@ -316,7 +316,7 @@ function region({ id, name, sub, level, theme, bounds: [x0, z0, x1, z1], start, 
     respawn: toL(start[0], start[1]), start: toL(start[0], start[1] - .4), startDir: 'u',
     spawns: spawns.map(([kind, lv, X, Z]) => { const [x, y] = toL(X, Z); return { kind, lv, x, y, n: 1, respawn: true }; }),
     heightAt: () => 0, fog,
-    cam: { fov: 32, pitch: 40, width: 6.8, wide: 19.0, portLookZ: 1.9, area: [x0 - 3, x1 + 3], areaZ: [z0 - 3, z1 + 2], minX: x0 + 5, maxX: x1 - 5, minZ: z0 + 5, maxZ: z1 - 5, dofBand: .38, dofBlur: .30 },
+    cam: { fov: 32, pitch: 24, width: 6.8, wide: 19.0, portLookZ: 1.9, area: [x0 - 3, x1 + 3], areaZ: [z0 - 3, z1 + 2], minX: x0 + 5, maxX: x1 - 5, minZ: z0 + 5, maxZ: z1 - 5, dofBand: .38, dofBlur: .30, dofNearBand: 3.4, dofNearRamp: 6.2, dofFarBand: 7.5, dofFarRamp: 16.0, dofNearBlur: .85, dofFarBlur: .38 },
     env: theme,
   };
 }
@@ -347,5 +347,5 @@ TOWN.exits.push({ ...rect(-2.1, 12.45, 2.1, 13.4), to: 'regions', at: null, labe
 // v4.5.1 대장간 카메라 → v4.5.2(0.78배 줌아웃) → v4.6.1(디오라마 공간감) → v4.7.0(기본 카메라 약 12% 확대로 캐릭터·소품 디테일 강조, 모바일 HUD·가림 유지)
 SMITHY.spriteEmissive = .16;   // v4.5.2: 화로의 주황·창의 푸른빛이 캐릭터 명암에 드러나도록 자체 발광을 낮춤
 SMITHY_LEGACY.spriteEmissive = SMITHY.spriteEmissive;
-Object.assign(SMITHY.cam, { lookZ: -.95, lookY: .52, portLookZ: -.15, portLookY: .55, fov: 32, wide: 9.45, width: 4.0, maxView: 16.4, portMaxH: 16.8, area: [-6.8, 6.8], areaZ: [-5.8, 7.2], dofBand: .40, dofBlur: .24 });
+Object.assign(SMITHY.cam, { minPitch: 30, lookZ: -.95, lookY: .52, portLookZ: -.15, portLookY: .55, fov: 32, wide: 9.45, width: 4.0, maxView: 16.4, portMaxH: 16.8, area: [-6.8, 6.8], areaZ: [-5.8, 7.2], dofBand: .40, dofBlur: .24, dofNearBand: 2.8, dofNearRamp: 5.5, dofFarBand: 7.5, dofFarRamp: 16.0, dofNearBlur: .70, dofFarBlur: .30 });
 export const MAPS = { town: TOWN, smithy: SMITHY, ...INTERIORS, ruins: RUINS, moonwood: MOONWOOD, mistmarsh: MISTMARSH, ironmine: IRONMINE, frostpass: FROSTPASS };

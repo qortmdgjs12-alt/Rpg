@@ -37,7 +37,6 @@ export class UI {
     this.app = app; this.labels = []; this.bars = new Map(); this.v = new THREE.Vector3();
     this.lootLabels = []; this.aimRay = new THREE.Raycaster();
     this.stage = $('stage'); this.layer = $('labels'); this.W = 390; this.H = 844;
-    this.title = document.createElement('div'); this.title.className = 'lb earned-title hero-title'; this.title.textContent = '한림고등학교최고아웃풋'; this.layer.appendChild(this.title);
     this.hint = document.createElement('div'); this.hint.className = 'lb hint'; this.layer.appendChild(this.hint); this.hint.hidden = true;
     const fine = matchMedia('(pointer: fine)'); const pc = () => document.body.classList.toggle('pc', fine.matches || !('ontouchstart' in window));
     pc(); fine.addEventListener && fine.addEventListener('change', pc);
@@ -175,8 +174,8 @@ export class UI {
       if (!$('settings').hidden || !$('picker').hidden || this.progressPanel) return;
       if (e.code === 'KeyM' && !e.repeat) { e.preventDefault(); if (this.app.travel.isOpen) this.app.travel.close(); else this.app.travel.open(); return; }
       if (!$('mapPanel').hidden) return;
-      if (e.code === 'KeyB' || e.code === 'KeyJ' || e.code === 'KeyK') {
-        e.preventDefault(); this.openProgress({ KeyB: 'bag', KeyJ: 'journal', KeyK: 'skills' }[e.code]); return;
+      if (e.code === 'KeyB' || e.code === 'KeyJ' || e.code === 'KeyK' || e.code === 'KeyU') {
+        e.preventDefault(); this.openProgress({ KeyB: 'bag', KeyJ: 'journal', KeyK: 'skills', KeyU: 'achievements' }[e.code]); return;
       }
       if (this.aiming) this.cancelAim();
       const m = KEYMAP[e.code];
@@ -224,6 +223,7 @@ export class UI {
     $('dlgMore').onclick = () => this.dlgNext();
     $('bJournal').onclick = () => this.openProgress('journal');
     $('bSkills').onclick = () => this.openProgress('skills');
+    if ($('bAch')) $('bAch').onclick = () => this.openProgress('achievements');
     $('progressClose').onclick = () => this.closeProgress();
     // v4.4.3 좌측 메뉴: 장비·가방·스킬·퀘스트·설정·캐릭터 선택 사이를 바로 이동
     for (const nav of document.querySelectorAll('[data-nav]')) nav.onclick = () => this.navigate(nav.dataset.nav);
@@ -464,8 +464,6 @@ export class UI {
       $(id).querySelector('.lk').textContent = locked ? 'Lv.' + J.unlock[k] : '';
       $(id).setAttribute('aria-disabled', safe || lack || locked || H.cd[k] > 0 ? 'true' : 'false');
     }
-    // 영웅 칭호 (머리 위 금색)
-    const hp = this.lpos(H.x, H.y, this.app.view.heroLabelH(), {}); this.title.style.left = hp.x + 'px'; this.title.style.top = hp.y + 'px'; this.title.hidden = !this.app.lab || !hp.vis || H.dead > 0;
     for (const { d, el } of this.lootLabels) {
       const p = this.lpos(d.x, d.y, 8, {});
       el.hidden = !p.vis;
