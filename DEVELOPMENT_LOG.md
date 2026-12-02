@@ -1,11 +1,14 @@
 # 개발 기록
 
-## 2026-12-02 · v4.6.2 귀왕 HD 스프라이트 (진행 중 · 이미지 생성 한도 도달로 중단)
+## 2026-12-02 · HD-2D v4.6.2 — 귀왕 HD 스프라이트·초상화 완성 및 적용
 
-- 최신 `main`(`67800e0`, v4.6.1)에서 `feature/v4.6.2-gwiwang-sprites` 를 만들었다. `sprite-gen` 스킬은 이 환경에 설치돼 있지 않았고, 대신 `generate_image` 로 마젠타 배경의 가로 애니메이션 줄을 생성했다.
-- 일반 상태 8행(대기 정·후·측, 이동 정·후·측, 공격 정·측)의 원본 생성 줄을 `assets/hd2d/gwiwang/gen/normal/` 에 보관했다. 조립기는 `hd2d/tools/build_gwiwang_hd.py`(키잉 → 프레임 분할 → 발 기준점 (96,180) 정렬 → 알파 이진화).
-- 이미지 생성 한도(`gemini-3.1-flash-image`, 약 5시간 후 재시도)에 걸려 공격(후)·스킬·대시·피격·사망, 해방 상태 전체, HUD 초상화는 만들지 못했다. **시트를 `assets/hd2d/sprites-hd/index.json` 에 등록하지 않았으므로 게임 동작·버전은 v4.6.1 그대로다.**
-- 알려진 과제: 공격(측) 타격 프레임의 주먹이 192 프레임 우측 끝을 넘는다(배율·기준점 조정 필요). 후면 이동 등 일부 프레임 세부 보정 필요. 후보 외형의 전투 모션 시트(`gwiwang_v42_combat*.png`, 27행)는 HD 시 세로 5184 px 로 4096 텍스처 한도를 넘어 별도 설계가 필요하다.
+- 최신 `main`(`67a49f4`, PR #35 GLB 로더 수정 포함)을 `feature/v4.6.2-gwiwang-sprites` 브랜치에 병합해 보존했다.
+- **프레임 선별**: 기존 Sonnet 생성 8행은 체형·허리띠·색감·화풍이 다르고 5행과 해방 전체가 누락되어 혼합 시 일관성이 깨지므로, 일반·해방·초상화 3종의 화풍과 비율이 완전히 일치하는 첨부 6×13 시트 쌍을 최종 채택했다(미사용 중간 생성 원본 `assets/hd2d/gwiwang/gen/` 제거).
+- **조립 및 후처리** (`hd2d/tools/build_gwiwang_hd.py`): 13개 행과 58개 프레임을 알파 투영·골짜기 분할로 분리하고, 스킬·대시·해방 공격의 외곽 반투명 오라·먼지·속도 잔상을 BFS 외곽 정리로 완화한 뒤 YUV 허용 Scale2x(EPX)+1px 외곽선 정리로 192×192(1152×2496), 알파 0/255, 발 피벗 (96,180), 잘림 0건 규격으로 출력했다.
+- **게임 적용**: `assets/hd2d/sprites-hd/` 에 `hero_sheet.webp`, `hero_awaken_sheet.webp`(v4.6.1 기존 외형 배율 0.84 유지), `gwiwang_v421_base.webp`, `gwiwang_v421_base_awaken.webp`(신규 외형 배율 0.70 유지) 4종을 등록했다. HUD 초상화는 첨부 1024×512 시트를 분리해 `assets/hd2d/ui/v431/portraits/hanma_n.webp`·`hanma_t.webp`(320×320)와 폴백 `assets/external/portrait_hero_n.png`·`portrait_hero_t.png`(256×256)에 적용했다.
+- **4096px 초과 전투 시트 분할 지원**: `hd2d/js/sprite-hd.js`·`hd2d/js/sprites.js`에 `resolveHD`와 `splitRemasterImage`/`splitSheets`를 추가해 576×2592(HD 1152×5184) 전투 시트를 4096px 이하 파트(1152×4032 + 1152×1152)로 분할 로드하고 `pruneHD`·`hdMemoryMB`에서 파트 단위 해제를 지원한다.
+- **확인된 원본 특성**: 첨부 해방 시트의 `atk_d`/`atk_u` 4프레임은 주먹 타격이 아닌 기합·투기 방출 모션이며 억지 복제 없이 원본 모션을 유지하고 외곽 오라만 정리했다. 신규 외형 27행 전투 시트(`gwiwang_v42_combat*.png`)는 별도 v4.6.2 신규 원화가 없어 기존 시트를 4096 분할 HD 재구성으로 호환 유지한다.
+- **검증**: 4개 HD 시트 232프레임 규격·알파 0/255·피벗 (96,180)·클리핑 0건, `berserker.mjs`·`combat-v447.mjs` 통과, Playwright 실렌더에서 대장간(일반)·달그림자 숲(해방) 대표 화면(`hd2d/screenshots/v462/`), 일반↔해방 전환, 대기·이동·공격·스킬·대시·피격·사망 및 4096px 분할 로딩을 확인했다(JS/WebGL 오류 0건).
 
 ## 2026-12-01 · 펜리 에셋 적용 및 검증
 
