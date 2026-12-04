@@ -267,7 +267,7 @@ export class View {
     this.hero?.dispose();
     for (const g of this.ghosts) this.removeGhost(g); this.ghosts = [];
     this.W = W; W._lightFocus = null; W.scene.add(this.heroLight, this.fillLight);
-    this.fillLight.intensity = W.map.id === 'town' ? .58 : 1.0;
+    this.fillLight.intensity = W.map.id === 'town' ? .72 : 1.0;
     (this.occlusion ||= new OcclusionFader()).setWorld(W);
     spriteLook.emissive = W.map.spriteEmissive ?? .24;   // v4.5.3: 실내는 낮춰 주변 광원의 색·명암이 캐릭터에 더 드러나게
     // v4.5.3: 이전 맵의 NPC·몬스터 HD 시트와 GPU 텍스처를 버린다 (플레이어 시트만 유지) → 모바일 메모리 관리
@@ -517,17 +517,23 @@ export class View {
     const placeCam = resolvePlaceCamera(W.map, { bossActive: bossAlive, land, userPitch: this.userPitch });
     this.activeProfile = placeCam.profileId;
     this.bossBlend = this.first ? (bossAlive ? 1 : 0) : THREE.MathUtils.lerp(this.bossBlend, bossAlive ? 1 : 0, 1 - Math.exp(-3.2 * dt));
-    const targetFov = placeCam.fov || 30;
-    const nextFov = this.first ? targetFov : THREE.MathUtils.lerp(cam.fov, targetFov, 1 - Math.exp(-4.0 * dt));
-    if (Math.abs(cam.fov - nextFov) > 0.005) { cam.fov = nextFov; cam.updateProjectionMatrix(); }
     const hp = this.wpos(H.x, H.y);
-    const th = Math.tan(cam.fov * Math.PI / 360);
     // 가림 판정용 전투 활성도(일반 공격에 따른 카메라 구도 변화는 금지하므로 camRig 에는 넘기지 않는다)
     const occCombat = !W.map.safe && (bossAlive || (S.mons || []).some(m => !m.dead && Math.hypot(m.x - H.x, m.y - H.y) < 165));
     const dyn = this.camRig.update(hp, dt, { snap: this.first, inCombat: false, land, allowYaw: false });
     this.camDyn = dyn;
-    const wantPitch = THREE.MathUtils.clamp(placeCam.basePitch + dyn.pitchOffset, 18, 52);
-    this.pitch = this.first ? wantPitch : THREE.MathUtils.lerp(this.pitch, wantPitch, 1 - Math.exp(-4.5 * dt));
+    const fovRate = placeCam.profileId === 'town' ? 2.4 : 4.0;
+    const targetFov = (placeCam.fov || 30) + (placeCam.manualPitch ? 0 : (dyn.fovOffset || 0));
+    const nextFov = this.first ? targetFov : THREE.MathUtils.lerp(cam.fov, targetFov, 1 - Math.exp(-fovRate * dt));
+    if (Math.abs(cam.fov - nextFov) > 0.005) { cam.fov = nextFov; cam.updateProjectionMatrix(); }
+    const th = Math.tan(cam.fov * Math.PI / 360);
+    const zoneMinPitch = Math.max(18, Math.min(placeCam.minPitch ?? 20, dyn.minPitch ?? 20));
+    const zoneMaxPitch = placeCam.maxPitch ?? 52;
+    const wantPitch = placeCam.manualPitch
+      ? placeCam.basePitch
+      : THREE.MathUtils.clamp(placeCam.basePitch + dyn.pitchOffset, zoneMinPitch, zoneMaxPitch);
+    const pitchRate = placeCam.profileId === 'town' ? 2.5 : 4.5;
+    this.pitch = this.first ? wantPitch : THREE.MathUtils.lerp(this.pitch, wantPitch, 1 - Math.exp(-pitchRate * dt));
     const pitch = this.pitch * Math.PI / 180;
     const base = placeCam.dist || (land ? (placeCam.wide / 2) / (th * 16 / 9) : (placeCam.width / 2) / (th * cam.aspect));
     let cap = 9;
@@ -561,7 +567,7 @@ export class View {
     const clampTo = (v, area, h) => { const lo = area[0] + h, hi = area[1] - h; return lo > hi ? (area[0] + area[1]) / 2 : Math.max(lo, Math.min(hi, v)); };
     tx = placeCam.area ? clampTo(fxWant, placeCam.area, hw) : Math.max(placeCam.minX, Math.min(placeCam.maxX, fxWant));
     tz = placeCam.areaZ ? clampTo(fzWant, placeCam.areaZ, hz) : Math.max(placeCam.minZ, Math.min(placeCam.maxZ, fzWant));
-    if (W.scene.fog && W.fogBase) W.scene.fog.density = W.fogBase / Math.pow(this.zoom, .8);   // 멀어진 카메라만큼 안개를 옅게
+    if (W.scene.fog && W.fogBase) W.scene.fog.density = (W.fogBase * (dyn.fogDensityMul ?? 1)) / Math.pow(this.zoom, .8);   // 구역별 안개 + 줌 거리 보정
     const target = new THREE.Vector3(tx, hp.y * .85 + .95 + placeCam.lookY + dyn.lookY, tz + placeCam.lookZ);
     if (a && !H.hitDone) {
       const landing = this.wpos(a.tx, a.ty);
@@ -569,7 +575,7 @@ export class View {
       target.z = THREE.MathUtils.lerp(tz, landing.z + .6, .34);
       target.y += this.heroLift * .55;
     }
-    const yaw = ((placeCam.yaw || 0) + dyn.yaw) * Math.PI / 180;
+    const yaw = ((placeCam.yaw || 0) + (placeCam.manualPitch ? 0 : dyn.yaw)) * Math.PI / 180;
     this.camYaw = yaw;
     if (S.input) S.input.camYaw = yaw;
     const off = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist);
@@ -609,7 +615,7 @@ export class View {
       for (const k in placeCam.dof) this.activeDof[k] = THREE.MathUtils.lerp(this.activeDof[k], placeCam.dof[k], dk);
     }
     // 가림 페이드 (일반 가림 그룹 + 사냥터 InstancedMesh 개별 나무)
-    this.occlusion?.update(dt, cam, hp, this.engine.q?.label === '저사양' || this.engine.q?.shadow === 'off', occCombat);
+    this.occlusion?.update(dt, cam, hp, this.engine.q?.label === '저사양' || this.engine.q?.shadow === 'off', occCombat, this.pitch);
     return hp;
   }
 }

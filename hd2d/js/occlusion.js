@@ -350,12 +350,13 @@ export class OcclusionFader {
    * - 안전 지역(마을·실내): 건물 전체 반투명화를 금지하고 캐릭터 반경 2.5m 국소 디더 컷아웃 적용.
    * - 전투 지역(사냥터·폐허): 시야를 가리는 나무·기둥을 즉각 부드럽게 투명화해 액션 가독성 확보.
    */
-  update(dt, cam, focus, low = false, inCombat = false) {
+  update(dt, cam, focus, low = false, inCombat = false, pitchDeg = 28) {
     if (!focus) return;
     this.updateInstanced(dt, cam, focus, low, inCombat);
     if (!this.groups.length) return;
     this.cutHero.set(focus.x, focus.y + .95, focus.z);
     this.cutCam.copy(cam.position);
+    const cutRadius = pitchDeg <= 22 ? 2.15 : LOCAL_CUTOUT_RADIUS;
     this.t -= dt;
     if (this.t <= 0) {
       this.t = 1 / CHECK_HZ;
@@ -384,6 +385,7 @@ export class OcclusionFader {
       if (g.alpha < .995) {
         if (!g.swapped) this.swap(g);
         if (this.safeMap) {
+          g.cutUniforms.uCutRadius.value = cutRadius;
           g.cutUniforms.uCutStrength.value = Math.max(0, Math.min(1, 1 - g.alpha));
         } else {
           for (const m of g.meshes) if (m.userData.fadeMat) m.userData.fadeMat.opacity = (m.userData.fadeSource.opacity ?? 1) * g.alpha;

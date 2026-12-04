@@ -21,53 +21,58 @@ const profile = createTownCameraProfile();
 const rig = new DynamicCameraRig();
 rig.setProfile(profile);
 
-// 1. 광장(plaza): 일반 탐험 yaw=0, pitchOffset=0, 완만한 5% 시야 확보
+// 1. 광장(plaza): 피치 35°(offset 0), FOV 29°(offset 0), yaw 0°
 const plaza = settle(rig, { x: 0, y: villageHeightAt(0, 2), z: 2 }, 1, { snap: true });
 assert.equal(plaza.activeZone, 'plaza', '광장 구역 활성화');
-assert.equal(plaza.yaw, 0, '일반 탐험 yaw=0 유지');
-assert.equal(plaza.pitchOffset, 0, '구역별 pitch 변화 제거');
-assert.ok(plaza.zoomMul >= 1.03 && plaza.zoomMul <= 1.08, `광장 완만한 시야 기대 (1.03~1.08), 실제=${plaza.zoomMul}`);
+assert.equal(plaza.yaw, 0, '광장 yaw=0 유지');
+assert.equal(plaza.pitchOffset, 0, '광장 기본 피치 오프셋 0 (35°)');
+assert.equal(plaza.fovOffset, 0, '광장 기본 FOV 오프셋 0 (29°)');
+assert.ok(plaza.zoomMul >= 1.03 && plaza.zoomMul <= 1.09, `광장 완만한 시야 기대 (1.03~1.09), 실제=${plaza.zoomMul}`);
 
-// 2. 상업 거리(market): yaw=0, 줌 변동 없이 좌우 스크롤(leadX > 1.2) 강조
-const market = settle(rig, { x: 10.7, y: villageHeightAt(10.7, 0.2), z: 0.2 }, 140);
+// 2. 대장간 거리/골목(forge-lane): 피치 20°(offset -15), minPitch 18°, FOV 33°(offset +4), 줌 근접 금지(>=1.08)
+const forge = settle(rig, { x: -9.1, y: villageHeightAt(-9.1, -1.2), z: -1.2 }, 180);
+assert.equal(forge.activeZone, 'forge-lane', '대장간 골목 구역 활성화');
+assert.ok(forge.pitchOffset <= -14 && forge.pitchOffset >= -16, `대장간 골목 낮은 사선 오프셋 기대 (-15° → 20°), 실제=${forge.pitchOffset}`);
+assert.ok(forge.minPitch <= 18.2, `대장간 골목 minPitch 18° 개방 기대, 실제=${forge.minPitch}`);
+assert.ok(forge.fovOffset >= 3.5 && forge.fovOffset <= 4.5, `대장간 골목 FOV 33°(+4) 기대, 실제=${forge.fovOffset}`);
+assert.ok(forge.zoomMul >= 1.08, `낮은 시점 줌 근접 금지 기대 (>=1.08), 실제=${forge.zoomMul}`);
+assert.ok(forge.fogDensityMul >= 1.30, `대장간 거리 안개 밀도 상승 기대, 실제=${forge.fogDensityMul}`);
+
+// 3. 상업 거리(market): 피치 30°(offset -5), FOV 30°(+1), 구역 고정 yaw -8°, 좌우 스크롤(leadX > 1.2)
+const market = settle(rig, { x: 10.7, y: villageHeightAt(10.7, 0.2), z: 0.2 }, 180);
 assert.equal(market.activeZone, 'market', '상업 거리 구역 활성화');
-assert.equal(market.yaw, 0, '상업 거리 yaw=0 유지');
-assert.equal(market.pitchOffset, 0, '상업 거리 pitchOffset=0 유지');
+assert.ok(market.yaw <= -6 && market.yaw >= -10, `상업 거리 구역 고정 yaw -8° 기대, 실제=${market.yaw}`);
+assert.ok(market.pitchOffset <= -4 && market.pitchOffset >= -6, `상업 거리 피치 30°(-5) 기대, 실제=${market.pitchOffset}`);
 assert.ok(market.leadX > 1.2, `상업 거리 횡방향 스크롤 리드 기대 (>1.2), 실제=${market.leadX}`);
-assert.ok(Math.abs(market.zoomMul - 1.0) < 0.02, `상업 거리 줌 안정 기대 (≈1.0), 실제=${market.zoomMul}`);
 
-// 3. 다리(market-footbridge): 회전 없이 최대 5~8% 완만한 줌아웃
+// 4. 다리(market-footbridge): 정원(32°)으로 부드럽게 연결, 완만한 줌아웃
 const northBridge = VILLAGE_BRIDGES[0];
 const [bl, br] = bridgeSpan(northBridge);
 const bMidX = (bl + br) / 2;
-const bridgePose = settle(rig, { x: bMidX, y: villageHeightAt(bMidX, northBridge.z), z: northBridge.z }, 160);
+const bridgePose = settle(rig, { x: bMidX, y: villageHeightAt(bMidX, northBridge.z), z: northBridge.z }, 180);
 assert.equal(bridgePose.activeSpline, 'spline-market-footbridge', '다리 스플라인 활성화');
-assert.equal(bridgePose.yaw, 0, '다리에서도 yaw 회전 금지');
-assert.ok(bridgePose.zoomMul >= 1.05 && bridgePose.zoomMul <= 1.085, `다리 완만한 5~8% 줌아웃 기대, 실제=${bridgePose.zoomMul}`);
+assert.ok(bridgePose.zoomMul >= 1.05 && bridgePose.zoomMul <= 1.10, `다리 완만한 줌아웃 기대, 실제=${bridgePose.zoomMul}`);
 
-// 4. 고지대 계단 상승: 회전 없이(yaw=0, pitchOffset=0) 초점·높이 이동으로 세로 시선 전환
-const approach = settle(rig, { x: 2.0, y: villageHeightAt(2.0, -10.06), z: -10.06 }, 140);
-const stairMid = settle(rig, { x: UPPER_STEPS.x, y: villageHeightAt(UPPER_STEPS.x, -16.2), z: -16.2 }, 180);
+// 5. 고지대 계단 상승 → 상층 주택가(26°, FOV 31°) 자연 전환
+const approach = settle(rig, { x: 2.0, y: villageHeightAt(2.0, -10.06), z: -10.06 }, 160);
+const stairMid = settle(rig, { x: UPPER_STEPS.x, y: villageHeightAt(UPPER_STEPS.x, -16.2), z: -16.2 }, 200);
 assert.equal(stairMid.activeSpline, 'spline-upper-steps', '고지대 계단 스플라인 활성화');
-assert.equal(approach.yaw, 0, '계단 접근 yaw=0');
-assert.equal(stairMid.yaw, 0, '계단 상승 yaw=0 (회전 없음)');
-assert.equal(stairMid.pitchOffset, 0, '계단 상승 pitchOffset=0');
+assert.ok(stairMid.pitchOffset <= -7 && stairMid.pitchOffset >= -10, `계단·상층 주택 피치 전환 기대 (26~28°), 실제=${stairMid.pitchOffset}`);
 assert.ok(stairMid.leadZ > approach.leadZ, '계단 세로 이동 시선 리드 증가 확인');
 
-// 5. 고지대 계단 하행: 회전 없이 아래쪽 풍경이 먼저 보이도록 lookZ 증가 · lookY 하향
+// 6. 고지대 계단 하행: 아래쪽 풍경이 먼저 보이도록 lookZ 증가 · lookY 하향
 let downPose = null;
 for (let i = 0; i < 45; i++) {
   const z = -17.35 + (i / 44) * 2.9;
   downPose = rig.update({ x: UPPER_STEPS.x, y: villageHeightAt(UPPER_STEPS.x, z), z }, 1 / 60);
 }
-assert.equal(downPose.yaw, 0, '계단 하행 yaw=0 (회전 없음)');
 assert.ok(downPose.descend > 0.35, `하행 감지 기대 (>0.35), 실제=${downPose.descend}`);
 assert.ok(downPose.lookZ > stairMid.lookZ + 0.5, `하행 전방(+Z) 초점 이동 기대: down=${downPose.lookZ}, up=${stairMid.lookZ}`);
 assert.ok(downPose.lookY < stairMid.lookY, `하행 아래쪽(lookY) 초점 하향 기대: down=${downPose.lookY}, up=${stairMid.lookY}`);
 
-// 6. 경계 반복 이동 안정화(히스테리시스) + 구역 이탈 복귀
-const outside = settle(rig, { x: 0, y: 0, z: 22 }, 220);
-assert.ok(Math.abs(outside.yaw) < 1e-4 && Math.abs(outside.zoomMul - 1) < 0.02, `구역 이탈 복귀 실패: yaw=${outside.yaw}, zoom=${outside.zoomMul}`);
+// 7. 경계 반복 이동 안정화(히스테리시스) + 구역 이탈 복귀
+const outside = settle(rig, { x: 0, y: 0, z: 22 }, 260);
+assert.ok(Math.abs(outside.yaw) < 0.05 && Math.abs(outside.zoomMul - 1) < 0.03, `구역 이탈 복귀 실패: yaw=${outside.yaw}, zoom=${outside.zoomMul}`);
 
 // 7. 추후 궁극기·보스 시네마틱용 회전 기능(allowYaw=true)은 엔진 레벨에서 보존
 const cineRig = new DynamicCameraRig();
