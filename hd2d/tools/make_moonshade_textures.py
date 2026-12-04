@@ -36,7 +36,7 @@ SPEC = [
     ('gravel', 'river_small_rocks', (.34, .35, .34), dict(contrast=1.2, sat=.7), 256),
     ('rock', 'quarry_wall', (.34, .35, .36), dict(contrast=1.3, sat=.7), 512),
     ('rock_moss', 'mossy_rock', (.30, .40, .26), dict(contrast=1.2, sat=1.05), 512),
-    ('rock_lichen', 'lichen_rock', (.29, .31, .30), dict(contrast=1.3, sat=.8), 512),
+    ('rock_lichen', 'lichen_rock', (.37, .36, .32), dict(contrast=.95, sat=.55), 512),
     ('bark_oak', 'bark_brown_02', (.36, .30, .23), dict(contrast=1.3, sat=1.0), 512),
     ('bark_heart', 'bark_willow', (.33, .24, .17), dict(contrast=1.35, sat=1.1), 512),
     ('bark_pine', 'pine_bark', (.36, .23, .16), dict(contrast=1.25, sat=1.0), 512),
@@ -215,3 +215,21 @@ save(nrm * .5 + .5, 'water_nor', 82)
 f = noise(256, 10, 41); foam = np.clip((f - .55) * 5, 0, 1) * np.clip(noise(256, 4, 42) * 1.6, 0, 1)
 save(np.dstack([np.ones((256, 256)) * .9, np.ones((256, 256)) * .96, np.ones((256, 256)) * 1.0]) * (.6 + .4 * foam[..., None]), 'foam_diff', 80)
 print('완료 →', os.path.abspath(out))
+
+# ------------------------------------------------------------------ v3: 폭포 줄무늬(RGBA) — 세로로 흐르는 물줄기 + 흰 거품 띠, 알파는 줄기 사이가 옅다 (v 방향으로 흘려 애니메이션)
+FW, FH = 256, 512
+fy, fx = np.mgrid[0:FH, 0:FW] / np.array([FH, FW])[:, None, None]
+col_noise = noise(256, 6, 51)[np.newaxis, :, :][:, 0, :]  # 가로 방향 1D 노이즈
+streak = np.tile(np.asarray(Image.fromarray((noise(256, 5, 52) * 255).astype(np.uint8)).resize((FW, 1), Image.LANCZOS), np.float32)[None, :, 0] / 255, (FH, 1))
+fine = np.asarray(Image.fromarray((noise(256, 3, 53) * 255).astype(np.uint8)).resize((FW, FH), Image.BICUBIC), np.float32) / 255
+flow = np.asarray(Image.fromarray((noise(256, 9, 54) * 255).astype(np.uint8)).resize((FW, FH), Image.BICUBIC), np.float32) / 255
+s = np.clip(streak * .8 + fine * .35 + (flow - .5) * .3, 0, 1)
+foam = np.clip((s - .62) * 3.2, 0, 1)
+rgb = np.stack([.55 + .45 * foam, .74 + .26 * foam, .80 + .2 * foam], 2) * (.75 + .25 * s[..., None])
+alpha = np.clip(.42 + .5 * s + .3 * foam, 0, 1)
+Image.fromarray((np.dstack([np.clip(rgb, 0, 1), alpha]) * 255).astype(np.uint8), 'RGBA').save(os.path.join(out, 'falls_diff.webp'), 'WEBP', quality=86, method=6, alpha_quality=95)
+# 거품(알파 포함) 다시 저장: 물보라·소용돌이 카드와 강둑 띠가 같이 쓴다
+f = noise(256, 10, 41); f2 = noise(256, 4, 42)
+fa = np.clip((f - .42) * 3.0, 0, 1) * np.clip(f2 * 1.7, 0, 1)
+Image.fromarray((np.dstack([np.ones((256, 256, 3)) * np.array([.9, .96, 1.0]), fa[..., None]]) * 255).astype(np.uint8), 'RGBA').save(os.path.join(out, 'foam_diff.webp'), 'WEBP', quality=84, method=6, alpha_quality=95)
+print('v3 폭포·거품 텍스처 완료')

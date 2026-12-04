@@ -1,5 +1,9 @@
 # 개발 기록
 
+## 2026-12-04 · HD-2D v4.8.3 — 달그림자 숲 v3 및 펜리 통합
+
+- PR #49의 숲 v3 환경과 PR #50의 펜리 3페이즈 전투를 통합하고 HD-2D 빌드 번호와 캐시 키를 4.8.3으로 맞췄다.
+
 ## 2026-12-04 · HD-2D v4.8.2 — 늑대왕 펜리
 
 - 체력 65%와 30%에 포효 전환을 추가했다. 서리 숨결, 순차 얼음 가시, 2연속 돌진, 도약 강타와 복합 패턴을 거리와 재사용 대기시간에 따라 선택한다. 강공격이 끝나거나 광폭화가 풀리면 그로기에 빠져 받는 피해가 25% 증가한다. 정밀 회피 시 해당 반격 시간이 0.36초 늘어난다.
@@ -7,6 +11,16 @@
 - 카메라 연결에는 `bossSpawn { id, x, y, phase }` 및 `bossPhase { id, x, y, phase, hpRatio, title }` 이벤트를 사용한다. 페이즈 이벤트는 전환 시작 시 한 번 발생한다.
 - Node.js 전투·진행 회귀 테스트에서 기본 장비로 네 직업의 3페이즈 토벌과 보상을 확인했다. Chromium 터치 에뮬레이션에서 844×390 조이스틱·회피 동시 입력과 390×844 사방멸격 입력을 확인했다. 가로 저품질 SwiftShader의 120프레임 표본은 main 11.9 FPS / p95 133.4 ms, 변경 버전 12.0 FPS / p95 166.6 ms였다. 실기기 성능은 측정하지 않았다.
 - 검증용 Lv.12 진입 경로는 `/hd2d/?lab=1&map=ruins&boss=1&job=hanma`다. 전투 화면 세 장은 [v4.8.2 펜리 스크린샷](hd2d/screenshots/v482-fenri/)에 있다.
+
+## 2026-12-04 · HD-2D v4.8.2 — 달그림자 숲 v3 환경 아트 (폭포·동굴·유적·신전 입구·지면)
+
+- 최신 `main`(v4.8.1)에서 `feature/moonshade-art-v3` 브랜치로 작업했다. 카메라(`dynamic-camera.js`·`view.js`)와 가림 처리(`occlusion.js`)는 수정하지 않았다. 몬스터·NPC·퀘스트·이동 경로·충돌 데이터도 그대로다.
+- **맵 전체 지형 v3** (`assets/hd2d/moonshade-forest/forest-terrain-v3.glb`, `hd2d/tools/blender/build_moonshade_v3_terrain.py`): 개울 구역에만 있던 v2 스플랫 지면을 맵 경계 전체(0.5 m 격자, 기존 `height()` 그대로)로 넓혔다. v1 종이 띠 길 대신 `_SPLAT` 흙길, 개울가 자갈, 나무 밑 낙엽, 경사 암반이 섞인다. 돌길 경로에는 불규칙 판석을 깔았다. 개울은 전 구간에 깊이색, 가장자리 알파, 강둑 거품, 물안개가 있다. 폭포 2곳은 두 겹 물줄기, 물보라 카드, 거품 원판, 안개 카드로 다시 만들었다.
+- **유적·동굴 프리팹 v3** (`forest-kit-v3.glb`, `moonshade_v3.py`, `build_moonshade_v3_kit.py`): `ruined_column`, `lunar_altar`, `temple_threshold`, `stone_steps`, `vine_cave_entry`, `lumen_mushrooms`, `crystal_cluster`, `timber_fence`, `old_waypost` 9종이다. 이름, 원점, 발자국 크기는 1단계와 같다. 이끼 낀 석재 PBR, 홈 기둥, 무너진 아치 홍예석, 초승달 문양 발광, 동굴 어둠 터널, 덩굴, 등불을 적용했다. 발광은 블룸에서 하얗게 날아가지 않도록 세기를 낮췄다.
+- **런타임** (`world-runtime.js`, `visual-terrain.js`): v3 GLB 두 개는 선택적으로 로드하며(실패하면 v2/v1 경로로 폴백), 프리팹은 v3 → v2 → v1 순서로 고른다. 물과 폭포는 텍스처 오프셋으로 흐른다(매 프레임 할당 없음, 복제 텍스처 4장).
+- **시야 확보** (`map-runtime.js` `thinCanopy`): 수관을 솎아내는 반경을 수종별 실제 수관 폭으로 바꿨다. 길과 전투 공간 위를 덮는 큰 나무가 줄어든다.
+- **텍스처** (`make_moonshade_textures.py`): `falls_diff.webp`(256×512, 절차 생성)를 새로 만들었고 `foam_diff.webp`는 RGBA로 다시 만들었다. `rock_lichen_diff.webp`는 채도를 낮추고 다시 보정했다. 나머지 텍스처는 결정적 재생성이라 바뀌지 않았다.
+- **검증**: 핵심 테스트 5종과 `moonshade-forest.test.mjs`를 실행했다. Playwright 실렌더(`hd2d/tests/moonshade-v3-capture.playwright.cjs`)는 9개 지점에서 PC 1366×768, 모바일 가로 844×390, 세로 390×844, low/mid/high로 확인했다. 결과는 `hd2d/screenshots/v482/`에 있다. 렌더러 카운터(PC mid, SwiftShader, 전→후)는 폭포 211/211k → 170/171k, 동굴 222/189k → 189/174k, 신전 156/175k → 136/143k, 투기장 229/286k → 199/221k(드로콜/삼각형)이다. GLB는 지형 1.93 MB, 키트 1.85 MB다. 실기기(iOS Safari 등) 성능은 측정하지 못했다.
 
 ## 2026-12-02 · HD-2D v4.7.1 — 옥토패스 스타일 카메라·깊이 심도(DoF)·업적 UI 개선
 
