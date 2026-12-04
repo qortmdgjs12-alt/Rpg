@@ -4,6 +4,8 @@
 
 [계약 §12.6](../../ASSET_CONTRACT_village-slice.md#126-round-1-확장-승인안) · [GPT 독립 검수](https://github.com/qortmdgjs12-alt/Rpg/issues/58#issuecomment-7424875648) · [Antigravity 최신 제출 `4ccf633`](https://github.com/qortmdgjs12-alt/Rpg/blob/4ccf633/assets/hd2d/moonlit-village/CHANGES-antigravity.md) · [키트 실측 `ce4ba35`](https://github.com/qortmdgjs12-alt/Rpg/blob/ce4ba35/assets/hd2d/moonlit-village/v2-round1/README.md)
 
+**승인 이력** 2026-12-05 사용자 승인. [계약 §12.7](../../ASSET_CONTRACT_village-slice.md#127-round-1-배치-수정-및-충돌-예외-2026-12-05-사용자-승인)
+
 ## 1. 건물 6채와 골목
 
 기존 제안의 중심·회전·배경 용도를 사용한다. 2 × 3.2 m 벽 패널 두 장을 이어 기단 발자국을 4 × 4 m로 조립한다. 상부 건물에는 실측 5.227 × 2.89 × 5.153 m 박공지붕을 쓴다. 두 샘플의 완성 크기(공방 6.24 × 6.85 × 5.84 m, 숙소 5.23 × 9.29 × 5.77 m)에는 처마와 돌출 소품이 포함된다. 덩어리 전체를 축소하는 대신 조각을 다시 조합하고 굴뚝·간판 등은 아래 외연 한도에 맞춘다. 3.2 m 벽체를 쓰는 공방의 기본 지붕 높이는 약 6.09 m다.

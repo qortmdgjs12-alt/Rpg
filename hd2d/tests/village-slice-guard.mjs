@@ -61,7 +61,35 @@ else {
   assert.equal(expected.base, 'ae2a6634f7a7622b9cb30c8eecc251eff9bd0dbd', 'Unexpected approved BASE');
   const approved = JSON.parse(readFileSync(new URL('./village-v2-allow-list.json', import.meta.url), 'utf8'));
   const base = expected.snapshot;
-  assert.deepEqual(Object.keys(approved).sort(), ['bounds', 'buildings', 'colliders', 'districts', 'facades', 'routes']);
+  assert.deepEqual(Object.keys(approved).sort(), [
+    'bounds', 'buildings', 'colliders', 'districts', 'facades', 'removedColliders', 'routes',
+  ]);
+  // Before the environment implementation lands, keep the original BASE runnable.
+  if (process.argv.includes('--baseline')) {
+    assert.deepEqual(snapshot, base);
+    console.log('Village BASE guard passed');
+    process.exit(0);
+  }
+
+  function consumeRecords(records, entries, matches, message) {
+    const remaining = [...entries];
+    const retained = records.filter(record => {
+      const index = remaining.findIndex(entry => matches(entry, record));
+      if (index < 0) return true;
+      remaining.splice(index, 1);
+      return false;
+    });
+    assert.equal(remaining.length, 0, message);
+    return retained;
+  }
+
+  const baselineColliders = consumeRecords(base.colliders, approved.removedColliders, isDeepStrictEqual,
+    'Approved collider removals must each match an original BASE collider');
+  const retainedBase = { ...base, colliders: baselineColliders };
+  for (const { from, to, surface } of approved.routes) {
+    assert.equal(TOWN.routeGuides.find(route => route.from === from && route.to === to)?.surface,
+      surface, `Route surface ${from} → ${to}`);
+  }
   const recordId = {
     districts: r => r.id,
     facades: r => r.id,
@@ -69,22 +97,28 @@ else {
   };
   // Match whole approved records once. Order and contents of BASE records stay significant.
   for (const section of ['districts', 'routes', 'facades', 'colliders']) {
-    const remaining = [...approved[section]];
+    const additions = approved[section];
     const known = [...base[section]];
-    for (const entry of remaining) {
+    for (const entry of additions) {
       const id = recordId[section]?.(entry);
       if (section === 'districts') assert(typeof id === 'string' && id.length, 'New district ID required');
       assert(!known.some(record => isDeepStrictEqual(record, entry) ||
         (id != null && recordId[section](record) === id)), section + ': duplicate addition');
       known.push(entry);
     }
-    snapshot[section] = snapshot[section].filter(record => {
-      const index = remaining.findIndex(entry => isDeepStrictEqual(entry, record));
-      if (index < 0) return true;
-      remaining.splice(index, 1);
-      return false;
-    });
-    assert.equal(remaining.length, 0, section + ': approved additions missing');
+    const matches = (entry, record) => {
+      if (section === 'routes') {
+        const { surface, ...geometry } = entry;
+        return isDeepStrictEqual(geometry, record);
+      }
+      if (section === 'facades') {
+        const { model, ...placement } = record;
+        // The approved placement is independent of the final GLB filename.
+        return typeof model === 'string' && model.length > 0 && isDeepStrictEqual(entry, placement);
+      }
+      return isDeepStrictEqual(entry, record);
+    };
+    snapshot[section] = consumeRecords(snapshot[section], additions, matches, section + ': approved additions missing');
   }
   for (const [id, building] of Object.entries(approved.buildings)) {
     assert(!Object.hasOwn(base.buildings, id), 'Existing footprint: ' + id);
@@ -99,6 +133,6 @@ else {
     assert.deepEqual(snapshot.bounds, b, 'Approved map extent');
     snapshot.bounds = base.bounds;
   }
-  for (const [section, value] of Object.entries(snapshot)) assert.deepEqual(value, expected.snapshot[section], section);
+  for (const [section, value] of Object.entries(snapshot)) assert.deepEqual(value, retainedBase[section], section);
   console.log('Village guard passed: routes, footprint, fountain, gates, NPCs and quest rules');
 }
