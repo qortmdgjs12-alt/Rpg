@@ -4,6 +4,17 @@
 
 - BASE `ae2a6634f7a7622b9cb30c8eecc251eff9bd0dbd` · 문서 통합 PR #55의 main 병합 커밋. 모든 작업 브랜치는 이 커밋에서 시작한다.
 
+### BASE 테스트 기준표
+
+| 검사 | 결과 |
+| --- | --- |
+| `v4.mjs`, `berserker.mjs`, `environment-v41.mjs`, `combat-v447.mjs`, `dynamic-camera.mjs` | 통과 5/5 |
+| `camera-profiles-v482.mjs`, `collision-v444.mjs`, `regions-v445.mjs` | 통과 3/3 |
+| `moonlit-village.playwright.cjs` | 통과. Chromium에서 마을 동선·서비스 NPC·충돌·남문, 세로 터치 이동, GLB 폴백 확인 |
+| `village-slice-guard.mjs` | 통과. BASE 마을·공용 및 HD-2D 퀘스트 데이터 스냅샷 대조 |
+| 공용 캡처 하네스 high 시도 | BASE에서 프레임 통계 대기 시간 초과. 에셋 비교 결과와 별도로 기록 |
+
+
 ## 2026-12-04 · HD-2D v4.8.4 — 장소별 카메라와 펜리 전투 통합
 
 - 달그림자 숲 v3, 펜리 3페이즈와 전투 폴리싱을 장소별 카메라 프로필·개별 나무 투명화·시네마틱 API와 통합했다. HD-2D의 버전과 진입 HTML의 캐시 키를 4.8.4로 맞췄다.
