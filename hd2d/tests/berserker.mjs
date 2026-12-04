@@ -111,8 +111,10 @@ for (const job of ['hanma', 'ironblood', 'arca', 'heukyeong']) {
   const sim = setup();
   const boss = sim.startBoss({ x: 165, y: 300 });
   boss.hp = boss.max = 10000;
-  boss.busy = 0; boss.spd = 0;
+  boss.spd = 0;
   for (const key in boss.ai.cd) boss.ai.cd[key] = 100;
+  steps(sim, 120);
+  sim.H.stun = 0;
   sim.press('W'); steps(sim, 92);
   assert(boss.hp < boss.max && boss.vx === 0 && boss.vy === 0 && boss.x === 165);
   assert(boss.berserkStunUntil > 0 && boss.stun <= 0);
@@ -168,12 +170,12 @@ for (const job of ['hanma', 'ironblood', 'arca', 'heukyeong']) {
 {
   const sim = setup();
   const boss = sim.startBoss({ x: 212, y: 320 });
-  boss.hp = boss.max * .5 + 1;
+  boss.hp = boss.max * .65 + 1;
   sim.H.tg = 100;
   sim.press('R');
-  steps(sim, 120);
+  steps(sim, 85);
   assert.equal(boss.ai.phase, 2);
-  assert(boss.hp > boss.max * .45 && boss.phaseLock && sim.S.gateClosed);
+  assert(boss.hp === boss.max * .65 && boss.phaseLock && sim.S.gateClosed);
   steps(sim, 150);
   assert(boss.rage && !boss.phaseLock);
   sim.H.x = boss.x - 40; sim.H.y = boss.y; sim.H.cd.E = 0; sim.H.stun = 0;
@@ -185,7 +187,7 @@ for (const job of ['hanma', 'ironblood', 'arca', 'heukyeong']) {
 {
   const sim = setup();
   const boss = sim.startBoss({ x: 160, y: 320 });
-  boss.hp = boss.max * .49;
+  boss.hp = boss.max * .64;
   steps(sim, 1);
   assert(boss.phaseLock);
   sim.H.inv = 2;

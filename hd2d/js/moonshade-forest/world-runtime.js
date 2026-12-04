@@ -6,7 +6,7 @@ import { moonshadeWorldBase } from '../world.js';
 import { loadMoonshadeData } from './data.js';
 import { createMoonshadeMap, insideCreek, SMALL_PLANTS } from './map-runtime.js';
 import { buildMoonshadeScenery } from './scenery.js';
-import { spliceMoonshadeTerrain } from './visual-terrain.js';
+import { mountMoonshadeTerrainV3, spliceMoonshadeTerrain } from './visual-terrain.js';
 
 const assets = new URL('../../../assets/hd2d/moonshade-forest/', import.meta.url);
 const trees = new Set(['ancient_heartwood', 'oak_canopy', 'silver_birch', 'moon_cedar', 'stream_willow', 'ridge_pine']);
@@ -118,6 +118,9 @@ export async function loadMoonshadeWorld(version) {
     const failure = loaded.find(result => result.status === 'rejected');
     if (failure) throw failure.reason;
     const [data, extra, kit1, kit2, ground1, ground2] = loaded.map(result => result.value);
+    // v3 (whole-map ground, falls, ruins/cave/temple props) is optional: if it fails, v1+v2 still open.
+    const [kit3, ground3] = (await Promise.allSettled(['forest-kit-v3.glb', 'forest-terrain-v3.glb'].map(model)))
+      .map(result => result.status === 'fulfilled' ? result.value : null);
     const existing = dedupeTextures(owned);
     limitNormalMapSize(owned);
     const textures = {};
@@ -132,7 +135,11 @@ export async function loadMoonshadeWorld(version) {
     const textureFailure = terrainTextures.find(result => result.status === 'rejected');
     if (textureFailure) throw textureFailure.reason;
 
-    const { root: ground, mist } = spliceMoonshadeTerrain(data, ground1, ground2, textures);
+    let terrainParts = null;
+    if (ground3) {
+      try { terrainParts = mountMoonshadeTerrainV3(data, ground3, textures); } catch (error) { console.warn(error); }
+    }
+    const { root: ground, mist, flow = [] } = terrainParts ?? spliceMoonshadeTerrain(data, ground1, ground2, textures);
     const runtime = createMoonshadeMap(data, extra);
     const W = moonshadeWorldBase(runtime.map);
     W.scene.add(ground);
@@ -140,7 +147,7 @@ export async function loadMoonshadeWorld(version) {
     sceneResources(W.scene, owned);
     const prefabs = new Map(), lod = new Map();
     const foliage = new Set();
-    for (const [prefix, kit] of [['v1', kit1], ['v2', kit2]]) for (const root of kit.children) {
+    for (const [prefix, kit] of [['v1', kit1], ['v2', kit2], ['v3', kit3]]) if (kit) for (const root of kit.children) {
       const key = prefix + '/' + root.name;
       prefabs.set(key, root);
       const isInstancedTree = instancedTrees.has(root.name);
@@ -152,7 +159,7 @@ export async function loadMoonshadeWorld(version) {
         mesh.castShadow = shadowCasters.has(root.name) && m.name !== 'MS2_foliage';
         mesh.receiveShadow = true;
       });
-      if (prefix === 'v2' && (trees.has(root.name) || SMALL_PLANTS.has(root.name))) {
+      if (prefix !== 'v1' && (trees.has(root.name) || SMALL_PLANTS.has(root.name))) {
         const reduced = root.clone(true);
         reduced.traverse(mesh => { if (mesh.material?.name === 'MS2_foliage') compactFoliage(mesh); });
         sceneResources(reduced, owned);
@@ -164,8 +171,9 @@ export async function loadMoonshadeWorld(version) {
     }
     const placements = [];
     for (const prop of runtime.layout.placements) {
-      const v2 = 'v2/' + prop.asset;
-      const key = insideCreek(prop.position) && prefabs.has(v2) ? v2 : 'v1/' + prop.asset;
+      // Newest look first. With the v3 whole-map ground, v2 vegetation is used everywhere, not only at the creek.
+      const versions = ground3 ? ['v3', 'v2'] : insideCreek(prop.position) ? ['v3', 'v2'] : ['v3'];
+      const key = versions.map(v => v + '/' + prop.asset).find(k => prefabs.has(k)) ?? 'v1/' + prop.asset;
       const detail = SMALL_PLANTS.has(prop.asset) && runtime.extraPlacements.has(prop);
       if (occluders.has(prop.asset)) {
         const root = prefabs.get(key).clone(true);
@@ -188,6 +196,9 @@ export async function loadMoonshadeWorld(version) {
         distanceScale: cost < 0.6 ? 0.66 : cost < 0.9 ? 0.86 : 1,
         shadowDistance: cost < 0.6 ? 0 : cost < 0.9 ? 14 : 19 });
       for (const mesh of mist) mesh.visible = cost >= 0.65;
+      // Waterfall sheets, creek ripples and bank foam drift downstream (texture offsets only, no allocation).
+      const t = performance.now() / 1000;
+      for (const { texture, speed } of flow) texture.offset.y = -((t * speed) % 1);
     };
     const kept = sceneResources(W.scene);
     for (const resource of owned) if (!kept.has(resource)) resource.dispose();

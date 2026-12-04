@@ -64,9 +64,9 @@ await withBrowser(async ({ send, run, errors, ws }) => {
   await go('shop', 'interior');
   assert(await run('HD2D.audio.cur.src === window.__src'));
   await go('ruins', 'ruins');
-  await run('HD2D.sim.S.mons=[];HD2D.sim.dev.god(true);HD2D.sim.startBoss()');
+  await run('HD2D.sim.S.mons=[];HD2D.sim.dev.god(true);void HD2D.sim.startBoss()');
   await playing('boss');
-  await run(`(() => { const { H, S } = HD2D.sim, b = S.boss; b.hp=1;b.ai.phase=2;b.phaseLock=false;b.invuln=0;b.busy=10; H.x=0;H.y=62;H.stun=0;b.x=0;b.y=40;H.dir='u'; HD2D.press('A'); })()`);
+  await run(`(() => { const { H, S } = HD2D.sim, b = S.boss; b.hp=1;b.ai.phase=3;b.phaseLock=false;b.invuln=0;b.busy=10; H.x=0;H.y=62;H.stun=0;b.x=0;b.y=40;H.dir='u'; HD2D.press('A'); })()`);
   await check('HD2D.sim.S.boss?.dead');
   await playing('ruins');
   // 탭 숨김·복귀

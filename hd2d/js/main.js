@@ -15,6 +15,7 @@ import { Engine, PRESETS, summarize } from './engine.js';
 import { WorldCache, WORLD_BUDGETS } from './world-cache.js';
 import { AdaptiveQuality } from './adaptive-quality.js';
 import { FX } from './fx.js';
+import { FenriFX } from './fenri-fx.js';
 import { View, CAMERA_PITCHES, HANMA_CANDIDATE_SHEETS, hanmaCandidateAvailable } from './view.js';
 import { UI } from './ui.js';
 import { resolveFpsDefaults } from './mobile-ux.js';
@@ -77,6 +78,7 @@ const App = {
     this.worlds = this.cache.worlds;
     this.adaptive = new AdaptiveQuality();
     this.fx = new FX(this.engine);
+    this.fenriFX = new FenriFX(this.fx);
     configureHD({ maxTextureSize: this.engine.renderer.capabilities.maxTextureSize, on: this.save.settings.hdSprites !== false });
     this.view = new View(this.engine, this.fx);
     this.audio = new Audio(this);
@@ -275,6 +277,7 @@ const App = {
       if (!this.sim.validPosition(x, y)) [this.sim.H.x, this.sim.H.y] = M.start;
       if (at?.[2] && matchingTerrain) this.sim.H.dir = at[2];
       this.sim.clearExit();
+      this.fenriFX.clear();
       this.view.setWorld(W, this.sim); this.fx.setScene(W); this.world_ = W;
       // Detach app-owned actors, particles and fade materials before evicting old regions.
       if (previous?.map.id === 'moonwood' && previous !== W) this.cache.remove('moonwood');
@@ -412,7 +415,7 @@ const App = {
   handleEvents() {
     const S = this.sim.S, ui = this.ui, fx = this.fx;
     for (const e of S.ev) {
-      fx.onEvent(e, this.view);
+      if (!this.fenriFX.event(e)) fx.onEvent(e, this.view);
       this.sound.event(e);   // v4.4: 이벤트당 효과음 하나 (파일 우선, 실패 시 기존 합성음)
       switch (e.type) {
         case 'num': ui.num(e); break;
@@ -481,6 +484,7 @@ const App = {
     const t = now / 1000; U.time.value = t;
     const W = this.world_;
     this.view.update(this.sim, el, t);
+    this.fenriFX.update(this.sim.S, this.view);
     const hp = this.view.updateCamera(this.sim, el, shake);
     W.updateForestVisibility?.(this.engine.camera, this.engine.q, this.engine.renderScale);
     animateWorld(W, t, el, hp);
@@ -566,7 +570,7 @@ const App = {
       ...renderer.info.memory, worlds: cache.worlds, renderTargets: cache.targets + post.count,
       estimatedBytes: cache.estimatedBytes + post.estimatedBytes,
       quality: this.save.settings.preset === 'custom' ? '사용자' : q.label, renderScale,
-      particles: this.fx.particleCount + ambientParticles, effects: this.fx.effectCount + (this.sim.S.shots?.length || 0) };
+      particles: this.fx.particleCount + ambientParticles, effects: this.fx.effectCount + this.fenriFX.warnings.size + (this.sim.S.shots?.length || 0) };
   },
   /** 시야 배율 (근 1.3 · 기본 1.7 · 원 2.0). 데모 설정에만 저장 */
   setZoom(z) {

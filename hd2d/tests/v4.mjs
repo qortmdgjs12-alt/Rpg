@@ -9,6 +9,7 @@ for (const file of ['data', 'arca-data', 'jobs', 'shared/combat-core', 'arca-com
 const { createSim, JOB_IDS, jobInfo, BASE_MOVE_SPEED } = await import('../js/sim.js');
 const { createProgression, freshCharacter } = await import('../js/progression.js');
 const { MAPS } = await import('../js/maps.js');
+const { insideFenriArea } = await import('../js/fenri-geometry.js');
 const advance = (sim, n) => { for (let i = 0; i < n; i++) sim.advance(1 / 60); };
 function setup(job, lv = 1) {
   const c = freshCharacter(job); c.lv = lv;
@@ -96,13 +97,17 @@ for (const job of JOB_IDS) {
   advance(sim, 1);
   const boss = sim.S.boss;
   assert(boss && sim.S.gateClosed);
-  boss.hp = boss.max / 2 + 1;
+  boss.hp = Math.ceil(boss.max * .65) + 1;
   sim.H.stun = 0;
   sim.dev.tg(); sim.press('R'); advance(sim, 115);
   assert.equal(boss.ai.phase, 2);
   assert(sim.H.T && boss.hp > boss.max * .40);
   advance(sim, 150);
   assert(boss.rage && !boss.phaseLock);
+  boss.hp = boss.max * .30;
+  advance(sim, 250);
+  assert.equal(boss.ai.phase, 3);
+  assert(!boss.phaseLock);
   boss.hp = 1;
   sim.H.x = boss.x - 35; sim.H.y = boss.y; sim.H.stun = 0;
   sim.press('A'); advance(sim, 90);
@@ -164,18 +169,25 @@ armorCase('heukyeong', 'shadow_domain', (_, sim) => {
   advance(sim, 190);
   assert(m.hp < m.max && sim.S.shadowDomain === null && !m.mark);
 });
-// Run Fenri from full health through both phases with each job's actual attacks.
+// Run Fenri from full health through all three phases with each job's actual attacks.
 for (const job of JOB_IDS) {
   const { c, sim } = setup(job, 11);
   c.quests.m7 = { st: 'active', n: 0 };
-  openField(sim);
+  sim.setMap(testMap, 100, 300);
   const boss = sim.startBoss({ x: 350, y: 320 });
   sim.dev.tg();
-  for (let n = 0; n < 18000 && !boss.dead; n++) {
+  for (let n = 0; n < 18000 && !boss.dead && !sim.H.dead; n++) {
     if (n % 12 === 0) {
       const side = boss.x > 350 ? -1 : 1;
-      sim.H.x = boss.x + side * (boss.bw + 14); sim.H.y = boss.y;
-      sim.H.dir = side < 0 ? 'r' : 'l';
+      const offsets = [[side * (boss.bw + 14), 0], [-side * (boss.bw + 14), 0], [0, -40], [0, 40], [side * 135, 0]];
+      const imminent = sim.S.teles.filter(w => w.fenri && (w.travel || w.dur - w.t <= .27));
+      // Position the test character to react to the locked warning. Skills and
+      // health still go through the normal combat path with starter gear.
+      const target = offsets.map(([dx, dy]) => ({ x: boss.x + dx, y: boss.y + dy }))
+        .find(p => sim.validPosition(p.x, p.y) && imminent.every(w => !insideFenriArea(w, p)));
+      if (target) Object.assign(sim.H, target);
+      if (sim.H.hp < sim.H.max * .57) sim.usePotion();
+      sim.H.dir = Math.abs(sim.H.x - boss.x) > 15 ? (sim.H.x < boss.x ? 'r' : 'l') : (sim.H.y < boss.y ? 'd' : 'u');
       if (!sim.H.T && n % 60 === 0) sim.press('R');
       if (n % 36 === 0) sim.press('Q', { x: boss.x + side * (boss.bw - 2), y: boss.y });
       if (n % 48 === 0 && boss.rage) sim.press('E');
@@ -183,7 +195,7 @@ for (const job of JOB_IDS) {
     }
     sim.advance(1 / 60);
   }
-  assert(boss.dead && boss.ai.phase === 2 && c.boss.fenriKills === 1 && !sim.S.gateClosed, job);
+  assert(boss.dead && boss.ai.phase === 3 && c.boss.fenriKills === 1 && !sim.S.gateClosed, job);
 }
 const manifest = JSON.parse(readFileSync(new URL('../../assets/manifest.json', import.meta.url)));
 for (const prefix of ['arca', 'shadow']) {
