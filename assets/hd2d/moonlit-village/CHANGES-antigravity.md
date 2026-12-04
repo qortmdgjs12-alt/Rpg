@@ -144,4 +144,52 @@
 
 - **회귀 테스트**: Node 8종(`village-slice-guard.mjs`, `camera-profiles-v482.mjs`, `dynamic-camera.mjs`, `v4.mjs`, `environment-v41.mjs`, `berserker.mjs`, `combat-v447.mjs`, `moonshade-forest.test.mjs` 12/12) 전부 통과; 모바일 스모크(`village-slice-mobile.playwright.cjs` `390×844` / `844×390`) 통과.
 
+---
 
+## v2 Round 1 최종 실구현 완료 (`b91129a` 승인 계약·키트 병합 및 전체 적용)
+
+- **병합 기준**: `feature/village-v2-round1-integration` (`b91129a`, 공통 BASE `fb7f079`)의 `ASSET_CONTRACT_village-slice.md` §12.6·§12.7, `docs/proposals/village-v2-round1-layout-adjustments.json`, `hd2d/tests/village-v2-allow-list.json`, 모듈형 GLB 키트 22종(`assets/hd2d/moonlit-village/v2-round1/modules/*.glb`)을 그대로 반영했다(추가 설계·좌표 변경 없음).
+
+### 1) 주요 구현 항목
+1. **확장 지형·경로·석조 다리 (`village-layout.js`, `village-landscape.js`, `world.js`)**:
+   - `VILLAGE_BOUNDS = [-41, -34.5, 17, 13]` 확장, `forge-street` 구역(`[-40, -33.5, -17.5, -9.1]`, focus `[-28.5, -21.5]`) 추가.
+   - 승인 5개 경로(`forge-lane→forge-south-link`, `forge-south-link→forge-footbridge`, `forge-footbridge→forge-street`, `forge-street→forge-street-north`, `forge-street→river-garden`) 연결 및 `forge-street` 내부 단조 완만 오르막(`0.30 → 0.53 → 0.74 m`) 보정.
+   - 아치형 석조 다리 `forge-footbridge`(`Z = -7.75`, 반폭 `1.35 m`, 석조 난간·갓돌·교대) 및 서측 석조 옹벽(`X = -17.85`), 북단 전망 석조·철제 난간(`Z = -33.15`), 난간 너머 계곡 절벽 사면·낮은 수림대 조성.
+2. **Codex 22종 모듈형 키트 조립 건물 6채 (`environment.js`, `world.js`)**:
+   - `v2-round1/modules/*.glb` 22종 전수 로드 확인(`v2Loaded: 22`, `fallbackCount: 0`, `32 texel/m` `NearestFilter + LinearMipmapLinearFilter`).
+   - 남측 저층 캐노피 2채(`FS-E1` 야외 화덕·모루·무기 진열대 `3.97×2.48×4.02 m ≤ 2.50 m`, `FS-W1` 목조 차양·통/상자 `3.97×2.48×4.02 m ≤ 2.50 m`), 상부 공방 2채(`FS-E2` `5.15×6.44×5.23 m`, `FS-W2` 해골 간판 포함 `5.15×6.25×5.23 m`), 북단 2층 감시·공방 2채(`FS-N1` 고딕 창·발코니 `5.23×7.11×5.15 m`, `FS-N2` 발광 상층 창·발코니 `5.23×6.93×5.15 m`) 배치. 전 건물 중앙 통행 띠(`X ∈ [-30.95, -26.05]`) 침범 `0건`.
+3. **승인 충돌 7제거·21추가 (`maps.js`)**:
+   - `village-v2-allow-list.json` 기준 북서 공백 1 + 개울 중복 6 제거, 외곽 봉쇄 5 + 개울 절단 끝단 2 + 석조 다리 난간 2 + 건물 6 + 횃불/화로 6 추가. 기본 엄격 모드 `node hd2d/tests/village-slice-guard.mjs` 비트 일치 통과.
+4. **광장 모닥불(1안) 및 거리·비충돌 소품 (`world.js`, `village-landscape.js`)**:
+   - 광장 모닥불 `(4.95, 3.45)`, 배율 `0.65`(실측 외곽 반경 `0.418 m ≤ 0.42 m`, 비충돌) + 화염/불티/젖은 돌 거칠기 변조.
+   - 승인 `forge-street` 횃불 4·화로 2, 기존 대장간 동측 외곽 말(`horse`), 길드 구역 신규 게시판(`noticeboard`) 배치.
+5. **구역별 카메라·원경 성탑·틸트시프트 A (`dynamic-camera.js`, `village-backdrop.js`, `shaders.js`)**:
+   - `forge-street` 구역(`20°`, `minPitch 18°`, `FOV 33°`, `lookY +1.9 m`, `zoomMul 1.12`) 및 `spline-forge-footbridge`, `spline-street-to-garden` 전환 스플라인 추가.
+   - 원경 쌍둥이 성탑·첨탑(`(-28.5, -11.2, -72.0)`, `scale 0.86`, `1,608 tris ≤ 8,000 tris`)을 `FS-N1`/`FS-N2` 개방부 중앙 황혼 하늘에 대칭 배치.
+
+### 2) 최종 인게임 캡처 및 정량 지표 (`--pitch=auto`, high, 1366×768, SwiftShader)
+
+> 실제 PC GPU 프레임 시간 및 틸트시프트 GPU 비용은 **미검증(소프트웨어 렌더링만)** 이다.
+
+| 지점 | 실측 피치 / FOV | `meanL` | `sat` | `p5` | `p95` | 그림자 RGB (`G-R`) | 주인공 높이 (`9~14%`) | `uTiltShift` / `postTargets` | 증빙 (`hd2d/screenshots/village-v2-r1/`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **`plaza` (확장 후)** | `35° / 29°` | **0.209** | **0.351** | **0.057** | **0.451** | `(0.059, 0.051, 0.082)` (`-0.008`) | **11.8%** | `1` / `13` | `pc-high-village-plaza.webp` |
+| **`plaza-campfire`** | `34.9° / 29°` | **0.221** | **0.342** | 0.073 | 0.468 | `(0.084, 0.064, 0.094)` (`-0.020`) | **11.7%** | `1` / `13` | `pc-high-village-plaza-campfire.webp` |
+| **`forge-lane` (확장 후)** | `20° / 33°` | **0.190** | **0.362** | **0.060** | **0.444** | `(0.066, 0.052, 0.077)` (`-0.014`) | **12.3%** | `1` / `13` | `pc-high-village-forge-lane.webp` |
+| **`forge-bridge` (신규 석조 다리)** | `20° / 33°` | 0.169 | **0.370** | **0.060** | 0.363 | `(0.066, 0.048, 0.078)` (`-0.018`) | **12.2%** | `1` / `13` | `pc-high-village-forge-bridge.webp` |
+| **`forge-street-entry` (신규)** | `20° / 33°` | 0.163 | **0.378** | 0.034 | 0.397 | `(0.044, 0.030, 0.052)` (`-0.014`) | **12.5%** | `1` / `13` | `pc-high-village-forge-street-entry.webp` |
+| **`forge-street-mid` (신규)** | `20° / 33°` | **0.205** | 0.430 | **0.052** | 0.469 | `(0.073, 0.044, 0.067)` (`-0.029`) | **12.3%** | `1` / `13` | `pc-high-village-forge-street-mid.webp` |
+| **`forge-street-north` (신규)** | `20° / 33°` | 0.234 | 0.462 | **0.061** | **0.526** | `(0.094, 0.050, 0.071)` (`-0.044`) | **11.7%** | `1` / `13` | `pc-high-village-forge-street-north.webp` |
+| **`garden` (보정 후)** | `32° / 29°` | 0.154 | **0.379** | 0.037 | 0.330 | `(0.034, 0.034, 0.067)` (`+0.000`) | **11.9%** | `1` / `13` | `pc-high-village-garden.webp` |
+| **`smithy` 실내 (비회귀)** | `24° / 30°` | 0.174 | 0.451 | 0.030 | 0.478 | `(0.041, 0.026, 0.037)` (`-0.015`) | 25.0% | **`0`** / `13` | `pc-high-smithy-interior.webp` |
+
+### 3) 최종 검증 결과 요약
+- **통과**:
+  - Node 8종 회귀 테스트 전수 통과: `village-slice-guard.mjs`(기본 엄격 모드, `--baseline` 미사용), `camera-profiles-v482.mjs`, `dynamic-camera.mjs`, `v4.mjs`, `environment-v41.mjs`, `berserker.mjs`, `combat-v447.mjs`, `moonshade-forest.test.mjs`(12/12).
+  - Playwright 실입력 보행 루프 검증(`plaza → forge-lane → 남측 우회 → 신규 석조 다리 → forge-street 진입·중앙·북단 → 복귀 → river-garden`): **18/18 경유지 완주**, `maxFramePitchDelta 0.100°/f`, `maxFrameZoomDelta 0.0008/f`.
+  - 모바일 스모크(`hd2d/tests/village-slice-mobile.playwright.cjs`): **`390×844` · `844×390` 양쪽 모두 통과**.
+  - 저장 호환 회귀(`hd2d/tests/village-slice-save.playwright.cjs`): **HD-2D 4직업 슬롯(`hd2dDemo.v4.*`), `hd2dDemo.v1`, `pxrpg3.save`·`pxrpg3.dev` 분리, `pxrpg2` 호환 통과**.
+  - 대장간 실내(`smithy`) 비회귀: `pitch 24° / FOV 30° / exposure 1.4 / sat 1.04 / uTiltShift 0` 불변.
+- **미검증**:
+  - 실제 PC GPU 60 FPS 및 틸트시프트 GPU 비용(소프트웨어 렌더링 SwiftShader만 측정).
+  - 실구동 이동 영상(`.webm`): SwiftShader 프레임당 렌더링 시간 누적으로 Playwright `recordVideo`가 27~52 MB 이상 비대화되고, 샌드박스 내 `ffmpeg` 미설치 및 네트워크 제한으로 경량 재인코딩 불가하여 미첨부(대신 18/18 실입력 보행 시뮬레이션 검증 및 구간별 9종 고해상도 WebP 캡처로 대체 증빙).

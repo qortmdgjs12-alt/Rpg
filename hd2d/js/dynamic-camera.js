@@ -252,6 +252,7 @@ export function createTownCameraProfile() {
   const plaza = districtById('plaza');
   const market = districtById('market');
   const forgeLane = districtById('forge-lane');
+  const forgeStreet = districtById('forge-street');
   const riverGarden = districtById('river-garden');
   const upperHomes = districtById('upper-homes');
 
@@ -309,6 +310,24 @@ export function createTownCameraProfile() {
       lookOffset: [-0.25, 1.30, -0.35],
       focusBias: [forgeLane.focus[0], forgeLane.focus[1], 0.05],
       lead: [1.20, 0.22],
+    }),
+    // 3b) 신규 확장 대장간 거리(forge-street): 20°(minPitch 18°), FOV 33°, lookY +1.9 m, 원경 성탑 축(X=-28.5) 정렬
+    forgeStreet && makeZone({
+      id: 'forge-street',
+      bounds: forgeStreet.bounds,
+      priority: 1,
+      feather: 3.6,
+      hysteresis: 1.2,
+      yaw: 0,
+      pitchOffset: -15,
+      fovOffset: 4,
+      minPitch: 18,
+      fogDensityMul: 1.30,
+      zoomMul: 1.12,
+      heightOffset: 0.0,
+      lookOffset: [0, 1.90, -0.80],
+      focusBias: [forgeStreet.focus[0], forgeStreet.focus[1], 0.08],
+      lead: [0.55, 0.65],
     }),
     // 4) 개울 건너 정원: 피치 32°, FOV 29°, 시선 높이 +0.97 m, 구역 고정 yaw +4°, 숲·수면 과어둠 보정(exposureMul 1.24, satMul 0.92)
     riverGarden && makeZone({
@@ -388,6 +407,34 @@ export function createTownCameraProfile() {
         { t: 0.0, yaw: 0, pitchOffset: -7, fovOffset: 2, minPitch: 18, fogDensityMul: 1.20, zoomMul: 1.09, heightOffset: 0.04, lookOffset: [-0.16, 0.60, -0.16], lead: [1.05, 0.24] },
         { t: 0.50, yaw: 0, pitchOffset: -15, fovOffset: 4, minPitch: 18, fogDensityMul: 1.42, zoomMul: 1.12, heightOffset: 0.0, lookOffset: [-0.26, 1.30, -0.35], lead: [1.28, 0.22] },
         { t: 1.0, yaw: 0, pitchOffset: -15, fovOffset: 4, minPitch: 18, fogDensityMul: 1.42, zoomMul: 1.12, heightOffset: 0.0, lookOffset: [-0.25, 1.30, -0.35], lead: [1.20, 0.22] },
+      ],
+    }),
+    // 신규 석조 다리(forge-footbridge): 대장간 골목(20°) ↔ 대장간 거리(20°, lookY +1.9m) 매끄러운 축 정렬
+    forgeStreet && makeSpline({
+      id: 'spline-forge-footbridge',
+      points: [[-15.25, -5.2], [-16.45, -7.75], [-19.33, -7.75], [-22.65, -7.75], [-24.8, -10.8]],
+      corridor: 2.5,
+      feather: 1.8,
+      hysteresis: 0.85,
+      priority: 3,
+      keyframes: [
+        { t: 0.0, yaw: 0, pitchOffset: -15, fovOffset: 4, minPitch: 18, fogDensityMul: 1.38, exposureMul: 1.0, satMul: 1.0, zoomMul: 1.12, heightOffset: 0.0, lookOffset: [-0.20, 1.35, -0.35], lead: [0.95, 0.35] },
+        { t: 0.5, yaw: 0, pitchOffset: -15, fovOffset: 4, minPitch: 18, fogDensityMul: 1.34, exposureMul: 1.04, satMul: 0.99, zoomMul: 1.13, heightOffset: 0.06, lookOffset: [-0.10, 1.55, -0.55], lead: [0.85, 0.45] },
+        { t: 1.0, yaw: 0, pitchOffset: -15, fovOffset: 4, minPitch: 18, fogDensityMul: 1.30, exposureMul: 1.0, satMul: 1.0, zoomMul: 1.12, heightOffset: 0.0, lookOffset: [0.0, 1.85, -0.75], lead: [0.60, 0.60] },
+      ],
+    }),
+    // 대장간 거리 ↔ 개울 정원 남서 연결길: 20°(FOV 33°) ↔ 32°(FOV 29°, yaw +4°, exp 1.24) 완만 전환
+    forgeStreet && makeSpline({
+      id: 'spline-street-to-garden',
+      points: [[-24.8, -10.8], [-26.4, -8.2], [-25.54, -5.7]],
+      corridor: 2.3,
+      feather: 1.7,
+      hysteresis: 0.80,
+      priority: 3,
+      keyframes: [
+        { t: 0.0, yaw: 0, pitchOffset: -14, fovOffset: 3.6, minPitch: 18, fogDensityMul: 1.28, exposureMul: 1.02, satMul: 0.99, zoomMul: 1.12, heightOffset: 0.0, lookOffset: [0.0, 1.65, -0.60], lead: [0.65, 0.50] },
+        { t: 0.5, yaw: 2, pitchOffset: -8.5, fovOffset: 1.8, minPitch: 19, fogDensityMul: 1.16, exposureMul: 1.13, satMul: 0.95, zoomMul: 1.09, heightOffset: 0.03, lookOffset: [0.12, 0.75, -0.20], lead: [0.80, 0.40] },
+        { t: 1.0, yaw: 4, pitchOffset: -3.5, fovOffset: 0.2, minPitch: 20, fogDensityMul: 1.08, exposureMul: 1.22, satMul: 0.93, zoomMul: 1.07, heightOffset: 0.06, lookOffset: [0.20, 0.10, 0.10], lead: [0.90, 0.32] },
       ],
     }),
     // 고지대 계단 스플라인: 길드 하층 → 상층 주택가(26°, FOV 31°) 자연 전환 + 하행 시 아래 풍경 선행 조망

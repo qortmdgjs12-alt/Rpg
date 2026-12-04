@@ -87,7 +87,13 @@ async function loadModelAsset(id, file = 'assets/hd2d/models/' + id + '.glb', { 
         if (m !== cached) m.dispose();
         o.material = cached;
       } else {
-        if (m.map) m.map.anisotropy = 4;
+        if (m.map) {
+          m.map.anisotropy = 4;
+          if (id.startsWith('moonlit/v2-round1/')) {
+            m.map.magFilter = THREE.NearestFilter;
+            m.map.minFilter = THREE.LinearMipmapLinearFilter;
+          }
+        }
         if (id.startsWith('moonlit/') && m.alphaTest >= .4 && m.side === THREE.DoubleSide) {
           softFoliage(m);
         }
@@ -142,6 +148,7 @@ export function loadEnvironment() {
   loading = Promise.all([
     ...modelIds.map(id => loadModelAsset(id)),   // map 이 (id, index) 를 넘기면 index 가 file 인자가 되어 로딩이 실패한다
     ...villageModels.map(name => loadModelAsset(villageModelId(name), 'assets/hd2d/moonlit-village/models/' + name + '.glb')),
+    ...VILLAGE_V2_MODULES.map(name => loadModelAsset(villageV2ModuleId(name), 'assets/hd2d/moonlit-village/v2-round1/modules/' + name + '.glb', { optional: true })),
     ...villageTextures.map(([id, suffix, nearest]) => loadTexture(id, suffix, false, 'assets/hd2d/moonlit-village/tex/', nearest)),
     ...surfaces.flatMap(id => ['albedo', 'normal', 'orm'].map(s => loadTexture(id + '_' + s, s))),
     loadTexture('flower_moon', '', true), loadTexture('petal', '', true),

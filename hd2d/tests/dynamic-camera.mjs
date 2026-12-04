@@ -38,6 +38,15 @@ assert.ok(forge.fovOffset >= 3.5 && forge.fovOffset <= 4.5, `대장간 골목 FO
 assert.ok(forge.zoomMul >= 1.08, `낮은 시점 줌 근접 금지 기대 (>=1.08), 실제=${forge.zoomMul}`);
 assert.ok(forge.fogDensityMul >= 1.30, `대장간 거리 안개 밀도 상승 기대, 실제=${forge.fogDensityMul}`);
 
+// 2b. 신규 확장 대장간 거리(forge-street): 20°(minPitch 18°), FOV 33°(+4), lookY +1.9m, 줌 근접 금지
+const street = settle(rig, { x: -28.5, y: villageHeightAt(-28.5, -21.5), z: -21.5 }, 180);
+assert.equal(street.activeZone, 'forge-street', '확장 대장간 거리 구역 활성화');
+assert.ok(street.pitchOffset <= -14 && street.pitchOffset >= -16, `forge-street 20°(-15) 기대, 실제=${street.pitchOffset}`);
+assert.ok(street.minPitch <= 18.2, `forge-street minPitch 18° 기대, 실제=${street.minPitch}`);
+assert.ok(street.fovOffset >= 3.5 && street.fovOffset <= 4.5, `forge-street FOV 33°(+4) 기대, 실제=${street.fovOffset}`);
+assert.ok(street.lookY >= 1.75 && street.lookY <= 2.05, `forge-street lookY +1.9m 기대, 실제=${street.lookY}`);
+assert.ok(street.zoomMul >= 1.08, `forge-street 줌 근접 금지 기대, 실제=${street.zoomMul}`);
+
 // 3. 상업 거리(market): 피치 30°(offset -5), FOV 30°(+1), 구역 고정 yaw -8°, 좌우 스크롤(leadX > 1.2)
 const market = settle(rig, { x: 10.7, y: villageHeightAt(10.7, 0.2), z: 0.2 }, 180);
 assert.equal(market.activeZone, 'market', '상업 거리 구역 활성화');

@@ -4,7 +4,7 @@ import { environmentTexture, placeModel, villageModelId } from './environment.js
 import { softFoliage } from './forest-ground.js';
 import { U } from './shaders.js';
 import { toL } from './maps.js';
-import { VILLAGE_BRIDGES, VILLAGE_STREAM, VILLAGE_ROUTES,
+import { VILLAGE_BRIDGES, ALL_VILLAGE_BRIDGES, VILLAGE_STREAM, VILLAGE_ROUTES,
   UPPER_TERRACE, UPPER_STEPS, streamSection, streamBedHeight, bankHeight, bridgeSpan, bridgeHeight } from './village-layout.js';
 
 const clamp = THREE.MathUtils.clamp;
@@ -191,13 +191,18 @@ export function villageRoadMaterials(M) {
       }
       if (wetSpots) {
         sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-            // ART_DIRECTION §3.3: 대장간 화로 앞·분수 둘레 젖은 돌만 Roughness 0.28~0.45로 낮춰 반사광만 표현
+            // ART_DIRECTION §2.4/§3.3: 대장간 화로 앞·분수 둘레·공방 거리 화로·광장 모닥불 주변 젖은 돌 거칠기 변조(0.30~0.42)
             float dForge = length(vRoadWorld.xz - vec2(-9.5, -2.1));
             float wetForge = 1.0 - smoothstep(1.2, 4.4, dForge);
             float dFount = abs(length(vRoadWorld.xz - vec2(0.0, 1.0)) - 2.95);
             float wetFount = (1.0 - smoothstep(0.35, 1.35, dFount)) * 0.65;
-            float wet = clamp(max(wetForge, wetFount), 0.0, 1.0);
-            roughnessFactor = mix(roughnessFactor, 0.32, wet);
+            float dCamp = length(vRoadWorld.xz - vec2(4.95, 3.45));
+            float wetCamp = (1.0 - smoothstep(0.6, 2.8, dCamp)) * 0.68;
+            float inStreet = (1.0 - smoothstep(1.8, 3.6, abs(vRoadWorld.x + 28.5))) * smoothstep(-10.5, -14.5, vRoadWorld.z) * smoothstep(-32.5, -29.0, vRoadWorld.z);
+            float dBrz = min(length(vRoadWorld.xz - vec2(-31.55, -21.25)), length(vRoadWorld.xz - vec2(-25.35, -20.45)));
+            float wetStreet = max(inStreet * 0.62, (1.0 - smoothstep(1.4, 5.2, dBrz)) * 0.85);
+            float wet = clamp(max(max(wetForge, wetFount), max(wetCamp, wetStreet)), 0.0, 1.0);
+            roughnessFactor = mix(roughnessFactor, 0.30, wet);
           `);
       }
     };
@@ -282,8 +287,8 @@ function gridGeometry(xs, zs, vertex) {
 const range = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => THREE.MathUtils.lerp(a, b, i / n));
 
 function terrain(W, grass) {
-  const xs = [...range(-44, -22, 14).slice(0, -1), ...range(-22, -16.65, 24).slice(0, -1), ...range(-16.65, 38, 54)];
-  const zs = [...range(-42, -10.5, 18).slice(0, -1), ...range(-10.5, 14.5, 56).slice(0, -1), ...range(14.5, 35, 20)];
+  const xs = [...range(-44, -22, 26).slice(0, -1), ...range(-22, -16.65, 24).slice(0, -1), ...range(-16.65, 38, 54)];
+  const zs = [...range(-42, -10.5, 32).slice(0, -1), ...range(-10.5, 14.5, 56).slice(0, -1), ...range(14.5, 35, 20)];
   const color = new THREE.Color();
   const geo = gridGeometry(xs, zs, (x, z) => {
     const n = noise(x * .7, z * .7);
@@ -292,7 +297,14 @@ function terrain(W, grass) {
     color.setRGB(shade * .96, shade, shade * 1.02);
     const splat = computeSplat(x, z);
     if (splat[2] > .2) color.multiplyScalar(1 - splat[2] * .22);
-    return [x, streamBedHeight(x, z), z, color, x / 4.0, z / 4.0, splat];
+    let y = streamBedHeight(x, z);
+    // 비플레이 북측 외곽(Z < -33.7, 공방 거리 난간 너머)은 계곡 절벽 사면으로 자연 하강
+    if (z < -33.7 && x < -17.0) {
+      const drop = clamp((-33.7 - z) / 6.8, 0, 1);
+      y -= drop * drop * 5.6;
+      color.multiplyScalar(1 - drop * .38);
+    }
+    return [x, y, z, color, x / 4.0, z / 4.0, splat];
   });
   const ground = surface(W.scene, geo, grass, 0, 0, 0, false);
   ground.name = 'Village meadow and cut stream bed';
@@ -382,9 +394,44 @@ function instances(W, name, geometry, material, placements, { shadow = false, re
 
 function bridges(W, M) {
   const planks = [], posts = [], rails = [], stones = [];
-  for (const bridge of VILLAGE_BRIDGES) {
+  const stoneDecks = [], stoneParapets = [], stoneCaps = [];
+  for (const bridge of ALL_VILLAGE_BRIDGES) {
     const [left, right] = bridgeSpan(bridge), { z, halfWidth } = bridge;
     const count = 16, step = (right - left) / count;
+    if (bridge.stone) {
+      // 신규 석조 아치 다리 (forge-footbridge, 통행 폭 2.70m, 난간 외곽 Z=[-9.28,-9.10] / [-6.40,-6.22])
+      for (let i = 0; i < count; i++) {
+        const x = left + (i + .5) * step, y = bridgeHeight(bridge, x);
+        const slope = Math.atan2(bridgeHeight(bridge, x + .07) - bridgeHeight(bridge, x - .07), .14);
+        const shade = .74 + .16 * noise(x * 2.4, z);
+        stoneDecks.push({ x, y: y - .12, z, sx: step + .02, sy: .24, sz: halfWidth * 2 + .36, rz: slope,
+          color: new THREE.Color(shade * .90, shade * .92, shade * .98) });
+        // 아치 하부 석조 지지대(개울 양단 경사)
+        const archDepth = Math.max(.18, y - VILLAGE_STREAM.water - .05);
+        if (i <= 3 || i >= count - 4) {
+          stones.push({ x, y: (y + VILLAGE_STREAM.water) / 2 - .12, z, sx: step + .03, sy: archDepth, sz: halfWidth * 2 + .24 });
+        }
+      }
+      for (const side of [-1, 1]) {
+        const edge = z + side * (halfWidth + .09);
+        for (let i = 0; i < 8; i++) {
+          const x = THREE.MathUtils.lerp(left + .24, right - .24, (i + .5) / 8), y = bridgeHeight(bridge, x);
+          const slope = Math.atan2(bridgeHeight(bridge, x + .1) - bridgeHeight(bridge, x - .1), .2);
+          const blockW = (right - left - .48) / 8;
+          stoneParapets.push({ x, y: y + .26, z: edge, sx: blockW - .02, sy: .52, sz: .18, rz: slope,
+            color: new THREE.Color().setScalar(.72 + .14 * noise(x * 3, edge)) });
+          stoneCaps.push({ x, y: y + .55, z: edge, sx: blockW + .02, sy: .09, sz: .24, rz: slope });
+        }
+        // 양 끝 4개 석조 기둥 볼라드
+        for (const bx of [left + .16, right - .16]) {
+          const by = bridgeHeight(bridge, bx);
+          stoneParapets.push({ x: bx, y: by + .42, z: edge, sx: .30, sy: .84, sz: .28,
+            color: new THREE.Color(0x8a929e) });
+          stoneCaps.push({ x: bx, y: by + .88, z: edge, sx: .36, sy: .10, sz: .34 });
+        }
+      }
+      continue;
+    }
     for (let i = 0; i < count; i++) {
       const x = left + (i + .5) * step, y = bridgeHeight(bridge, x);
       const slope = Math.atan2(bridgeHeight(bridge, x + .07) - bridgeHeight(bridge, x - .07), .14);
@@ -410,6 +457,9 @@ function bridges(W, M) {
   }
   instances(W, 'Footbridge boards', new THREE.BoxGeometry(), M.wood, planks, { shadow: true, reflect: true });
   instances(W, 'Footbridge rails', new THREE.BoxGeometry(), M.woodDark, [...posts, ...rails], { shadow: true, reflect: true });
+  instances(W, 'Stone bridge deck', new THREE.BoxGeometry(), M.flag, stoneDecks, { shadow: true, reflect: true });
+  instances(W, 'Stone bridge parapets', new THREE.BoxGeometry(), M.stone, stoneParapets, { shadow: true, reflect: true });
+  instances(W, 'Stone bridge caps', new THREE.BoxGeometry(), M.stoneDark, stoneCaps, { shadow: true, reflect: true });
   instances(W, 'Stone bridge abutments', new THREE.BoxGeometry(), M.stone, stones, { reflect: true });
 }
 
@@ -431,6 +481,25 @@ function brickWall(W, M, from, to, y, h, z, depth) {
   instances(W, 'Retaining wall moss', new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial(), moss);
 }
 
+/** Z축 방향 서측 석조 옹벽 (중층·상층 테라스 서쪽 측면 마감 — forge-street 동측 배경) */
+function brickWallZ(W, M, zFrom, zTo, y, h, x, depth) {
+  const rand = random(Math.floor(Math.abs(zFrom) * 29 + h * 19));
+  const bricks = [], moss = [], courses = Math.ceil(h / .31), course = h / courses;
+  for (let j = 0; j < courses; j++) {
+    for (let z = zFrom; z < zTo - .035;) {
+      const w = Math.min(zTo - z, (j % 2 && z === zFrom) ? .46 : .62 + rand() * .36);
+      const center = z + w / 2, cy = y + course * (j + .5);
+      bricks.push({ x: x + (rand() - .5) * .11, y: cy, z: center, sx: depth, sy: course - .028, sz: Math.max(.03, w - .027),
+        color: new THREE.Color().setHSL(.58 + rand() * .05, .08 + rand() * .07, .42 + rand() * .16) });
+      if (rand() < .22) moss.push({ x: x - depth / 2 - .04, y: cy - .04, z: center, sx: .09, sy: course * .26, sz: w * .42,
+        ry: rand(), color: new THREE.Color(rand() > .65 ? 0x3a543c : 0x283e2d) });
+      z += w;
+    }
+  }
+  instances(W, 'West terrace retaining masonry', new THREE.BoxGeometry(), M.stone, bricks, { reflect: true });
+  instances(W, 'West terrace moss', new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial(), moss);
+}
+
 function terraces(W, M, grass) {
   const { left, right, front, back, height } = UPPER_TERRACE;
   const { x, south, width } = UPPER_STEPS;
@@ -447,6 +516,23 @@ function terraces(W, M, grass) {
   brickWall(W, M, max, right, 1.15, height - 1.15, front - .20, .53);
   brickWall(W, M, -18.35, -2.24, .02, 1.19, -9.49, .48);
   brickWall(W, M, 2.24, 18.35, .02, 1.19, -9.49, .48);
+  // forge-street 동측 테라스 측면 옹벽(중층 Z=-17.35..-9.5, 상층 Z=-25.45..-17.35) + 상단 석조 두겁
+  brickWallZ(W, M, front, -9.45, .02, 1.24, -17.88, .54);
+  brickWallZ(W, M, back, front, .20, height - .18, -17.85, .58);
+  surface(W.scene, new THREE.BoxGeometry(.64, .12, Math.abs(front - (-9.45))), M.stoneDark, -17.88, 1.27, (front - 9.45) / 2);
+  surface(W.scene, new THREE.BoxGeometry(.68, .12, Math.abs(back - front)), M.stoneDark, -17.85, height + .056, (back + front) / 2);
+  // forge-street 북단 원경 성탑 개방 난간 (Z=-33.15, X=-31.8..-25.2, 낮은 0.92m 석조·철책으로 원경 시야 확보)
+  const northY = W.map.heightAt(-28.5, -33.1);
+  surface(W.scene, new THREE.BoxGeometry(6.6, .52, .36), M.stone, -28.5, northY + .24, -33.15);
+  surface(W.scene, new THREE.BoxGeometry(6.7, .09, .42), M.stoneDark, -28.5, northY + .52, -33.15);
+  for (const px of [-31.5, -29.8, -27.2, -25.5]) {
+    surface(W.scene, new THREE.BoxGeometry(.28, .96, .34), M.stoneDark, px, northY + .48, -33.15);
+  }
+  surface(W.scene, new THREE.BoxGeometry(6.2, .06, .06), M.iron, -28.5, northY + .86, -33.15);
+  for (let i = 0; i < 19; i++) {
+    const rx = -31.3 + i * (5.6 / 18);
+    surface(W.scene, new THREE.BoxGeometry(.045, .36, .045), M.iron, rx, northY + .70, -33.15, false);
+  }
   placeModel(W.scene, villageModelId('timber_steps'), {
     x, y: 1.20, z: (south + front) / 2, w: width + .15, h: 2.28, d: south - front + .14,
   });
@@ -548,12 +634,15 @@ function foliage(W) {
       const z = -8.7 + i * .91, channel = streamSection(z);
       const side = i % 3 ? -1 : 1;
       return [channel.x + side * (channel.width + .52 + rand() * .63), z, .40 + rand() * .38];
-    }).filter(([, z]) => VILLAGE_BRIDGES.every(b => Math.abs(z - b.z) > 1.55)),
+    }).filter(([, z]) => ALL_VILLAGE_BRIDGES.every(b => Math.abs(z - b.z) > 1.75)),
     [-5.8, 5.7, .65], [-4.6, 4.7, .57], [4.95, 5.92, .62], [8.25, 7.2, .52],
     [-4.2, -5.1, .60], [-5.1, -4.48, .53], [4.96, -4.7, .44], [-10.45, 8.1, .46],
     [-25.35, 10.6, .92], [-24.55, -6.55, .94], [-26.45, 4.4, .81],
     [-14, -16.02, .71], [-9.5, -16.72, .63], [-2.38, -16.74, .53], [10.3, -16.37, .78],
-    [-15.92, -19.42, .61], [13.9, -22.45, .70], [-24.4, -8.25, 1.2],
+    [-15.92, -19.42, .61], [13.9, -22.45, .70], [-24.1, -6.05, .85],
+    // forge-street 외곽 옹벽·건물 뒤편 덤불(통행 띠 X∈[-30.95,-26.05] 바깥)
+    [-19.2, -13.2, .78], [-19.4, -20.8, .72], [-19.2, -28.0, .82],
+    [-38.4, -13.8, .85], [-38.5, -20.2, .80], [-38.2, -27.5, .84],
   ].map(([x, z, s]) => ({ x, y: W.map.heightAt(x, z), z, ry: rand() * 6.28, sx: s, sy: s * (.81 + rand() * .35), sz: s }));
   instances(W, 'Layered hedge and riverside shrubs', shrub, material, placements, { shadow: false });
 }
@@ -577,6 +666,8 @@ function groundDetail(W) {
     [-10.9, 3.5, 8, 7.0, 105], [10.8, 8.2, 7, 6.0, 100], [-13, 9.3, 8, 6.0, 115], [1.2, 9, 8, 5.0, 96],
     [-22.7, 3.9, 9.4, 17, 350], [-22.4, -5.8, 7.8, 6.4, 145], [-6.8, -19.7, 18, 7.2, 202],
     [9.1, -20.2, 14, 7, 168], [-10.7, -11.75, 12, 5, 105], [10.7, -12.8, 11, 4.4, 94],
+    // forge-street 외곽 풀·돌멩이 (충돌체·보행로 자동 제외)
+    [-28.5, -13.5, 14, 7, 110], [-22.5, -20.8, 6, 12, 80], [-34.5, -20.5, 6, 12, 80], [-28.5, -29.5, 14, 7, 90],
   ];
   const plant = new THREE.Color();
   for (const [cx, cz, w, d, n] of clusters) for (let i = 0; i < n; i++) {
@@ -616,18 +707,39 @@ function groundDetail(W) {
 
 function woodlandEdge(W, M) {
   const rand = random(27844), slopes = [], grove = [], trunks = [];
-  for (let i = 0; i < 48; i++) {
-    const north = i < 23;
-    const x = north ? -28 + i * 2.24 + rand() : -32.1 - rand() * 3.6;
-    const z = north ? -28.15 - rand() * 3.3 : -25.3 + (i - 23) * 1.65;
-    const height = north ? 2.6 + rand() * 2.2 : .45 + rand() * 1.45;
+  const pushEdge = (x, z, height, withTree = true, withRock = true) => {
     const s = .95 + rand() * .53, shade = .62 + rand() * .28;
-    slopes.push({ x, y: height - 1.16, z, sx: 2.4 + rand() * 2, sy: 1.65 + rand() * 1.65, sz: 2.15 + rand(), ry: rand() * 6,
-      color: new THREE.Color(0x495b63).multiplyScalar(shade) });
-    if (i % 5 === 0) continue;
+    if (withRock) {
+      slopes.push({ x, y: height - 1.16, z, sx: 2.4 + rand() * 1.8, sy: 1.65 + rand() * 1.55, sz: 2.15 + rand(), ry: rand() * 6,
+        color: new THREE.Color(0x495b63).multiplyScalar(shade) });
+    }
+    if (!withTree) return;
     grove.push({ x, y: height, z, sx: s, sy: s * (1.05 + rand() * .35), sz: s, ry: rand() * 6,
       color: new THREE.Color().setScalar(shade) });
     trunks.push({ x, y: height + 1.27 * s, z, sx: .31 * s, sy: 2.85 * s, sz: .31 * s });
+  };
+  // 북동 상층 주택 뒤편(X ∈ [-16.5..+21], Z ∈ [-28.5..-31.8])
+  for (let i = 0; i < 18; i++) {
+    pushEdge(-16.5 + i * 2.15 + rand(), -28.2 - rand() * 3.1, 2.6 + rand() * 2.1, i % 5 !== 0);
+  }
+  // forge-street 북측 좌·우 능선(X=-28.5 원경 성탑 시야 통로 [-32.5..-24.5]는 완전 개방!)
+  for (let i = 0; i < 10; i++) {
+    const x = i < 5 ? (-43.5 + i * 2.2 + rand() * .6) : (-23.2 + (i - 5) * 1.6 + rand() * .5);
+    pushEdge(x, -36.5 - rand() * 3.2, 1.8 + rand() * 1.6, i % 4 !== 0);
+  }
+  // 북측 전망 난간 아래 계곡 사면 수림대(성탑 아래 지평선을 감싸는 낮은 수관 — 좌·우 쌍둥이 성탑 시야 완전 개방)
+  for (let i = 0; i < 7; i++) {
+    const vx = -33.8 + i * 1.78 + (rand() - .5) * .6;
+    const vz = -38.4 - rand() * 2.6;
+    pushEdge(vx, vz, -5.2 + rand() * .6, true, false);
+  }
+  // forge-street 서측 외곽 숲(X ∈ [-44.5..-41.2], Z ∈ [-34..-9.5])
+  for (let i = 0; i < 14; i++) {
+    pushEdge(-41.2 - rand() * 3.2, -33.5 + i * 1.78, .9 + rand() * 1.4, i % 5 !== 0);
+  }
+  // 개울 정원 서측 외곽 숲(X ∈ [-34.5..-30.8], Z ∈ [-7.5..+14])
+  for (let i = 0; i < 13; i++) {
+    pushEdge(-31.2 - rand() * 3.4, -7.2 + i * 1.72, .45 + rand() * 1.4, i % 5 !== 0);
   }
   instances(W, 'Woodland rock slopes', new THREE.IcosahedronGeometry(1, 1), M.stone, slopes, { reflect: true });
   instances(W, 'Woodland trunks', new THREE.CylinderGeometry(.45, 1, 1, 6), M.woodDark, trunks);

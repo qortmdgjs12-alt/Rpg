@@ -1,5 +1,6 @@
-import { VILLAGE_BOUNDS, VILLAGE_DISTRICTS, VILLAGE_ROUTES, VILLAGE_STREAM, VILLAGE_BRIDGES, VILLAGE_GROVES,
-  VILLAGE_GARDEN_BEDS, VILLAGE_LANTERNS, UPPER_TERRACE, UPPER_STEPS, UPPER_HOMES, bridgeSpan, streamSection, villageHeightAt } from './village-layout.js';
+import { VILLAGE_BOUNDS, VILLAGE_DISTRICTS, VILLAGE_ROUTES, VILLAGE_STREAM, VILLAGE_BRIDGES, FORGE_FOOTBRIDGE,
+  VILLAGE_GROVES, VILLAGE_GARDEN_BEDS, VILLAGE_LANTERNS, FORGE_STREET_PROPS, UPPER_TERRACE, UPPER_STEPS, UPPER_HOMES,
+  bridgeSpan, streamSection, villageHeightAt } from './village-layout.js';
 
 /* =========================================================
    HD-2D 데모 — 맵 정의 (논리 + 3D 배치 공통 데이터)
@@ -35,6 +36,15 @@ const facadeAtDoor = (id, spec, scale, solids = []) => {
   return { ...spec, id, x: doorX - x * Math.cos(ry) - z * Math.sin(ry),
     z: doorZ + x * Math.sin(ry) - z * Math.cos(ry), scale, ry, solids };
 };
+/** Round 1 승인 배경 건축 6채 (ASSET_CONTRACT §12.7 — 서비스·입구·NPC 없음, 4×4 m 발자국 충돌) */
+export const FORGE_STREET_FACADES = [
+  { id: 'FS-E1', model: 'v2/fs_e1_canopy', x: -22.4, z: -17.6, w: 4, d: 4, ry: -quarterTurn, scale: 1, kit: true },
+  { id: 'FS-E2', model: 'v2/fs_e2_foundry', x: -22.4, z: -24.2, w: 4, d: 4, ry: -quarterTurn, scale: 1, kit: true },
+  { id: 'FS-W1', model: 'v2/fs_w1_canopy', x: -34.2, z: -16.8, w: 4, d: 4, ry: quarterTurn, scale: 1, kit: true },
+  { id: 'FS-W2', model: 'v2/fs_w2_smithy', x: -34.6, z: -23.6, w: 4, d: 4, ry: quarterTurn, scale: 1, kit: true },
+  { id: 'FS-N1', model: 'v2/fs_n1_smelter', x: -33.8, z: -30.8, w: 4, d: 4, ry: 0, scale: 1, kit: true },
+  { id: 'FS-N2', model: 'v2/fs_n2_gatehouse', x: -23.2, z: -30.8, w: 4, d: 4, ry: 0, scale: 1, kit: true },
+];
 export const TOWN_FACADES = [
   facadeAtDoor('smith', { model: 'smithy_exterior', w: 4.95, d: 3.75, doorX: -.95 }, 1.13,
     [[-.41, 3, .24, .24], [2.09, 3, .24, .24], [.84, 2.14, 1.48, .53]]),
@@ -46,6 +56,7 @@ export const TOWN_FACADES = [
   { ...home, x: 9.6, z: -13.4, y: 1.2, scale: 1, ry: 0 },
   ...UPPER_HOMES.map(house => ({ ...home, ...house, y: UPPER_TERRACE.height })),
   { model: 'moon_inn', x: 9.9, z: 3.15, w: 5.6, d: 4.05, scale: .87, ry: -quarterTurn },
+  ...FORGE_STREET_FACADES,
 ];
 export const TOWN_GARDENS = [
   { x: -3.48, z: 4.1, w: 2.28, d: 1.12, h: .25, ry: -.40 },
@@ -74,16 +85,25 @@ function villageLandscapeColliders() {
   const { x, width, north, south } = UPPER_STEPS;
   const min = x - width / 2, max = x + width / 2;
   const solid = [
-    rect(-28, -25, -17.5, -9.1),
     rect(-28, 12.2, -17.5, 13.5),
     rect(left, front - .36, min, front + .29), rect(max, front - .36, right, front + .29),
     rect(min - .18, north, min + .12, south), rect(max - .12, north, max + .18, south),
   ];
+  // ASSET_CONTRACT §12.7: 기존 분할(.56m) 기준으로 바깥 수면과 기존 다리 2곳을 보존하고,
+  // forge-footbridge 구간 Z ∈ [-9.10, -6.40]과 겹치는 6개 원본만 잘라낸다.
+  const fbN = FORGE_FOOTBRIDGE.z - FORGE_FOOTBRIDGE.halfWidth;
+  const fbS = FORGE_FOOTBRIDGE.z + FORGE_FOOTBRIDGE.halfWidth;
   const water = (a, b) => {
     for (let z = a; z < b; z += .56) {
       const end = Math.min(b, z + .56), mid = (z + end) / 2;
       const section = streamSection(mid);
-      solid.push(rect(section.x - section.width, z, section.x + section.width, end));
+      const x0 = section.x - section.width, x1 = section.x + section.width;
+      if (z < fbS && end > fbN) {
+        if (z < fbN) solid.push(rect(x0, toW(0, toL(0, z)[1])[1], x1, fbN));
+        if (end > fbS) solid.push(rect(x0, fbS, x1, toW(0, toL(0, end)[1])[1]));
+        continue;
+      }
+      solid.push(rect(x0, z, x1, end));
     }
   };
   let z = VILLAGE_STREAM.north;
@@ -100,6 +120,18 @@ function villageLandscapeColliders() {
   for (const [x, z, s] of VILLAGE_GROVES) solid.push(circ(x, z, .39 * s));
   for (const [x, z] of VILLAGE_LANTERNS) solid.push(circ(x, z, .25));
   for (const [x, z, w, d, ry] of VILLAGE_GARDEN_BEDS) solid.push(townFootprint({ x, z, ry }, [0, 0, w, d]));
+  // Round 1 승인 외곽·빈 공간·테라스 서측 경계(5), 신규 석조 다리 난간(2), 건물 4×4m 발자국(6), 소품(6)
+  solid.push(
+    rect(-41, -34.5, -40, 13),
+    rect(-40, -34.5, 17, -33.5),
+    rect(-17.5, -33.5, 17, -24.5),
+    rect(-18.2, -33.5, -17.5, -9.1),
+    rect(-40, -9.1, -27.5, 13),
+  );
+  const [fbL, fbR] = bridgeSpan(FORGE_FOOTBRIDGE);
+  solid.push(rect(fbL, -9.28, fbR, -9.1), rect(fbL, -6.4, fbR, -6.22));
+  for (const f of FORGE_STREET_FACADES) solid.push(rect(f.x - f.w / 2, f.z - f.d / 2, f.x + f.w / 2, f.z + f.d / 2));
+  for (const p of FORGE_STREET_PROPS) solid.push(circ(p.x, p.z, p.r));
   return solid;
 }
 const legacyTownHeight = (x, z) => z < -9.5 ? 1.2
@@ -112,6 +144,7 @@ const townColliders = detailed => {
   }
   if (detailed) {
     for (const f of TOWN_FACADES) {
+      if (f.kit) continue;   // Round 1 배경 건물 6채는 승인된 정확한 4×4m 발자국을 villageLandscapeColliders()에서 1회 등록
       c.push(townFootprint(f, [0, 0, f.w + .05, f.d + .05]));
       for (const solid of f.solids || []) c.push(townFootprint(f, solid));
     }
@@ -166,7 +199,7 @@ export const TOWN = {
     { id: 'villC', kind: 'villagerC', name: '수습 연금술사', ai: 'wander', speed: 20, area: [...toL(-9, -1.6), ...toL(-5.2, 5.2)], talk: true, lines: ['세라 선생님은 공방 안에 계세요. 문을 두드려 보세요.'], ...(([x, y]) => ({ x, y }))(toL(-7, 0)) },
   ],
   heightAt: villageHeightAt,
-  cam: { profile: 'town', fov: 29, pitch: 35, minPitch: 18, maxPitch: 38, width: 5.2, wide: 13.8, lookY: 0.0, lookZ: -.15, portLookY: .05, portLookZ: .50, area: [-30.5, 20], areaZ: [-28.3, 16], minX: -12.4, maxX: 12.4, minZ: -11, maxZ: 8.2, dofBand: .42, dofBlur: .26, dofNearBand: 4.2, dofNearRamp: 5.5, dofFarBand: 11.0, dofFarRamp: 18.0, dofNearBlur: .48, dofFarBlur: .34 },
+  cam: { profile: 'town', fov: 29, pitch: 35, minPitch: 18, maxPitch: 38, width: 5.2, wide: 13.8, lookY: 0.0, lookZ: -.15, portLookY: .05, portLookZ: .50, area: [-44, 20], areaZ: [-38.5, 16], minX: -12.4, maxX: 12.4, minZ: -11, maxZ: 8.2, dofBand: .42, dofBlur: .26, dofNearBand: 4.2, dofNearRamp: 5.5, dofFarBand: 11.0, dofFarRamp: 18.0, dofNearBlur: .48, dofFarBlur: .34 },
   env: 'town',
 };
 // Copy property descriptors so the rebuilt collision cache stays lazy and independent.

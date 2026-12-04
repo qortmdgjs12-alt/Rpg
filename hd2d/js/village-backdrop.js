@@ -95,10 +95,10 @@ function createRidgeLayers() {
   const group = new THREE.Group();
   group.name = 'village_ridge_cards';
   const specs = [
-    // 원경 산맥 (바깥 겹)
-    { r: 94, h: 26, y: 5.5, arc: Math.PI * 1.38, rotY: Math.PI * 0.31, tex: ridgeTexture({ kind: 'mountain', colorTop: '#2e4157', colorBot: '#1d2b3c', seed: 1.7 }), rep: 2 },
-    // 근경 침엽수림 능선 (안쪽 겹)
-    { r: 62, h: 15, y: 2.2, arc: Math.PI * 1.44, rotY: Math.PI * 0.28, tex: ridgeTexture({ kind: 'conifer', colorTop: '#1f2e3e', colorBot: '#15202d', seed: 4.3 }), rep: 3 },
+    // 원경 산맥 (바깥 겹 — 성탑 첨탑 뒤 황혼 하늘이 드러나도록 높이 조절)
+    { r: 96, h: 24, y: -1.8, arc: Math.PI * 1.38, rotY: Math.PI * 0.31, tex: ridgeTexture({ kind: 'mountain', colorTop: '#2d4158', colorBot: '#1b2839', seed: 1.7 }), rep: 2 },
+    // 근경 침엽수림 능선 (안쪽 겹 — 성채 기단 아래 계곡 수림대)
+    { r: 64, h: 15, y: -5.2, arc: Math.PI * 1.44, rotY: Math.PI * 0.28, tex: ridgeTexture({ kind: 'conifer', colorTop: '#1d2c3c', colorBot: '#131d29', seed: 4.3 }), rep: 3 },
   ];
   for (const s of specs) {
     s.tex.repeat.set(s.rep, 1);
@@ -112,7 +112,7 @@ function createRidgeLayers() {
       fog: true,
     });
     const m = new THREE.Mesh(geo, mat);
-    m.position.set(-8, s.y, -10);
+    m.position.set(-18, s.y, -18);
     m.rotation.y = 0;
     m.castShadow = false;
     m.receiveShadow = false;
@@ -125,16 +125,17 @@ function createRidgeLayers() {
 function createDistantCastle() {
   const G = new THREE.Group();
   G.name = 'village_distant_castle';
-  // 북서 원경 축(-17.5, -4.6, -48): 대장간 거리 20° 시야 상단 황혼 하늘에 쌍둥이 성탑·성문 실루엣이 온전히 걸리도록 배치
-  G.position.set(-17.5, -4.6, -48.0);
-  G.rotation.y = 0.08;
+  // 북서 원경 축(-28.5, -11.2, -72): 20° 카메라 시야선 상단 10~40% 대역에 쌍둥이 성탑·첨탑이 황혼 하늘을 배경으로 걸리도록 배치
+  G.position.set(-28.5, -11.2, -72.0);
+  G.scale.setScalar(0.86);
+  G.rotation.y = 0.04;
 
-  const stoneMain = new THREE.MeshStandardMaterial({ color: 0x3b4454, roughness: 0.92, metalness: 0.04 });
-  const stoneDark = new THREE.MeshStandardMaterial({ color: 0x2c3442, roughness: 0.95, metalness: 0.04 });
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x26313e, roughness: 0.82, metalness: 0.06 });
-  const bannerMat = new THREE.MeshStandardMaterial({ color: 0x2a3548, roughness: 0.9 });
-  const emberMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffbe6a') });
-  const torchMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#f59440') });
+  const stoneMain = new THREE.MeshStandardMaterial({ color: 0x48556a, roughness: 0.90, metalness: 0.04 });
+  const stoneDark = new THREE.MeshStandardMaterial({ color: 0x333e50, roughness: 0.94, metalness: 0.04 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x2a3648, roughness: 0.82, metalness: 0.06 });
+  const bannerMat = new THREE.MeshStandardMaterial({ color: 0x2c384c, roughness: 0.9 });
+  const emberMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#e0a55c') });
+  const torchMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#cf823e') });
 
   const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
     const m = new THREE.Mesh(geo, mat);
@@ -155,9 +156,9 @@ function createDistantCastle() {
   add(new THREE.BoxGeometry(10.5, 5.6, 5.2), stoneMain, 0, 5.5, 0);
   add(new THREE.BoxGeometry(3.2, 3.4, 5.4), stoneDark, 0, 4.2, 0.1);
   add(new THREE.CylinderGeometry(1.6, 1.6, 5.4, 10, 1, false, 0, Math.PI), stoneDark, 0, 5.9, 0.1, Math.PI / 2, 0, Math.PI / 2);
-  add(new THREE.SphereGeometry(0.32, 6, 5), emberMat, 0, 5.1, 2.55);
+  add(new THREE.SphereGeometry(0.22, 6, 5), emberMat, 0, 5.1, 2.55);
   for (const sx of [-2.35, 2.35]) {
-    add(new THREE.SphereGeometry(0.28, 6, 5), torchMat, sx, 4.3, 2.75);
+    add(new THREE.SphereGeometry(0.19, 6, 5), torchMat, sx, 4.3, 2.75);
     add(new THREE.BoxGeometry(0.85, 2.0, 0.08), bannerMat, sx * 1.15, 6.8, 2.68);
   }
   for (let i = -4; i <= 4; i += 2) {
