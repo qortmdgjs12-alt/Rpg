@@ -54,3 +54,23 @@ Claude Code(에셋)와 Antigravity(렌더링·배치)가 작업하는 동안 "�
 
 ## 완료 기준
 - 핵심 테스트 통과(또는 기존 실패 구분), 저장 호환 유지, 버전·캐시 키 일관, 통합 PR 제출. 병합은 사용자 승인 후.
+
+## 재배정 추가 요청 (2026-12-04) — 건물·소품 에셋 제작
+
+Claude Code의 할당량 부족으로 건물·소품 3D 에셋이 Codex에게 넘어왔다(`TEAM_WORKFLOW.md` §9). **우선순위 순서**는 다음과 같다. 위 6·7번(BASE 기준표, 마을 데이터 방어 테스트)을 가장 먼저 끝낸 뒤 아래를 진행한다. 8~10번은 에셋 작업 뒤로 미룰 수 있다.
+
+A. **`guild_hall`**(1순위): 광장 북쪽 랜드마크이며 현재 1,480 tris·재질 2개로 격차가 가장 크다(사용자가 교체 포함으로 결정). 석조 건물과 탑·깃발 실루엣을 유지하고 기와·이끼·돌·창 불빛 디테일을 더한다. `flag` 노드 이름을 유지한다(`world.js`가 깃발 천을 붙이는 훅). `ASSET_CONTRACT` §3.1·§4.
+B. **`smithy_exterior`**(2순위): 화로 개구부·처마 차양·큰 굴뚝은 이미 있다. 질감·발광 디테일을 개선한다. 발광 재질 `MAT_amber_glass`·`MAT_embers`의 이름과 역할은 유지한다(§7). 굴뚝 연기는 Antigravity가 맡는다.
+C. **`streetlamp`**(3순위): 직립 기둥형 실루엣과 크기(0.85×3.55×0.98 m, ±5 %)를 유지하고, 랜턴 금속 프레임 질감과 호박색 발광 표현만 다듬는다. 걸이식으로 바꾸지 않는다.
+D. **나머지 건물**(`general_store`, `timber_house`, `moon_inn`): 기와(`#4D5866`)·목재(`#5E483B`)·회벽(`#9B9182`) 알베도(`ART_DIRECTION.md` §3.3), 이끼·웨더링, 창 발광 구역은 별도 재질.
+E. **소품**(`barrel`, `crate`, `hanging_sign`, `flowerbed`, `timber_fence`, `timber_steps`, `stone_arch`): 질감·디테일. 새 소품(모루·장작 등)은 `ASSET_CONTRACT` §5.3(길·충돌을 막지 않는 위치, 충돌이 필요하면 사용자 승인)을 따른다.
+
+**제작 방법**: `hd2d/tools/README.md`와 `assets/hd2d/moonlit-village/README.md`의 Blender 스크립트(`hd2d/tools/blender/build_moonlit_village.py`, `kit.py`)를 확장한다(`pip install bpy numpy pillow`, 헤드리스). **Blender를 쓸 수 없거나 설치가 안 되면 조용히 다른 방법으로 대체하지 말고 사용자에게 바로 보고한다.**
+
+**규칙**
+- 계약 §4의 10개 규칙(원점, 문 위치, 충돌 발자국, 바운딩 박스 ±5 %, 재질 이름, 창 발광 구역 분리, 스케일 불변 등)과 §6 재질 규칙(기존 건물은 재질 9개까지, 신규는 불필요한 분리를 줄임)을 지킨다. 삼각형·텍스처는 §8 시험 예산 안에서 하고, 모든 수치는 **시험값**이다.
+- 매 단계마다 `python3 hd2d/tools/glb_audit.py assets/hd2d/moonlit-village/models assets/hd2d/models/fountain_moon.glb assets/hd2d/models/guild_hall.glb --compare hd2d/tools/baselines/village-glb-v484.json`를 실행한다(위반 시 종료 코드 1). 14종 키트가 모두 로드되는지(`hasVillageKit`)도 확인한다.
+- `assets/hd2d/moonlit-village/README.md`에 전후 삼각형·텍스처 수치를 기록한다. `alder_tree`·`hedgerow`(식생)와 지면은 Antigravity 담당이므로 건드리지 않는다.
+- 로더(`environment.js`)와 조명·카메라 코드는 고치지 않는다. 새 모델 등록이 필요하면 Antigravity에게 요청한다. 길드 홀처럼 기존 파일을 **같은 이름으로 교체**하면 등록 변경이 필요 없다.
+- 같은 구도 캡처는 공용 하네스 `hd2d/tests/village-capture.playwright.cjs`로 촬영한다.
+

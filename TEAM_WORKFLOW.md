@@ -11,9 +11,9 @@
 | **GPT** | 컨셉, 배경 스토리, 마을·구역 기획, 게임 시스템 설계(전투·성장·밸런스), 개발 명세, QA 기준 | 마을 역할·NPC 구성 정리, `GAME_DESIGN.md` 초안 | ● (시스템 단계 ●●●) |
 | **Nano Banana** | 실제 이미지 생성: 콘셉트, 초상화, 스프라이트 원본 | 광장·건물·소품 기준 이미지, 스프라이트 시트 | ●● |
 | **Gemini** | 아트 디렉터: 그래픽 방향, 팔레트, 공간 디자인, 그래픽 평가 | `ART_DIRECTION.md` 빈칸 확정, 캡처 평가 | ●● |
-| **Claude Code** | 3D 에셋(Blender, 모델링, 텍스처, GLB), 에셋 제작 도구, 검증(캡처·수치·스프라이트 검수) | 지면·건물·소품 에셋, 같은 구도 캡처 비교 | ●●● |
+| **Claude Code** | 3D 에셋(Blender, 모델링, 텍스처, GLB), 에셋 제작 도구, 검증(캡처·수치·스프라이트 검수) | 지면·건물·소품 에셋, 같은 구도 캡처 비교 | ● (2026-12-04 재배정, §9) |
 | **Antigravity** | 환경·렌더링: 맵 배치, 조명, 안개, DoF, 카메라, 셰이더 | 달빛 색감 구현, 카메라 거리, 얼룩 수정, 분위기 효과 | ●●● |
-| **Codex** | 게임 프로그래머: 기능 구현, 통합, 테스트, 버그 수정, 최종 병합 준비 | 통합·회귀 방어선(마을 데이터·저장·모바일 스모크 테스트)·버전 올림 | ●● (시스템 단계 ●●●) |
+| **Codex** | 게임 프로그래머: 기능 구현, 통합, 테스트, 버그 수정, 최종 병합 준비 | 통합·회귀 방어선(마을 데이터·저장·모바일 스모크 테스트)·버전 올림 | ●●● (건물·소품 에셋 담당 추가, §9) |
 | **사용자** | 총괄 감독: 방향 결정, 최종 승인, 실제 플레이 | 기준 승인, 비교 결과 승인 | ● |
 
 ## 2. 소유 경계 (수정 권한)
@@ -103,3 +103,20 @@
 | `CLAUDE.md`, `AGENTS.md` | AI별 작업 규칙 | 각 AI |
 | `DEVELOPMENT_LOG.md` | 작업 이력·인수인계 | Codex(통합), 각 AI(자기 항목) |
 | `HD2D_ASSET_SPEC.md`, `HD2D_SPRITE_SPEC.md`, `assets/manifest.json` | 에셋·스프라이트 규격 | Claude Code |
+
+## 9. 역할 재배정 (2026-12-04, 사용자 결정)
+
+사유: Claude Code의 사용 할당량이 부족하다. 에셋 제작을 Codex와 Antigravity가 나눠 맡고, Claude Code는 **연결·검수** 역할로 바꾼다. 이 절이 §1·§2·§5·§6과 다르면 **이 절이 우선**한다. 문서 속 "Claude Code가 만든다/지킨다"(에셋 규칙)는 **해당 에셋 제작 담당이 만든다/지킨다**로 읽는다.
+
+| 담당 | 맡는 일 | 소유 파일 |
+| --- | --- | --- |
+| **Codex** | 건물·소품 GLB·텍스처 제작(`smithy_exterior`, `general_store`, `timber_house`, `moon_inn`, **`guild_hall`**, `stone_arch`, `timber_fence`, `timber_steps`, `flowerbed`, `streetlamp`, `barrel`, `crate`, `hanging_sign`), 회귀 방어선 테스트, 통합·PR·버전 올림 | 위 GLB와 텍스처, 건물·소품용 `hd2d/tools/blender/` 스크립트, 에셋 폴더 README, 마을 데이터 방어·저장·모바일 스모크 테스트, 공통 파일 |
+| **Antigravity** | 렌더링·조명·카메라·배치(기존), **지면·길 텍스처(스플랫), 식생(`alder_tree`, `hedgerow`), 물(개울 수면)** | 기존 환경 파일, 지면·식생·물 에셋과 `make_village_textures.py`(새 파일), 변경 기록 `assets/hd2d/moonlit-village/CHANGES-antigravity.md` |
+| **Claude Code** | **연결·검수**: 요청서·계약 관리, 제출 브랜치 검수(`glb_audit.py --compare`, 같은 구도 캡처·수치 비교, 소유 경계 확인), 사용자에게 통과/보완 보고, 문서 갱신 | `glb_audit.py`, `hd2d/tools/baselines/`, 캡처 하네스 `hd2d/tests/village-capture.playwright.cjs`, `ASSET_CONTRACT_village-slice.md`, `docs/briefs/`, `docs/evaluations/` |
+
+운영 규칙:
+- 두 제작 담당의 파일이 겹치지 않는다. `assets/hd2d/moonlit-village/models/` 안에서도 건물·소품은 Codex, `alder_tree`·`hedgerow`는 Antigravity다. README는 Codex만 고치고, Antigravity는 `CHANGES-antigravity.md`에 적는다(통합 시 Codex가 합친다).
+- **라운드 흐름**: 각자 자기 브랜치에 푸시 → Codex가 통합 브랜치를 만든다 → Claude Code가 통합 브랜치를 검수(계약 감사, 같은 구도 캡처·수치 비교, 소유 경계 diff)해 사용자에게 보고 → 사용자 평가 → 개선(최대 2회, §6).
+- 같은 구도 캡처는 항상 공용 하네스(`hd2d/tests/village-capture.playwright.cjs`)로 촬영한다. 기준선은 수동 피치 33°·줌 1.7이며 `--pitch=28|30|auto`로 새 카메라를 촬영한다.
+- Blender 제작은 `pip install bpy numpy pillow` 후 `hd2d/tools/README.md`의 방법을 따른다. 사용할 수 없으면 조용히 대체하지 말고 사용자에게 보고한다.
+- 에셋을 만들 수 없는 항목이 생기면 임의로 범위를 줄이지 말고 사용자에게 보고한다.

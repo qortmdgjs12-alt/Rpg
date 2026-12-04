@@ -46,3 +46,20 @@
 
 ## 완료 기준
 - 같은 구도 캡처가 목표 방향에 가까워지고 Gemini 체크리스트를 통과한다. 실측하지 않은 성능은 `미검증`으로 표시한다. 개선 라운드는 최대 2회다.
+
+## 재배정 추가 요청 (2026-12-04) — 지면·식생·물 에셋과 검은 얼룩
+
+Claude Code의 할당량 부족으로 아래 일이 Antigravity에게 넘어왔다(`TEAM_WORKFLOW.md` §9). 위 1~6번과 함께 진행하되 **우선순위는 위에서 아래 순서**다.
+
+7. **검은 얼룩 원인 조사와 수정**(조사까지 직접 한다): 광장 바닥의 검은 얼룩(`hd2d/screenshots/baseline-v484/village-plaza.webp` 분수 주변·길 위)이 어떤 메시·재질·그림자에서 나오는지 찾아 고친다.
+8. **지면(스플랫)**: 광장 지면의 초록 단색 면을 돌길·흙·이끼·풀이 섞인 스플랫 지면으로 바꾼다. 텍스처는 `hd2d/tools/make_moonshade_textures.py`를 참고한 새 스크립트 `hd2d/tools/make_village_textures.py`로 만들고, 알베도는 `ART_DIRECTION.md` §3.3(흙길 `#736253`, 석재 보행로 `#7C828B`, 식생 `#37503B` 등)과 환경 텍스처 목표 밀도 32 texel/m(시험값)을 따른다. 광장 원판·링·길 4방향의 **형태, 폭, 충돌은 바꾸지 않는다**(`ASSET_CONTRACT` §5.1). 길은 주변 잔디보다 명도 +12~18 %로 읽혀야 한다.
+9. **식생**: `alder_tree`, `hedgerow`(둥근 덩어리 느낌)를 알파 카드(`alphaTest 0.5`) 클러스터 방식으로 다듬는다. 숲 v3의 잎 카드 도구(`hd2d/tools/blender/build_moonshade_v3_kit.py`)를 재사용할 수 있다. 바운딩 박스 ±5 %, 원점, 재질 수는 계약 §4를 따르고 `python3 hd2d/tools/glb_audit.py ... --compare hd2d/tools/baselines/village-glb-v484.json`로 확인한다.
+10. **개울 수면**: 기준선의 형광 청록 개울을 짙은 청남 + 달빛 반사 스파클로 바꾼다(`ART_DIRECTION.md` §3.3 수면 행). 분수 수면 재질은 Codex 영역이 아니므로 크기·충돌을 바꾸지 말고 재질만 같은 규칙으로 맞춘다.
+11. **카메라 비교 촬영**: 마을 피치 28°를 적용하고, 30°는 같은 구도 비교 캡처로 확인한다. 촬영은 공용 하네스 `hd2d/tests/village-capture.playwright.cjs`(`--pitch=28`, `--pitch=30`, `--pitch=33`=기준선)로 한다. 하네스 안에 평균 밝기·채도·하위·상위 5 %·드로콜·삼각형 지표가 들어 있다.
+
+**운영 규칙**
+- 변경 기록은 `assets/hd2d/moonlit-village/CHANGES-antigravity.md`에 쓴다(README는 Codex가 고친다).
+- 건물·소품 GLB(Codex 담당)는 고치지 않는다. 필요하면 요청한다.
+- 이동 경로·충돌·NPC 변경 금지, 분수 변경 금지는 그대로다. 버전 올림은 하지 않는다.
+- 시간이 부족하면 우선순위 낮은 항목부터 줄이되, **줄인 항목을 보고서에 명시**한다.
+
