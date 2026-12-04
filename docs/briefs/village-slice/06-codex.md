@@ -25,13 +25,24 @@
 ## 당신의 역할
 게임 프로그래머: 기능 구현, 통합, 테스트, 버그 수정, 최종 PR.
 
-## 이번 요청 (이번 슬라이스는 통합 중심, 강도 낮음)
+## 이번 요청 (통합 + 회귀 방어선 구축, 강도 중간)
 0. **기준 커밋 관리**: 착수 조건 충족 후 문서 브랜치를 통합 PR로 올려 사용자 승인으로 main에 병합하고, 그 커밋 해시를 BASE로 `DEVELOPMENT_LOG.md`에 기록해 모든 AI에 공지한다(`TEAM_WORKFLOW.md` §3.1). 통합 전에 각 브랜치의 BASE를 확인한다.
 1. **통합**: Claude Code(에셋)와 Antigravity(렌더링) 브랜치를 병합 순서에 맞춰 통합하고 충돌을 해결한다. 어느 쪽 변경도 버리지 않는다.
 2. **회귀 테스트**: 핵심 5종(`node hd2d/tests/v4.mjs`, `berserker.mjs`, `environment-v41.mjs`, `combat-v447.mjs`, `dynamic-camera.mjs`)과 해당 기능 테스트를 실행한다. 실패 시 깨끗한 베이스라인에서 재현해 기존 실패와 구분한다.
 3. **경계 점검**: PR에 소유 밖 파일 변경이 섞여 있으면 소유자에게 돌려보낸다. 이동 경로·충돌·저장·직업·보스·퀘스트 동작이 바뀌지 않았는지 확인한다.
 4. **버전·캐시 키**: `hd2d/version.json`, `window.HD2D_BUILD`, `index.html`의 `?v=`를 일관되게 올린다. `DEVELOPMENT_LOG.md`에 통합 결과를 기록한다.
 5. **PR 생성**: 통합 PR을 만든다(저장소 PR 양식 준수). **main 병합은 사용자 승인 없이는 하지 않는다.**
+
+### 추가 요청 — 회귀 방어선 (BASE 확정 직후 바로 시작, 게임 코드 변경 없이 테스트·보고만)
+Claude Code(에셋)와 Antigravity(렌더링·배치)가 작업하는 동안 "이동 경로·충돌·NPC·저장은 바뀌지 않는다"는 계약을 **자동으로 지키게** 만든다. 이 항목들은 병렬 작업의 안전망이며, 모두 Codex 소유 영역(`hd2d/tests/`의 게임 시스템 테스트, 저장, 콘텐츠)이다.
+
+6. **BASE 테스트 기준표**: BASE에서 핵심 5종과 `hd2d/tests/`의 관련 테스트를 모두 실행해, 통과·실패·실행 불가(사전 조건 필요)를 표로 `DEVELOPMENT_LOG.md`에 기록한다. 이후 실패가 나왔을 때 기존 실패인지 회귀인지 구분하는 기준이다. 실행하지 않은 것은 통과로 쓰지 않는다.
+7. **마을 데이터 방어 테스트** `hd2d/tests/village-slice-guard.mjs` + 기준 JSON: BASE의 다음 값을 스냅샷으로 저장하고, 달라지면 실패하게 한다. 구역 5개(ID·bounds·focus), 길 4방향(점·폭), 건물 발자국·문 위치(`TOWN_BLD`, `facadeAtDoor` 결과)·`solids`, 분수 충돌(원 r 2.45, 위치 (0,1)), 출구(`exits`), 서비스 NPC 5명과 야외 NPC 6명(ID·경로·대화), 퀘스트 ID·보상·해금 조건(`m1`~`m7`, `s1`, `s2`, `r1`, `r2`). 계약(`ASSET_CONTRACT` §4·§5)의 "바꾸지 않는 값"이 곧 이 테스트의 기대값이다. 의도한 변경은 사용자 승인 후 기준 JSON을 갱신한다.
+8. **저장 호환 테스트**: 새 브라우저 프로필에서 `hd2dDemo.v4`와 `hd2dDemo.v4.<직업 ID>`(전 직업), `pxrpg3.save`/`pxrpg3.dev` 분리, 이전 `pxrpg2`·`hd2dDemo.v1` 이전(마이그레이션)이 진행도를 잃지 않는지 확인한다. 이미 있는 테스트로 부족한 부분만 추가한다. 실제 플레이어 저장은 건드리지 않는다.
+9. **모바일 스모크 자동화**: 마을에서 390×844(세로)와 844×390(가로)로 로드되고, 이동·상호작용 입력에 반응하며, 콘솔·WebGL 오류가 없는지 확인하는 스크립트를 기존 `mobile-v446.playwright.cjs`를 바탕으로 준비한다(모바일 최적화는 범위 밖, 깨지지 않는지만 본다). 에뮬레이션은 실제 iOS Safari 성능의 증거가 아니라는 점을 결과에 적는다.
+10. **퀘스트 문구와 실제 동선 불일치 목록(보고만, 수정 금지)**: GPT가 지적한 기존 공유 퀘스트 문구의 지리 방향과 HD-2D 관문 위치(남문 `regions`, 동문 `ruins`)의 차이를 표로 정리해 사용자에게 보고한다. 문구와 동선은 이번 슬라이스에서 바꾸지 않는다.
+
+이 방어선의 결과(6~9번)는 매 개선 라운드 통합 때 Codex가 다시 실행해 보고서에 넣는다. 같은 구도 캡처와 화면 지표는 Claude Code가 만들고, Codex는 **게임 동작이 그대로인지**를 책임진다.
 
 ## 제약
 - 3D 에셋·텍스처(Claude Code)와 렌더링·조명·카메라(Antigravity) 파일은 직접 고치지 않는다(통합 충돌 해결 제외).
@@ -43,3 +54,23 @@
 
 ## 완료 기준
 - 핵심 테스트 통과(또는 기존 실패 구분), 저장 호환 유지, 버전·캐시 키 일관, 통합 PR 제출. 병합은 사용자 승인 후.
+
+## 재배정 추가 요청 (2026-12-04) — 건물·소품 에셋 제작
+
+Claude Code의 할당량 부족으로 건물·소품 3D 에셋이 Codex에게 넘어왔다(`TEAM_WORKFLOW.md` §9). **우선순위 순서**는 다음과 같다. 위 6·7번(BASE 기준표, 마을 데이터 방어 테스트)을 가장 먼저 끝낸 뒤 아래를 진행한다. 8~10번은 에셋 작업 뒤로 미룰 수 있다.
+
+A. **`guild_hall`**(1순위): 광장 북쪽 랜드마크이며 현재 1,480 tris·재질 2개로 격차가 가장 크다(사용자가 교체 포함으로 결정). 석조 건물과 탑·깃발 실루엣을 유지하고 기와·이끼·돌·창 불빛 디테일을 더한다. `flag` 노드 이름을 유지한다(`world.js`가 깃발 천을 붙이는 훅). `ASSET_CONTRACT` §3.1·§4.
+B. **`smithy_exterior`**(2순위): 화로 개구부·처마 차양·큰 굴뚝은 이미 있다. 질감·발광 디테일을 개선한다. 발광 재질 `MAT_amber_glass`·`MAT_embers`의 이름과 역할은 유지한다(§7). 굴뚝 연기는 Antigravity가 맡는다.
+C. **`streetlamp`**(3순위): 직립 기둥형 실루엣과 크기(0.85×3.55×0.98 m, ±5 %)를 유지하고, 랜턴 금속 프레임 질감과 호박색 발광 표현만 다듬는다. 걸이식으로 바꾸지 않는다.
+D. **나머지 건물**(`general_store`, `timber_house`, `moon_inn`): 기와(`#4D5866`)·목재(`#5E483B`)·회벽(`#9B9182`) 알베도(`ART_DIRECTION.md` §3.3), 이끼·웨더링, 창 발광 구역은 별도 재질.
+E. **소품**(`barrel`, `crate`, `hanging_sign`, `flowerbed`, `timber_fence`, `timber_steps`, `stone_arch`): 질감·디테일. 새 소품(모루·장작 등)은 `ASSET_CONTRACT` §5.3(길·충돌을 막지 않는 위치, 충돌이 필요하면 사용자 승인)을 따른다.
+
+**제작 방법**: `hd2d/tools/README.md`와 `assets/hd2d/moonlit-village/README.md`의 Blender 스크립트(`hd2d/tools/blender/build_moonlit_village.py`, `kit.py`)를 확장한다(`pip install bpy numpy pillow`, 헤드리스). **Blender를 쓸 수 없거나 설치가 안 되면 조용히 다른 방법으로 대체하지 말고 사용자에게 바로 보고한다.**
+
+**규칙**
+- 계약 §4의 10개 규칙(원점, 문 위치, 충돌 발자국, 바운딩 박스 ±5 %, 재질 이름, 창 발광 구역 분리, 스케일 불변 등)과 §6 재질 규칙(기존 건물은 재질 9개까지, 신규는 불필요한 분리를 줄임)을 지킨다. 삼각형·텍스처는 §8 시험 예산 안에서 하고, 모든 수치는 **시험값**이다.
+- 매 단계마다 `python3 hd2d/tools/glb_audit.py assets/hd2d/moonlit-village/models assets/hd2d/models/fountain_moon.glb assets/hd2d/models/guild_hall.glb --compare hd2d/tools/baselines/village-glb-v484.json`를 실행한다(위반 시 종료 코드 1). 14종 키트가 모두 로드되는지(`hasVillageKit`)도 확인한다.
+- `assets/hd2d/moonlit-village/README.md`에 전후 삼각형·텍스처 수치를 기록한다. `alder_tree`·`hedgerow`(식생)와 지면은 Antigravity 담당이므로 건드리지 않는다.
+- 로더(`environment.js`)와 조명·카메라 코드는 고치지 않는다. 새 모델 등록이 필요하면 Antigravity에게 요청한다. 길드 홀처럼 기존 파일을 **같은 이름으로 교체**하면 등록 변경이 필요 없다.
+- 같은 구도 캡처는 공용 하네스 `hd2d/tests/village-capture.playwright.cjs`로 촬영한다.
+
