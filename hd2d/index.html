@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta http-equiv="Cache-Control" content="no-cache">
-<script>window.HD2D_BUILD = "4.8.2";</script>
+<script>window.HD2D_BUILD = "4.8.3";</script>
 <title>Chronicles of the Abyss — HD-2D 기술 데모</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -184,64 +184,67 @@ input[type=range]{width:150px;accent-color:#c9a253}
 .lootLabel{font-size:11px;background:#0b0c14c9;max-width:120px;overflow:hidden;text-overflow:ellipsis;padding:2px 4px}
 .job-heukyeong #tgf{background:linear-gradient(90deg,#293751,#9bb3e5)}
 </style>
-<link rel="stylesheet" href="hd2d/ui.css?v=4.8.2">
-<link rel="stylesheet" href="hd2d/intro.css?v=4.8.2">
-<link rel="stylesheet" href="assets/hd2d/ui/v431/theme.css?v=4.8.2">
-<link rel="stylesheet" href="hd2d/ui-v443.css?v=4.8.2">
-<link rel="stylesheet" href="hd2d/nav-v444.css?v=4.8.2">
-<link rel="stylesheet" href="hd2d/mobile-v446.css?v=4.8.2">
-<link rel="stylesheet" href="hd2d/mobile-ux.css?v=4.8.2">
+<link rel="stylesheet" href="hd2d/ui.css?v=4.8.3">
+<link rel="stylesheet" href="hd2d/intro.css?v=4.8.3">
+<link rel="stylesheet" href="assets/hd2d/ui/v431/theme.css?v=4.8.3">
+<link rel="stylesheet" href="hd2d/ui-v443.css?v=4.8.3">
+<link rel="stylesheet" href="hd2d/nav-v444.css?v=4.8.3">
+<link rel="stylesheet" href="hd2d/mobile-v446.css?v=4.8.3">
+<link rel="stylesheet" href="hd2d/mobile-ux.css?v=4.8.3">
 <script type="importmap">
 { "imports": {
   "three": "./hd2d/vendor/three/three.module.min.js",
   "three/addons/": "./hd2d/vendor/three/addons/",
-  "./hd2d/js/main.js": "./hd2d/js/main.js?v=4.8.2",
-  "./hd2d/js/progression.js": "./hd2d/js/progression.js?v=4.8.2",
-  "./hd2d/js/skill-display.js": "./hd2d/js/skill-display.js?v=4.8.2",
-  "./hd2d/js/progress-ui.js": "./hd2d/js/progress-ui.js?v=4.8.2",
-  "./hd2d/js/shadow.js": "./hd2d/js/shadow.js?v=4.8.2",
-  "./hd2d/js/berserker.js": "./hd2d/js/berserker.js?v=4.8.2",
-  "./hd2d/js/sim.js": "./hd2d/js/sim.js?v=4.8.2",
-  "./hd2d/js/maps.js": "./hd2d/js/maps.js?v=4.8.2",
-  "./hd2d/js/environment.js": "./hd2d/js/environment.js?v=4.8.2",
-  "./hd2d/js/smithy-kit.js": "./hd2d/js/smithy-kit.js?v=4.8.2",
-  "./hd2d/js/smithy-decals.js": "./hd2d/js/smithy-decals.js?v=4.8.2",
-  "./hd2d/js/world.js": "./hd2d/js/world.js?v=4.8.2",
-  "./hd2d/js/village-layout.js": "./hd2d/js/village-layout.js?v=4.8.2",
-  "./hd2d/js/village-landscape.js": "./hd2d/js/village-landscape.js?v=4.8.2",
-  "./hd2d/js/engine.js": "./hd2d/js/engine.js?v=4.8.2",
-  "./hd2d/js/world-cache.js": "./hd2d/js/world-cache.js?v=4.8.2",
-  "./hd2d/js/world-batching.js": "./hd2d/js/world-batching.js?v=4.8.2",
-  "./hd2d/js/adaptive-quality.js": "./hd2d/js/adaptive-quality.js?v=4.8.2",
-  "./hd2d/js/fx.js": "./hd2d/js/fx.js?v=4.8.2",
-  "./hd2d/js/view.js": "./hd2d/js/view.js?v=4.8.2",
-  "./hd2d/js/ui-art.js": "./hd2d/js/ui-art.js?v=4.8.2",
-  "./hd2d/js/ui.js": "./hd2d/js/ui.js?v=4.8.2",
-  "./hd2d/js/mobile-ux.js": "./hd2d/js/mobile-ux.js?v=4.8.2",
-  "./hd2d/js/audio.js": "./hd2d/js/audio.js?v=4.8.2",
-  "./hd2d/js/sound-map.js": "./hd2d/js/sound-map.js?v=4.8.2",
-  "./hd2d/js/intro.js": "./hd2d/js/intro.js?v=4.8.2",
-  "./hd2d/js/shaders.js": "./hd2d/js/shaders.js?v=4.8.2",
-  "./hd2d/js/sprites.js": "./hd2d/js/sprites.js?v=4.8.2",
-  "./hd2d/js/textures.js": "./hd2d/js/textures.js?v=4.8.2",
-  "./hd2d/js/job-views.js": "./hd2d/js/job-views.js?v=4.8.2",
-  "./hd2d/js/navigation.js": "./hd2d/js/navigation.js?v=4.8.2",
-  "./hd2d/js/travel.js": "./hd2d/js/travel.js?v=4.8.2",
-  "./hd2d/js/occlusion.js": "./hd2d/js/occlusion.js?v=4.8.2",
-  "./hd2d/js/monsters.js": "./hd2d/js/monsters.js?v=4.8.2",
-  "./hd2d/js/mon-art.js": "./hd2d/js/mon-art.js?v=4.8.2",
-  "./hd2d/js/sprite-hd.js": "./hd2d/js/sprite-hd.js?v=4.8.2",
-  "./hd2d/js/dynamic-camera.js": "./hd2d/js/dynamic-camera.js?v=4.8.2",
-  "./hd2d/js/achievements.js": "./hd2d/js/achievements.js?v=4.8.2",
-  "./hd2d/js/forest-ground.js": "./hd2d/js/forest-ground.js?v=4.8.2",
-  "./hd2d/js/moonshade-forest/content.js": "./hd2d/js/moonshade-forest/content.js?v=4.8.2",
-  "./hd2d/js/moonshade-forest/data.js": "./hd2d/js/moonshade-forest/data.js?v=4.8.2",
-  "./hd2d/js/moonshade-forest/gameplay.js": "./hd2d/js/moonshade-forest/gameplay.js?v=4.8.2",
-  "./hd2d/js/moonshade-forest/scenery.js": "./hd2d/js/moonshade-forest/scenery.js?v=4.8.2",
-  "./hd2d/js/moonshade-forest/terrain.js": "./hd2d/js/moonshade-forest/terrain.js?v=4.8.2",
-  "./hd2d/js/moonshade-forest/map-runtime.js": "./hd2d/js/moonshade-forest/map-runtime.js?v=4.8.2",
-  "./hd2d/js/moonshade-forest/visual-terrain.js": "./hd2d/js/moonshade-forest/visual-terrain.js?v=4.8.2",
-  "./hd2d/js/moonshade-forest/world-runtime.js": "./hd2d/js/moonshade-forest/world-runtime.js?v=4.8.2"
+  "./hd2d/js/main.js": "./hd2d/js/main.js?v=4.8.3",
+  "./hd2d/js/progression.js": "./hd2d/js/progression.js?v=4.8.3",
+  "./hd2d/js/skill-display.js": "./hd2d/js/skill-display.js?v=4.8.3",
+  "./hd2d/js/progress-ui.js": "./hd2d/js/progress-ui.js?v=4.8.3",
+  "./hd2d/js/shadow.js": "./hd2d/js/shadow.js?v=4.8.3",
+  "./hd2d/js/berserker.js": "./hd2d/js/berserker.js?v=4.8.3",
+  "./hd2d/js/sim.js": "./hd2d/js/sim.js?v=4.8.3",
+  "./hd2d/js/fenri.js": "./hd2d/js/fenri.js?v=4.8.3",
+  "./hd2d/js/fenri-geometry.js": "./hd2d/js/fenri-geometry.js?v=4.8.3",
+  "./hd2d/js/fenri-fx.js": "./hd2d/js/fenri-fx.js?v=4.8.3",
+  "./hd2d/js/maps.js": "./hd2d/js/maps.js?v=4.8.3",
+  "./hd2d/js/environment.js": "./hd2d/js/environment.js?v=4.8.3",
+  "./hd2d/js/smithy-kit.js": "./hd2d/js/smithy-kit.js?v=4.8.3",
+  "./hd2d/js/smithy-decals.js": "./hd2d/js/smithy-decals.js?v=4.8.3",
+  "./hd2d/js/world.js": "./hd2d/js/world.js?v=4.8.3",
+  "./hd2d/js/village-layout.js": "./hd2d/js/village-layout.js?v=4.8.3",
+  "./hd2d/js/village-landscape.js": "./hd2d/js/village-landscape.js?v=4.8.3",
+  "./hd2d/js/engine.js": "./hd2d/js/engine.js?v=4.8.3",
+  "./hd2d/js/world-cache.js": "./hd2d/js/world-cache.js?v=4.8.3",
+  "./hd2d/js/world-batching.js": "./hd2d/js/world-batching.js?v=4.8.3",
+  "./hd2d/js/adaptive-quality.js": "./hd2d/js/adaptive-quality.js?v=4.8.3",
+  "./hd2d/js/fx.js": "./hd2d/js/fx.js?v=4.8.3",
+  "./hd2d/js/view.js": "./hd2d/js/view.js?v=4.8.3",
+  "./hd2d/js/ui-art.js": "./hd2d/js/ui-art.js?v=4.8.3",
+  "./hd2d/js/ui.js": "./hd2d/js/ui.js?v=4.8.3",
+  "./hd2d/js/mobile-ux.js": "./hd2d/js/mobile-ux.js?v=4.8.3",
+  "./hd2d/js/audio.js": "./hd2d/js/audio.js?v=4.8.3",
+  "./hd2d/js/sound-map.js": "./hd2d/js/sound-map.js?v=4.8.3",
+  "./hd2d/js/intro.js": "./hd2d/js/intro.js?v=4.8.3",
+  "./hd2d/js/shaders.js": "./hd2d/js/shaders.js?v=4.8.3",
+  "./hd2d/js/sprites.js": "./hd2d/js/sprites.js?v=4.8.3",
+  "./hd2d/js/textures.js": "./hd2d/js/textures.js?v=4.8.3",
+  "./hd2d/js/job-views.js": "./hd2d/js/job-views.js?v=4.8.3",
+  "./hd2d/js/navigation.js": "./hd2d/js/navigation.js?v=4.8.3",
+  "./hd2d/js/travel.js": "./hd2d/js/travel.js?v=4.8.3",
+  "./hd2d/js/occlusion.js": "./hd2d/js/occlusion.js?v=4.8.3",
+  "./hd2d/js/monsters.js": "./hd2d/js/monsters.js?v=4.8.3",
+  "./hd2d/js/mon-art.js": "./hd2d/js/mon-art.js?v=4.8.3",
+  "./hd2d/js/sprite-hd.js": "./hd2d/js/sprite-hd.js?v=4.8.3",
+  "./hd2d/js/dynamic-camera.js": "./hd2d/js/dynamic-camera.js?v=4.8.3",
+  "./hd2d/js/achievements.js": "./hd2d/js/achievements.js?v=4.8.3",
+  "./hd2d/js/forest-ground.js": "./hd2d/js/forest-ground.js?v=4.8.3",
+  "./hd2d/js/moonshade-forest/content.js": "./hd2d/js/moonshade-forest/content.js?v=4.8.3",
+  "./hd2d/js/moonshade-forest/data.js": "./hd2d/js/moonshade-forest/data.js?v=4.8.3",
+  "./hd2d/js/moonshade-forest/gameplay.js": "./hd2d/js/moonshade-forest/gameplay.js?v=4.8.3",
+  "./hd2d/js/moonshade-forest/scenery.js": "./hd2d/js/moonshade-forest/scenery.js?v=4.8.3",
+  "./hd2d/js/moonshade-forest/terrain.js": "./hd2d/js/moonshade-forest/terrain.js?v=4.8.3",
+  "./hd2d/js/moonshade-forest/map-runtime.js": "./hd2d/js/moonshade-forest/map-runtime.js?v=4.8.3",
+  "./hd2d/js/moonshade-forest/visual-terrain.js": "./hd2d/js/moonshade-forest/visual-terrain.js?v=4.8.3",
+  "./hd2d/js/moonshade-forest/world-runtime.js": "./hd2d/js/moonshade-forest/world-runtime.js?v=4.8.3"
 } }
 </script>
 </head>
@@ -331,7 +334,7 @@ input[type=range]{width:150px;accent-color:#c9a253}
 <script src="js/assets.js?v=4.6.3"></script>
 <script src="js/shared/combat-core.js?v=4.6.3"></script>
 <script src="js/inv.js?v=4.6.3"></script>
-<script src="js/quest.js?v=4.8.2"></script>
+<script src="js/quest.js?v=4.8.3"></script>
 <script src="js/shared/item-rules.js?v=4.6.3"></script>
 <script src="js/iron-art.js?v=4.6.3"></script>
 <script src="js/arca-combat.js?v=4.6.3"></script>

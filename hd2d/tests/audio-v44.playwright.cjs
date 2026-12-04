@@ -24,7 +24,7 @@ const W = ms => new Promise(r => setTimeout(r, ms));
   await p.evaluate(() => HD2D.go('smithy')); await W(400); out.bgm.crossfadeDuring = await mus(); await W(1600); out.bgm.smithy = await mus();
   await p.evaluate(() => HD2D.go('ruins')); await W(2200); out.bgm.ruins = await mus();
   await p.evaluate(() => { const S = HD2D.sim.S; S.mons.forEach(m => { m.hp = 0; m.dead = 2.3; }); HD2D.sim.dev.boss(); S.godMode = true; }); await W(2000); out.bgm.boss = await mus();
-  await p.evaluate(() => { const m = HD2D.sim.S.boss; m.hp = 1; m.invuln = 0; m.ai.phase = 2; const H = HD2D.sim.H; H.x = m.x - m.bw - 18; H.y = m.y; H.dir = 'r'; });
+  await p.evaluate(() => { const m = HD2D.sim.S.boss; m.hp = 1; m.invuln = 0; m.ai.phase = 3; const H = HD2D.sim.H; H.x = m.x - m.bw - 18; H.y = m.y; H.dir = 'r'; });
   for (let i = 0; i < 6; i++) { await p.evaluate(() => HD2D.press('A')); await W(400); }
   await W(2000); out.bgm.afterBossKill = { ...(await mus()), bossDead: await p.evaluate(() => !!HD2D.sim.S.boss?.dead) };
   await p.evaluate(() => { HD2D.sim.S.mons.forEach(m => { m.hp = 0; m.dead = 2.3; }); HD2D.sim.dev.boss(); }); await W(1800);
