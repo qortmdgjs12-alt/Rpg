@@ -31,7 +31,8 @@ function thinCanopy(layout, routes, placements) {
   return placements.filter(({ asset, position, scale }) => {
     if (!treeTypes.has(asset)) return true;
     const [x, , z] = position;
-    const canopy = (asset === 'oak_canopy' || asset === 'stream_willow' ? 2.6 : 1.65) * Math.max(scale[0], scale[2]);
+    // v2 crowns (used across the whole map since v3) are wider than the v1 ones; keep paths and combat clearings readable.
+    const canopy = ({ oak_canopy: 3.1, stream_willow: 3.0, ridge_pine: 2.5, moon_cedar: 2.3, silver_birch: 2.0 })[asset] * Math.max(scale[0], scale[2]);
     if (inShelter(x, z) || FOREST_PACKS.some(pack => pack.clearRadius &&
         inEllipse(x, z - .9, pack.center, pack.clearRadius.map(r => r + canopy * .6)))) return false;
     // The fixed camera looks north. Thin the south side of routes more deeply to clear foreground crowns.
