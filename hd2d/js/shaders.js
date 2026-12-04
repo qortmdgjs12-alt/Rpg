@@ -179,15 +179,15 @@ export const GradeShader = {
     tDiffuse: { value: null }, tDepth: { value: null }, uUseDepth: { value: 0 }, uDofMode: { value: 2 },
     uRes: { value: new THREE.Vector2(390, 844) }, uNear: { value: .2 }, uFar: { value: 140 },
     uFocusDist: { value: 18 }, uNearBand: { value: 2.8 }, uNearRamp: { value: 6.0 }, uFarBand: { value: 6.0 }, uFarRamp: { value: 14.0 },
-    uNearBlur: { value: 1.0 }, uFarBlur: { value: .50 }, uProtectCenterFg: { value: 0 },
+    uNearBlur: { value: 1.0 }, uFarBlur: { value: .50 }, uProtectCenterFg: { value: 0 }, uTiltShift: { value: 0 },
     uFocus: { value: .55 }, uBand: { value: .26 }, uBlur: { value: .55 }, uDof: { value: 1 },
     uVig: { value: .55 }, uDark: { value: 0 }, uAwake: { value: 0 }, uLift: { value: new THREE.Vector3(.006, .006, .008) }, uSat: { value: 1.04 }, uVibrance: { value: 0 },
     uShadowTint: { value: new THREE.Vector3(.97, .99, 1.03) }, uHighlightTint: { value: new THREE.Vector3(1.04, 1.0, .94) },
     uFlash: { value: 0 }, uFade: { value: 0 }, uAwakeCol: { value: new THREE.Vector3(.45, .03, .02) },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
-  // v4.5.2 OutputPass 통합 + v4.7.1 실제 깊이 버퍼(tDepth) 기반 전경/중경/후경 피사계 심도(DoF)
-  fragmentShader: `uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform float uUseDepth, uDofMode, uNear, uFar, uFocusDist, uNearBand, uNearRamp, uFarBand, uFarRamp, uNearBlur, uFarBlur, uProtectCenterFg;
+  // v4.5.2 OutputPass 통합 + v4.7.1 실제 깊이 버퍼(tDepth) 기반 전경/중경/후경 피사계 심도(DoF) + v2 틸트시프트 안 A
+  fragmentShader: `uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform float uUseDepth, uDofMode, uNear, uFar, uFocusDist, uNearBand, uNearRamp, uFarBand, uFarRamp, uNearBlur, uFarBlur, uProtectCenterFg, uTiltShift;
     uniform vec2 uRes; uniform float uFocus, uBand, uBlur, uDof, uVig, uDark, uAwake, uSat, uVibrance, uFlash, uFade; uniform vec3 uLift, uShadowTint, uHighlightTint, uAwakeCol; varying vec2 vUv;
     float linearDepth(vec2 uv) {
       float d = texture2D(tDepth, clamp(uv, vec2(0.001), vec2(0.999))).r;
@@ -241,13 +241,30 @@ export const GradeShader = {
             fgMask = 1.0 - centerX * lowY * 0.88;
             if (cocC < 0.0) cocC *= fgMask;
           }
-          float absC = abs(cocC);
-          float scaleY = uRes.y / 768.0;
-          float blurK = clamp(uBlur / 0.34, 0.4, 1.5);
-          // 전경은 풍부한 옥토패스 스타일 광학 보케(최대 10.5px), 후경은 완만한 공간감(최대 5.5px)
-          float fgMax = (uDofMode > 1.5 ? 10.5 : 6.4) * scaleY * blurK * fgMask;
-          float bgMax = (uDofMode > 1.5 ? 5.6 : 3.6) * scaleY * blurK;
-          float pxRad = cocC < -0.02 ? (absC * fgMax) : (cocC > 0.02 ? (absC * bgMax) : (zC < uFocusDist + 3.5 ? fgMax * 0.42 : 0.0));
+          float pxRad = 0.0;
+          float absC = 0.0;
+          if (uTiltShift > 0.5) {
+            // 틸트시프트 안 A(ASSET_CONTRACT §12.6): 상단 0~22%(vUv.y>0.78)·하단 0~15%(vUv.y<0.15)만 흐림, 중앙 22~78% 완전 선명
+            float topEnv = smoothstep(0.78, 0.98, vUv.y);
+            float botEnv = 1.0 - smoothstep(0.01, 0.15, vUv.y);
+            float farDepth = max(max(cocC, 0.0), smoothstep(uFocusDist + 2.5, uFocusDist + uFarBand + 8.0, zC) * max(uFarBlur, 0.55));
+            float nearDepth = max(max(-cocC, 0.0), smoothstep(uFocusDist - 1.2, max(1.0, uFocusDist - uNearBand - 4.0), zC) * max(uNearBlur, 0.55));
+            cocC = topEnv * farDepth - botEnv * nearDepth * fgMask;
+            absC = abs(cocC);
+            float scaleFhd = uRes.y / 1080.0;
+            // FHD 기준 최대 CoC 3.0~4.5 px 상한 (추가 패스·렌더 타깃 0개)
+            float fgMax = (uDofMode > 1.5 ? 4.2 : 3.2) * scaleFhd * fgMask;
+            float bgMax = (uDofMode > 1.5 ? 3.8 : 2.9) * scaleFhd;
+            pxRad = cocC < -0.01 ? (absC * fgMax) : (cocC > 0.01 ? (absC * bgMax) : 0.0);
+          } else {
+            absC = abs(cocC);
+            float scaleY = uRes.y / 768.0;
+            float blurK = clamp(uBlur / 0.34, 0.4, 1.5);
+            // 전경은 풍부한 옥토패스 스타일 광학 보케(최대 10.5px), 후경은 완만한 공간감(최대 5.5px)
+            float fgMax = (uDofMode > 1.5 ? 10.5 : 6.4) * scaleY * blurK * fgMask;
+            float bgMax = (uDofMode > 1.5 ? 5.6 : 3.6) * scaleY * blurK;
+            pxRad = cocC < -0.02 ? (absC * fgMax) : (cocC > 0.02 ? (absC * bgMax) : (zC < uFocusDist + 3.5 ? fgMax * 0.42 : 0.0));
+          }
           if (pxRad > 0.35) {
             vec2 px = vec2(pxRad) / uRes;
             float centerW = max(0.20, 1.0 - absC * 0.80);
@@ -264,8 +281,8 @@ export const GradeShader = {
             if (absC > 0.02 && wSum > centerW + 0.01) {
               col = mix(col, acc / wSum, clamp(absC * 1.35, 0.0, 1.0));
             }
-            // 전경 보케 가장자리 광학 번짐 (중경 캐릭터는 전경 물체 바로 인접 외곽만 부드럽게 감쌈)
-            if (fgW > 0.05 && cocC >= -0.25 && fgMask > 0.25) {
+            // 전경 보케 가장자리 광학 번짐 (틸트시프트 모드에서는 하단 15% 외곽만 허용)
+            if (fgW > 0.05 && cocC >= -0.25 && fgMask > 0.25 && (uTiltShift <= 0.5 || vUv.y < 0.15)) {
               float tapCount = uDofMode > 1.5 ? 12.0 : 6.0;
               float leak = clamp((fgW / tapCount) * 1.15 * fgMask, 0.0, 0.72);
               col = mix(col, fgAcc / fgW, leak);
@@ -274,7 +291,9 @@ export const GradeShader = {
           }
         } else {
           // 비깊이 경량 폴백 (WebGL1 등)
-          float k = smoothstep(uBand, uBand + .28, abs(vUv.y - uFocus)) * uBlur;
+          float k = uTiltShift > .5
+            ? max(smoothstep(.78, .98, vUv.y), 1.0 - smoothstep(.01, .15, vUv.y)) * uBlur * .85
+            : smoothstep(uBand, uBand + .28, abs(vUv.y - uFocus)) * uBlur;
           if (k > .02) {
             vec2 px = k * 2.4 / uRes; vec3 acc = c.rgb;
             ${dofTapsFallback}

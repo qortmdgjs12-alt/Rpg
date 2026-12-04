@@ -557,6 +557,7 @@ export function buildTown() {
       bloomThreshold: .76,
       bloomRadius: .56,
       protectCenterFg: true,
+      tiltShift: true,
     };
     // ASSET_CONTRACT §7 & §12.2: 발광 재질(MAT_amber_glass, MAT_embers) 세기 구동
     for (const m of villageMaterials('MAT_amber_glass')) {
@@ -619,15 +620,16 @@ export function buildTown() {
     const top = new THREE.Box3().setFromObject(basin).max.y;
     fountainFlow(W, W.anchors.water.x, W.anchors.water.z, top + .045);
   }
-  // 가로등 (ART_DIRECTION §3.2: 화로 대비 55~65% 상대 휘도, #F09B4B)
+  // 가로등 (ART_DIRECTION §3.2: 화로 대비 55~65% 상대 휘도, #F09B4B; 개울 정원 3등은 넓은 공원·수면 가독성 보정)
   (detailed ? [...TOWN_REBUILT_LAMPS, ...VILLAGE_LANTERNS] : TOWN_LAMPS).forEach(([x, z]) => {
     const y = W.map.heightAt(x, z);
     if (!detailed) return lampPost(W, x, z, y);
     villageModel(W, 'streetlamp', { x, y, z, scale: .90, reflect: false });
-    const glow = lightGlow(0xffa855, 1.06);
-    glow.material.opacity = .29;
+    const inGarden = x <= -16.8 && z > -2;
+    const glow = lightGlow(0xffa855, inGarden ? 1.18 : 1.06);
+    glow.material.opacity = inGarden ? .33 : .29;
     glow.position.set(x, y + 2.53, z); W.scene.add(glow);
-    W.addPoint(0xf09242, 13.0, 10.2, glow.position, 2);
+    W.addPoint(inGarden ? 0xf2a052 : 0xf09242, inGarden ? 17.0 : 13.0, inGarden ? 14.2 : 10.2, glow.position, 2);
   });
   // 나무
   (detailed ? [...TOWN_TREES, ...VILLAGE_GROVES] : TOWN_TREES).forEach(([x, z, s], i) => {

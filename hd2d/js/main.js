@@ -505,15 +505,18 @@ const App = {
     g.uBand.value = dof?.band ?? camCfg.dofBand ?? (this.ui.land ? .38 : .34);
     g.uBlur.value = dof?.blur ?? camCfg.dofBlur ?? .32;
     const look = W.look;
-    const exp = look?.exposure ?? 1.4;
+    const dynExp = look ? (this.view.camDyn?.exposureMul ?? 1) : 1;
+    const dynSat = look ? (this.view.camDyn?.satMul ?? 1) : 1;
+    const exp = (look?.exposure ?? 1.4) * dynExp;
     if (this.engine.renderer.toneMappingExposure !== exp) {
       this.engine.renderer.toneMappingExposure = exp;
       g.toneMappingExposure.value = exp;
     }
-    g.uSat.value = look?.sat ?? 1.04;
+    g.uSat.value = (look?.sat ?? 1.04) * dynSat;
     g.uVibrance.value = look?.vibrance ?? 0;
     g.uVig.value = look?.vig ?? .55;
     g.uProtectCenterFg.value = look?.protectCenterFg ? 1 : 0;
+    g.uTiltShift.value = look?.tiltShift ? 1 : 0;
     if (look?.lift) g.uLift.value.set(...look.lift);
     else g.uLift.value.set(.006, .006, .008);
     if (look?.shadowTint) g.uShadowTint.value.set(...look.shadowTint);

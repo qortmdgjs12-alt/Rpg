@@ -70,9 +70,31 @@ assert.ok(downPose.descend > 0.35, `하행 감지 기대 (>0.35), 실제=${downP
 assert.ok(downPose.lookZ > stairMid.lookZ + 0.5, `하행 전방(+Z) 초점 이동 기대: down=${downPose.lookZ}, up=${stairMid.lookZ}`);
 assert.ok(downPose.lookY < stairMid.lookY, `하행 아래쪽(lookY) 초점 하향 기대: down=${downPose.lookY}, up=${stairMid.lookY}`);
 
-// 7. 경계 반복 이동 안정화(히스테리시스) + 구역 이탈 복귀
+// 7. 개울 정원(river-garden): 과어둠 보정(exposureMul > 1.15, satMul < 1)이 광장(1.0)에 영향 없이 작동
+const garden = settle(rig, { x: -22.6, y: villageHeightAt(-22.6, 5.8), z: 5.8 }, 200);
+assert.equal(garden.activeZone, 'river-garden', '개울 정원 구역 활성화');
+assert.ok(garden.exposureMul >= 1.18 && garden.exposureMul <= 1.30, `정원 밝기 보정 기대 (1.18~1.30), 실제=${garden.exposureMul}`);
+assert.ok(garden.satMul >= 0.88 && garden.satMul <= 0.96, `정원 채도 억제 기대 (0.88~0.96), 실제=${garden.satMul}`);
+assert.ok(Math.abs(plaza.exposureMul - 1) < 1e-4 && Math.abs(plaza.satMul - 1) < 1e-4, '광장 노출·채도 배율 1.0 불변');
+
+// 7b. 광장 ↔ 대장간 연속 이동 시 프레임당 피치·줌 급변 없음(0.9~1.3초 부드러운 전환)
+let prevPose = settle(rig, { x: 0, y: 0, z: 2 }, 1, { snap: true });
+let maxStepPitch = 0, maxStepZoom = 0;
+for (let i = 1; i <= 180; i++) {
+  const t = Math.min(1, i / 120);
+  const px = -9.1 * t, pz = 2 + (-1.2 - 2) * t;
+  const cur = rig.update({ x: px, y: villageHeightAt(px, pz), z: pz }, 1 / 60);
+  maxStepPitch = Math.max(maxStepPitch, Math.abs(cur.pitchOffset - prevPose.pitchOffset));
+  maxStepZoom = Math.max(maxStepZoom, Math.abs(cur.zoomMul - prevPose.zoomMul));
+  prevPose = cur;
+}
+assert.ok(maxStepPitch < 0.45, `프레임당 피치 급변 금지 (<0.45°), 실제=${maxStepPitch}`);
+assert.ok(maxStepZoom < 0.005, `프레임당 줌 급변 금지 (<0.005), 실제=${maxStepZoom}`);
+
+// 7c. 경계 반복 이동 안정화(히스테리시스) + 구역 이탈 복귀
 const outside = settle(rig, { x: 0, y: 0, z: 22 }, 260);
-assert.ok(Math.abs(outside.yaw) < 0.05 && Math.abs(outside.zoomMul - 1) < 0.03, `구역 이탈 복귀 실패: yaw=${outside.yaw}, zoom=${outside.zoomMul}`);
+assert.ok(Math.abs(outside.yaw) < 0.05 && Math.abs(outside.zoomMul - 1) < 0.03 && Math.abs(outside.exposureMul - 1) < 0.03,
+  `구역 이탈 복귀 실패: yaw=${outside.yaw}, zoom=${outside.zoomMul}, exp=${outside.exposureMul}`);
 
 // 7. 추후 궁극기·보스 시네마틱용 회전 기능(allowYaw=true)은 엔진 레벨에서 보존
 const cineRig = new DynamicCameraRig();

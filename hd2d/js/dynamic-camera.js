@@ -146,6 +146,8 @@ const NEUTRAL = Object.freeze({
   fovOffset: 0,
   minPitch: 20,
   fogDensityMul: 1,
+  exposureMul: 1,
+  satMul: 1,
   zoomMul: 1,
   heightOffset: 0,
   lookX: 0,
@@ -202,6 +204,8 @@ export function makeZone(spec) {
     fovOffset: 0,
     minPitch: 20,
     fogDensityMul: 1,
+    exposureMul: 1,
+    satMul: 1,
     zoomMul: 1,
     heightOffset: 0,
     lookOffset: [0, 0, 0],
@@ -306,7 +310,7 @@ export function createTownCameraProfile() {
       focusBias: [forgeLane.focus[0], forgeLane.focus[1], 0.05],
       lead: [1.20, 0.22],
     }),
-    // 4) 개울 건너 정원: 피치 32°, FOV 29°, 시선 높이 +0.97 m, 구역 고정 yaw +4°
+    // 4) 개울 건너 정원: 피치 32°, FOV 29°, 시선 높이 +0.97 m, 구역 고정 yaw +4°, 숲·수면 과어둠 보정(exposureMul 1.24, satMul 0.92)
     riverGarden && makeZone({
       id: 'river-garden',
       bounds: riverGarden.bounds,
@@ -317,7 +321,9 @@ export function createTownCameraProfile() {
       pitchOffset: -3,
       fovOffset: 0,
       minPitch: 20,
-      fogDensityMul: 1.12,
+      fogDensityMul: 1.06,
+      exposureMul: 1.24,
+      satMul: 0.92,
       zoomMul: 1.07,
       heightOffset: 0.06,
       lookOffset: [0.22, 0.02, 0.12],
@@ -431,21 +437,23 @@ export function createTownCameraProfile() {
         lookOffset: [0.0, -0.52, 1.65],
       },
     }),
-    // 개울 다리 2곳: 정원(32°)으로 매끄럽게 연결
+    // 개울 다리 2곳: 정원(32°)으로 매끄럽게 연결 (노출·채도 동시 보간)
     ...VILLAGE_BRIDGES.map(b => {
       const [left, right] = bridgeSpan(b);
       const isNorth = b.id === 'market-footbridge';
-      return makeBridgeSpline({
+      const midX = (left + right) / 2;
+      return makeSpline({
         id: 'spline-' + b.id,
-        start: [right + 1.4, b.z],
-        end: [left - 1.4, b.z],
-        yaw: 2,
-        zoomPeak: 1.08,
-        pitchOffset: -3,
-        lookOffset: [0.0, 0.02, isNorth ? 0.35 : -0.20],
+        points: [[right + 1.4, b.z], [midX, b.z], [left - 1.4, b.z]],
         corridor: b.halfWidth + 1.15,
         feather: 1.7,
+        hysteresis: 0.75,
         priority: 3,
+        keyframes: [
+          { t: 0.0, yaw: 0.8, pitchOffset: -1.2, fovOffset: 0, minPitch: 20, fogDensityMul: 1.02, exposureMul: 1.04, satMul: 0.99, zoomMul: 1.04, heightOffset: 0.02, lookOffset: [0.0, 0.01, isNorth ? 0.14 : -0.08], lead: [0.95, 0.22] },
+          { t: 0.5, yaw: 2.0, pitchOffset: -3.0, fovOffset: 0, minPitch: 20, fogDensityMul: 1.04, exposureMul: 1.14, satMul: 0.95, zoomMul: 1.08, heightOffset: 0.14, lookOffset: [0.0, 0.02, isNorth ? 0.35 : -0.20], lead: [0.85, 0.25] },
+          { t: 1.0, yaw: 3.2, pitchOffset: -3.0, fovOffset: 0, minPitch: 20, fogDensityMul: 1.06, exposureMul: 1.22, satMul: 0.93, zoomMul: 1.07, heightOffset: 0.06, lookOffset: [0.16, 0.02, isNorth ? 0.22 : -0.04], lead: [0.90, 0.28] },
+        ],
       });
     }),
   ].filter(Boolean);
@@ -520,6 +528,8 @@ function sampleKeyframes(kfs, t) {
         fovOffset: mix(a.fovOffset || 0, b.fovOffset || 0, u),
         minPitch: mix(a.minPitch ?? 20, b.minPitch ?? 20, u),
         fogDensityMul: mix(a.fogDensityMul ?? 1, b.fogDensityMul ?? 1, u),
+        exposureMul: mix(a.exposureMul ?? 1, b.exposureMul ?? 1, u),
+        satMul: mix(a.satMul ?? 1, b.satMul ?? 1, u),
         zoomMul: mix(a.zoomMul ?? 1, b.zoomMul ?? 1, u),
         heightOffset: mix(a.heightOffset || 0, b.heightOffset || 0, u),
         lookOffset: [mix(la[0], lb[0], u), mix(la[1], lb[1], u), mix(la[2], lb[2], u)],
@@ -540,6 +550,8 @@ function poseFromSpec(spec) {
     fovOffset: spec.fovOffset || 0,
     minPitch: spec.minPitch ?? 20,
     fogDensityMul: spec.fogDensityMul ?? 1,
+    exposureMul: spec.exposureMul ?? 1,
+    satMul: spec.satMul ?? 1,
     zoomMul: spec.zoomMul ?? 1,
     heightOffset: spec.heightOffset || 0,
     lookX: lo[0] || 0,
@@ -560,6 +572,8 @@ function blendPose(base, target, alpha) {
     fovOffset: mix(base.fovOffset, target.fovOffset, alpha),
     minPitch: mix(base.minPitch, target.minPitch, alpha),
     fogDensityMul: mix(base.fogDensityMul, target.fogDensityMul, alpha),
+    exposureMul: mix(base.exposureMul, target.exposureMul, alpha),
+    satMul: mix(base.satMul, target.satMul, alpha),
     zoomMul: mix(base.zoomMul, target.zoomMul, alpha),
     heightOffset: mix(base.heightOffset, target.heightOffset, alpha),
     lookX: mix(base.lookX, target.lookX, alpha),
@@ -757,7 +771,7 @@ export class DynamicCameraRig {
     for (const prio of [...tiers.keys()].sort((a, b) => a - b)) {
       const items = tiers.get(prio);
       let sumW = 0;
-      const acc = { yaw: 0, pitchOffset: 0, fovOffset: 0, minPitch: 0, fogDensityMul: 0, zoomMul: 0, heightOffset: 0, lookX: 0, lookY: 0, lookZ: 0, focusX: 0, focusZ: 0, focusWeight: 0, leadX: 0, leadZ: 0 };
+      const acc = { yaw: 0, pitchOffset: 0, fovOffset: 0, minPitch: 0, fogDensityMul: 0, exposureMul: 0, satMul: 0, zoomMul: 0, heightOffset: 0, lookX: 0, lookY: 0, lookZ: 0, focusX: 0, focusZ: 0, focusWeight: 0, leadX: 0, leadZ: 0 };
       for (const { w, pose } of items) {
         sumW += w;
         for (const k in acc) acc[k] += pose[k] * w;
@@ -836,6 +850,8 @@ export class DynamicCameraRig {
       this.state.fovOffset = mix(this.state.fovOffset, target.fovOffset, kPos);
       this.state.minPitch = mix(this.state.minPitch, target.minPitch, kPos);
       this.state.fogDensityMul = mix(this.state.fogDensityMul, target.fogDensityMul, kPos);
+      this.state.exposureMul = mix(this.state.exposureMul, target.exposureMul, kPos);
+      this.state.satMul = mix(this.state.satMul, target.satMul, kPos);
       this.state.zoomMul = mix(this.state.zoomMul, target.zoomMul, kZoom);
       this.state.heightOffset = mix(this.state.heightOffset, target.heightOffset, kPos);
       this.state.lookX = mix(this.state.lookX, target.lookX, kPos);

@@ -111,5 +111,37 @@
 | **`forge`** | `20° / 33° / 0°` | 0.178 | **0.401** | **0.048** | **0.434** | `(0.036, 0.039, 0.067)` (`+0.003`) | **10.0%** | 383 / 233,472 | `pc-high-village-forge-lane.webp` |
 | **`market`** | `30.9° / 29.8° / -6.6°` | **0.202** | **0.353** | **0.063** | **0.454** | `(0.054, 0.048, 0.074)` (`-0.007`) | **10.2%** | 544 / 335,060 | `pc-high-village-market.webp` |
 | **`upper`** | `26° / 31° / 0°` | 0.179 | **0.374** | **0.049** | **0.510** | `(0.054, 0.039, 0.063)` (`-0.016`) | **10.0%** | 300 / 218,834 | `pc-high-village-upper-homes.webp` |
-| **`garden`** | `33.1° / 29° / +1.8°` | 0.138 | **0.419** | 0.033 | 0.296 | `(0.022, 0.025, 0.057)` (`+0.003`) | **10.3%** | 263 / 183,780 | `pc-high-village-garden.webp` |
+| **`garden`** | `33.1° / 29° / +1.8°` | 0.138 | **0.419** | 0.033 | 0.296 | `(0.022, 0.025, 0.057)` (`+0.003`) | **10.3%** | 263 / 183,780 | `pc-high-village-garden.webp` (보정 전) |
+
+---
+
+## v2 Round 1 선행 독립 구현 및 GPT 이슈 #58 보완 (공통 BASE 대기 중)
+
+- **배치 제안서 개정 2판 (`docs/proposals/village-v2-round1-layout.md` + `village-v2-round1-layout.png`)**:
+  - 기존 충돌·월드 bounds·보행로 코드 미변경 유지(Codex 계약 반영 및 사용자 승인 대기).
+  - GPT 이슈 #58 5개 항목 전수 반영: ① `forge-to-street` 남측 우회(`(-8.60,-0.22)→(-11.80,-0.30)→(-14.20,-1.55)→(-14.95,-4.80)→(-16.40,-7.75)`, `CatmullRomCurve3` 기준 `smithy_exterior` 최단거리 `2.696 m`, 양방향 주인공 충돌 `0/401`), ② 모닥불 승인 중심 `(4.95, 3.45)` 유지 + 균일 배율 `0.62` (`r=0.40 m`, 화단 회전 사각형 여유 `+0.184 m`, AABB 여유 `+0.067 m`, 분수 외연 여유 `2.674 m`), ③ `FS-E1` 높이 `≤ 2.45 m` 저층화 + `FS-N1`/`FS-N2` 간격(벽체 `6.77 m` · 처마 `5.77 m` · 가로등 포함 `5.30 m`) 일치 명기, ④ Codex `forge_shop`(`6.24×6.85×5.84 m`)·`smiths_lodging`(`5.23×5.77 m`) 실측 치수 반영, ⑤ `forge-street` 전 구간 최소 유효 보행 폭 **`5.18 m`** (`≥ 4.50 m`) 및 `old → new` 충돌 명세(북서 공백 1→외곽 봉쇄 5, 수면 41→38 diff, 기존 다리 2곳 비트 일치 무회귀, 소품 6곳 좌표·반경).
+- **틸트시프트 DoF 안 A (`hd2d/js/shaders.js`, `main.js`, `world.js`)**:
+  - `GradeShader` 내부 `uTiltShift` 추가(마을 `W.look.tiltShift: true`에서만 활성, 타 맵·대장간 실내 `0` 불변).
+  - 상단 `0~22%`(`vUv.y > 0.78`) 원경·하단 `0~15%`(`vUv.y < 0.15`) 전경만 흐림 허용, 중앙 `22~78%`(`vUv.y ∈ [0.15, 0.78]`)는 `pxRad = 0` 조기 탈출로 100% 선명 유지. FHD CoC 상한 `4.2 px`(high) / `3.2 px`(mid).
+  - 추가 패스 **0개**, 추가 렌더 타깃 **0 MiB** (`postTargets: 13`, `postMiB: 21.84` 불변). 실제 PC GPU 비용은 **미검증(소프트웨어 렌더링만)**.
+- **개울 정원(`river-garden`) 밝기 보정 (`hd2d/js/dynamic-camera.js`, `main.js`, `world.js`)**:
+  - `DynamicCameraRig`에 `exposureMul`·`satMul` 부드러운 구역 보간 추가(`river-garden`: `1.24 / 0.92`, 다리 스플라인 완만 램프, 타 구역 `1.0 / 1.0` 불변) + 기존 정원 가로등 3등(`x ≤ -16.8, z > -2`)의 거리·세기만 `(17.0, 14.2 m)`로 보강(신규 광원·충돌 0, 광장 영향 0).
+- **카메라 구역 전환 검증 (Playwright 실구동 + 단위 테스트)**:
+  - 5개 연속 보행 전환(`plaza ↔ forge-lane`, `plaza → market`, `plaza → guild → upper-homes`, `forge-lane → market-footbridge → river-garden`): 프레임당 최대 피치 변화 `≤ 0.188°/f`, 최대 줌 변화 `≤ 0.0021/f`, 경계(`X=-5.5 ± 0.45 m`) 4회 왕복 히스테리시스 반전 **`0회`** (`maxFramePitchDelta 0.003°`), 대장간 실내 비회귀(`24° / FOV 30° / exposure 1.4 / sat 1.04 / uTiltShift 0`).
+- **모듈형 건축 키트 로더 준비 (`hd2d/js/environment.js`)**:
+  - `VILLAGE_V2_MODULES`(22종)·`VILLAGE_V2_SAMPLES`(2종)·`villageV2ModuleId`·`villageV2SampleId`·`hasVillageV2Model`·`hasVillageV2Kit`·`loadVillageV2Kit({ optional: true })`·`placeVillageV2({ align: false, maxRadius })` 구현.
+  - `v2-round1/textures/*.png` 캐시 버스팅 및 `image?.name ?? image?.uri` 기반 공유 재질 캐시 보강(`MAT_amber_glass`·`MAT_embers` 자동 연동). 미병합 상태에서 `optional: true` 호출 시 `fallbackDelta: 0` 확인.
+
+### 틸트시프트 A + 개울 정원 보정 후 5구역 실측 (`--pitch=auto`, high, 1366×768, SwiftShader)
+
+| 지점 | 실측 피치 | `meanL` | `sat` | `p5` | `p95` | 그림자 RGB (`G-R`) | 드로콜 / 삼각형 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`plaza`** | `35°` | **0.203** | **0.350** | **0.055** | **0.442** | `(0.064, 0.055, 0.086)` (`-0.009`) | 380 / 235,744 |
+| **`forge`** | `20°` | 0.177 | **0.398** | **0.048** | **0.428** | `(0.050, 0.050, 0.081)` (`-0.000`) | 539 / 313,764 |
+| **`market`** | `30.9°` | **0.201** | **0.353** | **0.062** | **0.453** | `(0.078, 0.063, 0.090)` (`-0.015`) | 544 / 335,060 |
+| **`upper`** | `26°` | 0.179 | **0.374** | **0.049** | **0.508** | `(0.067, 0.049, 0.074)` (`-0.018`) | 300 / 218,834 |
+| **`garden` (보정 후)** | **`32°`** | **0.171** (`+24%`) | **0.378** | **0.044** (`+33%`) | **0.362** (`+22%`) | `(0.044, 0.050, 0.087)` (`+0.006`) | 269 / 184,334 |
+
+- **회귀 테스트**: Node 8종(`village-slice-guard.mjs`, `camera-profiles-v482.mjs`, `dynamic-camera.mjs`, `v4.mjs`, `environment-v41.mjs`, `berserker.mjs`, `combat-v447.mjs`, `moonshade-forest.test.mjs` 12/12) 전부 통과; 모바일 스모크(`village-slice-mobile.playwright.cjs` `390×844` / `844×390`) 통과.
+
 
