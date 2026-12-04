@@ -111,7 +111,7 @@
 | 담당 | 맡는 일 | 소유 파일 |
 | --- | --- | --- |
 | **Codex** | 건물·소품 GLB·텍스처 제작(`smithy_exterior`, `general_store`, `timber_house`, `moon_inn`, **`guild_hall`**, `stone_arch`, `timber_fence`, `timber_steps`, `flowerbed`, `streetlamp`, `barrel`, `crate`, `hanging_sign`), 회귀 방어선 테스트, 통합·PR·버전 올림 | 위 GLB와 텍스처, 건물·소품용 `hd2d/tools/blender/` 스크립트, 에셋 폴더 README, 마을 데이터 방어·저장·모바일 스모크 테스트, 공통 파일 |
-| **Antigravity** | 렌더링·조명·카메라·배치(기존), **지면·길 텍스처(스플랫), 식생(`alder_tree`, `hedgerow`), 물(개울 수면)** | 기존 환경 파일, 지면·식생·물 에셋과 `make_village_textures.py`(새 파일), 변경 기록 `assets/hd2d/moonlit-village/CHANGES-antigravity.md` |
+| **Antigravity** | 렌더링·조명·카메라·배치(기존), **지면·길 텍스처(스플랫), 식생(`alder_tree`, `hedgerow`), 물(개울 수면, `fountain_moon.glb` 재질)** | 기존 환경 파일, 지면·식생·물 에셋과 `make_village_textures.py`(새 파일), 변경 기록 `assets/hd2d/moonlit-village/CHANGES-antigravity.md` |
 | **Claude Code** | **연결·검수**: 요청서·계약 관리, 제출 브랜치 검수(`glb_audit.py --compare`, 같은 구도 캡처·수치 비교, 소유 경계 확인), 사용자에게 통과/보완 보고, 문서 갱신 | `glb_audit.py`, `hd2d/tools/baselines/`, 캡처 하네스 `hd2d/tests/village-capture.playwright.cjs`, `ASSET_CONTRACT_village-slice.md`, `docs/briefs/`, `docs/evaluations/` |
 
 운영 규칙:
@@ -120,3 +120,26 @@
 - 같은 구도 캡처는 항상 공용 하네스(`hd2d/tests/village-capture.playwright.cjs`)로 촬영한다. 기준선은 수동 피치 33°·줌 1.7이며 `--pitch=28|30|auto`로 새 카메라를 촬영한다.
 - Blender 제작은 `pip install bpy numpy pillow` 후 `hd2d/tools/README.md`의 방법을 따른다. 사용할 수 없으면 조용히 대체하지 말고 사용자에게 보고한다.
 - 에셋을 만들 수 없는 항목이 생기면 임의로 범위를 줄이지 말고 사용자에게 보고한다.
+
+### 9.1 GPT 최종 QA 검수 기준 (2026-12-04, 모든 AI 공유)
+
+통합 검증 때 아래 순서와 항목으로 확인하고, 항목마다 **통과 / 문제 / 미검증**으로 구분해 보고한다.
+
+1. **동선 순서**: 광장 → 대장간 골목 → 시장 → 북쪽 상층 주택 → 길드 앞 → 남문·동문. 구간마다 길 가독성, 캐릭터 가독성, 가림 처리, 조명 위계를 본다.
+2. **NPC 보존**: 서비스 NPC 5명과 야외 NPC 6명(총 11명)의 기존 기능·행동.
+3. **기능 회귀**: 퀘스트 `m1` 수락·진행, 건물 출입·복귀, 상점·제작·강화·분해, 분수 충돌, 저장 호환성.
+4. **카메라 28°**: 바닥과 건물이 읽히고, 일반 이동 중 불필요한 흔들림·줌 변동이 없다.
+5. **모바일 스모크**: 390×844와 844×390에서 로드·이동·대화·렌더링.
+6. **담당 구분**: 건물·소품·기능·테스트 문제는 Codex, 렌더링·조명·카메라·지면 문제는 Antigravity.
+7. **금지**: 신규 콘텐츠, NPC, 서비스, 이동 경로, 충돌 변경.
+8. **제출물**: 통합 검증 후 사용자가 직접 플레이할 수 있는 링크와 검수 결과. 최종 승인은 사용자 플레이 이후에 한다.
+
+성능 수치는 실제 GPU에서 측정하기 전까지 "미검증"으로 표시한다(소프트웨어 렌더링 결과는 검증으로 치지 않는다).
+
+## 10. 마을 v2 확장과 숲 슬라이스 (2026-12-04, 사용자 승인)
+
+- 마을은 "광장 허브 + 확장 구역"이다(`GAME_DESIGN.md` v2.0, `ART_DIRECTION.md` v2.0, 계약 §12). 기준 커밋은 `main` `be4cb90`이며 Codex가 마을 확장 BASE로 확정한다.
+- 순서: **Round 1(광장 + 대장간 거리)** → 평가·개선(최대 2회) → Round 2(시장·길드, 길드 홀 크기 결정) → Round 3(상층 주택가) → Round 4(개울 정원·전체 연결). 광장과 대장간 거리가 승인되기 전에는 다음 구역을 만들지 않는다.
+- 달그림자 숲은 마을 Round 1 승인 후 **두 번째 슬라이스**다(`ART_DIRECTION.md` §7). 다른 맵은 룩 파라미터부터 통일하고 에셋 교체는 맵별 승인을 받는다.
+- 구역 확장 좌표(경계·연결점·건물 배치)는 Antigravity 제안 → 사용자 승인 → 구현 순서를 지킨다. 신규 NPC 후보는 보류다.
+- 전달용 프롬프트는 `docs/briefs/village-slice/07-handoff-prompts.md`의 "v2 Round 1" 절이다.
