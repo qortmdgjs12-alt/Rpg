@@ -45,7 +45,7 @@ function spliceGround(legacy, patch, tex) {
   return byXZ;
 }
 
-function extendBackdrop(data, ground, byXZ) {
+function extendBackdrop(data, ground, byXZ, { uvScale = 3.4 } = {}) {
   const [x0, z0, x1, z1] = data.layout.boundsXZ;
   const delta = data.heightfield.cellSize;
   const outside = [0.5, 1.5, 3, 6, 10, 18, 30];
@@ -63,7 +63,7 @@ function extendBackdrop(data, ground, byXZ) {
     const index = positions.length / 3;
     vertices.set(key, index);
     positions.push(x, attr.position.getY(edge) + slope, z);
-    uvs.push(x / 3.4, z / 3.4);
+    uvs.push(x / uvScale, z / uvScale);
     colors.push(attr.color.getX(edge), attr.color.getY(edge), attr.color.getZ(edge));
     return index;
   }
@@ -77,6 +77,8 @@ function extendBackdrop(data, ground, byXZ) {
   g.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
   g.setAttribute('uv', new BufferAttribute(new Float32Array(uvs), 2));
   g.setIndex(indices);
+  // The splat ground shader reads _splat; the surroundings are plain grass.
+  if (ground.geometry.attributes._splat) g.setAttribute('_splat', new BufferAttribute(new Float32Array(positions.length / 3 * 4), 4));
   g.computeVertexNormals();
   for (const [key, i] of vertices) {
     const edge = byXZ.get(sameGridPoint(xs[key % xs.length], zs[Math.floor(key / xs.length)]));
@@ -194,4 +196,42 @@ export function spliceMoonshadeTerrain(data, legacy, creek, textures) {
     result.add(mesh);
   }
   return { root: result, mist };
+}
+
+/** v3: one splat ground for the whole map, stone paving, the full watercourse and both waterfalls.
+ *  Heights come from the same authored height function, so walking (terrain.js) and visuals stay aligned.
+ *  Returns the scene root, mist cards (hidden on low quality) and textures whose UVs flow each frame. */
+export function mountMoonshadeTerrainV3(data, terrain, textures) {
+  const ground = terrain.getObjectByName('ground__ground');
+  if (!ground?.geometry.attributes._splat) throw new Error('Missing Moonshade v3 splat terrain');
+  const attr = ground.geometry.attributes, byXZ = new Map();
+  for (let i = 0; i < attr.position.count; i++) byXZ.set(sameGridPoint(attr.position.getX(i), attr.position.getZ(i)), i);
+  ground.material = forestGroundMaterial({ ...textures, grass: ground.material.map }, { normal: ground.material.normalMap });
+  const result = new Group();
+  result.name = 'Moonshade terrain v3';
+  result.add(extendBackdrop(data, ground, byXZ, { uvScale: 3.2 }));
+  const mist = [], flow = [];
+  // Each flowing layer gets its own texture object (shared image) so the speeds differ.
+  const flowing = (mesh, speed, key = 'map') => {
+    const texture = mesh.material[key];
+    if (!texture) return;
+    mesh.material[key] = texture.clone();
+    flow.push({ texture: mesh.material[key], speed });
+  };
+  for (const mesh of [...terrain.children].flatMap(root => root.isMesh ? [root] : root.children)) {
+    if (!mesh.isMesh) continue;
+    mesh.receiveShadow = true;
+    const name = mesh.name;
+    if (/(water|foam|mist|falls)$/.test(name)) {
+      mesh.material.depthWrite = false;
+      mesh.renderOrder = name.endsWith('water') ? 2 : name.endsWith('mist') ? 4 : 3;
+      if (name.endsWith('mist')) { softFoliage(mesh.material); mist.push(mesh); }
+      if (name === 'creek__water') flowing(mesh, 0.05, 'normalMap');
+      if (name === 'creek__foam') flowing(mesh, 0.08);
+      if (name === 'falls__falls') flowing(mesh, 0.55);
+      if (name === 'falls__falls_fast') flowing(mesh, 0.95);
+    }
+    result.add(mesh);
+  }
+  return { root: result, mist, flow };
 }

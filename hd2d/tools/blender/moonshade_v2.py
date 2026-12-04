@@ -264,10 +264,11 @@ def fallen_log():
         card(fm, 'foliage', Vector((x, .88, rng.uniform(-.15, .15))), norm((rng.uniform(-1, 1), 0, rng.uniform(-1, 1))), Vector((0, 1, 0)), 14, rng.uniform(.5, .85), 1.0, (.5, .68, .42, 1), nrm=Vector((0, 1, 0)))
     return fm
 
-def rock_pile(name, specs, seed, moss=.7, tile=1.5):
+def rock_pile(name, specs, seed, moss=.7, tile=1.5, mat='rock', fm=None):
     """자연스러운 암석: 한 덩어리를 잡고 높이를 지층 단차로 깎고(층 사이 어두운 균열), 윗면은 이끼 정점색 + 이끼 카드."""
-    fm = FMesh(name); rng = Random(seed)
-    for (x, z, w, h, d, layers, yaw) in specs:
+    fm = fm or FMesh(name); rng = Random(seed)
+    for spec in specs:
+        (x, z, w, h, d, layers, yaw), y_off = spec[:7], (spec[7] if len(spec) > 7 else 0.0)
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=3 if w > 1.1 else 2, radius=1.0)
         ph = rng.uniform(0, 6.28); k_st = max(2, layers) * 1.15
         for v in bm.verts:
@@ -281,7 +282,7 @@ def rock_pile(name, specs, seed, moss=.7, tile=1.5):
         cy, sn = math.cos(yaw), math.sin(yaw)
         verts, faces, uvs, cols, nr = [], [], [], [], []
         for f in bm.faces:
-            pts = [Vector((v.co.x * cy - v.co.z * sn, v.co.y + h * .5 - .1, v.co.x * sn + v.co.z * cy)) + Vector((x, 0, z)) for v in f.verts]
+            pts = [Vector((v.co.x * cy - v.co.z * sn, v.co.y + h * .5 - .1 + y_off, v.co.x * sn + v.co.z * cy)) + Vector((x, 0, z)) for v in f.verts]
             fn = norm((pts[1] - pts[0]).cross(pts[2] - pts[0]))
             ax = max(range(3), key=lambda i: abs(fn[i])); a_, b_ = {0: (2, 1), 1: (0, 2), 2: (0, 1)}[ax]; base = len(verts)
             for p in pts:
@@ -290,10 +291,10 @@ def rock_pile(name, specs, seed, moss=.7, tile=1.5):
                 c = crev * (1 - dirt)
                 cols.append((lerp(1, .5, m) * c, lerp(1, .98, m) * c, lerp(1, .42, m) * c, 1)); nr.append(tuple(fn))
             faces.append((base, base + 1, base + 2))
-        bm.free(); fm.add('rock', verts, faces, uvs, cols, nr)
+        bm.free(); fm.add(mat, verts, faces, uvs, cols, nr)
         for q in range(int(2 + moss * 3)):
             a = rng.uniform(0, 6.28); r = rng.uniform(0, w * .55)
-            card(fm, 'foliage', Vector((x + math.cos(a) * r, h * .8, z + math.sin(a) * r)), norm(Vector((rng.uniform(-1, 1), 0, rng.uniform(-1, 1)))), Vector((0, 1, 0)), 14, rng.uniform(.4, .8) * w * .5, 1.0, (.5, .66, .42, 1), nrm=Vector((0, 1, 0)))
+            card(fm, 'foliage', Vector((x + math.cos(a) * r, h * .8 + y_off, z + math.sin(a) * r)), norm(Vector((rng.uniform(-1, 1), 0, rng.uniform(-1, 1)))), Vector((0, 1, 0)), 14, rng.uniform(.4, .8) * w * .5, 1.0, (.5, .66, .42, 1), nrm=Vector((0, 1, 0)))
     return fm
 
 def boulders():

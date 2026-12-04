@@ -56,3 +56,5 @@ python  hd2d/tools/blender/preview_assets.py <glb> <출력폴더> <프리팹…>
 ## 남은 일 (같은 기법으로)
 
 `lumen_mushrooms`·`crystal_cluster`·`vine_cave_entry`·유적(`ruined_column`·`lunar_altar`·`temple_threshold`)·`stone_steps`·`timber_fence`·`old_waypost` 의 재질·형태 고도화, 폭포(높은 폭포) 물보라·안개, 다른 6개 구역 지면 스플랫 가중치, 구역별 인스턴싱·LOD·KTX2, 게임 맵 연동(충돌·카메라 영역).
+
+> v4.8.2(v3): 위 항목 중 유적·계단·울타리·이정표·버섯·수정·동굴 입구, 폭포, 맵 전체 지면 스플랫은 `forest-kit-v3.glb`·`forest-terrain-v3.glb`로 완료했다(`build_moonshade_v3_kit.py`·`build_moonshade_v3_terrain.py`). KTX2와 구역별 청크는 아직 남아 있다.
