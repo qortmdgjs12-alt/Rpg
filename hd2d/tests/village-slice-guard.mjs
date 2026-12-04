@@ -2,6 +2,7 @@
 // The ordinary test never rewrites its expectations.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 import { runInThisContext } from 'node:vm';
 
 const source = new URL('../../js/data.js', import.meta.url);
@@ -58,6 +59,46 @@ if (process.argv.includes('--print')) console.log(JSON.stringify(snapshot, null,
 else {
   const expected = JSON.parse(readFileSync(new URL('./village-slice-base.json', import.meta.url), 'utf8'));
   assert.equal(expected.base, 'ae2a6634f7a7622b9cb30c8eecc251eff9bd0dbd', 'Unexpected approved BASE');
+  const approved = JSON.parse(readFileSync(new URL('./village-v2-allow-list.json', import.meta.url), 'utf8'));
+  const base = expected.snapshot;
+  assert.deepEqual(Object.keys(approved).sort(), ['bounds', 'buildings', 'colliders', 'districts', 'facades', 'routes']);
+  const recordId = {
+    districts: r => r.id,
+    facades: r => r.id,
+    routes: r => JSON.stringify([r.from, r.to]),
+  };
+  // Match whole approved records once. Order and contents of BASE records stay significant.
+  for (const section of ['districts', 'routes', 'facades', 'colliders']) {
+    const remaining = [...approved[section]];
+    const known = [...base[section]];
+    for (const entry of remaining) {
+      const id = recordId[section]?.(entry);
+      if (section === 'districts') assert(typeof id === 'string' && id.length, 'New district ID required');
+      assert(!known.some(record => isDeepStrictEqual(record, entry) ||
+        (id != null && recordId[section](record) === id)), section + ': duplicate addition');
+      known.push(entry);
+    }
+    snapshot[section] = snapshot[section].filter(record => {
+      const index = remaining.findIndex(entry => isDeepStrictEqual(entry, record));
+      if (index < 0) return true;
+      remaining.splice(index, 1);
+      return false;
+    });
+    assert.equal(remaining.length, 0, section + ': approved additions missing');
+  }
+  for (const [id, building] of Object.entries(approved.buildings)) {
+    assert(!Object.hasOwn(base.buildings, id), 'Existing footprint: ' + id);
+    assert.deepEqual(snapshot.buildings[id], building, id);
+    delete snapshot.buildings[id];
+  }
+  if (approved.bounds !== null) {
+    const b = approved.bounds;
+    assert(b.length === 4 && b.every(Number.isFinite));
+    assert(b[0] <= base.bounds[0] && b[1] <= base.bounds[1] &&
+      b[2] >= base.bounds[2] && b[3] >= base.bounds[3], 'Bounds may only expand');
+    assert.deepEqual(snapshot.bounds, b, 'Approved map extent');
+    snapshot.bounds = base.bounds;
+  }
   for (const [section, value] of Object.entries(snapshot)) assert.deepEqual(value, expected.snapshot[section], section);
   console.log('Village guard passed: routes, footprint, fountain, gates, NPCs and quest rules');
 }

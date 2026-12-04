@@ -28,7 +28,7 @@ const jobs = ['hanma', 'ironblood', 'arca', 'heukyeong'];
       write('pxrpg2', { v: 2, gold: 175, lv: 8, inv: { '작은 물약': 6 } });
     }, jobs);
     await page.goto(origin + '/hd2d/?job=hanma');
-    await page.waitForFunction(() => window.HD2D && !HD2D.busy, null, { timeout: 120000 });
+    await page.waitForFunction(() => window.HD2D?.world?.map?.id === 'town' && HD2D.progress?.character?.job === 'hanma' && !HD2D.busy, null, { timeout: 120000 });
     assert.deepEqual(await page.evaluate(() => [HD2D.save.settings.shake, HD2D.save.bench[0]?.series]), [false, 'legacy']);
     const pick = c => [c.lv, c.exp, c.gold, c.quests.m1.n, c.mats.potion, c.boss.fenriKills];
     for (const [i, job] of jobs.entries()) {
@@ -40,7 +40,7 @@ const jobs = ['hanma', 'ironblood', 'arca', 'heukyeong'];
       assert.deepEqual(pick(slot), [6 + i, 60 + i, 250 + i, i, 4 + i, i], job);
     }
     await page.reload();
-    await page.waitForFunction(() => window.HD2D && !HD2D.busy);
+    await page.waitForFunction(() => window.HD2D?.world?.map?.id === 'town' && HD2D.progress?.character?.job === 'hanma' && !HD2D.busy, null, { timeout: 120000 });
     const data = await page.evaluate(ids => {
       const read = key => JSON.parse(localStorage.getItem(key));
       return {

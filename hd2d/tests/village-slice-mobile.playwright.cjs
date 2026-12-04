@@ -35,6 +35,8 @@ async function smoke(browser, width, height) {
     const target = await page.evaluate(() => {
       const { sim } = HD2D;
       const npc = sim.S.npcs.find(n => n.id === 'guardA');
+      npc.act = null;
+      npc.wait = Infinity; // Hold only this patrol until the disposable context closes.
       for (const [dx, dy] of [[0, 12], [0, -12], [12, 0], [-12, 0]]) {
         const x = npc.x + dx, y = npc.y + dy;
         if (!sim.validPosition(x, y)) continue;
@@ -46,7 +48,7 @@ async function smoke(browser, width, height) {
     assert.equal(target, 'guardA');
     await page.waitForFunction(() => HD2D.near?.npc?.id === 'guardA');
     await page.locator('#bI').tap();
-    await page.waitForFunction(() => !!HD2D.ui.dlg);
+    await page.waitForFunction(() => !!HD2D.ui.dlg && HD2D.sim.S.talking?.id === 'guardA');
     assert.deepEqual(failed, []);
     assert.deepEqual(errors, []);
     console.log(`${width}×${height}: village kit, touch movement, guard dialogue and WebGL passed`);
