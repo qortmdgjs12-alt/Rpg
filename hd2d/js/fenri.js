@@ -69,8 +69,15 @@ export function createFenri({
   }
 
   function end(m) {
+    if (m.ai.ended) return;
     clearAction(m);
     m.phaseLock = false;
+    m.ai.ended = true;
+    if (hero().dead && m.rage) {
+      m.rage = false;
+      m.atk /= RAGE_ATK;
+    }
+    emit('fenriCancel');
     m.ai.adds.forEach(cancelWolf);
     m.ai.adds.length = 0;
     S.lastBossHit = null;
@@ -140,7 +147,7 @@ export function createFenri({
     S.lastBossHit = null;
     emit('bossbar', { m });
     emit('banner', { title: PHASES[0].title, sub: '폐허의 문이 닫혔다' });
-    emit('bossSpawn', { id: m.id, x: m.x, y: m.y, phase: 1 });
+    emit('bossSpawn', { id: m.id, x: m.x, y: m.y, phase: 1, at: S.tGame });
     shake(3);
     begin(m, 'entrance');
   }
@@ -154,6 +161,7 @@ export function createFenri({
     const A = m.ai;
     if (A.phase === PHASES.length || m.phaseLock || m.hp > phaseFloor(m)) return;
     clearAction(m);
+    emit('fenriCancel');
     A.phase++;
     A.cd = { ...FIRST_READY[A.phase] };
     A.last = null;
@@ -162,7 +170,7 @@ export function createFenri({
     m.rageCd = 0;
     const { title } = PHASES[A.phase - 1];
     const dispelSkill = DISPEL_SKILLS[job().id];
-    emit('bossPhase', { id: m.id, x: m.x, y: m.y, phase: A.phase, hpRatio: PHASES[A.phase - 2].threshold, title });
+    emit('bossPhase', { id: m.id, x: m.x, y: m.y, phase: A.phase, hpRatio: PHASES[A.phase - 2].threshold, title, at: S.tGame });
     emit('banner', {
       title,
       sub: A.phase === 3 ? '마지막 페이즈 · 강타 후 그로기'
@@ -176,13 +184,14 @@ export function createFenri({
       m.rage = true;
       m.atk *= RAGE_ATK;
       label(m.x, m.y, '광폭화', 'dispel', 130);
-      emit('enrage', { id: m.id });
+      emit('enrage', { id: m.id, at: S.tGame, x: m.x, y: m.y });
     }
     animate(m, 'enrage');
   }
 
   function dispel(m) {
     clearAction(m);
+    emit('fenriCancel');
     m.rage = false;
     m.atk /= RAGE_ATK;
     m.rageCd = 15;
@@ -190,7 +199,7 @@ export function createFenri({
     m.ai.exposed = true;
     animate(m, 'hurt');
     shake(3.2);
-    emit('fenriBreak', { x: m.x, y: m.y, phase: m.ai.phase });
+    emit('fenriBreak', { x: m.x, y: m.y, phase: m.ai.phase, at: S.tGame });
     emit('dispel', { id: m.id });
   }
 
@@ -234,7 +243,7 @@ export function createFenri({
   function impact(m, action, warning) {
     warning.fired = true;
     const { kind } = action.step;
-    emit('fenriImpact', { area: warning, phase: m.ai.phase });
+    emit('fenriImpact', { area: warning, phase: m.ai.phase, at: S.tGame });
     shake({ bite: 1.4, roar: 4, frost: 2.6, spikes: 1.45, leap: 4.4 }[kind]);
     if (insideFenriArea(warning, hero())) strike(m, action, warning);
   }
@@ -291,18 +300,15 @@ export function createFenri({
       if (charge) {
         dash.area.progress = Math.min(1, (dash.along + dash.front) / dash.area.len);
         dash.area.trail = Math.max(0, (dash.along - dash.front) / dash.area.len);
-        if (Math.floor(a.elapsed / .067) !== Math.floor((a.elapsed - dt) / .067)) {
-          emit('dust', { x: m.x - dash.ux * 26, y: m.y - dash.uy * 26, p: 1 });
-        }
       } else {
-        m.leapHeight = 27 * Math.sin(Math.PI * Math.min(1, a.elapsed / step.travel));
+        m.leapHeight = 39 * Math.sin(Math.PI * Math.min(1, a.elapsed / step.travel));
       }
       if (done && (charge || a.elapsed + EPS >= step.travel)) {
         m.charge = null;
         m.leapHeight = 0;
         if (charge) {
           dash.area.fired = true;
-          emit('fenriChargeEnd', { x: m.x, y: m.y, phase: m.ai.phase });
+          emit('fenriChargeEnd', { x: m.x, y: m.y, ang: dash.area.ang, phase: m.ai.phase, at: S.tGame });
           shake(2.8);
         } else {
           const warning = a.warnings[0];
@@ -318,7 +324,12 @@ export function createFenri({
     }
     const release = RELEASE[step.kind];
     if (step.kind === 'leap' || step.kind === 'charge') {
-      if (a.elapsed >= step.wind - .14) animate(m, 'charge');
+      if (a.elapsed >= step.wind - .14) {
+        if (step.kind === 'charge' && a.elapsed - dt < step.wind - .14) {
+          emit('fenriPlant', { x: m.x, y: m.y, ang: a.dash.area.ang, at: S.tGame });
+        }
+        animate(m, 'charge');
+      }
       if (a.elapsed + EPS >= step.wind) {
         a.stage = 'travel';
         a.elapsed = 0;
@@ -326,7 +337,7 @@ export function createFenri({
         if (step.kind === 'charge') a.dash.area.progress = Math.min(1, a.dash.front / a.dash.area.len);
         m.charge = a.dash;
         animate(m, 'charge');
-        emit('fenriLaunch', { kind: step.kind, x: m.x, y: m.y, phase: m.ai.phase });
+        emit('fenriLaunch', { kind: step.kind, x: m.x, y: m.y, ang: a.dash?.area.ang ?? 0, phase: m.ai.phase, at: S.tGame });
         return;
       }
     } else {
@@ -349,7 +360,7 @@ export function createFenri({
     for (const k in A.cd) A.cd[k] -= dt * (m.rage ? 1.25 : 1);
     m.rageCd = Math.max(0, m.rageCd - dt);
     if (m.stun > 0 && !m.phaseLock) {
-      if (A.action) clearAction(m);
+      if (A.action) { clearAction(m); emit('fenriCancel'); }
       m.stun = Math.max(0, m.stun - dt);
       if (!m.stun) A.exposed = false;
       return idle(m, 'hurt');
