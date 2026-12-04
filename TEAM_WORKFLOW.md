@@ -111,7 +111,7 @@
 | 담당 | 맡는 일 | 소유 파일 |
 | --- | --- | --- |
 | **Codex** | 건물·소품 GLB·텍스처 제작(`smithy_exterior`, `general_store`, `timber_house`, `moon_inn`, **`guild_hall`**, `stone_arch`, `timber_fence`, `timber_steps`, `flowerbed`, `streetlamp`, `barrel`, `crate`, `hanging_sign`), 회귀 방어선 테스트, 통합·PR·버전 올림 | 위 GLB와 텍스처, 건물·소품용 `hd2d/tools/blender/` 스크립트, 에셋 폴더 README, 마을 데이터 방어·저장·모바일 스모크 테스트, 공통 파일 |
-| **Antigravity** | 렌더링·조명·카메라·배치(기존), **지면·길 텍스처(스플랫), 식생(`alder_tree`, `hedgerow`), 물(개울 수면)** | 기존 환경 파일, 지면·식생·물 에셋과 `make_village_textures.py`(새 파일), 변경 기록 `assets/hd2d/moonlit-village/CHANGES-antigravity.md` |
+| **Antigravity** | 렌더링·조명·카메라·배치(기존), **지면·길 텍스처(스플랫), 식생(`alder_tree`, `hedgerow`), 물(개울 수면, `fountain_moon.glb` 재질)** | 기존 환경 파일, 지면·식생·물 에셋과 `make_village_textures.py`(새 파일), 변경 기록 `assets/hd2d/moonlit-village/CHANGES-antigravity.md` |
 | **Claude Code** | **연결·검수**: 요청서·계약 관리, 제출 브랜치 검수(`glb_audit.py --compare`, 같은 구도 캡처·수치 비교, 소유 경계 확인), 사용자에게 통과/보완 보고, 문서 갱신 | `glb_audit.py`, `hd2d/tools/baselines/`, 캡처 하네스 `hd2d/tests/village-capture.playwright.cjs`, `ASSET_CONTRACT_village-slice.md`, `docs/briefs/`, `docs/evaluations/` |
 
 운영 규칙:
