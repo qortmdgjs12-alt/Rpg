@@ -267,6 +267,7 @@ export class View {
     this.hero?.dispose();
     for (const g of this.ghosts) this.removeGhost(g); this.ghosts = [];
     this.W = W; W.scene.add(this.heroLight, this.fillLight);
+    this.fillLight.intensity = W.map.id === 'town' ? .58 : 1.0;
     (this.occlusion ||= new OcclusionFader()).setWorld(W);
     spriteLook.emissive = W.map.spriteEmissive ?? .24;   // v4.5.3: 실내는 낮춰 주변 광원의 색·명암이 캐릭터에 더 드러나게
     // v4.5.3: 이전 맵의 NPC·몬스터 HD 시트와 GPU 텍스처를 버린다 (플레이어 시트만 유지) → 모바일 메모리 관리
@@ -283,7 +284,7 @@ export class View {
       const src = npcSource(n);
       const sc = npcVisualScale(n, src);
       const blob = src.kind === 'pixel' ? .30 * sc : .38 * sc;
-      const a = new SpriteActor(src.img, { silhouette: '#8ab0ff', blob, scale: sc }); a.src = src; W.scene.add(a.root);
+      const a = new SpriteActor(src.img, { silhouette: W.map.id === 'town' ? null : '#8ab0ff', blob, scale: sc }); a.src = src; W.scene.add(a.root);
       if (src.kind === 'single') a.setFrame(src.f, false);
       if (n.kind === 'smith') { a.root.add(this.hammer); this.hammer.visible = false; }
       this.npcActors.set(n, a);
