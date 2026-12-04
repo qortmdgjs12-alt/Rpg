@@ -166,7 +166,7 @@ export const TOWN = {
     { id: 'villC', kind: 'villagerC', name: '수습 연금술사', ai: 'wander', speed: 20, area: [...toL(-9, -1.6), ...toL(-5.2, 5.2)], talk: true, lines: ['세라 선생님은 공방 안에 계세요. 문을 두드려 보세요.'], ...(([x, y]) => ({ x, y }))(toL(-7, 0)) },
   ],
   heightAt: villageHeightAt,
-  cam: { profile: 'town', fov: 29, pitch: 28, minPitch: 20, width: 5.2, wide: 13.8, lookY: .24, lookZ: -.22, portLookY: .20, portLookZ: .60, area: [-30.5, 20], areaZ: [-28.3, 16], minX: -12.4, maxX: 12.4, minZ: -11, maxZ: 8.2, dofBand: .42, dofBlur: .28, dofNearBand: 4.0, dofNearRamp: 5.5, dofFarBand: 10.0, dofFarRamp: 16.0, dofNearBlur: .58, dofFarBlur: .36 },
+  cam: { profile: 'town', fov: 29, pitch: 35, minPitch: 18, maxPitch: 38, width: 5.2, wide: 13.8, lookY: 0.0, lookZ: -.15, portLookY: .05, portLookZ: .50, area: [-30.5, 20], areaZ: [-28.3, 16], minX: -12.4, maxX: 12.4, minZ: -11, maxZ: 8.2, dofBand: .42, dofBlur: .26, dofNearBand: 4.2, dofNearRamp: 5.5, dofFarBand: 11.0, dofFarRamp: 18.0, dofNearBlur: .48, dofFarBlur: .34 },
   env: 'town',
 };
 // Copy property descriptors so the rebuilt collision cache stays lazy and independent.

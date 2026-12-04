@@ -29,22 +29,22 @@ const DEG = Math.PI / 180;
 export const PLACE_CAMERA_PROFILES = Object.freeze({
   town: Object.freeze({
     id: 'town',
-    pitch: 28,
-    minPitch: 20,
-    maxPitch: 34,
+    pitch: 35,
+    minPitch: 18,
+    maxPitch: 38,
     fov: 29,
-    lookY: 0.24,
-    lookZ: -0.22,
-    portLookY: 0.20,
-    portLookZ: 0.60,
+    lookY: 0.0,
+    lookZ: -0.15,
+    portLookY: 0.05,
+    portLookZ: 0.50,
     dofBand: 0.42,
-    dofBlur: 0.28,
-    dofNearBand: 4.0,
+    dofBlur: 0.26,
+    dofNearBand: 4.2,
     dofNearRamp: 5.5,
-    dofFarBand: 10.0,
-    dofFarRamp: 16.0,
-    dofNearBlur: 0.58,
-    dofFarBlur: 0.36,
+    dofFarBand: 11.0,
+    dofFarRamp: 18.0,
+    dofNearBlur: 0.48,
+    dofFarBlur: 0.34,
   }),
   interior: Object.freeze({
     id: 'interior',
@@ -143,6 +143,9 @@ export function resolvePlaceCamera(map, { bossActive = false, land = true, userP
 const NEUTRAL = Object.freeze({
   yaw: 0,
   pitchOffset: 0,
+  fovOffset: 0,
+  minPitch: 20,
+  fogDensityMul: 1,
   zoomMul: 1,
   heightOffset: 0,
   lookX: 0,
@@ -196,6 +199,9 @@ export function makeZone(spec) {
     hysteresis: 0.75,
     yaw: 0,
     pitchOffset: 0,
+    fovOffset: 0,
+    minPitch: 20,
+    fogDensityMul: 1,
     zoomMul: 1,
     heightOffset: 0,
     lookOffset: [0, 0, 0],
@@ -237,7 +243,7 @@ export function makeStairSpline(spec) {
   });
 }
 
-/** 달빛 마을 옥토패스 스타일 다이내믹 카메라 프로필 (일반 탐험 yaw=0 · pitchOffset=0, 위치·초점·높이 중심) */
+/** 달빛 마을 v2 구역별 카메라 프로필 (ART_DIRECTION §4.2: plaza 35°, forge-lane 20°, market 30°, river-garden 32°, upper-homes 26°) */
 export function createTownCameraProfile() {
   const plaza = districtById('plaza');
   const market = districtById('market');
@@ -246,80 +252,95 @@ export function createTownCameraProfile() {
   const upperHomes = districtById('upper-homes');
 
   const zones = [
-    // 1) 중앙 광장: 안정된 정면 사선에서 분수와 주변 건물 정면·측면이 넉넉히 보이도록 완만하게 구성
+    // 1) 중앙 광장 허브: 높은 사선 35°, FOV 29°, 시선 높이 +0.85 m, yaw 0° (주인공 10~12%)
     plaza && makeZone({
       id: 'plaza',
       bounds: plaza.bounds,
       priority: 1,
-      feather: 2.5,
-      hysteresis: 0.85,
+      feather: 3.4,
+      hysteresis: 1.2,
       yaw: 0,
       pitchOffset: 0,
-      zoomMul: 1.05,
+      fovOffset: 0,
+      minPitch: 20,
+      fogDensityMul: 1.0,
+      zoomMul: 1.06,
       heightOffset: 0.08,
-      lookOffset: [0, 0.22, 0.15],
-      focusBias: [plaza.focus[0], plaza.focus[1], 0.14],
-      lead: [0.75, 0.30],
+      lookOffset: [0, -0.10, 0.12],
+      focusBias: [plaza.focus[0], plaza.focus[1], 0.12],
+      lead: [0.70, 0.28],
     }),
-    // 2) 상업 거리(동쪽 마켓): 회전·줌 변동 없이 자연스러운 좌우 스크롤 강조
+    // 2) 시장 거리(동쪽 마켓): 피치 30°, FOV 30°, 시선 높이 +1.20 m, 구역 고정 yaw -8°
     market && makeZone({
       id: 'market',
       bounds: market.bounds,
       priority: 1,
-      feather: 2.2,
-      hysteresis: 0.8,
-      yaw: 0,
-      pitchOffset: 0,
-      zoomMul: 1.0,
-      heightOffset: 0,
-      lookOffset: [0.25, 0.14, -0.08],
+      feather: 3.4,
+      hysteresis: 1.2,
+      yaw: -8,
+      pitchOffset: -5,
+      fovOffset: 1,
+      minPitch: 20,
+      fogDensityMul: 1.08,
+      zoomMul: 1.06,
+      heightOffset: 0.04,
+      lookOffset: [0.22, 0.25, -0.10],
       focusBias: [market.focus[0], market.focus[1], 0.06],
-      lead: [1.35, 0.22],
+      lead: [1.25, 0.22],
     }),
-    // 3) 대장간·공방 골목(서쪽 포지 레인): 좌우 스크롤과 전경·후경 깊이감 강조
+    // 3) 대장간 거리/골목(서쪽 포지 레인): 낮은 사선 20°(minPitch 18°), FOV 33°, 시선 높이 +2.25 m, 줌 근접 금지(1.12)
     forgeLane && makeZone({
       id: 'forge-lane',
       bounds: forgeLane.bounds,
       priority: 1,
-      feather: 2.2,
-      hysteresis: 0.8,
+      feather: 3.6,
+      hysteresis: 1.2,
       yaw: 0,
-      pitchOffset: 0,
-      zoomMul: 1.0,
-      heightOffset: 0,
-      lookOffset: [-0.22, 0.14, -0.08],
-      focusBias: [forgeLane.focus[0], forgeLane.focus[1], 0.06],
-      lead: [1.32, 0.22],
+      pitchOffset: -15,
+      fovOffset: 4,
+      minPitch: 18,
+      fogDensityMul: 1.42,
+      zoomMul: 1.12,
+      heightOffset: 0.0,
+      lookOffset: [-0.25, 1.30, -0.35],
+      focusBias: [forgeLane.focus[0], forgeLane.focus[1], 0.05],
+      lead: [1.20, 0.22],
     }),
-    // 4) 개울 건너 정원: 완만한 5% 시야 확보로 나무·개울·등불 풍경 조망
+    // 4) 개울 건너 정원: 피치 32°, FOV 29°, 시선 높이 +0.97 m, 구역 고정 yaw +4°
     riverGarden && makeZone({
       id: 'river-garden',
       bounds: riverGarden.bounds,
       priority: 1,
-      feather: 2.4,
-      hysteresis: 0.85,
-      yaw: 0,
-      pitchOffset: 0,
-      zoomMul: 1.05,
-      heightOffset: 0.08,
-      lookOffset: [0.25, 0.12, 0.15],
-      focusBias: [riverGarden.focus[0], riverGarden.focus[1], 0.10],
-      lead: [0.95, 0.35],
+      feather: 3.4,
+      hysteresis: 1.2,
+      yaw: 4,
+      pitchOffset: -3,
+      fovOffset: 0,
+      minPitch: 20,
+      fogDensityMul: 1.12,
+      zoomMul: 1.07,
+      heightOffset: 0.06,
+      lookOffset: [0.22, 0.02, 0.12],
+      focusBias: [riverGarden.focus[0], riverGarden.focus[1], 0.08],
+      lead: [0.90, 0.32],
     }),
-    // 5) 고지대 주택가 테라스(전망 지점): 최대 7% 완만한 줌아웃과 아래 마을 조망 초점
+    // 5) 상층 주택·길드 접근로: 피치 26°, FOV 31°, 시선 높이 +1.55 m, yaw 0°
     upperHomes && makeZone({
       id: 'upper-homes',
       bounds: upperHomes.bounds,
       priority: 1,
-      feather: 2.4,
-      hysteresis: 0.85,
+      feather: 3.4,
+      hysteresis: 1.2,
       yaw: 0,
-      pitchOffset: 0,
-      zoomMul: 1.07,
-      heightOffset: 0.18,
-      lookOffset: [0, -0.22, 1.35],
-      focusBias: [upperHomes.focus[0], upperHomes.focus[1] + 2.5, 0.08],
-      lead: [1.10, 0.35],
+      pitchOffset: -9,
+      fovOffset: 2,
+      minPitch: 20,
+      fogDensityMul: 1.05,
+      zoomMul: 1.09,
+      heightOffset: 0.14,
+      lookOffset: [0, 0.60, 0.35],
+      focusBias: [upperHomes.focus[0], upperHomes.focus[1] + 1.5, 0.06],
+      lead: [1.05, 0.32],
     }),
   ].filter(Boolean);
 
@@ -335,83 +356,82 @@ export function createTownCameraProfile() {
   ];
 
   const splines = [
-    // 상업 거리 가로 경로: 회전 없이 부드러운 좌우 스크롤 리드
+    // 시장 경로: 광장(35°) → 시장 거리(30°, FOV 30°, yaw -8°) 보행 경로 기준 부드러운 전환
     marketRoute.length >= 2 && makeSpline({
       id: 'route-market-street',
       points: marketRoute,
       corridor: 2.3,
-      feather: 1.5,
-      hysteresis: 0.65,
+      feather: 1.6,
+      hysteresis: 0.85,
       priority: 2,
       keyframes: [
-        { t: 0.0, yaw: 0, pitchOffset: 0, zoomMul: 1.0, heightOffset: 0.0, lookOffset: [0.20, 0.14, -0.05], lead: [1.25, 0.22] },
-        { t: 0.5, yaw: 0, pitchOffset: 0, zoomMul: 1.0, heightOffset: 0.0, lookOffset: [0.35, 0.14, -0.10], lead: [1.45, 0.20] },
-        { t: 1.0, yaw: 0, pitchOffset: 0, zoomMul: 1.0, heightOffset: 0.0, lookOffset: [0.25, 0.14, -0.06], lead: [1.30, 0.22] },
+        { t: 0.0, yaw: -4, pitchOffset: -2.5, fovOffset: 0.5, minPitch: 20, fogDensityMul: 1.04, zoomMul: 1.06, heightOffset: 0.06, lookOffset: [0.14, 0.10, -0.04], lead: [1.10, 0.24] },
+        { t: 0.45, yaw: -8, pitchOffset: -5, fovOffset: 1, minPitch: 20, fogDensityMul: 1.08, zoomMul: 1.06, heightOffset: 0.04, lookOffset: [0.25, 0.25, -0.10], lead: [1.32, 0.20] },
+        { t: 1.0, yaw: -8, pitchOffset: -5, fovOffset: 1, minPitch: 20, fogDensityMul: 1.08, zoomMul: 1.06, heightOffset: 0.04, lookOffset: [0.22, 0.25, -0.08], lead: [1.25, 0.22] },
       ],
     }),
-    // 대장간 골목 경로: 좌우 스크롤 강화
+    // 대장간 골목 경로: 광장(35°) → 대장간 거리(20°, FOV 33°, minPitch 18°) 경로 기준 전환
     forgeRoute.length >= 2 && makeSpline({
       id: 'route-forge-alley',
       points: forgeRoute,
-      corridor: 2.2,
-      feather: 1.5,
-      hysteresis: 0.65,
+      corridor: 2.3,
+      feather: 1.6,
+      hysteresis: 0.85,
       priority: 2,
       keyframes: [
-        { t: 0.0, yaw: 0, pitchOffset: 0, zoomMul: 1.0, heightOffset: 0.0, lookOffset: [-0.18, 0.14, -0.05], lead: [1.25, 0.22] },
-        { t: 0.55, yaw: 0, pitchOffset: 0, zoomMul: 1.0, heightOffset: 0.0, lookOffset: [-0.30, 0.14, -0.10], lead: [1.42, 0.20] },
-        { t: 1.0, yaw: 0, pitchOffset: 0, zoomMul: 1.0, heightOffset: 0.0, lookOffset: [-0.22, 0.14, -0.12], lead: [1.25, 0.24] },
+        { t: 0.0, yaw: 0, pitchOffset: -7, fovOffset: 2, minPitch: 18, fogDensityMul: 1.20, zoomMul: 1.09, heightOffset: 0.04, lookOffset: [-0.16, 0.60, -0.16], lead: [1.05, 0.24] },
+        { t: 0.50, yaw: 0, pitchOffset: -15, fovOffset: 4, minPitch: 18, fogDensityMul: 1.42, zoomMul: 1.12, heightOffset: 0.0, lookOffset: [-0.26, 1.30, -0.35], lead: [1.28, 0.22] },
+        { t: 1.0, yaw: 0, pitchOffset: -15, fovOffset: 4, minPitch: 18, fogDensityMul: 1.42, zoomMul: 1.12, heightOffset: 0.0, lookOffset: [-0.25, 1.30, -0.35], lead: [1.20, 0.22] },
       ],
     }),
-    // 고지대 계단 스플라인: 회전 없이 가로 이동 초점 → 세로 상승 초점 전환 + 하행 시 아래 풍경 선행 조망
+    // 고지대 계단 스플라인: 길드 하층 → 상층 주택가(26°, FOV 31°) 자연 전환 + 하행 시 아래 풍경 선행 조망
     makeStairSpline({
       id: 'spline-upper-steps',
       points: upperStairPoints,
       corridor: 2.6,
       feather: 1.7,
-      hysteresis: 0.75,
+      hysteresis: 0.85,
       priority: 3,
       keyframes: [
-        { t: 0.00, yaw: 0, pitchOffset: 0, zoomMul: 1.00, heightOffset: 0.00, lookOffset: [0.45, 0.14, -0.10], lead: [1.20, 0.25] },
-        { t: 0.34, yaw: 0, pitchOffset: 0, zoomMul: 1.02, heightOffset: 0.10, lookOffset: [0.20, 0.22, -0.45], lead: [0.75, 0.55] },
-        { t: 0.65, yaw: 0, pitchOffset: 0, zoomMul: 1.04, heightOffset: 0.24, lookOffset: [0.00, 0.32, -0.90], lead: [0.35, 0.90] },
-        { t: 0.90, yaw: 0, pitchOffset: 0, zoomMul: 1.06, heightOffset: 0.30, lookOffset: [0.00, 0.34, -0.95], lead: [0.35, 0.85] },
-        { t: 1.00, yaw: 0, pitchOffset: 0, zoomMul: 1.07, heightOffset: 0.20, lookOffset: [0.00, -0.12, 0.70], lead: [0.85, 0.45] },
+        { t: 0.00, yaw: 0, pitchOffset: -6, fovOffset: 1.2, minPitch: 20, fogDensityMul: 1.03, zoomMul: 1.07, heightOffset: 0.06, lookOffset: [0.30, 0.30, -0.10], lead: [1.10, 0.25] },
+        { t: 0.35, yaw: 0, pitchOffset: -7.5, fovOffset: 1.6, minPitch: 20, fogDensityMul: 1.04, zoomMul: 1.08, heightOffset: 0.10, lookOffset: [0.15, 0.42, -0.35], lead: [0.75, 0.55] },
+        { t: 0.70, yaw: 0, pitchOffset: -8.5, fovOffset: 1.9, minPitch: 20, fogDensityMul: 1.05, zoomMul: 1.08, heightOffset: 0.16, lookOffset: [0.00, 0.54, -0.55], lead: [0.40, 0.85] },
+        { t: 1.00, yaw: 0, pitchOffset: -9, fovOffset: 2.0, minPitch: 20, fogDensityMul: 1.05, zoomMul: 1.09, heightOffset: 0.14, lookOffset: [0.00, 0.60, 0.35], lead: [0.95, 0.38] },
       ],
       descend: {
         dir: [0, 1],
         activeT: [0.30, 1.0],
         yawOffset: 0,
-        pitchOffset: 0,
-        zoomMul: 1.03,
-        heightOffset: 0.28,
-        lookOffset: [0.0, -0.72, 2.05],
+        pitchOffset: 2,
+        zoomMul: 1.02,
+        heightOffset: 0.22,
+        lookOffset: [0.0, -0.68, 1.85],
       },
     }),
-    // 길드 테라스 중앙 계단(z: -7.5 ↔ -9.5): 회전 없이 상·하행 초점 및 높이 추적
+    // 길드 테라스 중앙 계단(z: -7.5 ↔ -9.5): 광장(35°) → 길드 앞(28~29°) 자연 전환
     makeStairSpline({
       id: 'spline-guild-steps',
       points: [[0, -6.5], [0, -8.5], [0, -10.5]],
       corridor: 2.4,
-      feather: 1.4,
-      hysteresis: 0.6,
+      feather: 1.5,
+      hysteresis: 0.75,
       priority: 3,
       keyframes: [
-        { t: 0.0, yaw: 0, pitchOffset: 0, zoomMul: 1.04, heightOffset: 0.05, lookOffset: [0, 0.16, 0.10], lead: [0.65, 0.45] },
-        { t: 0.5, yaw: 0, pitchOffset: 0, zoomMul: 1.03, heightOffset: 0.15, lookOffset: [0, 0.26, -0.60], lead: [0.45, 0.75] },
-        { t: 1.0, yaw: 0, pitchOffset: 0, zoomMul: 1.04, heightOffset: 0.12, lookOffset: [0, 0.18, -0.35], lead: [0.70, 0.45] },
+        { t: 0.0, yaw: 0, pitchOffset: -2, fovOffset: 0.4, minPitch: 20, fogDensityMul: 1.01, zoomMul: 1.06, heightOffset: 0.08, lookOffset: [0, 0.12, 0.05], lead: [0.65, 0.42] },
+        { t: 0.5, yaw: 0, pitchOffset: -5, fovOffset: 1.0, minPitch: 20, fogDensityMul: 1.03, zoomMul: 1.07, heightOffset: 0.12, lookOffset: [0, 0.32, -0.45], lead: [0.45, 0.70] },
+        { t: 1.0, yaw: 0, pitchOffset: -7, fovOffset: 1.5, minPitch: 20, fogDensityMul: 1.04, zoomMul: 1.08, heightOffset: 0.12, lookOffset: [0, 0.42, -0.25], lead: [0.70, 0.45] },
       ],
       descend: {
         dir: [0, 1],
         activeT: [0.15, 1.0],
         yawOffset: 0,
-        pitchOffset: 0,
-        zoomMul: 1.03,
-        heightOffset: 0.22,
-        lookOffset: [0.0, -0.58, 1.80],
+        pitchOffset: 2,
+        zoomMul: 1.02,
+        heightOffset: 0.18,
+        lookOffset: [0.0, -0.52, 1.65],
       },
     }),
-    // 개울 다리 2곳: 회전 없이 최대 7% 완만한 줌아웃으로 개울과 정원 풍경 조망
+    // 개울 다리 2곳: 정원(32°)으로 매끄럽게 연결
     ...VILLAGE_BRIDGES.map(b => {
       const [left, right] = bridgeSpan(b);
       const isNorth = b.id === 'market-footbridge';
@@ -419,10 +439,10 @@ export function createTownCameraProfile() {
         id: 'spline-' + b.id,
         start: [right + 1.4, b.z],
         end: [left - 1.4, b.z],
-        yaw: 0,
-        zoomPeak: isNorth ? 1.07 : 1.06,
-        pitchOffset: 0,
-        lookOffset: [0.0, -0.06, isNorth ? 0.50 : -0.30],
+        yaw: 2,
+        zoomPeak: 1.08,
+        pitchOffset: -3,
+        lookOffset: [0.0, 0.02, isNorth ? 0.35 : -0.20],
         corridor: b.halfWidth + 1.15,
         feather: 1.7,
         priority: 3,
@@ -434,9 +454,11 @@ export function createTownCameraProfile() {
     id: 'town-dynamic',
     zones,
     splines,
+    allowZoneYaw: true,
+    transitionRate: 2.3,
     combatYawScale: 0,
-    maxYawSpeedDeg: 38,
-    combatMaxYawSpeedDeg: 12,
+    maxYawSpeedDeg: 18,
+    combatMaxYawSpeedDeg: 10,
   };
 }
 
@@ -495,6 +517,9 @@ function sampleKeyframes(kfs, t) {
       return {
         yaw: mix(a.yaw || 0, b.yaw || 0, u),
         pitchOffset: mix(a.pitchOffset || 0, b.pitchOffset || 0, u),
+        fovOffset: mix(a.fovOffset || 0, b.fovOffset || 0, u),
+        minPitch: mix(a.minPitch ?? 20, b.minPitch ?? 20, u),
+        fogDensityMul: mix(a.fogDensityMul ?? 1, b.fogDensityMul ?? 1, u),
         zoomMul: mix(a.zoomMul ?? 1, b.zoomMul ?? 1, u),
         heightOffset: mix(a.heightOffset || 0, b.heightOffset || 0, u),
         lookOffset: [mix(la[0], lb[0], u), mix(la[1], lb[1], u), mix(la[2], lb[2], u)],
@@ -512,6 +537,9 @@ function poseFromSpec(spec) {
   return {
     yaw: spec.yaw || 0,
     pitchOffset: spec.pitchOffset || 0,
+    fovOffset: spec.fovOffset || 0,
+    minPitch: spec.minPitch ?? 20,
+    fogDensityMul: spec.fogDensityMul ?? 1,
     zoomMul: spec.zoomMul ?? 1,
     heightOffset: spec.heightOffset || 0,
     lookX: lo[0] || 0,
@@ -529,6 +557,9 @@ function blendPose(base, target, alpha) {
   return {
     yaw: mix(base.yaw, target.yaw, alpha),
     pitchOffset: mix(base.pitchOffset, target.pitchOffset, alpha),
+    fovOffset: mix(base.fovOffset, target.fovOffset, alpha),
+    minPitch: mix(base.minPitch, target.minPitch, alpha),
+    fogDensityMul: mix(base.fogDensityMul, target.fogDensityMul, alpha),
     zoomMul: mix(base.zoomMul, target.zoomMul, alpha),
     heightOffset: mix(base.heightOffset, target.heightOffset, alpha),
     lookX: mix(base.lookX, target.lookX, alpha),
@@ -726,7 +757,7 @@ export class DynamicCameraRig {
     for (const prio of [...tiers.keys()].sort((a, b) => a - b)) {
       const items = tiers.get(prio);
       let sumW = 0;
-      const acc = { yaw: 0, pitchOffset: 0, zoomMul: 0, heightOffset: 0, lookX: 0, lookY: 0, lookZ: 0, focusX: 0, focusZ: 0, focusWeight: 0, leadX: 0, leadZ: 0 };
+      const acc = { yaw: 0, pitchOffset: 0, fovOffset: 0, minPitch: 0, fogDensityMul: 0, zoomMul: 0, heightOffset: 0, lookX: 0, lookY: 0, lookZ: 0, focusX: 0, focusZ: 0, focusWeight: 0, leadX: 0, leadZ: 0 };
       for (const { w, pose } of items) {
         sumW += w;
         for (const k in acc) acc[k] += pose[k] * w;
@@ -750,8 +781,8 @@ export class DynamicCameraRig {
       target.lookZ += dlo[2] * d;
     }
 
-    // 3) 일반 탐험·전투에서는 yaw 회전 및 공격별 구도 변동을 금지 (시네마틱 allowYaw=true일 때만 회전 허용)
-    const effectiveAllowYaw = allowYaw || !!cine?.allowYaw;
+    // 3) 전투·사냥터에서는 yaw 회전 금지; 마을 구역 고정 yaw(profile.allowZoneYaw) 또는 시네마틱 allowYaw=true만 허용
+    const effectiveAllowYaw = allowYaw || !!cine?.allowYaw || (!inCombat && !!this.profile?.allowZoneYaw);
     if (!effectiveAllowYaw) {
       target.yaw = 0;
     } else if (inCombat && !cine) {
@@ -785,13 +816,14 @@ export class DynamicCameraRig {
       target.focusWeight *= 0.6;
     }
 
-    // 4) 부드러운 보간 + 회전 각속도 상한
+    // 4) 부드러운 보간 + 회전 각속도 상한 (마을 구역 전환 0.9~1.3초 목표: transitionRate≈2.3)
     if (snap) {
       this.state = { ...target };
     } else {
-      const ratePos = cine ? 7.5 : 3.2;
-      const rateZoom = cine ? 6.5 : 2.6;
-      const rateYaw = cine ? 6.5 : 3.0;
+      const zRate = this.profile?.transitionRate ?? 3.2;
+      const ratePos = cine ? 7.5 : zRate;
+      const rateZoom = cine ? 6.5 : Math.min(2.6, zRate);
+      const rateYaw = cine ? 6.5 : Math.min(3.0, zRate);
       const kPos = 1 - Math.exp(-ratePos * safeDt);
       const kZoom = 1 - Math.exp(-rateZoom * safeDt);
       const kYaw = 1 - Math.exp(-rateYaw * safeDt);
@@ -801,6 +833,9 @@ export class DynamicCameraRig {
       const yawDelta = clamp(wantYaw - this.state.yaw, -maxYawStep, maxYawStep);
       this.state.yaw += yawDelta;
       this.state.pitchOffset = mix(this.state.pitchOffset, target.pitchOffset, kPos);
+      this.state.fovOffset = mix(this.state.fovOffset, target.fovOffset, kPos);
+      this.state.minPitch = mix(this.state.minPitch, target.minPitch, kPos);
+      this.state.fogDensityMul = mix(this.state.fogDensityMul, target.fogDensityMul, kPos);
       this.state.zoomMul = mix(this.state.zoomMul, target.zoomMul, kZoom);
       this.state.heightOffset = mix(this.state.heightOffset, target.heightOffset, kPos);
       this.state.lookX = mix(this.state.lookX, target.lookX, kPos);

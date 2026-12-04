@@ -11,6 +11,7 @@ import { bindSurface, environmentTexture, hasVillageKit, placeModel, pbrMaterial
 import { hasSmithyProps, placeProp, propNode, propAnchor, hotCoalMaterial, smithyMaterials } from './smithy-kit.js';
 import { contactShadows, floorDecals, hotBlade } from './smithy-decals.js';
 import { buildVillageLandscape, villageTree } from './village-landscape.js';
+import { buildVillageBackdrop } from './village-backdrop.js';
 import { VILLAGE_ROUTES, VILLAGE_GROVES, VILLAGE_LANTERNS, VILLAGE_GARDEN_BEDS } from './village-layout.js';
 import { U, flameMaterial, swayMaterial, WaterReflectorShader, ambientPoints } from './shaders.js';
 import { TOWN, TOWN_LEGACY, TOWN_LAMPS, TOWN_REBUILT_LAMPS, TOWN_TREES, TOWN_PROPS, TOWN_REBUILT_PROPS, TOWN_PUDDLES, TOWN_FACADES, TOWN_GARDENS, TOWN_FENCES, TOWN_INN_SIGN, TOWN_ARCHES,
@@ -95,7 +96,7 @@ function groundAO(W, cx, cz, w, d, ry = 0, y = .014, strength = .26, round = fal
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const u = i / (N - 1) * 2 - 1, v = j / (N - 1) * 2 - 1, e = Math.hypot(u, v);
       const a = Math.pow(Math.max(0, 1 - Math.max(0, (e - .58) / .42)), 1.8);
-      img.data.set([12, 24, 36, Math.round(255 * Math.min(1, a))], (j * N + i) * 4);
+      img.data.set([16, 17, 24, Math.round(255 * Math.min(1, a))], (j * N + i) * 4);
     }
     x.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c);
     aoMatRound = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: .28, polygonOffset: true, polygonOffsetFactor: -2 });
@@ -105,7 +106,7 @@ function groundAO(W, cx, cz, w, d, ry = 0, y = .014, strength = .26, round = fal
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const u = Math.abs(i / (N - 1) * 2 - 1), v = Math.abs(j / (N - 1) * 2 - 1); const e = Math.max(u, v);
       const a = Math.pow(Math.max(0, 1 - Math.max(0, (e - .58) / .42)), 1.8);
-      img.data.set([12, 24, 36, Math.round(255 * Math.min(1, a))], (j * N + i) * 4);
+      img.data.set([16, 17, 24, Math.round(255 * Math.min(1, a))], (j * N + i) * 4);
     }
     x.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c);
     aoMatRect = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: .30, polygonOffset: true, polygonOffsetFactor: -2 });
@@ -491,19 +492,19 @@ function villageFacade(W, f) {
   }
   const lamp = g.localToWorld(new THREE.Vector3(x, 2.16, z + .6));
   const isSmithy = f.model === 'smithy_exterior';
-  W.addPoint(isSmithy ? 0xf09b4b : 0xe6a45c, isSmithy ? 8.8 : 7.0, isSmithy ? 7.5 : 6.6, lamp, 4);
+  W.addPoint(isSmithy ? 0xf08a38 : 0xf2ae57, isSmithy ? 8.6 : 7.0, isSmithy ? 7.5 : 6.8, lamp, 4);
   if (isSmithy) {
-    // ART_DIRECTION §3.2: 대장간 야외 화로(#E79350) = 장면 내 단일 최강 주광(상대 휘도 1.0)
+    // ART_DIRECTION v2.0 §2.2~§2.3: 대장간 야외 화덕(#F08A38) = 구역 중심 화염원(상대 휘도 1.0)
     const forgePos = g.localToWorld(new THREE.Vector3(.84, 1.05, 2.75));
-    const forgeLight = W.addPoint(0xe79350, 26, 14.5, forgePos, 1);
-    const forgeGlow = lightGlow(0xffa04a, 2.25);
+    const forgeLight = W.addPoint(0xf08a38, 24, 14.5, forgePos, 1);
+    const forgeGlow = lightGlow(0xffbd6b, 2.25);
     forgeGlow.position.copy(g.localToWorld(new THREE.Vector3(.84, .65, 2.42)));
     forgeGlow.material.opacity = .40;
     W.scene.add(forgeGlow);
-    W.fires.push({ g: forgeGlow, light: forgeLight, base: 26, seed: 3.1, glow: forgeGlow });
+    W.fires.push({ g: forgeGlow, light: forgeLight, base: 24, seed: 3.1, glow: forgeGlow });
     // 화로에서 소량 불티 + 굴뚝 상단(로컬 1.19, 5.62, -0.36) 연기
     const sparkOrigin = g.localToWorld(new THREE.Vector3(.84, .52, 2.34));
-    const sparks = ambientPoints({ count: 16, mode: 'ember', box: [.55, 1.8, .35], size: .62, colors: ['#ffb86b', '#e79350', '#ff6b22'], tex: TX.softDot(), origin: sparkOrigin });
+    const sparks = ambientPoints({ count: 16, mode: 'ember', box: [.55, 1.8, .35], size: .62, colors: ['#ffbd6b', '#f08a38', '#ff6b22'], tex: TX.softDot(), origin: sparkOrigin });
     W.scene.add(sparks); W.particles.push(sparks);
     const chimPos = g.localToWorld(new THREE.Vector3(1.19, 5.62, -.36));
     chimneySmoke(W, chimPos.x, chimPos.y, chimPos.z, { count: 22, size: 2.5 });
@@ -513,7 +514,7 @@ function villageFacade(W, f) {
 
 function villageGardens(W) {
   const bedTop = environmentTexture('village_grass_diff')
-    ? new THREE.MeshStandardMaterial({ map: environmentTexture('village_grass_diff'), roughness: .96, color: 0xccd8cc })
+    ? new THREE.MeshStandardMaterial({ map: environmentTexture('village_grass_diff'), roughness: .96, color: 0xc2c8c8 })
     : M.grass;
   for (const { x, z, w, d, h, ry, hedge } of TOWN_GARDENS) {
     box(W.scene, w, h, d, M.stone, x, h / 2, z, { ry, tile: 1.35 });
@@ -537,33 +538,35 @@ export function buildTown() {
   const detailed = hasVillageKit();
   mats(); const W = newWorld(detailed ? TOWN : TOWN_LEGACY);
   if (detailed) {
-    // ART_DIRECTION §3.1~§3.5: 청록 달빛 야경 + 호박색 포인트 대비 (대장간 실내 exposure 1.4 불변)
-    sky(W, { bg: 0x0d1c2c, fog: 0x1a3346, density: .0130 });
-    W.scene.add(new THREE.HemisphereLight(0x63a2c0, 0x1a313a, .86));
-    W.scene.add(new THREE.AmbientLight(0x1c3648, .24));
-    moonLight(W, 0x94c4de, 2.38, [-9, 18, -11]);
+    // ART_DIRECTION v2.0 §2~§3: 회청 황혼(#365275 하늘, #2A3B4F 안개, #13131A 중성 남색 그림자) + 주황 실용광
+    // 대장간 실내(exposure 1.4, 24°, FOV 30°)와 타 맵은 불변
+    sky(W, { bg: 0x1a2738, fog: 0x2a3b4f, density: .0102 });
+    buildVillageBackdrop(W);
+    W.scene.add(new THREE.HemisphereLight(0x758cad, 0x2c2e3d, 1.00));
+    W.scene.add(new THREE.AmbientLight(0x2c2e3d, .42));
+    moonLight(W, 0xa8b8d4, 2.22, [-10, 18, -10]);
     W.look = {
-      exposure: 1.22,
-      sat: 1.06,
-      vibrance: .14,
-      lift: [.002, .005, .010],
-      shadowTint: [.88, .99, 1.09],
-      highlightTint: [1.07, 1.0, .92],
-      vig: .44,
-      bloomStrength: .44,
-      bloomThreshold: .78,
-      bloomRadius: .45,
+      exposure: 1.23,
+      sat: 1.01,
+      vibrance: .0,
+      lift: [.006, .006, .010],
+      shadowTint: [.96, .95, 1.06],
+      highlightTint: [1.06, .99, .91],
+      vig: .34,
+      bloomStrength: .48,
+      bloomThreshold: .76,
+      bloomRadius: .56,
       protectCenterFg: true,
     };
-    // ASSET_CONTRACT §7: 발광 재질(MAT_amber_glass, MAT_embers) 세기 구동
+    // ASSET_CONTRACT §7 & §12.2: 발광 재질(MAT_amber_glass, MAT_embers) 세기 구동
     for (const m of villageMaterials('MAT_amber_glass')) {
-      m.emissive.setHex(0xf09b4b);
-      m.emissiveIntensity = 2.0;
+      m.emissive.setHex(0xf2ae57);
+      m.emissiveIntensity = 1.85;
     }
     W.emberMats = villageMaterials('MAT_embers');
     for (const m of W.emberMats) {
-      m.emissive.setHex(0xff6b22);
-      m.emissiveIntensity = 3.2;
+      m.emissive.setHex(0xf08a38);
+      m.emissiveIntensity = 3.0;
     }
   } else {
     sky(W, {});
@@ -624,7 +627,7 @@ export function buildTown() {
     const glow = lightGlow(0xffa855, 1.06);
     glow.material.opacity = .29;
     glow.position.set(x, y + 2.53, z); W.scene.add(glow);
-    W.addPoint(0xf09b4b, 14.0, 10.2, glow.position, 2);
+    W.addPoint(0xf09242, 13.0, 10.2, glow.position, 2);
   });
   // 나무
   (detailed ? [...TOWN_TREES, ...VILLAGE_GROVES] : TOWN_TREES).forEach(([x, z, s], i) => {
@@ -677,10 +680,10 @@ export function buildTown() {
     [-12, -11, 5, 1.6, 26, tH], [12, -11, 5, 1.6, 26, tH], [-16, 4, 1.2, 4, 18], [16.2, 6.5, .8, 3, 12], [-7.5, 11.4, 2.4, .8, 12], [7.5, 11.4, 2.4, .8, 12],
   ];
   flowerBed(W, (detailed ? beds.slice(10) : beds).concat(W.flowerBeds));
-  // 분수 수면 (짙은 청남 #162A38 + 달빛 스파클 #7FA8BA, 광장 검은 얼룩 원인이었던 대형 웅덩이 반사판 제거)
+  // 분수 수면 (ART_DIRECTION v2.0 §2.4: 회청 황혼 짙은 남색 #142333 + 달빛·화염 반사 스파클 #7A9EB8)
   if (detailed) {
     makeWater(W, new THREE.CircleGeometry(2.13, 32), W.anchors.water || new THREE.Vector3(0, .5, 1), {
-      ripple: .018, mix: .42, alpha: .94, freq: 4, tint: '#162a38', glintColor: '#7fa8ba', fallback: 0x162a38,
+      ripple: .018, mix: .40, alpha: .94, freq: 4, tint: '#142333', glintColor: '#7a9eb8', fallback: 0x142333,
     });
   } else {
     const area = [-17, -9.2, 17, 13];
@@ -688,11 +691,11 @@ export function buildTown() {
     makeWater(W, pg, new THREE.Vector3((area[0] + area[2]) / 2, .012, (area[1] + area[3]) / 2), { mask: TX.puddleMask(TOWN_PUDDLES, area), ripple: .006, mix: .86, alpha: .95, freq: 5, tint: '#0e1430' });
     shareWater(W, new THREE.CircleGeometry(2.13, 32), W.anchors.water || new THREE.Vector3(0, .5, 1), W.reflectors[0].R, { ripple: .02, mix: .72, alpha: .94, freq: 4, tint: '#16223a', fallback: 0x1c2c4a });
   }
-  // 달빛 기둥 (길과 캐릭터를 가리지 않게 절제)
-  lightShafts(W, [[-7.2, 6.4, -5.2, 2.6, 13, .45, .3], [7.8, 6.4, 2.8, 2.2, 12, .45, -.2], [0, 7.2, -7.8, 3.4, 14, .45, 0]], 0x7db8d8, .020);
-  // 대기 입자 (절제된 꽃잎·반딧불)
-  const petals = ambientPoints({ count: 22, mode: 'petal', box: [40, 9, 34], size: .42, colors: ['#9eb8cc', '#b8aec8', '#8ca4b8'], tex: environmentTexture('petal') || TX.petal() });
-  const flies = ambientPoints({ count: 32, mode: 'firefly', box: [40, 2.4, 34], size: .68, colors: ['#f2b35c', '#ffd68a'], tex: TX.softDot() });
+  // 황혼 대기 빛줄기 (길과 캐릭터를 가리지 않게 절제)
+  lightShafts(W, [[-7.2, 6.4, -5.2, 2.6, 13, .45, .3], [7.8, 6.4, 2.8, 2.2, 12, .45, -.2], [0, 7.2, -7.8, 3.4, 14, .45, 0]], 0x7a96bc, .016);
+  // 대기 입자 (절제된 황혼 꽃잎·불티)
+  const petals = ambientPoints({ count: 20, mode: 'petal', box: [40, 9, 34], size: .40, colors: ['#9aa8bc', '#aeb4c4', '#8694a8'], tex: environmentTexture('petal') || TX.petal() });
+  const flies = ambientPoints({ count: 28, mode: 'firefly', box: [40, 2.4, 34], size: .64, colors: ['#f0a250', '#ffd088'], tex: TX.softDot() });
   W.scene.add(petals, flies); W.particles.push(petals, flies); W.follow = [petals, flies];
   return W;
 }

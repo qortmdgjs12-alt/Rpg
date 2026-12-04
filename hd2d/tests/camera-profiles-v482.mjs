@@ -21,9 +21,10 @@ const { OcclusionFader, patchInstancedOcclusion } = await import('../js/occlusio
 // 1. 장소별 카메라 프로필 검증 (마을·실내·사냥터·보스전)
 const townCam = resolvePlaceCamera(TOWN, { bossActive: false, land: true, userPitch: 'auto' });
 assert.equal(townCam.profileId, 'town');
-assert.ok(townCam.basePitch >= 27 && townCam.basePitch <= 30, `마을 사선 각도 기대 (27~30°, 기본 28°), 실제=${townCam.basePitch}`);
+assert.ok(townCam.basePitch >= 33 && townCam.basePitch <= 38, `마을 광장 기본 사선 각도 기대 (33~38°, 기본 35°), 실제=${townCam.basePitch}`);
+assert.equal(townCam.minPitch, 18, '대장간 거리용 구역 최솟값 18° 개방 확인');
 assert.ok(townCam.wide <= 14, `마을 가까운 확대 구도 기대 (<=14m), 실제=${townCam.wide}`);
-assert.ok(townCam.dof.nearBlur >= 0.5, '마을 전경 보케 유지');
+assert.ok(townCam.dof.nearBlur >= 0.4, '마을 전경 보케 유지');
 
 const smithyCam = resolvePlaceCamera(SMITHY, { bossActive: false, land: true, userPitch: 'auto' });
 assert.equal(smithyCam.profileId, 'interior');

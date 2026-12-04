@@ -304,14 +304,14 @@ function stream(W) {
     const section = streamSection(z);
     return [section.x + side * section.width * 1.05, water, z, null, (side + 1) / 2, z];
   });
-  // ART_DIRECTION §3.3 수면: 형광 시안 금지 → 짙은 청남(#162A38) + 절제된 미세 달빛 스파클(#7FA8BA)
+  // ART_DIRECTION v2.0 §2.4 수면: 회청 황혼 짙은 남색(#142333) + 달빛·화염 반사 스파클(#7A9EB8)
   const material = new THREE.ShaderMaterial({
     name: 'Village stream',
     uniforms: {
       time: U.time,
-      deep: { value: new THREE.Color(0x0d1d2b) },
-      shallows: { value: new THREE.Color(0x162a38) },
-      glint: { value: new THREE.Color(0x7fa8ba) },
+      deep: { value: new THREE.Color(0x0c1624) },
+      shallows: { value: new THREE.Color(0x142333) },
+      glint: { value: new THREE.Color(0x7a9eb8) },
     },
     vertexShader: `
       varying vec2 vStream;
