@@ -1,0 +1,53 @@
+[
+  {
+    "file": "pc-high-village-plaza.png",
+    "format": "pc",
+    "quality": "high",
+    "point": "plaza",
+    "requestedPitch": "33",
+    "zoom": 1.7,
+    "calls": 353,
+    "tris": 281882,
+    "pitch": 33,
+    "width": 1366,
+    "height": 768,
+    "meanL": 0.317,
+    "p5": 0.116,
+    "p95": 0.563,
+    "sat": 0.344
+  },
+  {
+    "file": "pc-high-village-forge-lane.png",
+    "format": "pc",
+    "quality": "high",
+    "point": "forge",
+    "requestedPitch": "33",
+    "zoom": 1.7,
+    "calls": 303,
+    "tris": 273118,
+    "pitch": 33,
+    "width": 1366,
+    "height": 768,
+    "meanL": 0.292,
+    "p5": 0.113,
+    "p95": 0.528,
+    "sat": 0.374
+  },
+  {
+    "file": "pc-high-village-upper-homes.png",
+    "format": "pc",
+    "quality": "high",
+    "point": "upper",
+    "requestedPitch": "33",
+    "zoom": 1.7,
+    "calls": 269,
+    "tris": 259626,
+    "pitch": 33,
+    "width": 1366,
+    "height": 768,
+    "meanL": 0.274,
+    "p5": 0.089,
+    "p95": 0.567,
+    "sat": 0.362
+  }
+]
