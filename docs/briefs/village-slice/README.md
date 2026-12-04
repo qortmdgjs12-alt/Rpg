@@ -1,0 +1,14 @@
+# 마을 광장 수직 슬라이스 — AI별 작업 요청서
+
+각 요청서는 **독립적**이다. 해당 AI에게 자기 파일 하나만 전달하면 된다(공통 배경 포함).
+
+| 파일 | 대상 | 강도 |
+| --- | --- | --- |
+| [01-gpt.md](01-gpt.md) | GPT — 기획·스토리 | ● |
+| [02-nano-banana.md](02-nano-banana.md) | Nano Banana — 이미지 생성 | ●● |
+| [03-gemini.md](03-gemini.md) | Gemini — 아트 디렉터 | ●● |
+| [04-claude-code.md](04-claude-code.md) | Claude Code — 3D 에셋·검증 | ●●● |
+| [05-antigravity.md](05-antigravity.md) | Antigravity — 환경·렌더링 | ●●● |
+| [06-codex.md](06-codex.md) | Codex — 통합·테스트·PR | ● |
+
+공통 전제: 사용자가 `ASSET_CONTRACT_village-slice.md`를 승인해야 Claude Code·Antigravity의 병렬 작업이 시작된다. 개선은 최초 제작 후 최대 2회이며, 매 라운드 끝에 인게임 캡처를 사용자에게 제출한다.
