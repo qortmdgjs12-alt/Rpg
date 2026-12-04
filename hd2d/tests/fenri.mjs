@@ -71,12 +71,23 @@ for (const [x, y, hit] of [[108, 0, true], [91, 65, true], [91, 68, false], [34,
 }
 {
   const { sim, m } = scene('hanma', 2);
+  const a = start(sim, m, 'spikes', 158);
+  const [first, second] = a.warnings;
+  at(sim, first.x + 12, first.y);
+  assert(insideFenriArea(first, sim.H) && insideFenriArea(second, sim.H));
+  until(sim, () => second.fired);
+  assert.equal(events(sim, 'heroHurt').length, 1, '인접 가시의 동시 범위에서 피격 무적을 적용한다');
+  assert(sim.H.stun <= 0);
+}
+{
+  const { sim, m } = scene('hanma', 2);
   const a = start(sim, m, 'spikes', 158), warnings = a.warnings.slice();
   until(sim, () => warnings[0].fired);
   m.stun = 1;
   until(sim, () => !m.ai.action);
   assert(warnings.every(w => !sim.S.teles.includes(w)));
   assert.equal(events(sim, 'fenriImpact').length, 1);
+  assert.equal(events(sim, 'fenriCancel').length, 1);
   assert(!m.charge);
 }
 {
@@ -100,6 +111,8 @@ for (const [x, y, hit] of [[108, 0, true], [91, 65, true], [91, 68, false], [34,
   const a = start(sim, m, 'charge', 160);
   const w = a.warnings[0];
   until(sim, () => a.stage === 'travel');
+  const [plant] = events(sim, 'fenriPlant'), [launch] = events(sim, 'fenriLaunch');
+  assert(launch.at - plant.at >= .12 && launch.at - plant.at <= .16);
   at(sim, w.x + 80, w.y);
   sim.S.input.jx = -1;
   sim.press('D');
@@ -154,6 +167,7 @@ for (const [job, pattern] of [['hanma', 'frost'], ['arca', 'frost'], ['ironblood
   until(sim, () => sim.H.dead);
   assert(!sim.S.gateClosed && !m.ai.action && !m.ai.exposed);
   assert(!sim.S.teles.some(w => w.owner === m || w.owner.retired));
+  assert(m.ai.ended && !m.rage && events(sim, 'fenriCancel').length === 1);
   assert.equal(m.ai.adds.length, 0);
   sim.revive();
   sim.dev.boss();

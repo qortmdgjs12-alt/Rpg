@@ -113,6 +113,24 @@ async function mobileControls(ctx, page) {
   await wait(page, () => document.body.classList.contains('land') && HD2D.ui._vw === 844);
 }
 
+async function verifyCleanup(page) {
+  const result = await page.evaluate(async () => {
+    const { sim, fenriFX } = HD2D;
+    const root = fenriFX.root;
+    let disposed = 0;
+    const resources = root.children.flatMap(mesh => [mesh.geometry, mesh.material]);
+    for (const resource of resources) resource.addEventListener('dispose', () => disposed++);
+    await HD2D.go('town');
+    const cleared = !fenriFX.root && !root.parent && !fenriFX.warnings.size;
+    await HD2D.go('ruins');
+    for (const m of sim.S.mons) m.dead = 2.3;
+    sim.dev.boss();
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return { cleared, disposed, expected: resources.length, reallocated: !!fenriFX.root && fenriFX.root !== root };
+  });
+  assert(result.cleared && result.disposed === result.expected && result.reallocated);
+}
+
 async function measure(page, restart) {
   await page.evaluate(async restart => {
     const A = HD2D, { sim } = A;
@@ -156,10 +174,12 @@ async function measure(page, restart) {
   });
   try {
     const desktop = await open(browser, ORIGIN, { viewport: { width: 1366, height: 768 } }, 'mid');
-    await cue(desktop.page, 1, 'charge', 156, 17, 'windup', .56);
+    await cue(desktop.page, 1, 'charge', 156, 17, 'windup', .76);
     await capture(desktop.page, '01-charge.jpg');
-    await cue(desktop.page, 2, 'frost', 129, 16, 'windup', .73);
+    await cue(desktop.page, 2, 'frost', 129, 16, 'recovery', .10);
     await capture(desktop.page, '02-frost.jpg');
+    await cue(desktop.page, 2, 'spikes', 174, 17, 'windup', .90);
+    await capture(desktop.page, '04-spikes.jpg');
     assert.deepEqual(desktop.errors, []);
     await desktop.ctx.close();
 
@@ -170,6 +190,7 @@ async function measure(page, restart) {
     await capture(mobile.page, '03-leap-mobile.jpg');
     const performance = await measure(mobile.page, true);
     assert(performance.frames >= 8 && performance.calls[1] > 0);
+    await verifyCleanup(mobile.page);
     assert.deepEqual(mobile.errors, []);
     await mobile.ctx.close();
 
