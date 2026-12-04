@@ -14,9 +14,9 @@ import { HD_MONS } from './monsters.js';
 import { jobView } from './job-views.js';
 import { COMBO, DASH_STAGES, BARRAGE, TIMING, ULT_LEAP, ULT_REVEAL, visibleAwake } from './berserker.js';
 import { SHADOW_TIMES } from './shadow.js';
-import { DynamicCameraRig, resolveCameraProfile } from './dynamic-camera.js';
+import { DynamicCameraRig, resolveCameraProfile, resolvePlaceCamera } from './dynamic-camera.js';
 
-export const CAMERA_PITCHES = [24, 32, 42];
+export const CAMERA_PITCHES = ['auto', 24, 35, 42];
 
 // v4.6.1 시각적 비율: 환경·가구 대비 자연스러운 HD-2D 디오라마 스케일 (이동·충돌·공격 판정 및 몬스터·펜리 크기 불변)
 // 한마 유지로 70%(0.84)를 기준 축으로 삼고, 직업·NPC별 실제 도트 키와 체격 차이를 보존한다.
@@ -225,8 +225,11 @@ export class View {
     this.camRig = new DynamicCameraRig(); this.camYaw = 0; this.camDyn = null;
     this.heroLight = new THREE.PointLight(0xff3a1a, 0, 6, 2); this.heroLight.userData.always = true;
     this.fillLight = new THREE.PointLight(0xe6ddd0, 1.0, 4.5, 2); this.fillLight.userData.always = true;   // 캐릭터 가독성용 보조광
-    this.ghosts = []; this.userZoom = 1.7; this.bossZoom = .26; this.zoom = 0; this.userPitch = 24; this.pitch = 24; this.focusDist = 18;
+    this.ghosts = []; this.userZoom = 1.7; this.bossZoom = .24; this.zoom = 0; this.userPitch = 'auto'; this.pitch = 20; this.focusDist = 18;
+    this.bossBlend = 0; this.activeProfile = 'town'; this.activeDof = null;
   }
+  playCinematic(spec) { this.camRig.playCinematic(spec); }
+  stopCinematic() { this.camRig.stopCinematic(); }
   /** v4.4.5 몬스터 탄 (거미 독액 · 망령 마력탄): 작은 발광 구체 풀 */
   syncShots(S, W, t) {
     const pool = this.shotPool ||= [];
@@ -271,7 +274,7 @@ export class View {
     const hero = ASSETS.get('hero');
     this.hero = new SpriteActor(hero.img, { silhouette: '#e8b860', readable: true, blob: .34 }); W.scene.add(this.hero.root);
     this.hammer ??= this.makeHammer();
-    this.first = true; this.zoom = 0; this.focusY = .5;
+    this.first = true; this.zoom = 0; this.focusY = .5; this.bossBlend = 0; this.activeDof = null;
     this.camRig.setProfile(resolveCameraProfile(W.map));
     this.camYaw = (W.map.cam?.yaw || 0) * Math.PI / 180;
     this.camDyn = null;
@@ -502,36 +505,40 @@ export class View {
     this.fx.sprite(p.clone().add(new THREE.Vector3(0, .05, 0)), this.fx.burstTex, .57, '#ffd27a', .1);
     this.onStrike?.(p);
   }
-  /** 카메라: 쿼터뷰 + v4.7.0 다이내믹 Zone/Spline 구도 전환 + 맵 경계 + 진동 */
+  /** 카메라: 장소별 HD-2D 프로필(마을·실내·사냥터·보스전) + 구역 구도 + 시네마틱 훅 + 맵 경계 + 진동 */
   updateCamera(sim, dt, shakeOn = true) {
-    const W = this.W, c = W.map.cam, cam = this.engine.camera, H = sim.H, S = sim.S;
+    const W = this.W, cam = this.engine.camera, H = sim.H, S = sim.S;
     const a = shakeOn && H.action?.key === 'R' && !H.dead ? H.action : null;
     const ease = 1 - Math.exp(-7.5 * dt);
-    if (cam.fov !== c.fov) { cam.fov = c.fov; cam.updateProjectionMatrix(); }
+    const land = cam.aspect > 1;
+    const bossAlive = !!(S.boss && !S.boss.dead);
+    const placeCam = resolvePlaceCamera(W.map, { bossActive: bossAlive, land, userPitch: this.userPitch });
+    this.activeProfile = placeCam.profileId;
+    this.bossBlend = this.first ? (bossAlive ? 1 : 0) : THREE.MathUtils.lerp(this.bossBlend, bossAlive ? 1 : 0, 1 - Math.exp(-3.2 * dt));
+    const targetFov = placeCam.fov || 30;
+    const nextFov = this.first ? targetFov : THREE.MathUtils.lerp(cam.fov, targetFov, 1 - Math.exp(-4.0 * dt));
+    if (Math.abs(cam.fov - nextFov) > 0.005) { cam.fov = nextFov; cam.updateProjectionMatrix(); }
     const hp = this.wpos(H.x, H.y);
-    // v4.6.1 가로·세로별 디오라마 프레이밍:
-    // - 가로(PC 16:9 · 모바일 19.5:9): 16:9 기준 시야 폭 c.wide 로 거리를 통일하고 maxView 도 16:9 기준으로 제한해 울트라와이드에서 위아래가 잘리지 않게 한다.
-    // - 세로(모바일 390×844 등): c.width 기준 + 실내 세로 높이 상한(portMaxH)으로 상하 과도한 검은 여백을 막고 좌우 추적 여유를 확보한다.
-    const land = cam.aspect > 1, th = Math.tan(cam.fov * Math.PI / 360);
-    const inCombat = !W.map.safe && (!!H.action || H.hurt > 0 || !!(S.boss && !S.boss.dead) || (S.mons || []).some(m => !m.dead && Math.hypot(m.x - H.x, m.y - H.y) < 150));
-    const dyn = this.camRig.update(hp, dt, { snap: this.first, inCombat, land, allowYaw: false });
+    const th = Math.tan(cam.fov * Math.PI / 360);
+    // 가림 판정용 전투 활성도(일반 공격에 따른 카메라 구도 변화는 금지하므로 camRig 에는 넘기지 않는다)
+    const occCombat = !W.map.safe && (bossAlive || (S.mons || []).some(m => !m.dead && Math.hypot(m.x - H.x, m.y - H.y) < 165));
+    const dyn = this.camRig.update(hp, dt, { snap: this.first, inCombat: false, land, allowYaw: false });
     this.camDyn = dyn;
-    const minP = c.minPitch ?? 20;
-    const wantPitch = THREE.MathUtils.clamp(Math.max(minP, this.userPitch) + dyn.pitchOffset, minP, 54);
-    this.pitch = this.first ? wantPitch : THREE.MathUtils.lerp(this.pitch, wantPitch, ease);
+    const wantPitch = THREE.MathUtils.clamp(placeCam.basePitch + dyn.pitchOffset, 18, 52);
+    this.pitch = this.first ? wantPitch : THREE.MathUtils.lerp(this.pitch, wantPitch, 1 - Math.exp(-4.5 * dt));
     const pitch = this.pitch * Math.PI / 180;
-    const base = c.dist || (land ? (c.wide / 2) / (th * 16 / 9) : (c.width / 2) / (th * cam.aspect));
+    const base = placeCam.dist || (land ? (placeCam.wide / 2) / (th * 16 / 9) : (placeCam.width / 2) / (th * cam.aspect));
     let cap = 9;
     if (land) {
-      if (c.maxView) cap = Math.max(1, c.maxView / c.wide);
+      if (placeCam.maxView) cap = Math.max(1, placeCam.maxView / placeCam.wide);
     } else {
       const baseW = 2 * base * th * cam.aspect, baseH = 2 * base * th;
-      if (c.maxView) cap = Math.min(cap, Math.max(1, c.maxView / baseW));
-      if (c.portMaxH) cap = Math.min(cap, Math.max(1, c.portMaxH / baseH));
+      if (placeCam.maxView) cap = Math.min(cap, Math.max(1, placeCam.maxView / baseW));
+      if (placeCam.portMaxH) cap = Math.min(cap, Math.max(1, placeCam.portMaxH / baseH));
     }
-    const boss = S.boss && !S.boss.dead ? (land ? (c.bossZoom ?? this.bossZoom) : (c.portBossZoom ?? (c.bossZoom ?? this.bossZoom) * .65)) : 0;
+    const bossMul = THREE.MathUtils.lerp(1, placeCam.bossZoomMul, this.bossBlend);
     const cinematic = a ? H.hitDone ? 1 + .12 * (1 - Math.min(1, (H.t - TIMING.R[0]) / .32)) : .91 : 1;
-    const want = Math.min(cap, this.userZoom * dyn.zoomMul * (1 + boss) * cinematic);
+    const want = Math.min(cap, this.userZoom * dyn.zoomMul * bossMul * cinematic);
     this.zoom = (this.first || !this.zoom) ? want : this.zoom + (want - this.zoom) * (1 - Math.exp(-3.4 * dt));
     const dist = base * this.zoom;
     let fxWant = hp.x + dyn.lookX + dyn.leadVecX;
@@ -540,23 +547,27 @@ export class View {
       fxWant = THREE.MathUtils.lerp(fxWant, dyn.focusX, dyn.focusWeight);
       fzWant = THREE.MathUtils.lerp(fzWant, dyn.focusZ, dyn.focusWeight);
     }
+    // 보스전: 보스 전체와 공격 패턴(물기·포효·돌진)이 화면 안에 안정적으로 들어오도록 부드러운 중간 초점 가중치
+    if (bossAlive && placeCam.bossFocusWeight > 0 && !dyn.cinematic) {
+      const bp = this.wpos(S.boss.x, S.boss.y);
+      const bw = placeCam.bossFocusWeight * this.bossBlend;
+      fxWant = THREE.MathUtils.lerp(fxWant, bp.x, bw);
+      fzWant = THREE.MathUtils.lerp(fzWant, bp.z, bw);
+    }
     let tx, tz;
     const hw = dist * th * cam.aspect * .92, hz = dist * th / Math.sin(pitch) * .55;
-    const clampTo = (v, a, h) => { const lo = a[0] + h, hi = a[1] - h; return lo > hi ? (a[0] + a[1]) / 2 : Math.max(lo, Math.min(hi, v)); };
-    tx = c.area ? clampTo(fxWant, c.area, hw) : Math.max(c.minX, Math.min(c.maxX, fxWant));
-    tz = c.areaZ ? clampTo(fzWant, c.areaZ, hz) : Math.max(c.minZ, Math.min(c.maxZ, fzWant));
+    const clampTo = (v, area, h) => { const lo = area[0] + h, hi = area[1] - h; return lo > hi ? (area[0] + area[1]) / 2 : Math.max(lo, Math.min(hi, v)); };
+    tx = placeCam.area ? clampTo(fxWant, placeCam.area, hw) : Math.max(placeCam.minX, Math.min(placeCam.maxX, fxWant));
+    tz = placeCam.areaZ ? clampTo(fzWant, placeCam.areaZ, hz) : Math.max(placeCam.minZ, Math.min(placeCam.maxZ, fzWant));
     if (W.scene.fog && W.fogBase) W.scene.fog.density = W.fogBase / Math.pow(this.zoom, .8);   // 멀어진 카메라만큼 안개를 옅게
-    const lookY = land ? (c.lookY || 0) : (c.portLookY ?? c.lookY ?? 0);
-    const lookZ = land ? (c.lookZ ?? .6) : (c.portLookZ ?? c.lookZ ?? .6);
-    // v4.7.1: 실제 지형 높이(hp.y) 추적을 강화(0.85)해 계단·테라스 오르내림에서 자연스러운 시선 높이 유지
-    const target = new THREE.Vector3(tx, hp.y * .85 + .95 + lookY + dyn.lookY, tz + lookZ);
+    const target = new THREE.Vector3(tx, hp.y * .85 + .95 + placeCam.lookY + dyn.lookY, tz + placeCam.lookZ);
     if (a && !H.hitDone) {
       const landing = this.wpos(a.tx, a.ty);
       target.x = THREE.MathUtils.lerp(tx, landing.x, .34);
       target.z = THREE.MathUtils.lerp(tz, landing.z + .6, .34);
       target.y += this.heroLift * .55;
     }
-    const yaw = ((c.yaw || 0) + dyn.yaw) * Math.PI / 180;
+    const yaw = ((placeCam.yaw || 0) + dyn.yaw) * Math.PI / 180;
     this.camYaw = yaw;
     if (S.input) S.input.camYaw = yaw;
     const off = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist);
@@ -567,7 +578,7 @@ export class View {
     cam.position.copy(this.camLook).add(off);
     if (shakeOn && S.shake > 0) { const k = S.shake * .045; cam.position.x += (Math.random() - .5) * k; cam.position.y += (Math.random() - .5) * k * .7; }
     cam.lookAt(this.camLook); cam.updateMatrixWorld();
-    // v4.7.0 원통형 빌보딩: 카메라 회전(향후 시네마틱 포함) 시 2D 스프라이트가 카메라 정면을 바라보도록 유지
+    // 원통형 빌보딩: 시네마틱 회전 시에도 2D 스프라이트가 카메라 정면을 바라보도록 유지
     if (this.hero?.root) this.hero.root.rotation.y = yaw;
     for (const ac of this.actors.values()) ac.root.rotation.y = yaw;
     for (const nc of this.npcActors.values()) nc.root.rotation.y = yaw;
@@ -580,7 +591,7 @@ export class View {
       const fx = Math.round(this.camLook.x / texel) * texel, fz = Math.round(this.camLook.z / texel) * texel;
       L.target.position.set(fx, 0, fz); L.position.set(fx + W.moonDir.x, W.moonDir.y, fz + W.moonDir.z);
     }
-    // v4.7.1 실제 깊이 기반 피사계 심도(DoF) 초점: 카메라 시선 축 위 주인공까지의 거리(m)를 부드럽게 추적
+    // 실제 깊이 기반 피사계 심도(DoF) 초점 및 장소별 파라미터 보간
     const heroMid = hp.clone().add(new THREE.Vector3(0, .9, 0));
     const camFwd = new THREE.Vector3(); cam.getWorldDirection(camFwd);
     const wantFocusDist = Math.max(2, heroMid.clone().sub(cam.position).dot(camFwd));
@@ -589,8 +600,14 @@ export class View {
     const sp = heroMid.project(cam);
     const fy = (sp.y + 1) / 2;
     this.focusY = snap ? fy : THREE.MathUtils.lerp(this.focusY ?? fy, fy, ease);
-    // v4.7.1 가림 페이드: 자연스러운 전경 가림 허용 + 장시간/전투 시 부분 투명화
-    this.occlusion?.update(dt, cam, hp, this.engine.q?.label === '저사양' || this.engine.q?.shadow === 'off', inCombat);
+    if (snap || !this.activeDof) {
+      this.activeDof = { ...placeCam.dof };
+    } else {
+      const dk = 1 - Math.exp(-4.0 * dt);
+      for (const k in placeCam.dof) this.activeDof[k] = THREE.MathUtils.lerp(this.activeDof[k], placeCam.dof[k], dk);
+    }
+    // 가림 페이드 (일반 가림 그룹 + 사냥터 InstancedMesh 개별 나무)
+    this.occlusion?.update(dt, cam, hp, this.engine.q?.label === '저사양' || this.engine.q?.shadow === 'off', occCombat);
     return hp;
   }
 }

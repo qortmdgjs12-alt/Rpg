@@ -166,7 +166,7 @@ export const TOWN = {
     { id: 'villC', kind: 'villagerC', name: '수습 연금술사', ai: 'wander', speed: 20, area: [...toL(-9, -1.6), ...toL(-5.2, 5.2)], talk: true, lines: ['세라 선생님은 공방 안에 계세요. 문을 두드려 보세요.'], ...(([x, y]) => ({ x, y }))(toL(-7, 0)) },
   ],
   heightAt: villageHeightAt,
-  cam: { fov: 30, pitch: 24, width: 6.4, wide: 18.2, portLookZ: 1.8, area: [-30.5, 20], areaZ: [-28.3, 16], minX: -12.4, maxX: 12.4, minZ: -11, maxZ: 8.2, dofBand: .38, dofBlur: .36, dofNearBand: 2.8, dofNearRamp: 5.5, dofFarBand: 5.8, dofFarRamp: 13.0, dofNearBlur: 1.05, dofFarBlur: .55 },
+  cam: { profile: 'town', fov: 29, pitch: 21, minPitch: 18, width: 5.0, wide: 12.8, lookY: .40, lookZ: -.15, portLookY: .28, portLookZ: .75, area: [-30.5, 20], areaZ: [-28.3, 16], minX: -12.4, maxX: 12.4, minZ: -11, maxZ: 8.2, dofBand: .38, dofBlur: .38, dofNearBand: 2.1, dofNearRamp: 4.5, dofFarBand: 5.2, dofFarRamp: 11.5, dofNearBlur: 1.05, dofFarBlur: .58 },
   env: 'town',
 };
 // Copy property descriptors so the rebuilt collision cache stays lazy and independent.
@@ -258,7 +258,18 @@ export const RUINS = {
   arenaReady: S => !S.mons.some(m => !m.dead && m.zone),
   npcs: [],
   heightAt(X, Z) { const d = Math.hypot(X, (Z + 2.6) * 1.0); return .42 * (1 - smooth(4.6, 5.2, d)); },
-  cam: { fov: 32, pitch: 40, width: 7.5, wide: 19.6, portLookZ: 1.8, bossZoom: .20, portBossZoom: .16, area: [-17, 17], areaZ: [-16, 13], minX: -8.6, maxX: 8.6, minZ: -8, maxZ: 6.2, dofBand: .40, dofBlur: .26 },
+  cam: {
+    profile: 'hunting', fov: 32, pitch: 40, width: 7.4, wide: 15.8, lookY: .15, lookZ: -.10, portLookY: .12, portLookZ: .85,
+    bossZoom: .24, portBossZoom: .16,
+    bossProfile: {
+      pitch: 42, fov: 33, zoomMul: 1.24, portZoomMul: 1.18,
+      bossFocusWeight: .28, portBossFocusWeight: .22,
+      lookY: .22, lookZ: .05, portLookY: .16, portLookZ: .65,
+      dofBand: .44, dofBlur: .16, dofNearBand: 5.5, dofNearRamp: 8.5, dofFarBand: 14.0, dofFarRamp: 26.0, dofNearBlur: .32, dofFarBlur: .18,
+    },
+    area: [-17, 17], areaZ: [-16, 13], minX: -8.6, maxX: 8.6, minZ: -8, maxZ: 6.2,
+    dofBand: .42, dofBlur: .20, dofNearBand: 4.4, dofNearRamp: 7.2, dofFarBand: 11.5, dofFarRamp: 22.0, dofNearBlur: .44, dofFarBlur: .22,
+  },
   env: 'ruins',
 };
 
@@ -297,7 +308,7 @@ export const INTERIORS = Object.fromEntries(Object.entries(ROOM_LAYOUTS).map(([i
     exits: [exit], interacts: [], start: toL(0, 3.3), respawn: toL(0, 3.3), startDir: 'u',
     npcs: [{ id, kind: id, x, y, name: DATA_NAME(id), ai: 'work', talk: true, reach: 64, face: 1, speed: 17,
       path: [pt(0, -2.4, .35, layout.act, 3.6, 1), pt(right, -2.45, .55, layout.act, 2.6, -1), pt(0, -2.4, .35), pt(-right, -2.43, .55, layout.act, 2.4, 1)] }],
-    cam: { fov: 32, pitch: 44, wide: 11.2, width: 4.6, maxView: 18.8, portMaxH: 18.8, lookZ: -.85, lookY: .45, portLookZ: -.1, portLookY: .5, area: [-6.6, 6.6], areaZ: [-6.0, 6.8], minX: -2.0, maxX: 1.7, minZ: -1.6, maxZ: 1.6, dofBand: .38, dofBlur: .26 },
+    cam: { profile: 'interior', fov: 30, pitch: 24, minPitch: 20, wide: 7.9, width: 3.65, maxView: 14.0, portMaxH: 14.4, lookZ: -.72, lookY: .55, portLookZ: -.20, portLookY: .48, area: [-6.6, 6.6], areaZ: [-6.0, 6.8], minX: -2.0, maxX: 1.7, minZ: -1.6, maxZ: 1.6, dofBand: .40, dofBlur: .28, dofNearBand: 2.2, dofNearRamp: 4.6, dofFarBand: 5.8, dofFarRamp: 13.0, dofNearBlur: .70, dofFarBlur: .34 },
     heightAt: () => 0,
   }];
 }));
@@ -316,7 +327,7 @@ function region({ id, name, sub, level, theme, bounds: [x0, z0, x1, z1], start, 
     respawn: toL(start[0], start[1]), start: toL(start[0], start[1] - .4), startDir: 'u',
     spawns: spawns.map(([kind, lv, X, Z]) => { const [x, y] = toL(X, Z); return { kind, lv, x, y, n: 1, respawn: true }; }),
     heightAt: () => 0, fog,
-    cam: { fov: 32, pitch: 24, width: 6.8, wide: 19.0, portLookZ: 1.9, area: [x0 - 3, x1 + 3], areaZ: [z0 - 3, z1 + 2], minX: x0 + 5, maxX: x1 - 5, minZ: z0 + 5, maxZ: z1 - 5, dofBand: .38, dofBlur: .30, dofNearBand: 3.4, dofNearRamp: 6.2, dofFarBand: 7.5, dofFarRamp: 16.0, dofNearBlur: .85, dofFarBlur: .38 },
+    cam: { profile: 'hunting', fov: 32, pitch: 40, width: 7.4, wide: 15.4, lookY: .15, lookZ: -.25, portLookY: .12, portLookZ: .45, area: [x0 - 3, x1 + 3], areaZ: [z0 - 3, z1 + 2], minX: x0 + 5, maxX: x1 - 5, minZ: z0 + 5, maxZ: z1 - 5, dofBand: .42, dofBlur: .20, dofNearBand: 4.4, dofNearRamp: 7.2, dofFarBand: 11.5, dofFarRamp: 22.0, dofNearBlur: .46, dofFarBlur: .24 },
     env: theme,
   };
 }
@@ -344,8 +355,8 @@ export const REGIONS = [MOONWOOD, MISTMARSH, IRONMINE, FROSTPASS];
 // 마을 남문: 지나가면 여행 안내(지역 선택). 기존 남쪽 담장 틈(-2.2~2.2 m)과 일치한다.
 TOWN.exits.push({ ...rect(-2.1, 12.45, 2.1, 13.4), to: 'regions', at: null, label: '남문 · 사냥터 길' });
 
-// v4.5.1 대장간 카메라 → v4.5.2(0.78배 줌아웃) → v4.6.1(디오라마 공간감) → v4.7.0(기본 카메라 약 12% 확대로 캐릭터·소품 디테일 강조, 모바일 HUD·가림 유지)
+// v4.8.2 대장간 실내 카메라: 낮은 사선 밀착 구도로 화로·모루·벽면 수직감과 캐릭터 조화를 강조
 SMITHY.spriteEmissive = .16;   // v4.5.2: 화로의 주황·창의 푸른빛이 캐릭터 명암에 드러나도록 자체 발광을 낮춤
 SMITHY_LEGACY.spriteEmissive = SMITHY.spriteEmissive;
-Object.assign(SMITHY.cam, { minPitch: 30, lookZ: -.95, lookY: .52, portLookZ: -.15, portLookY: .55, fov: 32, wide: 9.45, width: 4.0, maxView: 16.4, portMaxH: 16.8, area: [-6.8, 6.8], areaZ: [-5.8, 7.2], dofBand: .40, dofBlur: .24, dofNearBand: 2.8, dofNearRamp: 5.5, dofFarBand: 7.5, dofFarRamp: 16.0, dofNearBlur: .70, dofFarBlur: .30 });
+Object.assign(SMITHY.cam, { profile: 'interior', pitch: 24, minPitch: 20, lookZ: -.78, lookY: .62, portLookZ: -.25, portLookY: .52, fov: 30, wide: 7.6, width: 3.55, maxView: 13.6, portMaxH: 14.0, area: [-6.8, 6.8], areaZ: [-5.8, 7.2], dofBand: .40, dofBlur: .28, dofNearBand: 2.2, dofNearRamp: 4.5, dofFarBand: 5.8, dofFarRamp: 13.0, dofNearBlur: .72, dofFarBlur: .34 });
 export const MAPS = { town: TOWN, smithy: SMITHY, ...INTERIORS, ruins: RUINS, moonwood: MOONWOOD, mistmarsh: MISTMARSH, ironmine: IRONMINE, frostpass: FROSTPASS };

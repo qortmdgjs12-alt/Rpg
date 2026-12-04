@@ -100,8 +100,8 @@ export function createMoonshadeMap(data, extra) {
   });
   const encounterData = { ...data, layout: { ...layout, reservedEncounters: [...areas.values()] } };
   const specials = {
-    creek: { zoomMul: 1.10, focusBias: [-11.8, 7.23, 0.12], lookOffset: [0, 0.12, -0.7] },
-    heartwood: { zoomMul: 1.13, focusBias: [-6.1, -8.72, 0.12], lookOffset: [0, 0.55, -1.0] },
+    creek: { zoomMul: 1.05, focusBias: [-11.8, 7.23, 0.08], lookOffset: [0, 0.08, -0.35], lead: [0.38, 0.28] },
+    heartwood: { zoomMul: 1.07, focusBias: [-6.1, -8.72, 0.08], lookOffset: [0, 0.22, -0.45], lead: [0.38, 0.28] },
   };
 
   const map = {
@@ -109,13 +109,16 @@ export function createMoonshadeMap(data, extra) {
     start, respawn: start, exits: [{ x: gx, y: gy, w: ex - gx, h: ey - gy, to: 'town',
       at: MOONWOOD.exits[0].at, dir: 'u', label: '달빛 마을로' }],
     heightAt: (x, z) => terrain.inspect(x, z).position?.[1] ?? terrain.heightAt(x, z) ?? 0,
-    cam: { ...MOONWOOD.cam, wide: 16.1, width: 7.9, portMaxH: 25, lookZ: -0.8, portLookZ: -0.2,
-      area: [x0 - 3, x1 + 3], areaZ: [z0 - 6, z1 + 10], dofNearBand: 3.2, dofNearRamp: 5.1, dofFarBand: 8.5 },
+    cam: { ...MOONWOOD.cam, profile: 'hunting', fov: 32, pitch: 40, wide: 14.8, width: 7.2, portMaxH: 24,
+      lookY: 0.16, lookZ: -0.35, portLookY: 0.12, portLookZ: 0.25,
+      area: [x0 - 3, x1 + 3], areaZ: [z0 - 6, z1 + 10],
+      dofNearBand: 4.5, dofNearRamp: 7.2, dofFarBand: 11.5, dofFarRamp: 22.0, dofNearBlur: 0.44, dofFarBlur: 0.22, dofBlur: 0.20 },
     camProfile: {
+      defaultLead: [0.38, 0.28],
       zones: layout.zones.map(zone => makeZone({ id: zone.id, bounds: zone.bounds, priority: zone.priority,
-        ...specials[zone.id] })),
+        lead: [0.38, 0.28], ...specials[zone.id] })),
       splines: layout.bridges.map(({ from, deck }) => makeBridgeSpline({ id: from,
-        start: [deck[0][0], deck[0][2]], end: [deck.at(-1)[0], deck.at(-1)[2]], zoomPeak: 1.08 })),
+        start: [deck[0][0], deck[0][2]], end: [deck.at(-1)[0], deck.at(-1)[2]], zoomPeak: 1.05, lookOffset: [0, -0.04, 0.25] })),
     },
     interacts: interaction.targets.map(({ id, point, reach, label, objective }) => {
       const [x, y] = toL(point[0], point[2]);
