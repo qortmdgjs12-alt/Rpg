@@ -1,0 +1,423 @@
+{
+  "alder_tree": {
+    "bytes": 150016,
+    "center_xz": [
+      0.037,
+      -0.009
+    ],
+    "images": 3,
+    "material_names": [
+      "MAT_oak",
+      "MAT_pine_dark",
+      "MAT_pine_light"
+    ],
+    "materials": 3,
+    "min": [
+      -2.051,
+      0.0,
+      -1.814
+    ],
+    "size": [
+      4.176,
+      5.077,
+      3.609
+    ],
+    "tris": 1474
+  },
+  "barrel": {
+    "bytes": 28396,
+    "center_xz": [
+      0.0,
+      0.0
+    ],
+    "images": 2,
+    "material_names": [
+      "MAT_ironwork",
+      "MAT_oak"
+    ],
+    "materials": 2,
+    "min": [
+      -0.398,
+      0.0,
+      -0.398
+    ],
+    "size": [
+      0.796,
+      0.868,
+      0.796
+    ],
+    "tris": 444
+  },
+  "crate": {
+    "bytes": 57424,
+    "center_xz": [
+      0.0,
+      0.0
+    ],
+    "images": 2,
+    "material_names": [
+      "MAT_ironwork",
+      "MAT_oak"
+    ],
+    "materials": 2,
+    "min": [
+      -0.425,
+      0.0,
+      -0.425
+    ],
+    "size": [
+      0.85,
+      0.72,
+      0.849
+    ],
+    "tris": 648
+  },
+  "flowerbed": {
+    "bytes": 280184,
+    "center_xz": [
+      0.0,
+      0.0
+    ],
+    "images": 4,
+    "material_names": [
+      "MAT_ash_stone",
+      "MAT_lavender",
+      "MAT_leaf",
+      "MAT_limestone",
+      "MAT_loam",
+      "MAT_primrose"
+    ],
+    "materials": 6,
+    "min": [
+      -0.915,
+      0.0,
+      -0.507
+    ],
+    "size": [
+      1.83,
+      0.564,
+      1.015
+    ],
+    "tris": 3210
+  },
+  "fountain_moon": {
+    "bytes": 113548,
+    "center_xz": [
+      0.0,
+      0.0
+    ],
+    "images": 1,
+    "material_names": [
+      "moonlit_atlas_v2"
+    ],
+    "materials": 1,
+    "min": [
+      -2.45,
+      -0.0,
+      -2.45
+    ],
+    "size": [
+      4.9,
+      2.863,
+      4.9
+    ],
+    "tris": 1556
+  },
+  "general_store": {
+    "bytes": 381420,
+    "center_xz": [
+      0.0,
+      0.442
+    ],
+    "images": 6,
+    "material_names": [
+      "MAT_amber_glass",
+      "MAT_ash_stone",
+      "MAT_brasswork",
+      "MAT_ironwork",
+      "MAT_limestone",
+      "MAT_oak",
+      "MAT_sage_plaster",
+      "MAT_teal_slate"
+    ],
+    "materials": 8,
+    "min": [
+      -3.023,
+      0.0,
+      -2.19
+    ],
+    "size": [
+      6.047,
+      5.412,
+      5.263
+    ],
+    "tris": 4768
+  },
+  "hanging_sign": {
+    "bytes": 42956,
+    "center_xz": [
+      0.467,
+      0.0
+    ],
+    "images": 3,
+    "material_names": [
+      "MAT_brasswork",
+      "MAT_ironwork",
+      "MAT_limestone",
+      "MAT_oak"
+    ],
+    "materials": 4,
+    "min": [
+      -0.235,
+      0.0,
+      -0.215
+    ],
+    "size": [
+      1.405,
+      2.64,
+      0.43
+    ],
+    "tris": 416
+  },
+  "hedgerow": {
+    "bytes": 102568,
+    "center_xz": [
+      0.023,
+      0.005
+    ],
+    "images": 2,
+    "material_names": [
+      "MAT_pine_dark",
+      "MAT_pine_light",
+      "MAT_primrose"
+    ],
+    "materials": 3,
+    "min": [
+      -1.231,
+      0.0,
+      -0.683
+    ],
+    "size": [
+      2.508,
+      1.259,
+      1.375
+    ],
+    "tris": 960
+  },
+  "moon_inn": {
+    "bytes": 447328,
+    "center_xz": [
+      0.0,
+      0.248
+    ],
+    "images": 6,
+    "material_names": [
+      "MAT_amber_glass",
+      "MAT_ash_stone",
+      "MAT_brasswork",
+      "MAT_ironwork",
+      "MAT_limestone",
+      "MAT_oak",
+      "MAT_rose_plaster",
+      "MAT_wine_slate"
+    ],
+    "materials": 8,
+    "min": [
+      -3.223,
+      0.0,
+      -2.443
+    ],
+    "size": [
+      6.447,
+      7.102,
+      5.383
+    ],
+    "tris": 5716
+  },
+  "smithy_exterior": {
+    "bytes": 378180,
+    "center_xz": [
+      0.0,
+      0.442
+    ],
+    "images": 6,
+    "material_names": [
+      "MAT_amber_glass",
+      "MAT_ash_stone",
+      "MAT_brasswork",
+      "MAT_embers",
+      "MAT_ironwork",
+      "MAT_limestone",
+      "MAT_oak",
+      "MAT_parchment_plaster",
+      "MAT_soot_slate"
+    ],
+    "materials": 9,
+    "min": [
+      -2.898,
+      0.0,
+      -2.29
+    ],
+    "size": [
+      5.796,
+      5.662,
+      5.463
+    ],
+    "tris": 4708
+  },
+  "stone_arch": {
+    "bytes": 129196,
+    "center_xz": [
+      0.0,
+      0.09
+    ],
+    "images": 3,
+    "material_names": [
+      "MAT_amber_glass",
+      "MAT_ash_stone",
+      "MAT_ironwork",
+      "MAT_limestone"
+    ],
+    "materials": 4,
+    "min": [
+      -2.05,
+      0.0,
+      -0.55
+    ],
+    "size": [
+      4.1,
+      4.197,
+      1.28
+    ],
+    "tris": 1492
+  },
+  "streetlamp": {
+    "bytes": 45580,
+    "center_xz": [
+      0.0,
+      0.0
+    ],
+    "images": 2,
+    "material_names": [
+      "MAT_amber_glass",
+      "MAT_brasswork",
+      "MAT_ironwork",
+      "MAT_limestone"
+    ],
+    "materials": 4,
+    "min": [
+      -0.424,
+      0.0,
+      -0.49
+    ],
+    "size": [
+      0.849,
+      3.551,
+      0.98
+    ],
+    "tris": 524
+  },
+  "timber_fence": {
+    "bytes": 65992,
+    "center_xz": [
+      0.0,
+      0.003
+    ],
+    "images": 3,
+    "material_names": [
+      "MAT_ash_stone",
+      "MAT_ironwork",
+      "MAT_oak"
+    ],
+    "materials": 3,
+    "min": [
+      -1.57,
+      0.0,
+      -0.12
+    ],
+    "size": [
+      3.14,
+      1.23,
+      0.246
+    ],
+    "tris": 668
+  },
+  "timber_house": {
+    "bytes": 355444,
+    "center_xz": [
+      0.0,
+      0.049
+    ],
+    "images": 6,
+    "material_names": [
+      "MAT_amber_glass",
+      "MAT_ash_stone",
+      "MAT_brasswork",
+      "MAT_indigo_slate",
+      "MAT_ironwork",
+      "MAT_limestone",
+      "MAT_oak",
+      "MAT_parchment_plaster"
+    ],
+    "materials": 8,
+    "min": [
+      -2.523,
+      0.0,
+      -2.141
+    ],
+    "size": [
+      5.047,
+      5.342,
+      4.381
+    ],
+    "tris": 4376
+  },
+  "timber_steps": {
+    "bytes": 79000,
+    "center_xz": [
+      0.0,
+      0.086
+    ],
+    "images": 2,
+    "material_names": [
+      "MAT_ash_stone",
+      "MAT_oak"
+    ],
+    "materials": 2,
+    "min": [
+      -0.91,
+      0.0,
+      -0.914
+    ],
+    "size": [
+      1.82,
+      1.942,
+      1.999
+    ],
+    "tris": 880
+  },
+  "guild_hall": {
+    "bytes": 109776,
+    "center_xz": [
+      -0.13,
+      0.15
+    ],
+    "images": 1,
+    "material_names": [
+      "moonlit_atlas_v2",
+      "window_emissive"
+    ],
+    "materials": 2,
+    "min": [
+      -4.11,
+      0.0,
+      -2.345
+    ],
+    "size": [
+      7.959,
+      7.822,
+      4.99
+    ],
+    "tris": 1480
+  }
+}
