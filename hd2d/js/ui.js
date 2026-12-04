@@ -564,7 +564,7 @@ export class UI {
       <div class="srow chk"><label><input type="checkbox" id="sMute" ${A.audio.prefs.mute ? 'checked' : ''}> 음소거</label><label><input type="checkbox" id="sSfx" ${s.sfx ? 'checked' : ''}> 효과음</label><button class="btn" id="sIntro">오프닝 다시 보기</button></div></fieldset>
       <fieldset><legend>조작</legend>
       <div class="srow"><span>시야 <b id="zoomV">${A.view.userZoom.toFixed(2)}×</b></span><div class="seg">${[['1.3', '근거리'], ['1.7', '기본'], ['2.0', '원거리']].map(([v, l]) => `<button data-z="${v}" class="${Math.abs(A.view.userZoom - +v) < .02 ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-      <div class="srow"><span>카메라 각도</span><div class="seg">${CAMERA_PITCHES.map(v => `<button data-pitch="${v}" class="${A.view.userPitch === v ? 'on' : ''}">${v}°</button>`).join('')}</div></div>
+      <div class="srow"><span>카메라 각도</span><div class="seg">${CAMERA_PITCHES.map(v => `<button data-pitch="${v}" class="${A.view.userPitch === v ? 'on' : ''}">${v === 'auto' ? '장소별' : v + '°'}</button>`).join('')}</div></div>
       <p class="sectionNote">이동 WASD / 방향키 · 공격과 스킬 1–5 · 물약 6 · 회피 Shift · 상호작용 F · 두 손가락으로 시야 조절</p></fieldset>
       <fieldset><legend>그래픽</legend><div class="srow"><span>그래픽 품질</span><div class="seg">${['low', 'mid', 'high'].map(k => `<button data-q="${k}" class="${s.preset === k ? 'on' : ''}">${{ low: '저사양', mid: '중간', high: '고품질' }[k]}</button>`).join('')}</div></div>
       <div class="srow"><span>해상도 <b id="resV">${Math.round(q.res * 100)}%</b> <i class="muted">(${A.engine.pixelRatio.toFixed(2)}x)</i></span><input id="sRes" type="range" min="35" max="100" step="5" value="${Math.round(q.res * 100)}"></div>
@@ -585,7 +585,7 @@ export class UI {
     $('sRes').oninput = () => { $('resV').textContent = $('sRes').value + '%'; }; $('sRes').onchange = upd;
     ['sSh', 'sRef', 'sPost', 'sBloom', 'sDof'].forEach(id => $(id).onchange = upd);
     el.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { A.setZoom(+b.dataset.z); this.openSettings(); });
-    el.querySelectorAll('[data-pitch]').forEach(b => b.onclick = () => { A.setPitch(+b.dataset.pitch); this.openSettings(); });
+    el.querySelectorAll('[data-pitch]').forEach(b => b.onclick = () => { A.setPitch(b.dataset.pitch === 'auto' ? 'auto' : +b.dataset.pitch); this.openSettings(); });
     $('sFps').onchange = () => { s.fps = $('sFps').checked; if (!s.fps) { s.fpsDetail = false; $('sFpsDetail').checked = false; } A.persist(); A.toggleFps(s.fps); };
     $('sFpsDetail').onchange = () => {
       s.fpsDetail = $('sFpsDetail').checked;

@@ -1,10 +1,55 @@
-import { Box3, Frustum, InstancedMesh, Matrix4, Quaternion, Scene, Vector3 } from 'three';
+import { Box3, Frustum, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Scene, Vector3 } from 'three';
 import { WorldCache } from '../world-cache.js';
 
 const vegetationRange = {
   meadow_grass: 30, wildflowers: 34, fern_cluster: 39, bramble_shrub: 54,
   oak_canopy: 90, silver_birch: 90, moon_cedar: 90, stream_willow: 90, ridge_pine: 90,
 };
+
+const isLeafCorePart = part => /leaf_core/i.test((part.name || '') + ' ' + (part.material?.name || ''));
+const isFoliagePart = part => /leaf|foliage|crown/i.test((part.name || '') + ' ' + (part.material?.name || ''));
+const isBarkPart = part => /bark|birch|trunk/i.test((part.name || '') + ' ' + (part.material?.name || ''));
+
+function prefabOcclusionShape(meshes) {
+  const full = new Box3(), core = new Box3(), foliage = new Box3(), bark = new Box3(), tmp = new Box3();
+  for (const { part, transform } of meshes) {
+    if (!part.geometry.boundingBox) part.geometry.computeBoundingBox();
+    tmp.copy(part.geometry.boundingBox).applyMatrix4(transform);
+    full.union(tmp);
+    if (isLeafCorePart(part)) core.union(tmp);
+    else if (isFoliagePart(part)) foliage.union(tmp);
+    else if (isBarkPart(part)) bark.union(tmp);
+  }
+  if (full.isEmpty()) return null;
+  const canopy = new Box3();
+  if (!core.isEmpty()) {
+    // v2 나무: leaf_core 는 실제 밀집 수관 중심부. 외곽 잎 카드(+0.75m)만큼만 확장해 지면 풀/가느다란 잔가지 과검출 방지
+    canopy.copy(core);
+    canopy.min.x -= 0.75; canopy.max.x += 0.75;
+    canopy.min.z -= 0.75; canopy.max.z += 0.75;
+    canopy.min.y = Math.max(1.2, canopy.min.y - 0.45);
+    canopy.max.y += 0.55;
+  } else if (!foliage.isEmpty()) {
+    canopy.copy(foliage);
+    canopy.min.y = Math.max(1.2, canopy.min.y);
+  } else {
+    canopy.copy(full);
+    canopy.min.y = full.min.y + (full.max.y - full.min.y) * 0.28;
+  }
+  const trunk = new Box3();
+  if (!bark.isEmpty()) {
+    const cx = (bark.min.x + bark.max.x) * 0.5, cz = (bark.min.z + bark.max.z) * 0.5;
+    const rx = Math.max(0.36, Math.min((bark.max.x - bark.min.x) * 0.35, 0.65));
+    const rz = Math.max(0.36, Math.min((bark.max.z - bark.min.z) * 0.35, 0.65));
+    trunk.set(new Vector3(cx - rx, bark.min.y, cz - rz), new Vector3(cx + rx, bark.max.y, cz + rz));
+  } else {
+    const cx = (full.min.x + full.max.x) * 0.5, cz = (full.min.z + full.max.z) * 0.5;
+    trunk.set(new Vector3(cx - 0.38, full.min.y, cz - 0.38), new Vector3(cx + 0.38, full.min.y + (full.max.y - full.min.y) * 0.65, cz + 0.38));
+  }
+  const cCenter = canopy.getCenter(new Vector3()), cHalf = canopy.getSize(new Vector3()).multiplyScalar(0.5);
+  const tCenter = trunk.getCenter(new Vector3()), tHalf = trunk.getSize(new Vector3()).multiplyScalar(0.5);
+  return { cCenter, cHalf, tCenter, tHalf, trunkMinY: trunk.min.y, trunkMaxY: trunk.max.y };
+}
 
 function prefabMeshes(root) {
   if (!root?.isObject3D) throw new TypeError('Missing Moonshade Forest prefab');
@@ -27,7 +72,7 @@ function prefabMeshes(root) {
 
 /** Build chunked instances before the host registers its complete scene with the cache. */
 export function buildMoonshadeScenery(data, {
-  prefabs, terrain, lod = new Map(), chunkSize = 12, scene = new Scene(),
+  prefabs, terrain, lod = new Map(), chunkSize = 12, scene = new Scene(), occludable = null,
 } = {}) {
   if (!(prefabs instanceof Map) || !(lod instanceof Map) || !Number.isFinite(chunkSize) || chunkSize <= 0 ||
       (terrain && !terrain.isObject3D)) {
@@ -35,19 +80,28 @@ export function buildMoonshadeScenery(data, {
   }
 
   const variants = new Map();
+  const occlusionShapes = new Map();
+  const isOccludable = asset => {
+    if (!occludable) return false;
+    if (occludable.has(asset)) return true;
+    const slash = asset.lastIndexOf('/');
+    return slash >= 0 && occludable.has(asset.slice(slash + 1));
+  };
   for (const { asset } of data.layout.placements) {
     if (variants.has(asset)) continue;
     const root = prefabs.get(asset);
     const levels = lod.get(asset) ?? [{ maxDistance: vegetationRange[asset] ?? Infinity }];
     if (!Array.isArray(levels) || !levels.length) throw new TypeError('Missing Moonshade Forest LOD levels: ' + asset);
     let previous = 0;
-    variants.set(asset, levels.map(({ maxDistance, prefab = root }) => {
+    const builtLevels = levels.map(({ maxDistance, prefab = root }) => {
       if (typeof maxDistance !== 'number' || !(maxDistance > previous)) {
         throw new RangeError('Moonshade Forest LOD distances must increase: ' + asset);
       }
       previous = maxDistance;
       return { maxDistance, meshes: prefabMeshes(prefab) };
-    }));
+    });
+    variants.set(asset, builtLevels);
+    if (isOccludable(asset)) occlusionShapes.set(asset, prefabOcclusionShape(builtLevels[0].meshes));
   }
 
   const cells = new Map();
@@ -63,10 +117,13 @@ export function buildMoonshadeScenery(data, {
   scene.name = 'Moonshade Forest';
   if (terrain) scene.add(terrain.clone(true));
   const placements = [];
-  const matrix = new Matrix4();
+  const instancedOccluders = [];
+  const matrix = new Matrix4(), tmpBox = new Box3(), center = new Vector3(), half = new Vector3();
   for (const { asset, base, detail } of cells.values()) {
     const matrices = [...base, ...detail];
     const bounds = new Box3();
+    const shape = occlusionShapes.get(asset) || null;
+    const chunkMeshes = [];
     const levels = variants.get(asset).map(({ maxDistance, meshes }, index) => ({
       maxDistance,
       batches: meshes.map(({ part, transform }) => {
@@ -79,6 +136,12 @@ export function buildMoonshadeScenery(data, {
         mesh.visible = index === 0;
         matrices.forEach((placement, i) => mesh.setMatrixAt(i, matrix.multiplyMatrices(placement, transform)));
         mesh.instanceMatrix.needsUpdate = true;
+        if (shape) {
+          const colors = new Float32Array(matrices.length * 3);
+          colors.fill(1);
+          mesh.instanceColor = new InstancedBufferAttribute(colors, 3);
+          chunkMeshes.push(mesh);
+        }
         mesh.computeBoundingBox();
         mesh.computeBoundingSphere();
         bounds.union(mesh.boundingBox);
@@ -87,6 +150,25 @@ export function buildMoonshadeScenery(data, {
       }),
     }));
     placements.push({ bounds, levels, base: base.length, detail: detail.length });
+    if (shape && chunkMeshes.length) {
+      const items = matrices.map(placement => {
+        placement.decompose(pos, rot, scale);
+        center.copy(shape.cCenter).applyMatrix4(placement);
+        const hScale = Math.max(scale.x, scale.z);
+        const canopy = [
+          center.x, center.y, center.z,
+          Math.max(0.55, shape.cHalf.x * hScale * 0.90),
+          Math.max(0.55, shape.cHalf.y * scale.y * 0.92),
+          Math.max(0.55, shape.cHalf.z * hScale * 0.90),
+        ];
+        center.copy(shape.tCenter).applyMatrix4(placement);
+        const rx = Math.max(0.36, Math.min(shape.tHalf.x * hScale, 0.68));
+        const rz = Math.max(0.36, Math.min(shape.tHalf.z * hScale, 0.68));
+        const trunk = [center.x - rx, pos.y + shape.trunkMinY * scale.y, center.z - rz, center.x + rx, pos.y + shape.trunkMaxY * scale.y, center.z + rz];
+        return { canopy, trunk };
+      });
+      instancedOccluders.push({ asset, bounds: bounds.clone(), meshes: chunkMeshes, items });
+    }
   }
 
   const frustum = new Frustum(), viewProjection = new Matrix4(), eye = new Vector3();
@@ -110,7 +192,7 @@ export function buildMoonshadeScenery(data, {
     }
     return true;
   }
-  return { scene, updateVisibility, clear: () => { placements.length = 0; } };
+  return { scene, instancedOccluders, updateVisibility, clear: () => { placements.length = 0; instancedOccluders.length = 0; } };
 }
 
 export function mountMoonshadeScenery(data, { cache = new WorldCache(), cacheKey = 'moonshade-forest', ...options } = {}) {

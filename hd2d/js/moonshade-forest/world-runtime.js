@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GROUND_TEXTURES, softFoliage } from '../forest-ground.js';
+import { patchInstancedOcclusion } from '../occlusion.js';
 import { moonshadeWorldBase } from '../world.js';
 import { loadMoonshadeData } from './data.js';
 import { createMoonshadeMap, insideCreek, SMALL_PLANTS } from './map-runtime.js';
@@ -9,6 +10,7 @@ import { mountMoonshadeTerrainV3, spliceMoonshadeTerrain } from './visual-terrai
 
 const assets = new URL('../../../assets/hd2d/moonshade-forest/', import.meta.url);
 const trees = new Set(['ancient_heartwood', 'oak_canopy', 'silver_birch', 'moon_cedar', 'stream_willow', 'ridge_pine']);
+const instancedTrees = new Set(['oak_canopy', 'silver_birch', 'moon_cedar', 'stream_willow', 'ridge_pine']);
 const occluders = new Set(['ancient_heartwood', 'vine_cave_entry', 'temple_threshold']);
 const shadowCasters = new Set([...occluders, 'footbridge', 'stone_steps']);
 
@@ -148,10 +150,12 @@ export async function loadMoonshadeWorld(version) {
     for (const [prefix, kit] of [['v1', kit1], ['v2', kit2], ['v3', kit3]]) if (kit) for (const root of kit.children) {
       const key = prefix + '/' + root.name;
       prefabs.set(key, root);
+      const isInstancedTree = instancedTrees.has(root.name);
       root.traverse(mesh => {
         if (!mesh.isMesh) return;
         const m = mesh.material;
         if (m.name === 'MS2_foliage' && !foliage.has(m)) { softFoliage(m); foliage.add(m); }
+        if (isInstancedTree) patchInstancedOcclusion(m);
         mesh.castShadow = shadowCasters.has(root.name) && m.name !== 'MS2_foliage';
         mesh.receiveShadow = true;
       });
@@ -184,7 +188,8 @@ export async function loadMoonshadeWorld(version) {
         W.addPoint(0xffab60, prop.asset === 'footbridge' ? 20 : 13, 8, new THREE.Vector3(x + 0.7, y + 1.8, z), 1);
       }
     }
-    const scenery = buildMoonshadeScenery({ layout: { placements } }, { prefabs, lod, scene: W.scene });
+    const scenery = buildMoonshadeScenery({ layout: { placements } }, { prefabs, lod, scene: W.scene, occludable: instancedTrees });
+    W.instancedOccluders = scenery.instancedOccluders;
     W.updateForestVisibility = (camera, quality, scale = 1) => {
       const cost = quality.res * scale;
       scenery.updateVisibility(camera, { density: cost < 0.6 ? 0.30 : cost < 0.9 ? 0.62 : 1,

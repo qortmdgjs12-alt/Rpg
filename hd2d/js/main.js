@@ -114,7 +114,14 @@ const App = {
     this.travel = new Travel(this);
     this.view.onStrike = () => this.audio.clang(true);
     this.view.userZoom = Math.max(1.3, Math.min(2, +(params.get('zoom') || this.save.settings.zoom || 1.7)));
-    this.view.userPitch = CAMERA_PITCHES.includes(+this.save.settings.pitch) ? +this.save.settings.pitch : CAMERA_PITCHES[0];
+    const urlPitch = this.lab ? params.get('pitch') : null;
+    if (urlPitch) {
+      this.view.userPitch = urlPitch === 'auto' ? 'auto' : Math.max(18, Math.min(52, +urlPitch || 40));
+    } else if (this.save.settings.pitchManual && Number.isFinite(+this.save.settings.pitch)) {
+      this.view.userPitch = Math.max(18, Math.min(52, +this.save.settings.pitch));
+    } else {
+      this.view.userPitch = 'auto';
+    }
     const q = this.save.settings.preset === 'custom' ? { ...PRESETS.mid, ...(this.save.settings.custom || {}) } : PRESETS[this.save.settings.preset];
     setSurfaceQuality(q);
     this.engine.apply(q, []);
@@ -486,16 +493,17 @@ const App = {
     const g = this.engine.grade.uniforms;
     const awake = visibleAwake(this.sim.H), flash = this.fx.flash * (this.fx.reduced ? .22 : 1);
     const camCfg = this.sim.S.map.cam;
+    const dof = this.view.activeDof;
     g.uFocus.value = this.view.focusY ?? .5;
     g.uFocusDist.value = this.view.focusDist ?? 18;
-    g.uNearBand.value = camCfg.dofNearBand ?? 2.2;
-    g.uNearRamp.value = camCfg.dofNearRamp ?? 6.2;
-    g.uFarBand.value = camCfg.dofFarBand ?? 8.5;
-    g.uFarRamp.value = camCfg.dofFarRamp ?? 19.0;
-    g.uNearBlur.value = camCfg.dofNearBlur ?? 1.05;
-    g.uFarBlur.value = camCfg.dofFarBlur ?? .42;
-    g.uBand.value = camCfg.dofBand ?? (this.ui.land ? .38 : .34);
-    g.uBlur.value = camCfg.dofBlur ?? .32;
+    g.uNearBand.value = dof?.nearBand ?? camCfg.dofNearBand ?? 2.2;
+    g.uNearRamp.value = dof?.nearRamp ?? camCfg.dofNearRamp ?? 6.2;
+    g.uFarBand.value = dof?.farBand ?? camCfg.dofFarBand ?? 8.5;
+    g.uFarRamp.value = dof?.farRamp ?? camCfg.dofFarRamp ?? 19.0;
+    g.uNearBlur.value = dof?.nearBlur ?? camCfg.dofNearBlur ?? 1.05;
+    g.uFarBlur.value = dof?.farBlur ?? camCfg.dofFarBlur ?? .42;
+    g.uBand.value = dof?.band ?? camCfg.dofBand ?? (this.ui.land ? .38 : .34);
+    g.uBlur.value = dof?.blur ?? camCfg.dofBlur ?? .32;
     g.uAwakeCol.value.set(...jobView(this.sim.job.id).edge);
     g.uDark.value = this.sim.S.dark;
     g.uAwake.value += ((awake ? 1 : 0) - g.uAwake.value) * Math.min(1, el * 4);
@@ -571,8 +579,17 @@ const App = {
     const v = document.getElementById('zoomV'); if (v) v.textContent = z.toFixed(2) + '×';
   },
   setPitch(pitch) {
-    if (!CAMERA_PITCHES.includes(pitch)) return;
-    this.view.userPitch = this.save.settings.pitch = pitch;
+    if (pitch === 'auto' || pitch === null || pitch === undefined) {
+      this.view.userPitch = 'auto';
+      this.save.settings.pitch = 'auto';
+      this.save.settings.pitchManual = false;
+      this.persist();
+      return;
+    }
+    const num = +pitch;
+    if (!Number.isFinite(num) || num < 18 || num > 52) return;
+    this.view.userPitch = this.save.settings.pitch = num;
+    this.save.settings.pitchManual = true;
     this.persist();
   },
   toggleFps(v) {

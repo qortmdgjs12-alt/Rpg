@@ -1,5 +1,31 @@
 # 개발 기록
 
+## 2026-12-04 · HD-2D v4.8.4 — 장소별 카메라와 펜리 전투 통합
+
+- 달그림자 숲 v3, 펜리 3페이즈와 전투 폴리싱을 장소별 카메라 프로필·개별 나무 투명화·시네마틱 API와 통합했다. HD-2D의 버전과 진입 HTML의 캐시 키를 4.8.4로 맞췄다.
+- Chromium에서 숲 v3 지형을 로드한 뒤 가림 나무의 불투명도 0.18, 다른 나무의 불투명도 1.0, 시선 이동 후 복구를 확인했다. 폐허에서 펜리 1·2·3페이즈 모두 보스 카메라가 유지됐고, 마을로 이동하면 마을 프로필로 돌아왔다.
+
+## 2026-12-04 · HD-2D v4.8.4 — 장소별 카메라와 펜리·달그림자 숲 통합
+
+- PR #52의 카메라 프로필, 개별 나무 투명화 및 시네마틱 API를 숲 v3와 펜리 전투 폴리싱에 통합했다.
+
+## 2026-12-04 · HD-2D v4.8.2 — 장소별 카메라 프로필 · InstancedMesh 나무 가림 해소 · 보스전 구도
+
+- 최신 `main`(`c4c7ecb`, v4.8.1)에서 `feature/hd2d-camera-profiles` 브랜치를 생성해 작업했다(환경 에셋 `assets/` 무수정).
+- **장소별 카메라 프로필 (`hd2d/js/dynamic-camera.js`, `hd2d/js/maps.js`, `hd2d/js/moonshade-forest/map-runtime.js`, `hd2d/js/view.js`, `hd2d/js/main.js`, `hd2d/js/ui.js`)**:
+  - `PLACE_CAMERA_PROFILES`와 `resolvePlaceCamera()`를 도입해 단일 전역 피치 대신 장소별 최적 카메라 구도와 깊이 기반 DoF를 적용했다. 설정의 카메라 각도 기본값을 `'auto'`(장소별)로 전환하되 수동 각도 선택(`24°`·`35°`·`42°`)과 기존 `hd2dDemo.v4` 저장 호환을 유지했다.
+  - **마을(`town`)**: 옥토패스 스타일 가까운 확대·낮은 사선 구도(`pitch 21°`, `fov 29°`, `wide 12.8 m`, `width 5.0 m`, `lookY +0.40`)와 전경 보케·깊이 DoF(`dofNearBlur 1.05`, `dofFarBlur 0.58`)로 탑뷰·미니어처 느낌을 줄이고 건물 정면·수직 높이와 캐릭터 조화를 강화했다.
+  - **실내(`interior` — 대장간 및 상점 4종)**: 대장간(`pitch 24°`, `fov 30°`, `wide 7.6 m`, `maxView 13.6 m`, `lookY +0.62`)과 실내 4종(`pitch 24°`, `wide 7.9 m`)을 밀착 낮은 사선 구도로 조정해 화로·벽면·소품의 입체감을 높였다.
+  - **사냥터(`hunting`)**: 달그림자 숲에서 `35°`·`40°`·`45°` 후보를 실제 렌더링으로 비교(`hd2d/screenshots/v482/forest-pitch-{35,40,45}.webp`)한 결과, 이동 경로·몬스터 간격·공격 범위 가독성과 HD-2D 입체감·북쪽 시야의 균형이 가장 뛰어난 **`40°`** 를 최종 채택했다(`fov 32°`, `wide 14.8 m`, 절제된 DoF `dofBlur 0.20`).
+  - **보스전(`boss`)**: 보스 생존 시 전용 넓은 카메라 프로필(`pitch 42°`, `fov 33°`, `zoomMul 1.24` / 세로 `1.18`, 영웅–보스 중간 초점 가중치 `0.28` / 세로 `0.22`)로 부드럽게 전환되어 펜리 전신과 물기·포효·돌진 패턴을 안정적으로 확인할 수 있다.
+  - **공통 안정성 및 시네마틱 훅**: 일반 이동·일반 공격(`A/Q/W/E`) 중 카메라 회전(`yaw=0`) 및 구도 변동을 금지했고, `DynamicCameraRig.playCinematic()` / `View.playCinematic()` 트랙 API를 마련해 향후 보스 등장·궁극기 시네마틱 연출을 확장할 수 있도록 설계했다.
+- **InstancedMesh 개별 나무 가림 해소 (`hd2d/js/occlusion.js`, `hd2d/js/moonshade-forest/scenery.js`, `hd2d/js/moonshade-forest/world-runtime.js`, `hd2d/js/world.js`)**:
+  - 기존 인스턴싱·LOD·`WorldCache`·모바일 최적화를 그대로 유지한 채, 나무 청크 `InstancedMesh`에만 per-mesh `instanceColor`를 할당하고 `patchInstancedOcclusion()`(`USE_INSTANCING_COLOR` + Interleaved Gradient Noise 디더, `softFoliage`와 합성, 비나무·비인스턴스 메시 무영향)을 적용해 추가 드로콜 0건으로 개별 나무 투명화를 구현했다.
+  - v2 나무 프리팹의 `leaf_core` 중심부 기반 수관 타원체 + 줄기 상자로 시선 경로를 가리는 개별 나무만 `0.18`까지 부드럽게 투명화하고(지면 근접 줄기 하단은 `0.32` 유지로 충돌 인지 보존), 통과 후 `1.0`으로 자연 복구한다.
+- **검증**:
+  - 단위·회귀 테스트 7종 전원 통과: `camera-profiles-v482.mjs`, `dynamic-camera.mjs`, `v4.mjs`, `berserker.mjs`, `environment-v41.mjs`, `combat-v447.mjs`, `node --test hd2d/tests/moonshade-forest.test.mjs`(12/12).
+  - 헤드리스 Chromium(SwiftShader, 임시 프로필, 오류 0건) 실렌더 검증 및 대표 스크린샷(`hd2d/screenshots/v482/`): 마을(`town-plaza`, `town-street`, `mobile-port-town`), 대장간(`smithy`), 숲 `35°/40°/45°` 비교(`forest-pitch-35/40/45`, `forest-grove-combat`, `mobile-land-forest`), 숲 전후좌우 연속 이동 및 개별 나무 가림 해소·복구(`forest-tree-fade` `fading=1, solid=43, minAlpha=0.18` → `forest-tree-recover` `fading=0, minAlpha=1.0`, `transitions=3`, `maxYaw=0`), 펜리 보스전(`fenri-boss`, `mobile-land-boss`, 일반 공격 중 `maxPitchDiff=0, maxZoomDiff=0, maxYaw=0`), 저장 분리(`pxrpg3.save`·`pxrpg3.dev`·`pxrpg2`·`hd2dDemo.v1` 불변) 확인. 실기기 모바일 30/60 FPS 성능은 에뮬레이션으로 대체할 수 없으므로 후속 실기기 확인 대상이다.
+
 ## 2026-12-04 · HD-2D — 펜리 전투 폴리싱
 
 - 돌진에 발구름·스프라이트 잔상·종료 충격을 추가했다. 서리 숨결의 진행 방향을 강조하고 얼음 가시마다 얼음과 파편을 그린다. 도약 높이를 높였고, 광폭화와 그로기는 발밑 색으로 구분한다. 피해량, 범위 및 선후딜은 유지했다.

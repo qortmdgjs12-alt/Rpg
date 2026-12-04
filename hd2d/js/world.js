@@ -1249,7 +1249,7 @@ function buildRegion(R) {
   regionGate(W, R, wall);
   // 장애물 (충돌 원과 같은 중심·반경)
   for (const [x, z, r] of R.obstacles) {
-    if (theme === 'forest') { tree(W, x, z, r * 1.05, 0, 1, ['a', 'b', 'c'][Math.abs(Math.round(x + z)) % 3]); rock(W, x + r * .6, z + r * .5, .35); }
+    if (theme === 'forest') { occluder(W, tree(W, x, z, r * 1.05, 0, 1, ['a', 'b', 'c'][Math.abs(Math.round(x + z)) % 3])); rock(W, x + r * .6, z + r * .5, .35); }
     else if (theme === 'marsh') {
       const pool = new THREE.Mesh(new THREE.CircleGeometry(r, 28).rotateX(-Math.PI / 2), RM.water); pool.position.set(x, .02, z); pool.renderOrder = 2; W.scene.add(pool);
       const rim = mesh(new THREE.TorusGeometry(r, .16, 5, 24).rotateX(Math.PI / 2), RM.moss, x, .03, z, { cast: false }); W.scene.add(rim);
@@ -1263,7 +1263,7 @@ function buildRegion(R) {
   // 지역별 추가 지형 · 랜드마크 (extra 충돌과 같은 위치)
   if (theme === 'forest') {
     box(W.scene, 4, .55, .7, M.woodDark, -11.5, .3, -2.8, { rz: .04 }); box(W.scene, 4, .55, .7, M.woodDark, 12.5, .3, .95, { rz: -.05 });
-    tree(W, 11, -9.5, 1.6, 0, 1, 'a'); tree(W, -12, 10, 1.5, 0, 1, 'b');
+    occluder(W, tree(W, 11, -9.5, 1.6, 0, 1, 'a')); occluder(W, tree(W, -12, 10, 1.5, 0, 1, 'b'));
     flowerBed(W, [[-3, 4, 4, 2, 18], [5, -2, 3, 2, 12], [-8, -10, 3, 2, 12]]);
     W.addPoint(0x9ab8ff, 4, 14, new THREE.Vector3(2, 4, -9), 2);   // 고목 위 달빛
     outskirts(W, [x0, z0, x1, z1], 34);

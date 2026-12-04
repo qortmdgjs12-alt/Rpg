@@ -19,6 +19,127 @@ const smoothstep = t => { const u = clamp01(t); return u * u * (3 - 2 * u); };
 const mix = (a, b, t) => a + (b - a) * t;
 const DEG = Math.PI / 180;
 
+/**
+ * 장소별 HD-2D 카메라 프로필 프리셋 (v4.8.2)
+ * - town: 옥토패스 스타일 가까운 낮은 사선 구도 + 건물 수직감 + 전경 보케·깊이 DoF
+ * - interior: 대장간·상점 등 실내 밀착 사선 구도 (탑뷰·미니어처감 축소)
+ * - hunting: 엘리엇 스타일 높은 고정 사선 시점 + 선명한 이동 경로·전투 가독성
+ * - boss: 보스 전체·패턴·텔레그래프가 한눈에 들어오는 넓은 전용 구도 (등장·궁극기 시네마틱 확장 지원)
+ */
+export const PLACE_CAMERA_PROFILES = Object.freeze({
+  town: Object.freeze({
+    id: 'town',
+    pitch: 21,
+    minPitch: 18,
+    maxPitch: 32,
+    fov: 29,
+    lookY: 0.40,
+    lookZ: -0.15,
+    portLookY: 0.28,
+    portLookZ: 0.75,
+    dofBand: 0.38,
+    dofBlur: 0.38,
+    dofNearBand: 2.1,
+    dofNearRamp: 4.5,
+    dofFarBand: 5.2,
+    dofFarRamp: 11.5,
+    dofNearBlur: 1.05,
+    dofFarBlur: 0.58,
+  }),
+  interior: Object.freeze({
+    id: 'interior',
+    pitch: 24,
+    minPitch: 20,
+    maxPitch: 36,
+    fov: 30,
+    lookY: 0.58,
+    lookZ: -0.76,
+    portLookY: 0.50,
+    portLookZ: -0.22,
+    dofBand: 0.40,
+    dofBlur: 0.28,
+    dofNearBand: 2.2,
+    dofNearRamp: 4.6,
+    dofFarBand: 5.8,
+    dofFarRamp: 13.0,
+    dofNearBlur: 0.72,
+    dofFarBlur: 0.34,
+  }),
+  hunting: Object.freeze({
+    id: 'hunting',
+    pitch: 40,
+    minPitch: 35,
+    maxPitch: 46,
+    fov: 32,
+    lookY: 0.15,
+    lookZ: -0.30,
+    portLookY: 0.12,
+    portLookZ: 0.35,
+    dofBand: 0.42,
+    dofBlur: 0.20,
+    dofNearBand: 4.4,
+    dofNearRamp: 7.2,
+    dofFarBand: 11.5,
+    dofFarRamp: 22.0,
+    dofNearBlur: 0.46,
+    dofFarBlur: 0.24,
+  }),
+  boss: Object.freeze({
+    id: 'boss',
+    pitch: 42,
+    minPitch: 36,
+    maxPitch: 48,
+    fov: 33,
+    zoomMul: 1.24,
+    portZoomMul: 1.16,
+    bossFocusWeight: 0.28,
+    portBossFocusWeight: 0.20,
+    lookY: 0.22,
+    lookZ: 0.05,
+    portLookY: 0.16,
+    portLookZ: 0.65,
+    dofBand: 0.44,
+    dofBlur: 0.16,
+    dofNearBand: 5.5,
+    dofNearRamp: 8.5,
+    dofFarBand: 14.0,
+    dofFarRamp: 26.0,
+    dofNearBlur: 0.32,
+    dofFarBlur: 0.18,
+  }),
+});
+
+/** 맵과 전투 상태(보스전 여부)·사용자 각도 설정으로 유효한 카메라 프로필 값을 계산한다. */
+export function resolvePlaceCamera(map, { bossActive = false, land = true, userPitch = 'auto' } = {}) {
+  const c = map?.cam || {};
+  const kind = c.profile || (map?.id === 'town' ? 'town' : map?.safe ? 'interior' : 'hunting');
+  const base = PLACE_CAMERA_PROFILES[kind] || PLACE_CAMERA_PROFILES.hunting;
+  const merged = { ...base, ...c, profileId: kind };
+  const bossSpec = bossActive ? { ...PLACE_CAMERA_PROFILES.boss, ...(c.bossProfile || {}) } : null;
+  const active = bossSpec ? { ...merged, ...bossSpec, profileId: 'boss' } : merged;
+  const manual = typeof userPitch === 'number' && Number.isFinite(userPitch);
+  const basePitch = manual ? clamp(userPitch, 18, 52) : (active.pitch ?? base.pitch);
+  return {
+    ...active,
+    basePitch,
+    manualPitch: manual,
+    bossZoomMul: bossSpec ? (land ? (bossSpec.zoomMul ?? 1.24) : (bossSpec.portZoomMul ?? 1.16)) : 1,
+    bossFocusWeight: bossSpec ? (land ? (bossSpec.bossFocusWeight ?? 0.28) : (bossSpec.portBossFocusWeight ?? 0.20)) : 0,
+    lookY: land ? (active.lookY ?? 0) : (active.portLookY ?? active.lookY ?? 0),
+    lookZ: land ? (active.lookZ ?? 0) : (active.portLookZ ?? active.lookZ ?? 0),
+    dof: {
+      band: active.dofBand ?? (land ? 0.38 : 0.34),
+      blur: active.dofBlur ?? 0.30,
+      nearBand: active.dofNearBand ?? 2.6,
+      nearRamp: active.dofNearRamp ?? 6.0,
+      farBand: active.dofFarBand ?? 8.0,
+      farRamp: active.dofFarRamp ?? 18.0,
+      nearBlur: active.dofNearBlur ?? 0.90,
+      farBlur: active.dofFarBlur ?? 0.40,
+    },
+  };
+}
+
 const NEUTRAL = Object.freeze({
   yaw: 0,
   pitchOffset: 0,
@@ -423,12 +544,14 @@ function blendPose(base, target, alpha) {
 
 /**
  * 다이내믹 카메라 리그:
- * Zone·Spline 평가, 하행 감지, 전투 회전 제한, 지수 보간 및 각속도 상한을 일괄 관리한다.
+ * Zone·Spline 평가, 하행 감지, 보스/궁극기 시네마틱 트랙, 지수 보간 및 각속도 상한을 일괄 관리한다.
+ * 일반 탐험 및 일반 공격 중에는 카메라 회전(yaw)과 공격별 구도 변동을 금지한다.
  */
 export class DynamicCameraRig {
   constructor() {
     this.profile = null;
     this.activeIds = new Set();
+    this.cinematic = null;
     this.reset();
   }
   setProfile(profile) {
@@ -444,6 +567,74 @@ export class DynamicCameraRig {
     this.activeZone = null;
     this.activeSpline = null;
     this.splineT = 0;
+    this.cinematic = null;
+  }
+  /**
+   * 보스 등장·궁극기 등 명시적 시네마틱 카메라 연출을 시작한다.
+   * @param {{ id?:string, kind?:'boss_intro'|'ultimate'|'event', duration?:number, blendIn?:number, blendOut?:number,
+   *           allowYaw?:boolean, yaw?:number, pitchOffset?:number, zoomMul?:number, heightOffset?:number,
+   *           lookOffset?:number[], focusPos?:number[]|null, focusWeight?:number, evaluate?:Function }} spec
+   */
+  playCinematic(spec) {
+    if (!spec) { this.cinematic = null; return; }
+    const duration = Math.max(0.05, spec.duration ?? 1.6);
+    const blendIn = clamp(spec.blendIn ?? 0.25, 0.01, duration * 0.5);
+    const blendOut = clamp(spec.blendOut ?? 0.35, 0.01, duration * 0.6);
+    this.cinematic = {
+      id: spec.id || (spec.kind || 'cinematic'),
+      kind: spec.kind || 'event',
+      duration,
+      blendIn,
+      blendOut,
+      elapsed: 0,
+      allowYaw: !!spec.allowYaw,
+      yaw: spec.yaw || 0,
+      pitchOffset: spec.pitchOffset || 0,
+      zoomMul: spec.zoomMul ?? 1,
+      heightOffset: spec.heightOffset || 0,
+      lookOffset: spec.lookOffset || [0, 0, 0],
+      focusPos: spec.focusPos || null,
+      focusWeight: spec.focusWeight ?? 0,
+      evaluate: typeof spec.evaluate === 'function' ? spec.evaluate : null,
+    };
+  }
+  stopCinematic() {
+    this.cinematic = null;
+  }
+  isCinematicActive() {
+    return !!this.cinematic;
+  }
+  sampleCinematic(safeDt) {
+    const c = this.cinematic;
+    if (!c) return null;
+    c.elapsed += safeDt;
+    if (c.elapsed >= c.duration) {
+      this.cinematic = null;
+      return null;
+    }
+    const inW = smoothstep(c.elapsed / c.blendIn);
+    const outW = smoothstep((c.duration - c.elapsed) / c.blendOut);
+    const weight = clamp01(Math.min(inW, outW));
+    const normT = clamp01(c.elapsed / c.duration);
+    const sampled = c.evaluate ? { ...c, ...(c.evaluate(normT, c.elapsed) || {}) } : c;
+    const lo = sampled.lookOffset || [0, 0, 0];
+    const fp = sampled.focusPos || null;
+    return {
+      id: c.id,
+      kind: c.kind,
+      weight,
+      allowYaw: !!sampled.allowYaw,
+      yaw: sampled.yaw || 0,
+      pitchOffset: sampled.pitchOffset || 0,
+      zoomMul: sampled.zoomMul ?? 1,
+      heightOffset: sampled.heightOffset || 0,
+      lookX: lo[0] || 0,
+      lookY: lo[1] || 0,
+      lookZ: lo[2] || 0,
+      focusX: fp ? fp[0] : 0,
+      focusZ: fp ? fp[1] : 0,
+      focusWeight: fp ? clamp01(sampled.focusWeight ?? 0) : 0,
+    };
   }
   /**
    * @param {{ x:number, y:number, z:number }} pos  주인공 월드 좌표(m)
@@ -451,13 +642,14 @@ export class DynamicCameraRig {
    * @param {{ snap?:boolean, inCombat?:boolean, land?:boolean, allowYaw?:boolean }} opts
    */
   update(pos, dt, { snap = false, inCombat = false, land = true, allowYaw = false } = {}) {
-    if (!this.profile) {
+    const safeDt = Math.max(1 / 240, Math.min(0.1, dt || 1 / 60));
+    const cine = snap ? null : this.sampleCinematic(safeDt);
+    if (!this.profile && !cine) {
       this.activeZone = null;
       this.activeSpline = null;
       this.descend = 0;
-      return { ...NEUTRAL, yawRad: 0, leadVecX: 0, leadVecZ: 0, descend: 0, activeZone: null, activeSpline: null };
+      return { ...NEUTRAL, yawRad: 0, leadVecX: 0, leadVecZ: 0, descend: 0, activeZone: null, activeSpline: null, cinematic: null };
     }
-    const safeDt = Math.max(1 / 240, Math.min(0.1, dt || 1 / 60));
     if (snap || !this.lastPos) {
       this.vel.x = this.vel.y = this.vel.z = 0;
       this.lastPos = { x: pos.x, y: pos.y, z: pos.z };
@@ -482,7 +674,7 @@ export class DynamicCameraRig {
     };
 
     let bestZone = null, bestZoneW = 0;
-    for (const z of this.profile.zones || []) {
+    for (const z of this.profile?.zones || []) {
       const was = this.activeIds.has(z.id);
       const { w, nextActive } = zoneWeight(z, pos.x, pos.z, was);
       if (nextActive) this.activeIds.add(z.id); else this.activeIds.delete(z.id);
@@ -494,7 +686,7 @@ export class DynamicCameraRig {
 
     let bestSpline = null, bestSplineW = 0, bestSplineT = 0;
     let wantDescend = 0, descendSpec = null;
-    for (const sp of this.profile.splines || []) {
+    for (const sp of this.profile?.splines || []) {
       const was = this.activeIds.has(sp.id);
       const proj = projectSpline(sp, pos.x, pos.z);
       const eff = was ? sp.corridor + sp.hysteresis : sp.corridor;
@@ -527,6 +719,10 @@ export class DynamicCameraRig {
 
     // 2) 낮은 우선순위 → 높은 우선순위 순으로 계층 블렌딩 (구역 이탈 시 자연스럽게 NEUTRAL 복귀)
     let target = { ...NEUTRAL };
+    if (this.profile?.defaultLead) {
+      target.leadX = this.profile.defaultLead[0];
+      target.leadZ = this.profile.defaultLead[1];
+    }
     for (const prio of [...tiers.keys()].sort((a, b) => a - b)) {
       const items = tiers.get(prio);
       let sumW = 0;
@@ -554,16 +750,32 @@ export class DynamicCameraRig {
       target.lookZ += dlo[2] * d;
     }
 
-    // 3) v4.7.1: 일반 탐험·전투에서는 yaw 회전을 제거 (시네마틱 allowYaw=true일 때만 회전 허용)
-    if (!allowYaw) {
+    // 3) 일반 탐험·전투에서는 yaw 회전 및 공격별 구도 변동을 금지 (시네마틱 allowYaw=true일 때만 회전 허용)
+    const effectiveAllowYaw = allowYaw || !!cine?.allowYaw;
+    if (!effectiveAllowYaw) {
       target.yaw = 0;
-    } else if (inCombat) {
-      const scale = this.profile.combatYawScale ?? 0.30;
+    } else if (inCombat && !cine) {
+      const scale = this.profile?.combatYawScale ?? 0.30;
       target.yaw = clamp(target.yaw * scale, -8, 8);
     }
-    if (inCombat) {
-      target.leadX *= 0.5;
-      target.leadZ *= 0.5;
+
+    // 명시적 시네마틱 트랙 블렌딩 (보스 등장·궁극기 등)
+    if (cine && cine.weight > 0) {
+      const w = cine.weight;
+      target.yaw = mix(target.yaw, cine.allowYaw ? cine.yaw : 0, w);
+      target.pitchOffset = mix(target.pitchOffset, cine.pitchOffset, w);
+      target.zoomMul = mix(target.zoomMul, cine.zoomMul, w);
+      target.heightOffset = mix(target.heightOffset, cine.heightOffset, w);
+      target.lookX = mix(target.lookX, cine.lookX, w);
+      target.lookY = mix(target.lookY, cine.lookY, w);
+      target.lookZ = mix(target.lookZ, cine.lookZ, w);
+      if (cine.focusWeight > 0) {
+        target.focusX = mix(target.focusX, cine.focusX, w);
+        target.focusZ = mix(target.focusZ, cine.focusZ, w);
+        target.focusWeight = mix(target.focusWeight, cine.focusWeight, w);
+      }
+      target.leadX *= (1 - w);
+      target.leadZ *= (1 - w);
     }
 
     // 세로(모바일 포트레이트)에서는 좌우 오프셋·리드를 절제해 캐릭터가 HUD/가장자리에 몰리지 않게 유지
@@ -577,10 +789,14 @@ export class DynamicCameraRig {
     if (snap) {
       this.state = { ...target };
     } else {
-      const kPos = 1 - Math.exp(-3.2 * safeDt);
-      const kZoom = 1 - Math.exp(-2.6 * safeDt);
-      const kYaw = 1 - Math.exp(-3.0 * safeDt);
-      const maxYawStep = (inCombat ? (this.profile.combatMaxYawSpeedDeg ?? 12) : (this.profile.maxYawSpeedDeg ?? 38)) * safeDt;
+      const ratePos = cine ? 7.5 : 3.2;
+      const rateZoom = cine ? 6.5 : 2.6;
+      const rateYaw = cine ? 6.5 : 3.0;
+      const kPos = 1 - Math.exp(-ratePos * safeDt);
+      const kZoom = 1 - Math.exp(-rateZoom * safeDt);
+      const kYaw = 1 - Math.exp(-rateYaw * safeDt);
+      const maxYawSpeed = cine ? 72 : (inCombat ? (this.profile?.combatMaxYawSpeedDeg ?? 12) : (this.profile?.maxYawSpeedDeg ?? 38));
+      const maxYawStep = maxYawSpeed * safeDt;
       const wantYaw = mix(this.state.yaw, target.yaw, kYaw);
       const yawDelta = clamp(wantYaw - this.state.yaw, -maxYawStep, maxYawStep);
       this.state.yaw += yawDelta;
@@ -616,6 +832,7 @@ export class DynamicCameraRig {
       activeZone: this.activeZone,
       activeSpline: this.activeSpline,
       splineT: this.splineT,
+      cinematic: cine ? { id: cine.id, kind: cine.kind, weight: cine.weight } : null,
     };
   }
 }
