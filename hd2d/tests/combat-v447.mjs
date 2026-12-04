@@ -81,9 +81,9 @@ for (const kind of ['charge', 'combo']) {
   m.ai.cd[kind] = 0;
   until(sim, () => sim.S.teles.some(t => t.owner === m));
   const old = sim.S.teles.find(t => t.owner === m);
-  m.hp = m.max * .49;
+  m.hp = m.max * .64;
   tick(sim);
-  assert(m.phaseLock && sim.S.teles.some(t => t.owner === m && t.r === 80));
+  assert(m.phaseLock && sim.S.teles.some(t => t.owner === m && t.r === 86));
   assert(!sim.S.teles.includes(old));
   for (let i = 0; i < 66; i++) {
     tick(sim);

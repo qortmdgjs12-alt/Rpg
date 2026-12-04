@@ -36,6 +36,13 @@ export class SoundDirector {
         return;
       case 'roar': return play('wolf_roar', () => A.roar(), { vol: .9 });
       case 'bossSpawn': return play('wolf_roar', () => A.roar());
+      case 'fenriLaunch':
+        return play('charge', () => A.whoosh(), { vol: .70, rate: e.kind === 'leap' ? .8 : 1 });
+      case 'fenriImpact':
+        if (e.area.kind === 'roar') return play('wolf_roar', () => A.roar(), { vol: .87, rate: e.phase === 3 ? .83 : .97 });
+        if (e.area.kind === 'frost' || e.area.kind === 'spikes') return play('mana_bolt', () => A.whoosh(), { vol: .54, rate: e.area.kind === 'frost' ? .7 : 1.28 });
+        if (e.area.kind === 'leap') return play('collapse', () => A.quake(), { vol: .8 });
+        return play('wolf_bite', () => A.whoosh(), { vol: .72 });
       case 'dash':
         if (e.skill && job === 'ironblood') return play('charge', () => A.whoosh());
         return play('dodge', () => A.whoosh(), { vol: .8 });

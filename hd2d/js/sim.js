@@ -11,12 +11,12 @@ import { SHADOW_JOB, createShadow, shadowDrain } from './shadow.js';
 import { createBerserker, hanmaJob, HANMA_BUILDS } from './berserker.js';
 import { findRoute, safePoint, walkCache } from './navigation.js';
 import { monDef } from './monsters.js';
+import { createFenri } from './fenri.js';
 import { InputBasisLatch } from './dynamic-camera.js';
 import { toL, toW } from './maps.js';
 export const DT = 1 / 60;
 const CC = globalThis.COMBAT_CORE;
 const { HERO_HURT: HERO_HURT_TIME } = CC.T;
-const { BITE_HIT, ROAR_HIT } = CC.T.FENRI;
 const DIRV = CC.DIRV;
 export const BASE_MOVE_SPEED = 105;
 /** v4.4.4 펜리 화면 배율. 기존 시트를 그대로 키우고, 몸통 판정·머리 위치·이동 발자국을 같은 비율로 맞춘다 (체력·공격력·쿨다운은 그대로) */
@@ -88,6 +88,23 @@ export function createSim(opts = {}) {
     aim, hit: damage, free: (...a) => boxFree(...a), emit, later,
     wave: (w, origin) => { if (clearLine(origin, w)) S.waves.push(w); }, shake: shakeAdd, release: deq,
   });
+  const fenri = createFenri({
+    state: S, hero: () => H, job: () => job, emit, label, shake: shakeAdd,
+    clearLine: (from, to) => clearLine(from, to), groundReach: bossGroundReach,
+    groundFree: p => boxFree(p.x, p.y, 0, 0),
+    dashPlan, stepDash, edgeDist: CC.edgeDist, chase, hurtHero,
+    spawnWolf: p => {
+      if (!boxFree(p.x, p.y, ...MON_FOOT)) return null;
+      const wolf = mkMon('wolf', 9, p.x, p.y);
+      wolf.safe = p; wolf.aggro = true; S.mons.push(wolf);
+      return wolf;
+    },
+    cancelWolf: m => {
+      cancelAttack(m);
+      m.retired = true;
+      emit('despawn', { id: m.id });
+    },
+  });
   const inputLatch = new InputBasisLatch();
   const rotateManual = (ix, iy) => {
     const yaw = inputLatch.yaw || 0;
@@ -151,6 +168,7 @@ export function createSim(opts = {}) {
   // ---------------- map / collision ----------------
   let forestEncounters;
   function setMap(map, x, y) {
+    if (S.boss) fenri.end(S.boss);
     if (S.encounters) {
       for (const m of S.mons) {
         if (!m.dead && m.encounter) S.encounters.release(m.encounter);
@@ -355,7 +373,7 @@ export function createSim(opts = {}) {
   }
   function dispel(m) {
     if (!m.rage || m.phaseLock || m.invuln > 0) return;
-    if (m.boss) dispelBoss(m); else { m.rage = false; m.atk /= 1.25; m.spd /= 1.2; }
+    if (m.boss) fenri.dispel(m); else { m.rage = false; m.atk /= 1.25; m.spd /= 1.2; }
     progress?.quest.on('dispel');
     addFx({ k: 'shatter', x: m.x, y: m.y, t: 0, life: .6 }); label(m.x, m.y, '광폭 해제', 'dispel', 44 * m.scale * (m.boss ? 2.4 : 1));
   }
@@ -419,17 +437,18 @@ export function createSim(opts = {}) {
 
   // ---------------- combat (본편과 동일한 계산) ----------------
   function damage(m, mult, power, kb, dx, dy, canCrit = true, opt = {}) {
-    if (m.dead || m.invuln > 0 || ((progress || isHanma()) && m.phaseLock)) return 0;
+    if (m.dead || m.retired || m.invuln > 0 || m.phaseLock) return 0;
     const s = liveStats();
     if (m.guard > 0 && !m.boss && Math.sign(H.x - m.x) === Math.sign(m.face || 1)) { mult *= .35; m.biteCd = 0; if (Math.random() < .5) label(m.x, m.y, '막음', 'dispel', 46 * m.scale); }   // 서리 갑주병: 정면 방어 후 반격
-    const roll = CC.rollDamage(s, mult, m, canCrit, opt), crit = roll.crit;
-    const dmg = CC.clampPhaseDamage(job.id, m, roll.dmg, progress ? true : undefined);
+    const exposed = m.boss && m.ai.exposed;
+    const roll = CC.rollDamage(s, mult * (exposed ? 1.25 : 1), m, canCrit, opt), crit = roll.crit;
+    const dmg = m.boss ? fenri.limitDamage(m, roll.dmg) : roll.dmg;
     if (!dmg) return 0;
     if (opt.dispelRage && m.rage) dispel(m);
     m.hp -= dmg; m.flash = V2() ? (crit ? .1 : .07) : .04; m.hitT = .2; m.aggro = true;
     if (!m.boss) m.face = dx < 0 ? 1 : -1;
     const heavy = m.boss ? .25 : m.elite ? .5 : 1;
-    const k = (V2() ? kb * (crit ? 1.35 : 1) * (H.T ? 1.25 : 1) : kb * .15) * (m.boss && opt.fixedBoss ? 0 : heavy);
+    const k = (V2() ? kb * (crit ? 1.35 : 1) * (H.T ? 1.25 : 1) : kb * .15) * (m.boss && (opt.fixedBoss || m.busy || m.ai.exposed) ? 0 : heavy);
     m.vx += dx * k; m.vy += dy * k * .6;
     if (opt.squash) m.squash = Math.max(m.squash || 0, opt.squash * (m.boss ? .36 : 1));
     if (m.boss && opt.fixedBoss) {
@@ -454,11 +473,12 @@ export function createSim(opts = {}) {
         emit('collapse', { x: m.x, y: m.y, dx, dy, T: H.T });
       }
       kill(m, dx, dy);
-    }
+    } else if (m.boss) fenri.phase(m);
     return dmg;
   }
   function kill(m, dx, dy) {
-    cancelAttack(m);
+    if (m.boss) fenri.end(m);
+    else cancelAttack(m);
     m.dead = .001; m.vx += dx * (V2() ? 120 : 20); m.vy += dy * 60;
     if (V2()) { S.hitstop = Math.max(S.hitstop, m.boss ? 30 : 10); shakeAdd(m.boss ? 10 : 4); emit('dust', { x: m.x, y: m.y, p: 4 }); }
     if (!H.T && !isShadow()) H.tg = Math.min(100, H.tg + 10);
@@ -486,12 +506,11 @@ export function createSim(opts = {}) {
 
   // ---------------- fx (논리 쪽: 타이밍·판정이 있는 것만) ----------------
   const addFx = o => { S.fx.push(o); emit('fx', { fx: o }); return o; };
-  function later(sec, fn, owner) { S.timers.push({ t: sec, fn, owner }); }
+  function later(sec, fn) { S.timers.push({ t: sec, fn }); }
   function label(x, y, text, cls, h = 70) { emit('label', { x, y, h, text, cls }); }
   // ---------------- update ----------------
   function update(dt) {
     S.tGame += dt; S.navBudget = 1;
-    if (!H.dead && S.boss && !S.boss.dead) enterBossPhase(S.boss);
     for (const tm of S.timers) { tm.t -= dt; if (tm.t <= 0 && !tm.done) { tm.done = true; tm.fn(); } }
     S.timers = S.timers.filter(t => !t.done);
     if (S.encounters && S.tGame >= S.nextEncounterCheck) tickEncounters();
@@ -570,6 +589,7 @@ export function createSim(opts = {}) {
     }
     S.waves = S.waves.filter(w => w.t < w.life);
     for (const tl of S.teles) {
+      if (tl.fenri) continue;
       if (tl.manual) { tl.t = tl.dur - Math.max(0, tl.owner.tele); continue; }
       tl.t += dt;
       if (tl.t >= tl.dur && !tl.fired) { tl.fired = true; tl.onEnd?.(tl); }
@@ -603,6 +623,7 @@ export function createSim(opts = {}) {
       if (m.aggro && !m.dead && m.encounter) alertedPacks.add(m.encounter.areaId);
     }
     for (const m of nearbyMons) {
+      if (m.retired) continue;
       const dt = isArca() && !m.dead ? frameDt * arca.tempo(m) : frameDt;   // 시간 왜곡
       if (m.squash > 0) m.squash = Math.max(0, m.squash - dt);
       m.flash -= dt; m.hitT -= dt; m.press -= dt; m.fear -= dt; m.t += dt; if (m.invuln) m.invuln -= dt;
@@ -615,7 +636,7 @@ export function createSim(opts = {}) {
       if (isHanma()) berserker.wallImpact(m, dt, ox, oy, sx, sy);
       keepOut(m, hw, hh);
       m.vx *= Math.pow(.0009, dt); m.vy *= Math.pow(.0009, dt);
-      if (m.boss) { bossAI(m, dt); continue; }
+      if (m.boss) { fenri.tick(m, dt); continue; }
       if (m.stun > 0) { m.stun -= dt; continue; }
       if (isHanma() && m.fear > 0) {
         const dx = m.x - H.x, dy = m.y - H.y, d = Math.hypot(dx, dy) || 1;
@@ -679,7 +700,7 @@ export function createSim(opts = {}) {
         if (wd > 4) { moveBody(m, wx / wd * sp * .4 * dt, wy / wd * sp * .3 * dt, 6, 4); m.st = 'run'; m.face = wx < 0 ? -1 : 1; } else m.st = 'idle';
       }
       for (const o of nearbyMons) {
-        if (o === m || o.dead) continue;
+        if (o === m || o.dead || o.retired) continue;
         const ox = m.x - o.x, oy = m.y - o.y, squared = ox * ox + oy * oy;
         if (squared > 0 && squared < separation ** 2) {
           const distance = Math.sqrt(squared);
@@ -690,7 +711,7 @@ export function createSim(opts = {}) {
     }
     const gone = S.mons.filter(m => m.dead > (m.boss ? 2.4 : 2.2));
     for (const m of gone) emit('despawn', { id: m.id });
-    S.mons = S.mons.filter(m => !(m.dead > (m.boss ? 2.4 : 2.2)));
+    S.mons = S.mons.filter(m => !m.retired && !(m.dead > (m.boss ? 2.4 : 2.2)));
   }
   // ---------------- v4.4.5 신규 몬스터 공격 (경고 → 판정). 모든 판정은 시야(clearLine)와 실제 이동(moveBody)을 거친다
   const ATTACKS = {
@@ -711,7 +732,6 @@ export function createSim(opts = {}) {
   }
   function cancelAttack(m) {
     S.teles = S.teles.filter(t => t.owner !== m);
-    if (m.boss) S.timers = S.timers.filter(t => t.owner !== m);
     m.tele = 0; m.warning = null; m.preparedDash = null; m.dash = null; m.charge = null;
   }
 
@@ -786,7 +806,7 @@ export function createSim(opts = {}) {
     }
   }
 
-  function stepDash(m, c, dt, hit) {
+  function stepDash(m, c, dt, hit, contains = insideAttack) {
     const [hw, hh] = monsterFoot(m);
     if (c.length <= 0) return true;
     const distance = Math.min(c.length, c.along + c.velocity * dt);
@@ -800,7 +820,7 @@ export function createSim(opts = {}) {
       if (!withinTerritory(m, px, py) || !boxFree(px, py, hw, hh)) return true;
       m.x = px; m.y = py;
     }
-    if (hit && !c.hit && !H.dead && insideAttack(c.area, H)) {
+    if (hit && !c.hit && !H.dead && contains(c.area, H)) {
       const contact = (H.x - c.area.x) * c.ux + (H.y - c.area.y) * c.uy;
       if (contact >= c.along - c.front && contact <= distance + c.front && clearLine(m, H)) {
         c.hit = true; hit();
@@ -858,7 +878,7 @@ export function createSim(opts = {}) {
     if (H.inv > 0 || H.dead || S.godMode || !withinTerritory(src, H.x, H.y)) return;
     if (isIron()) {
       H.tg = Math.min(100, H.tg + (H.guard > 0 ? 10 : 6));
-      if (H.parry > 0) { ironCounter(src); return true; }   // 정밀 방어 → 피해 없음
+      if (H.parry > 0) { ironCounter(src); return 'parry'; }   // 정밀 방어 → 피해 없음
     }
     const { defense, reduction } = CC.heroDefense(job.id, H, STATS, liveStats());
     const dmg = CC.heroDamage(raw, defense, reduction);
@@ -866,6 +886,7 @@ export function createSim(opts = {}) {
     H.hp -= dmg; S.lastHurtAt = S.tGame; H.hurt = HERO_HURT_TIME; H.inv = .35; if (V2()) shakeAdd(3);
     emit('num', { x: H.x, y: H.y, h: 60, v: dmg, tier: -1 }); emit('heroHurt', { src: src && src.kind });
     if (H.hp <= 0) die();
+    return 'hit';
   }
   function die() {
     arca.reset(); H.guard = H.parry = 0; H.action = null; H.shadowAction = null; H.queue = null; S.shadowDomain = null;
@@ -874,132 +895,41 @@ export function createSim(opts = {}) {
       progress?.checkpoint();
     }
     H.hp = 0; H.dead = .001; if (H.T) { H.T = false; emit('awake', { on: false }); } S.stats.deaths++;
-    if (S.boss) { S.gateClosed = false; emit('bossbar', { m: null }); }
+    if (S.boss) { fenri.end(S.boss); S.gateClosed = false; emit('bossbar', { m: null }); }
     emit('death', {});
   }
   function revive() {
-    H.dead = 0; H.st = 'idle'; H.hp = H.max; H.hurt = 0; H.inv = 1;
-    if (S.boss && !S.boss.dead) { cancelAttack(S.boss); S.gateClosed = false; S.mons = S.mons.filter(m => m !== S.boss && !(m.kind === 'wolf' && !m.zone)); emit('despawn', { id: S.boss.id }); S.boss = null; }
+    H.dead = 0; H.st = 'idle'; H.hp = H.max; H.hurt = H.stun = H.vx = H.vy = 0; H.inv = 1;
+    if (S.boss && !S.boss.dead) {
+      fenri.end(S.boss); S.gateClosed = false;
+      S.mons = S.mons.filter(m => m !== S.boss && !m.retired);
+      emit('despawn', { id: S.boss.id }); S.boss = null;
+    }
     const r = S.map.respawn; H.x = r[0]; H.y = r[1];
   }
 
-  // ---------------- boss: 늑대왕 펜리 (본편 bossAI 이식) ----------------
-  const play = (m, name) => { m.anim = name; m.animT0 = S.tGame; };
-  function startBoss(at) {
-    const a = at || S.map.arena, g = S.map.gate;
-    const p = safePoint({ point: { x: a.x, y: a.y - 20 }, bounds: S.map.bounds, step: 3, maxRadius: 80,
+  // ---------------- boss encounter adapter ----------------
+  function bossGroundReach(from, to) {
+    const [minX, minY, maxX, maxY] = S.map.bounds;
+    const dx = to.x - from.x, dy = to.y - from.y;
+    return Math.max(0, Math.min(1, wallEntry(from, to),
+      dx ? ((dx > 0 ? maxX : minX) - from.x) / dx : 1,
+      dy ? ((dy > 0 ? maxY : minY) - from.y) / dy : 1));
+  }
+  function startBoss(at = S.map.arena) {
+    if (!at || (S.boss && !S.boss.dead)) return null;
+    const g = S.map.gate;
+    const p = safePoint({ point: { x: at.x, y: at.y - 20 }, bounds: S.map.bounds, step: 3, maxRadius: 80,
       isFree: (x, y) => boxFree(x, y, ...BOSS_FOOT) && !(g && footOverlaps(x, y, ...BOSS_FOOT, g)) });
     if (!p) return null;
+    if (S.boss) fenri.end(S.boss);
     const m = mkMon('fenri', 12, p.x, p.y, { zone: null }); m.safe = p;
-    m.aggro = true; m.ai = { cd: { charge: 2.5, combo: 1, roar: 7, summon: 12 }, phase: 1 }; m.rageCd = 0; m.face = H.x < m.x ? -1 : 1;
+    m.aggro = true; m.face = H.x < m.x ? -1 : 1;
     S.mons.push(m); S.boss = m; S.gateClosed = true;
-    emit('bossbar', { m }); emit('banner', { title: '늑대왕 펜리', sub: '폐허의 문이 닫혔다' }); emit('bossSpawn', { id: m.id, x: m.x, y: m.y });
-    S.dark = .5; shakeAdd(6);
-    emit('dust', { x: m.x - 30, y: m.y, p: 4 }); emit('dust', { x: m.x + 30, y: m.y, p: 4 });   // 착지 먼지
-    roarAt(m, 60, 1.1);
+    fenri.start(m);
     return m;
   }
   function tele(o) { o.t = 0; S.teles.push(o); emit('tele', { tele: o }); return o; }
-  function roarAt(m, r, dur, then) {
-    m.busy = dur + .35; play(m, 'idle');
-    later(Math.max(0, dur - ROAR_HIT - 1 / 60), () => { if (!m.dead) play(m, 'roar'); }, m);
-    tele({ ...circle(m.x, m.y, r, 1.2), dur, owner: m, onEnd: area => {
-      if (m.dead) return;
-      addFx({ k: 'ring', x: area.x, y: area.y, t: 0, life: .5, r0: 8, r1: r + 10, col: ['#efe7d2', '#8a7a66', '#3a3028'] });
-      shakeAdd(6); emit('roar', { x: area.x, y: area.y });
-      if (insideAttack(area, H) && clearLine(area, H) && !H.dead && H.inv <= 0) {
-        S.lastBossHit = { kind: 'roar', anim: m.anim, at: S.tGame - m.animT0 };
-        if (!hurtHero(m.atk * .9, m)) { H.stun = .7; label(H.x, H.y, '기절', 'dispel', 84); }
-      }
-      then?.();
-    } });
-  }
-  function enterBossPhase(m) {
-    if (m.ai.phase !== 1 || m.hp >= m.max * .5) return false;
-    cancelAttack(m);
-    m.ai.phase = 2; m.invuln = 1.6; m.phaseLock = true; m.stun = 0; m.vx = m.vy = 0;
-    m.route = null; m.stuckT = 0;
-    emit('banner', { title: '펜리가 분노한다', sub: isArca() ? '광폭화 — 시간 왜곡으로 끌 수 있다' : isIron() ? '광폭화 — 정밀 방어로 끌 수 있다' : isHanma() ? '광폭화 — 사방멸격으로 끌 수 있다' : '광폭화 — 위압으로 끌 수 있다' });
-    roarAt(m, 80, 1.2, () => { summon(m, 3); enrage(m); m.phaseLock = false; });
-    return true;
-  }
-  function bossAI(m, dt) {
-    const A = m.ai, dx = H.x - m.x, dy = H.y - m.y, d = edgeDist(m, H.x, H.y);
-    if (H.dead) { if (m.anim !== 'idle') play(m, 'idle'); return; }
-    if (enterBossPhase(m)) return;
-    for (const k in A.cd) A.cd[k] -= dt * (m.rage ? 1.4 : 1);
-    if (m.rageCd > 0) { m.rageCd -= dt; if (m.rageCd <= 0 && A.phase === 2 && !m.rage) enrage(m); }
-    if (m.stun > 0) { m.stun -= dt; if (m.anim !== 'hurt') play(m, 'hurt'); return; }
-    if (m.busy > 0) { m.busy -= dt; if (m.charge) chargeStep(m, dt); return; }
-    if (Math.abs(dx) > 12) m.face = dx < 0 ? -1 : 1;
-    const spd = m.spd * (m.rage ? 1.35 : 1), see = clearLine(m, H);
-    if (A.cd.summon <= 0 && A.phase === 2 && S.mons.filter(x => !x.dead && !x.boss).length < 3) { A.cd.summon = 16; roarAt(m, 46, .8, () => summon(m, 3)); return; }
-    if (see && A.cd.roar <= 0 && d < 70) { A.cd.roar = 9; roarAt(m, 86, 1.0); return; }
-    if (see && A.cd.charge <= 0 && d > 40) {
-      const dash = dashPlan(m, Math.atan2(dy, dx), 300, .5, .8, 2 * (m.bd + 8), m.bw);
-      if (dash.length > 0) {
-        A.cd.charge = 6; m.busy = 1.45; play(m, 'idle');
-        m.face = dash.ux < 0 ? -1 : 1;
-        m.vx = m.vy = 0;
-        tele({ ...dash.area, dur: .8, owner: m, onEnd: () => {
-          if (m.dead || H.dead) return;
-          if (Math.hypot(m.x - dash.area.x, m.y - dash.area.y) > 2) return;
-          m.charge = dash; play(m, 'charge');
-        } });
-        return;
-      }
-    }
-    if (see && A.cd.combo <= 0 && d < 22) {
-      A.cd.combo = 3.4; m.busy = 1.4; play(m, 'idle');
-      for (let i = 0; i < 3; i++) later(i * .42, () => {
-        if (m.dead || H.dead || m.stun > 0) return;
-        if (Math.abs(H.x - m.x) > 8) m.face = H.x < m.x ? -1 : 1;
-        const face = m.face;
-        const cx = m.x + face * m.headX, cy = m.y + clamp(H.y - m.y, -10, 10);
-        later(.38 - BITE_HIT, () => { if (!m.dead && m.stun <= 0) play(m, 'bite'); }, m);
-        tele({ ...circle(cx, cy, 30, 1.2), dur: .38, owner: m, onEnd: area => {
-          if (m.dead || H.dead || m.stun > 0) return;
-          const visible = clearLine(m, H) && clearLine(m, area) && clearLine(area, H);
-          moveBody(m, face * 8, 0, ...monsterFoot(m));
-          emit('bite', { x: cx, y: cy });
-          if (visible && insideAttack(area, H)) {
-            S.lastBossHit = { kind: 'bite', anim: m.anim, at: S.tGame - m.animT0 };
-            hurtHero(m.atk * .7, m);
-          }
-        } });
-      }, m);
-      return;
-    }
-    if (!see || d > 10) {
-      const tx = see ? dx - m.face * (m.bw - 4) : dx;
-      const len = Math.hypot(tx, dy) || 1;
-      chase(m, tx, dy, len, spd, dt);
-      if (m.anim !== 'run') play(m, 'run');
-    } else {
-      m.route = null; m.stuckT = 0;
-      if (m.anim !== 'idle') play(m, 'idle');
-    }
-  }
-  function chargeStep(m, dt) {
-    const c = m.charge;
-    c.dust = (c.dust || 0) + dt;
-    if (c.dust >= .05) { c.dust %= .05; emit('dust', { x: m.x - m.face * 30, y: m.y, p: 1 }); }
-    if (stepDash(m, c, dt, () => {
-      S.lastBossHit = { kind: 'charge', anim: m.anim, at: S.tGame - m.animT0 };
-      if (!hurtHero(m.atk * 1.4, m)) H.vx += c.ux * 200;
-    })) {
-      m.charge = null; m.busy = .3; play(m, 'idle'); if (V2()) shakeAdd(4);
-    }
-  }
-  function enrage(m) {
-    if (m.dead) return; m.rage = true; m.atk *= 1.3;
-    play(m, 'enrage'); m.busy = Math.max(m.busy || 0, .5); m.enrageT = S.tGame;
-    label(m.x, m.y, '광폭화', 'dispel', 130); S.dark = Math.max(S.dark, .3); emit('enrage', { id: m.id });
-  }
-  function dispelBoss(m) { m.rage = false; m.atk /= 1.3; m.rageCd = 15; m.stun = 2; play(m, 'hurt'); emit('dispel', { id: m.id }); }
-  function summon(m, n) {
-    for (let i = 0; i < n; i++) { const a = i / n * 6.28 + rnd(0, 1); const x = m.x + Math.cos(a) * 80, y = m.y + Math.sin(a) * 40; if (boxFree(x, y, 6, 4) && clearLine(m, { x, y })) { const w = mkMon('wolf', 9, x, y, { zone: null }); w.safe = { x, y }; w.aggro = true; S.mons.push(w); emit('dust', { x, y, p: 3 }); } }
-  }
 
   // ---------------- NPC (순찰·배회·작업) ----------------
   // 행동은 데이터(n.ai)로 지정한다. 렌더러는 n.st / n.act / n.actT 만 읽어 모션을 고른다.
@@ -1097,6 +1027,6 @@ export function createSim(opts = {}) {
     /** 영웅 발자국 기준 읽기 전용 이동 가능 판정 (길 안내용) */ canWalk: (x, y) => boxFree(x, y, 5, 4, H), heroWalkCache: () => monFree(5, 4),
     setHanmaBuild(id) { if (id === '' || HANMA_BUILDS.includes(id)) { hanmaBuild = id; syncBuild(); } },
     clearExit() { S.exitReq = null; },
-    dev: { tg: () => { H.tg = 100; }, boss: () => { if (!S.boss && S.map.arena) { S.bossDone = false; startBoss(); } }, god: v => { S.godMode = v; }, hurtBoss: f => { if (S.boss) S.boss.hp = Math.max(1, S.boss.max * f); } },
+    dev: { tg: () => { H.tg = 100; }, boss: () => { if (!S.boss || S.boss.dead) { S.bossDone = false; startBoss(); } }, god: v => { S.godMode = v; }, hurtBoss: f => { if (S.boss) S.boss.hp = Math.max(1, S.boss.max * f); } },
   };
 }
