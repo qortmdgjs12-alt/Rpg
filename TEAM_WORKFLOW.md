@@ -25,6 +25,7 @@
 | 3D 에셋·텍스처·제작 도구 | `assets/hd2d/**`의 GLB·텍스처, `hd2d/tools/blender/`, `hd2d/tools/make_*_textures.py`, 에셋 폴더의 README·CREDITS | Claude Code |
 | 환경·렌더링 | `hd2d/js/view.js`, `engine.js`, `shaders.js`, `occlusion.js`, `dynamic-camera.js`, `maps.js`(카메라·맵 기하), `moonshade-forest/*`(배치·런타임), `world.js`의 조명·배경·안개·배치 | Antigravity |
 | 게임 시스템 | `sim.js`, `progression.js`, 직업 모듈(`berserker.js` 등), 저장, `content.js`(몬스터·퀘스트·NPC 서비스), `ui.js` 계열, `js/shared/*` | Codex |
+| 에셋 검증 도구 | `hd2d/tools/glb_audit.py`, `hd2d/tools/baselines/` | Claude Code |
 | 환경 로드·마을 배치 데이터 | `hd2d/js/environment.js`, `village-layout.js`, `village-landscape.js` | Antigravity (이동 경로·충돌 변경은 사용자 승인) |
 | 공통 파일 | `hd2d/version.json`, `hd2d/index.html`의 버전 참조, `DEVELOPMENT_LOG.md`(통합 항목) | **Codex만** 수정 |
 | 에셋·배치·충돌 계약 | `ASSET_CONTRACT_village-slice.md` | Claude Code 작성 → 사용자 승인 → 변경은 §9 절차 |
@@ -45,6 +46,14 @@
 - **Antigravity → Codex**: 좌표계·충돌·이동 경로에 영향이 있으면 알린다.
 - **Codex → 모두**: 통합 결과와 테스트 결과를 `DEVELOPMENT_LOG.md`에 남긴다.
 
+### 3.1 기준 커밋 (모든 AI가 같은 출발점에서 시작)
+
+1. 착수 조건(§6-0)이 충족되면 사용자가 승인한 문서 브랜치(`docs/art-direction-draft`)를 Codex가 통합 PR로 올리고 **사용자 승인으로 main에 병합**한다. 이때의 main 커밋 해시를 **기준 커밋(BASE)** 으로 `DEVELOPMENT_LOG.md`에 한 줄로 기록하고 사용자에게 알린다.
+2. 모든 AI는 BASE에서 자기 영역 브랜치를 만든다(`git switch -c feature/<영역>-<설명> <BASE>`). 작업 시작 전에 `git rev-parse HEAD`로 BASE를 확인하고, 보고서와 브랜치 설명에 **BASE 해시를 적는다.**
+3. BASE 이후 main이 바뀌면 Codex가 새 BASE를 공지한다. 각 AI는 **병합(merge)** 으로 따라가며 히스토리를 다시 쓰거나 강제 푸시하지 않는다. 공지가 없으면 BASE에서 계속한다.
+4. BASE가 다른 브랜치는 통합하지 않는다. Codex는 통합 전에 각 브랜치의 BASE를 확인한다.
+5. 캡처·수치 비교는 같은 BASE의 기준선(`hd2d/screenshots/baseline-v484/`, `hd2d/tools/baselines/`)과 한다. BASE가 갱신되면 기준선도 새로 만든다.
+
 ## 4. 영역을 넘는 요청 절차
 
 1. 요청하는 AI가 PR 설명 또는 `DEVELOPMENT_LOG.md`에 "요청: 무엇을, 왜, 어느 파일, 기대 결과"를 쓴다.
@@ -59,7 +68,7 @@
 
 ## 6. 진행 순서 (마을 광장 슬라이스)
 
-0. **착수 조건**: 사용자가 `ASSET_CONTRACT_village-slice.md`를 승인한다. 승인 전에는 Claude Code와 Antigravity가 병렬 작업을 시작하지 않는다.
+0. **착수 조건(두 가지 모두)**: ① 사용자가 `ASSET_CONTRACT_village-slice.md`를 승인한다. ② Gemini가 `ART_DIRECTION.md`의 아트 규격을 확정하고 사용자가 승인한다. 둘 다 끝나기 전에는 **게임 코드와 에셋 제작을 시작하지 않는다**(문서·읽기·준비만).
 1. **방향**: GPT(기획) → Gemini + Nano Banana(이미지·팔레트·구도) → 사용자 승인
 2. **최초 제작**: Claude Code(에셋) ∥ Antigravity(조명·카메라·배치) — 서로 다른 파일
 3. **통합·검증**: Codex가 통합, Claude Code가 같은 구도 인게임 캡처와 수치 비교
@@ -72,12 +81,13 @@
 
 - **PC 우선**(FHD, 60 FPS 목표 — 기준 하드웨어는 사용자가 정한다). 모바일 최적화는 보류하되 **모바일에서 깨지지 않는지(로드, 조작, 오류 없음)는 스모크 확인**한다.
 - 품질 단계(low/mid/high)는 유지한다. 새 에셋은 low/mid에서 줄일 수 있어야 한다(LOD, 밀도, 후처리 끔).
-- 에셋 예산은 `ART_DIRECTION.md` §6의 PC 우선 시험 기준을 따르고, 실측 후 확정한다.
+- 에셋 예산과 기준 하드웨어, 60 FPS 목표는 `ART_DIRECTION.md` §6의 **시험 기준**이다. 실제 측정 전까지 확정값으로 간주하지 않는다.
 
 ## 8. 검증 원칙
 
 - 렌더링 변경은 **같은 구도의 전후 인게임 캡처**로 비교한다. 콘셉트 이미지와 직접 비교하지 않는다.
-- 비교 수치(평균 밝기, 채도, 하위 5% 밝기, 삼각형, 드로콜)를 함께 남긴다. 측정 환경(소프트웨어 렌더링 여부 포함)을 적는다.
+- 비교 수치(평균 밝기, 채도, 하위 5% 밝기, 삼각형, 드로콜)를 함께 남긴다. 측정 환경(소프트웨어 렌더링 여부 포함)을 적는다. **밝기·채도 수치는 참고 지표이며 길과 캐릭터의 가독성이 우선**이다. 수치가 목표 방향이어도 길이나 캐릭터가 읽히지 않으면 불합격이다.
+- 에셋 규격(크기·원점·삼각형·재질 수)은 `python3 hd2d/tools/glb_audit.py <폴더> --compare hd2d/tools/baselines/village-glb-v484.json`로 교체 전후에 측정한다(Claude Code 소유 도구).
 - **실제 GPU에서 측정하지 않은 성능은 "검증 완료"로 표시하지 않는다.** 소프트웨어 렌더링(SwiftShader)의 FPS와 시간은 성능 증거가 아니다. 보고서에는 `검증 완료(실측)` / `미검증(소프트웨어 렌더링만)`으로 구분해 적는다. 실제 PC 측정은 사용자 또는 Antigravity가 한다.
 - 기존 저장 키와 마이그레이션, 직업·보스·퀘스트 동작은 보존한다(`CLAUDE.md`, `AGENTS.md`).
 
