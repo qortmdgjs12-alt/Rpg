@@ -1,0 +1,83 @@
+{
+  "comparisonCommit": "d83c86c",
+  "renderer": "Chromium SwiftShader",
+  "captures": [
+    {
+      "file": "pc-mid-village-plaza.webp",
+      "format": "pc",
+      "quality": "mid",
+      "point": "plaza",
+      "requestedPitch": "33",
+      "zoom": 1.7,
+      "calls": 556,
+      "tris": 380274,
+      "pitch": 33,
+      "width": 1366,
+      "height": 768,
+      "meanL": 0.319,
+      "p5": 0.118,
+      "p95": 0.561,
+      "sat": 0.341
+    },
+    {
+      "file": "pc-mid-village-forge-lane.webp",
+      "format": "pc",
+      "quality": "mid",
+      "point": "forge",
+      "requestedPitch": "33",
+      "zoom": 1.7,
+      "calls": 440,
+      "tris": 351436,
+      "pitch": 33,
+      "width": 1366,
+      "height": 768,
+      "meanL": 0.293,
+      "p5": 0.116,
+      "p95": 0.524,
+      "sat": 0.369
+    },
+    {
+      "file": "pc-mid-village-market.webp",
+      "format": "pc",
+      "quality": "mid",
+      "point": "market",
+      "requestedPitch": "33",
+      "zoom": 1.7,
+      "calls": 461,
+      "tris": 358884,
+      "pitch": 33,
+      "width": 1366,
+      "height": 768,
+      "meanL": 0.311,
+      "p5": 0.123,
+      "p95": 0.526,
+      "sat": 0.349
+    },
+    {
+      "file": "pc-mid-village-upper-homes.webp",
+      "format": "pc",
+      "quality": "mid",
+      "point": "upper",
+      "requestedPitch": "33",
+      "zoom": 1.7,
+      "calls": 271,
+      "tris": 263794,
+      "pitch": 33,
+      "width": 1366,
+      "height": 768,
+      "meanL": 0.267,
+      "p5": 0.092,
+      "p95": 0.543,
+      "sat": 0.367
+    }
+  ],
+  "extraView": {
+    "file": "pc-mid-guild.webp",
+    "position": [
+      0,
+      -8
+    ],
+    "pitch": 33,
+    "zoom": 1.7
+  }
+}

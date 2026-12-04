@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { placeModel, villageModelId } from './environment.js';
+import { environmentTexture, placeModel, villageModelId } from './environment.js';
+import { softFoliage } from './forest-ground.js';
 import { U } from './shaders.js';
 import { toL } from './maps.js';
 import { VILLAGE_BRIDGES, VILLAGE_STREAM, VILLAGE_ROUTES,
@@ -47,14 +48,224 @@ function surface(parent, geometry, material, x = 0, y = 0, z = 0, shadow = true)
   return mesh;
 }
 
+function pathDistance(x, z, points) {
+  let best = Infinity;
+  for (let i = 1; i < points.length; i++) {
+    const [a, b] = points[i - 1], [c, d] = points[i], dx = c - a, dz = d - b;
+    const t = clamp(((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz), 0, 1);
+    best = Math.min(best, Math.hypot(x - a - dx * t, z - b - dz * t));
+  }
+  return best;
+}
+
+/** 길·광장·개울·옹벽 기준 지면 스플랫 가중치 계산 (r=흙/자갈 전환대, g=이끼, b=개울 습토, a=돌길 인접 자갈) */
+function computeSplat(x, z) {
+  let shoulder = 0, pebble = 0;
+  const plazaDist = Math.hypot(x, z - 1);
+  if (plazaDist < 5.65) {
+    const s = 1 - bell(4.45, 5.55, plazaDist);
+    shoulder = Math.max(shoulder, s * .92);
+    pebble = Math.max(pebble, (1 - bell(4.35, 5.05, plazaDist)) * .72);
+  }
+  for (const r of VILLAGE_ROUTES) {
+    const d = pathDistance(x, z, r.points);
+    const half = r.width * .5;
+    if (d < half + .85) {
+      const s = 1 - bell(half - .12, half + .62, d);
+      shoulder = Math.max(shoulder, s * (r.surface === 'dirt' ? .95 : .88));
+      if (r.surface !== 'dirt') {
+        pebble = Math.max(pebble, (1 - bell(half - .10, half + .34, d)) * .62);
+      }
+    }
+  }
+  // 옹벽·건물 주변 습기 이끼 + 자연 노이즈 분포
+  let moss = bell(.42, .84, noise(x * .46 + 17, z * .46 - 9)) * .75;
+  if (Math.abs(z + 9.5) < 1.35 && Math.abs(x) > 2.2) moss = Math.max(moss, (1 - Math.abs(z + 9.5) / 1.35) * .85);
+  if (Math.abs(z + 17.35) < 1.35) moss = Math.max(moss, (1 - Math.abs(z + 17.35) / 1.35) * .80);
+  // 개울 둑·바닥 습토
+  let silt = 0;
+  if (z >= VILLAGE_STREAM.north - 1.5 && z <= VILLAGE_STREAM.south) {
+    const channel = streamSection(z);
+    const dist = Math.abs(x - channel.x) / channel.width;
+    silt = 1 - bell(.82, 1.72, dist);
+    moss = Math.max(moss, (1 - bell(1.05, 2.25, dist)) * .85);
+  }
+  return [clamp(shoulder, 0, 1), clamp(moss, 0, 1), clamp(silt, 0, 1), clamp(pebble, 0, 1)];
+}
+
+/** 달빛 마을 다층 스플랫 지면 재질 (돌길/자갈·흙·이끼·야간 잔디, 32 texel/m = 4 m 타일) */
+function villageGroundMaterial() {
+  const grass = environmentTexture('village_grass_diff');
+  const grassNor = environmentTexture('village_grass_nor');
+  const moss = environmentTexture('village_moss_diff');
+  const dirt = environmentTexture('village_dirt_diff');
+  const cobble = environmentTexture('village_cobble_diff');
+  if (!grass || !moss || !dirt || !cobble) {
+    return new THREE.MeshStandardMaterial({ map: grainTexture('grass'), vertexColors: true, roughness: .96 });
+  }
+  const m = new THREE.MeshStandardMaterial({
+    map: grass,
+    normalMap: grassNor || null,
+    normalScale: new THREE.Vector2(.65, .65),
+    roughness: .95,
+    metalness: 0,
+    vertexColors: true,
+  });
+  m.name = 'village_ground_splat';
+  m.uniforms = {
+    t_moss: { value: moss },
+    t_dirt: { value: dirt },
+    t_cobble: { value: cobble },
+  };
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, m.uniforms);
+    sh.vertexShader = 'attribute vec4 _splat;\nvarying vec4 vSplat;\nvarying vec2 vGuv;\n' +
+      sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSplat = _splat; vGuv = uv;');
+    sh.fragmentShader = `
+      uniform sampler2D t_moss, t_dirt, t_cobble;
+      varying vec4 vSplat; varying vec2 vGuv;
+      float vh21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+        return mix(mix(vh21(i), vh21(i + vec2(1, 0)), f.x), mix(vh21(i + vec2(0, 1)), vh21(i + vec2(1, 1)), f.x), f.y); }
+    ` + sh.fragmentShader.replace('#include <map_fragment>', `
+      float macro = vvn(vGuv * .42 + vec2(7.3, 2.9));
+      float micro = vvn(vGuv * 2.1 + vec2(3.1, 1.7));
+      vec2 rotUv = mat2(.8, .6, -.6, .8) * vGuv * .67 + vec2(.29, .17);
+      vec3 col = mix(texture2D(map, vGuv).rgb, texture2D(map, rotUv).rgb, smoothstep(.35, .72, macro) * .42);
+      // 잔디 + 이끼 패치
+      float mossW = clamp(vSplat.g * .78 + smoothstep(.48, .82, macro) * .32, 0.0, 0.90);
+      if (mossW > 0.02) {
+        col = mix(col, texture2D(t_moss, vGuv * 1.05).rgb, mossW);
+      }
+      // 흙·자갈 전환대(길·광장 경계 0.3~0.5m) + 자연스러운 흙 비침
+      float dirtW = clamp(vSplat.r * (.78 + .32 * micro) + smoothstep(.76, .93, vvn(vGuv * .72 + vec2(11.0, 5.0))) * .22, 0.0, 0.95);
+      if (dirtW > 0.02) {
+        col = mix(col, texture2D(t_dirt, vGuv).rgb, dirtW);
+      }
+      // 보행로 인접 미세 자갈·돌 전환
+      float pebW = clamp(vSplat.a * smoothstep(.34, .72, micro) * .58, 0.0, 0.55);
+      if (pebW > 0.02) {
+        col = mix(col, texture2D(t_cobble, vGuv).rgb * .92, pebW);
+      }
+      // 개울 둑·바닥 습토/암석
+      if (vSplat.b > 0.02) {
+        vec3 siltCol = texture2D(t_dirt, vGuv * .9).rgb * .56;
+        col = mix(col, siltCol, vSplat.b * .86);
+      }
+      diffuseColor.rgb *= col;
+    `);
+  };
+  m.customProgramCacheKey = () => 'village-ground-splat-v2';
+  return m;
+}
+
+/** 마을 보행로·광장 전용 재질(32 texel/m + 대장간 화로 앞·분수 둘레 젖은 돌 거칠기 변조, 불투명 배칭 + 디더 경계 블렌딩) */
+export function villageRoadMaterials(M) {
+  const cobD = environmentTexture('village_cobble_diff');
+  const cobN = environmentTexture('village_cobble_nor');
+  const flgD = environmentTexture('village_flag_diff');
+  const flgN = environmentTexture('village_flag_nor');
+  const drtD = environmentTexture('village_dirt_diff');
+  const drtN = environmentTexture('village_dirt_nor');
+
+  const patchRoad = (mat, { wetSpots = false, edgeFade = true } = {}) => {
+    const prevCompile = mat.onBeforeCompile;
+    mat.onBeforeCompile = (sh, renderer) => {
+      prevCompile?.call(mat, sh, renderer);
+      if (edgeFade || wetSpots) {
+        sh.vertexShader = 'varying vec3 vRoadWorld;\n' +
+          sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vRoadWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        sh.fragmentShader = 'varying vec3 vRoadWorld;\n' + sh.fragmentShader;
+      }
+      if (edgeFade) {
+        sh.vertexShader = 'attribute float _edge;\nvarying float vRoadEdge;\n' +
+          sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRoadEdge = _edge;');
+        sh.fragmentShader = 'varying float vRoadEdge;\n' +
+          sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+            if (vRoadEdge < 0.995) {
+              float wBreak = sin(vRoadWorld.x * 3.7 + vRoadWorld.z * 2.9) * .12 + sin(vRoadWorld.x * 8.3 - vRoadWorld.z * 7.1) * .08;
+              float rd = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+              if (rd > clamp(smoothstep(0.05, 0.92, vRoadEdge + wBreak), 0.0, 1.0)) discard;
+            }
+          `);
+      }
+      if (wetSpots) {
+        sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+            // ART_DIRECTION §3.3: 대장간 화로 앞·분수 둘레 젖은 돌만 Roughness 0.28~0.45로 낮춰 반사광만 표현
+            float dForge = length(vRoadWorld.xz - vec2(-9.5, -2.1));
+            float wetForge = 1.0 - smoothstep(1.2, 4.4, dForge);
+            float dFount = abs(length(vRoadWorld.xz - vec2(0.0, 1.0)) - 2.95);
+            float wetFount = (1.0 - smoothstep(0.35, 1.35, dFount)) * 0.65;
+            float wet = clamp(max(wetForge, wetFount), 0.0, 1.0);
+            roughnessFactor = mix(roughnessFactor, 0.32, wet);
+          `);
+      }
+    };
+    mat.customProgramCacheKey = () => `village-road-v3-${wetSpots ? 'wet' : 'dry'}-${edgeFade ? 'dither' : 'solid'}`;
+    return mat;
+  };
+
+  const cobble = cobD ? patchRoad(new THREE.MeshStandardMaterial({
+    map: cobD,
+    normalMap: cobN || null,
+    normalScale: new THREE.Vector2(.82, .82),
+    roughness: .84,
+    metalness: .04,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+  }), { wetSpots: true, edgeFade: true }) : M.cobble;
+
+  const cobblePlaza = cobD ? patchRoad(new THREE.MeshStandardMaterial({
+    map: cobD,
+    normalMap: cobN || null,
+    normalScale: new THREE.Vector2(.82, .82),
+    roughness: .84,
+    metalness: .04,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+  }), { wetSpots: true, edgeFade: false }) : M.cobble;
+
+  const flag = flgD ? patchRoad(new THREE.MeshStandardMaterial({
+    map: flgD,
+    normalMap: flgN || null,
+    normalScale: new THREE.Vector2(.76, .76),
+    roughness: .86,
+    metalness: .03,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+  }), { wetSpots: false, edgeFade: true }) : M.flag;
+
+  const dirt = drtD ? patchRoad(new THREE.MeshStandardMaterial({
+    map: drtD,
+    normalMap: drtN || null,
+    normalScale: new THREE.Vector2(.68, .68),
+    roughness: .95,
+    metalness: 0,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+  }), { wetSpots: false, edgeFade: true }) : new THREE.MeshStandardMaterial({ map: grainTexture('soil'), color: 0x736253, roughness: .96 });
+
+  const curb = flgD ? new THREE.MeshStandardMaterial({
+    map: flgD,
+    normalMap: flgN || null,
+    normalScale: new THREE.Vector2(.72, .72),
+    color: 0xb8bec8,   // 기단·링은 보행로보다 약 12% 어둡게 (ART_DIRECTION §3.3)
+    roughness: .88,
+    metalness: .04,
+  }) : M.stoneDark;
+
+  return { cobble, cobblePlaza, flag, dirt, curb };
+}
+
 function gridGeometry(xs, zs, vertex) {
-  const pos = [], colors = [], uv = [], indices = [];
+  const pos = [], colors = [], splats = [], uv = [], indices = [];
   for (let zi = 0; zi < zs.length; zi++) for (let xi = 0; xi < xs.length; xi++) {
     const x = xs[xi], z = zs[zi];
-    const [vx, y, vz, color, u, v] = vertex(x, z);
+    const [vx, y, vz, color, u, v, splat] = vertex(x, z);
     pos.push(vx, y, vz);
-    uv.push(u ?? vx / 3.25, v ?? vz / 3.25);
+    uv.push(u ?? vx / 4.0, v ?? vz / 4.0);
     if (color) colors.push(color.r, color.g, color.b);
+    if (splat) splats.push(splat[0], splat[1], splat[2], splat[3]);
     if (xi + 1 === xs.length || zi + 1 === zs.length) continue;
     const a = zi * xs.length + xi, b = a + xs.length;
     indices.push(a, b, a + 1, a + 1, b, b + 1);
@@ -64,27 +275,24 @@ function gridGeometry(xs, zs, vertex) {
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   if (colors.length) geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  if (splats.length) geometry.setAttribute('_splat', new THREE.Float32BufferAttribute(splats, 4));
   geometry.computeVertexNormals();
   return geometry;
 }
 const range = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => THREE.MathUtils.lerp(a, b, i / n));
 
 function terrain(W, grass) {
-  const xs = [...range(-44, -22, 14).slice(0, -1), ...range(-22, -16.65, 26).slice(0, -1), ...range(-16.65, 38, 47)];
-  const zs = [...range(-42, -10.5, 19).slice(0, -1), ...range(-10.5, 14.5, 58).slice(0, -1), ...range(14.5, 35, 23)];
-  const dark = new THREE.Color(0x49714c), sun = new THREE.Color(0x8eaa60), sand = new THREE.Color(0x9e864e);
-  const silt = new THREE.Color(0x60786c), rock = new THREE.Color(0x3e6760), color = new THREE.Color();
+  const xs = [...range(-44, -22, 14).slice(0, -1), ...range(-22, -16.65, 24).slice(0, -1), ...range(-16.65, 38, 54)];
+  const zs = [...range(-42, -10.5, 18).slice(0, -1), ...range(-10.5, 14.5, 56).slice(0, -1), ...range(14.5, 35, 20)];
+  const color = new THREE.Color();
   const geo = gridGeometry(xs, zs, (x, z) => {
-    const n = noise(x, z);
-    color.copy(dark).lerp(sun, bell(.15, .85, n));
-    color.lerp(sand, .35 * bell(.54, .92, noise(x * .51 + 38, z * .51)));
-    const channel = streamSection(z);
-    if (z >= VILLAGE_STREAM.north && z <= VILLAGE_STREAM.south) {
-      const dist = Math.abs(x - channel.x) / channel.width;
-      const edge = 1 - bell(.95, 1.64, dist);
-      color.lerp(silt, edge * .84).lerp(rock, 1 - bell(.47, .84, dist));
-    }
-    return [x, streamBedHeight(x, z), z, color];
+    const n = noise(x * .7, z * .7);
+    // 텍스처 알베도가 ART_DIRECTION §3.3 기준을 따르므로 버텍스 색은 완만한 거시 명암(0.86~1.08)만 부여
+    const shade = .86 + .20 * bell(.15, .85, n);
+    color.setRGB(shade * .96, shade, shade * 1.02);
+    const splat = computeSplat(x, z);
+    if (splat[2] > .2) color.multiplyScalar(1 - splat[2] * .22);
+    return [x, streamBedHeight(x, z), z, color, x / 4.0, z / 4.0, splat];
   });
   const ground = surface(W.scene, geo, grass, 0, 0, 0, false);
   ground.name = 'Village meadow and cut stream bed';
@@ -96,10 +304,15 @@ function stream(W) {
     const section = streamSection(z);
     return [section.x + side * section.width * 1.05, water, z, null, (side + 1) / 2, z];
   });
+  // ART_DIRECTION §3.3 수면: 형광 시안 금지 → 짙은 청남(#162A38) + 절제된 미세 달빛 스파클(#7FA8BA)
   const material = new THREE.ShaderMaterial({
     name: 'Village stream',
-    uniforms: { time: U.time, deep: { value: new THREE.Color(0x1f535c) }, shallows: { value: new THREE.Color(0x4b938c) },
-      glint: { value: new THREE.Color(0x9acde0) } },
+    uniforms: {
+      time: U.time,
+      deep: { value: new THREE.Color(0x0d1d2b) },
+      shallows: { value: new THREE.Color(0x162a38) },
+      glint: { value: new THREE.Color(0x7fa8ba) },
+    },
     vertexShader: `
       varying vec2 vStream;
       #include <fog_pars_vertex>
@@ -115,15 +328,25 @@ function stream(W) {
       uniform vec3 deep, shallows, glint;
       varying vec2 vStream;
       #include <fog_pars_fragment>
+      float shHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float shNoise(vec2 p){
+        vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(shHash(i), shHash(i + vec2(1.0, 0.0)), f.x), mix(shHash(i + vec2(0.0, 1.0)), shHash(i + vec2(1.0, 1.0)), f.x), f.y);
+      }
       void main() {
-        float t = vStream.y - time * .47;
+        float t = vStream.y - time * .38;
         float side = abs(vStream.x - .5) * 2.0;
-        float waves = sin(t * 16.0 + sin(vStream.x * 19.0 + t * 1.4) * 1.28);
-        float shimmer = smoothstep(.80, 1.0, waves)
-          * smoothstep(.15, .72, sin(t * 2.6 + vStream.x * 31.0)) * .24;
-        float foam = smoothstep(.83, .96, side) * smoothstep(.25, .85, sin(t * 7.0 + vStream.x * 16.0));
-        vec3 color = mix(deep, shallows, side * side + .07 * waves);
-        gl_FragColor = vec4(mix(color, glint, shimmer + .38 * foam), 1.0);
+        float flow = shNoise(vec2(vStream.x * 6.0, t * 2.2));
+        float fineA = shNoise(vec2(vStream.x * 18.0, t * 6.5));
+        float fineB = shNoise(vec2(vStream.x * 26.0 + 4.3, t * 9.2 - time * .45));
+        float wave = sin(t * 11.0 + sin(vStream.x * 12.0 + t * .9) * .9) * .5 + .5;
+        vec3 base = mix(deep, shallows, clamp(side * side * .68 + flow * .22 + wave * .06, 0.0, 1.0));
+        // 미세하고 얇은 달빛 반사 스파클 (큰 흰 얼룩 방지)
+        float sparkle = smoothstep(.62, .94, fineA * fineB * 1.48) * (1.0 - side * .45) * .48;
+        float streak = smoothstep(.90, 1.0, sin(t * 16.0 + vStream.x * 28.0) * .5 + .5) * smoothstep(.58, .92, fineB) * .22;
+        float bankRipple = smoothstep(.85, .98, side) * smoothstep(.42, .90, flow) * .15;
+        vec3 col = base + glint * (sparkle + streak + bankRipple);
+        gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
@@ -166,7 +389,7 @@ function bridges(W, M) {
       const x = left + (i + .5) * step, y = bridgeHeight(bridge, x);
       const slope = Math.atan2(bridgeHeight(bridge, x + .07) - bridgeHeight(bridge, x - .07), .14);
       planks.push({ x, y: y - .065, z, sx: step - .013, sy: .13, sz: halfWidth * 2 + .18, rz: slope,
-        color: new THREE.Color().setScalar(.76 + .24 * noise(x * 2, z)) });
+        color: new THREE.Color().setScalar(.72 + .22 * noise(x * 2, z)) });
     }
     for (const side of [-1, 1]) {
       const edge = z + side * halfWidth;
@@ -198,9 +421,9 @@ function brickWall(W, M, from, to, y, h, z, depth) {
       const w = Math.min(to - x, (j % 2 && x === from) ? .44 : .60 + rand() * .37);
       const center = x + w / 2, cy = y + course * (j + .5);
       bricks.push({ x: center, y: cy, z: z + (rand() - .5) * .13, sx: Math.max(.03, w - .027), sy: course - .028, sz: depth,
-        color: new THREE.Color().setHSL(.12 + rand() * .11, .12 + rand() * .16, .54 + rand() * .27) });
+        color: new THREE.Color().setHSL(.58 + rand() * .05, .08 + rand() * .08, .44 + rand() * .18) });
       if (rand() < .23) moss.push({ x: center, y: cy - .044, z: z + depth / 2 + .042, sx: w * .44, sy: course * .26, sz: .092,
-        ry: rand(), color: new THREE.Color(rand() > .65 ? 0x718656 : 0x405d3d) });
+        ry: rand(), color: new THREE.Color(rand() > .65 ? 0x3a543c : 0x283e2d) });
       x += w;
     }
   }
@@ -212,10 +435,14 @@ function terraces(W, M, grass) {
   const { left, right, front, back, height } = UPPER_TERRACE;
   const { x, south, width } = UPPER_STEPS;
   const min = x - width / 2, max = x + width / 2;
-  const plane = (a, b, near, far, y) => surface(W.scene, gridGeometry([a, b], [far, near],
-    (x, z) => [x, y, z, new THREE.Color(0x789364)]), grass, 0, 0, 0, false);
-  plane(left, right, front, back, height);
-  plane(-18.5, 18.5, -9.50, front, 1.201);
+  const color = new THREE.Color();
+  const splatPlane = (a, b, near, far, y, nx, nz) => surface(W.scene, gridGeometry(range(a, b, nx), range(far, near, nz), (px, pz) => {
+    const shade = .88 + .16 * bell(.15, .85, noise(px * .7, pz * .7));
+    color.setRGB(shade * .96, shade, shade * 1.02);
+    return [px, y, pz, color, px / 4.0, pz / 4.0, computeSplat(px, pz)];
+  }), grass, 0, 0, 0, false);
+  splatPlane(left, right, front, back, height, 28, 12);
+  splatPlane(-18.5, 18.5, -9.50, front, 1.201, 28, 10);
   brickWall(W, M, left, min, 1.15, height - 1.15, front - .20, .53);
   brickWall(W, M, max, right, 1.15, height - 1.15, front - .20, .53);
   brickWall(W, M, -18.35, -2.24, .02, 1.19, -9.49, .48);
@@ -233,44 +460,88 @@ function terraces(W, M, grass) {
   soil.name = 'Upper terrace rear cut';
 }
 
-function clusterGeometry(centres, colors, seed) {
+/** 알파 카드 잎 클러스터 지오메트리(구면 바깥쪽 부드러운 노멀 + 버텍스 음영) */
+function cardClusterGeometry(centres, cardsPerLobe, sizeRange, tints, seed) {
   const rand = random(seed);
-  const pieces = centres.map(([x, y, z, sx, sy, sz], index) => {
-    const g = new THREE.IcosahedronGeometry(1, index % 3 === 0 ? 2 : 1);
-    const p = g.attributes.position, uv = g.attributes.uv, rgb = [];
-    const base = new THREE.Color(colors[index % colors.length]);
-    for (let i = 0; i < p.count; i++) {
-      const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i);
-      const ripple = 1 + .09 * Math.sin(vx * 18 + vy * 15 + vz * 22) + .06 * Math.cos(vx * 32 - vy * 17 + vz * 13);
-      p.setXYZ(i, vx * ripple, vy * ripple, vz * ripple);
-      uv.setXY(i, uv.getX(i) * 2.25, uv.getY(i) * 1.6);
-      const shade = .76 + .23 * (vy * .5 + .5) + .13 * noise(vx * 1.8 + index, vz * 2.1 - index);
-      const color = base.clone().multiplyScalar(shade);
-      rgb.push(color.r, color.g, color.b);
+  const pos = [], nor = [], uv = [], rgb = [], idx = [];
+  let cxSum = 0, cySum = 0, czSum = 0;
+  for (const [x, y, z] of centres) { cxSum += x; cySum += y; czSum += z; }
+  const centerX = cxSum / Math.max(1, centres.length);
+  const centerY = cySum / Math.max(1, centres.length);
+  const centerZ = czSum / Math.max(1, centres.length);
+  const nVec = new THREE.Vector3(), col = new THREE.Color(), tmp = new THREE.Vector3();
+  const euler = new THREE.Euler(), quat = new THREE.Quaternion();
+
+  centres.forEach(([lx, ly, lz, sx, sy, sz], lIdx) => {
+    const baseCol = new THREE.Color(tints[lIdx % tints.length]);
+    for (let k = 0; k < cardsPerLobe; k++) {
+      const u = (k + .5) / cardsPerLobe;
+      const theta = Math.acos(1 - 2 * u) + (rand() - .5) * .35;
+      const phi = k * 2.3999632 + (rand() - .5) * .45;
+      const rad = .45 + rand() * .50;
+      const dx = Math.sin(theta) * Math.cos(phi), dy = Math.cos(theta), dz = Math.sin(theta) * Math.sin(phi);
+      const px = lx + dx * sx * rad, py = ly + dy * sy * rad, pz = lz + dz * sz * rad;
+      const s = THREE.MathUtils.lerp(sizeRange[0], sizeRange[1], rand());
+      const hw = s * (.46 + rand() * .12), hh = s * (.44 + rand() * .12);
+      euler.set((rand() - .5) * 1.1, Math.atan2(dx, dz) + (rand() - .5) * 1.3, (rand() - .5) * .8, 'YXZ');
+      quat.setFromEuler(euler);
+      const flip = rand() < .5 ? 1 : 0;
+      const base = pos.length / 3;
+      const corners = [
+        [-hw, -hh, 0, 1 - flip, 0],
+        [hw, -hh, 0, flip, 0],
+        [hw, hh, 0, flip, 1],
+        [-hw, hh, 0, 1 - flip, 1],
+      ];
+      for (const [cx, cy, cz, u0, v0] of corners) {
+        tmp.set(cx, cy, cz).applyQuaternion(quat);
+        const wx = px + tmp.x, wy = py + tmp.y, wz = pz + tmp.z;
+        pos.push(wx, wy, wz);
+        nVec.set(wx - centerX, (wy - centerY) * 1.15 + .45, wz - centerZ).normalize();
+        nor.push(nVec.x, nVec.y, nVec.z);
+        uv.push(u0, v0);
+        const shade = .78 + .26 * clamp((wy - centerY) / 1.5 + .5, 0, 1) + (rand() - .5) * .08;
+        col.copy(baseCol).multiplyScalar(shade);
+        rgb.push(col.r, col.g, col.b);
+      }
+      idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
     }
-    g.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3));
-    g.scale(sx, sy, sz).rotateY(rand() * Math.PI * 2).translate(x, y, z);
-    return g;
   });
-  const result = mergeGeometries(pieces);
-  for (const g of pieces) g.dispose();
-  return result;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3));
+  g.setIndex(idx);
+  return g;
 }
 
-function foliage(W, grain) {
-  const material = new THREE.MeshStandardMaterial({ map: grain, roughness: .93, vertexColors: true });
-  const palette = [0x527c45, 0x63874b, 0x477747, 0x6f8e4c, 0x577d51];
-  const crown = clusterGeometry([
-    [-.81, 3.05, -.18, .87, .76, .73], [.76, 3.20, .31, .88, .74, .76], [.04, 3.04, .68, .91, .65, .74],
-    [.44, 3.76, -.64, .78, .82, .73], [-.65, 3.71, .45, .81, .75, .76], [.71, 3.74, .51, .56, .64, .59],
-    [-.68, 4.17, -.37, .67, .69, .57], [.07, 4.40, .03, .79, .83, .71], [.52, 4.22, .18, .64, .59, .57],
-    [-1.14, 3.34, .27, .52, .57, .44], [.08, 3.63, 1.02, .58, .55, .63],
-  ], palette, 47);
+function foliage(W) {
+  const leafTex = environmentTexture('village_leaf_card');
+  const material = leafTex
+    ? softFoliage(new THREE.MeshStandardMaterial({
+        map: leafTex,
+        alphaTest: .5,
+        side: THREE.DoubleSide,
+        roughness: .92,
+        metalness: 0,
+        vertexColors: true,
+      }))
+    : new THREE.MeshStandardMaterial({ map: grainTexture('grass'), roughness: .93, vertexColors: true });
+
+  // ART_DIRECTION §3.3 식생: 알파 카드 클러스터 + 어두운 야간 녹색
+  const tints = [0xc2d4c2, 0xd4e2d0, 0xb2c8b6, 0xdce6d4];
+  const crown = cardClusterGeometry([
+    [-.81, 3.05, -.18, .92, .78, .78], [.76, 3.20, .31, .92, .78, .80], [.04, 3.04, .68, .95, .68, .78],
+    [.44, 3.76, -.64, .82, .82, .76], [-.65, 3.71, .45, .85, .78, .78], [.07, 4.35, .03, .88, .84, .76],
+  ], 14, [.95, 1.32], tints, 47);
   W.villageFoliage = { crown, material };
-  const shrub = clusterGeometry([
-    [-.60, .38, .13, .58, .44, .51], [-.10, .57, -.14, .65, .57, .54],
-    [.50, .42, .19, .56, .47, .58], [.79, .28, -.20, .38, .35, .38],
-  ], palette, 809);
+
+  const shrub = cardClusterGeometry([
+    [-.56, .38, .12, .56, .42, .48], [-.08, .54, -.12, .62, .50, .52],
+    [.48, .40, .16, .54, .44, .54], [.74, .28, -.18, .38, .34, .38],
+  ], 12, [.52, .78], tints, 809);
+
   const rand = random(771);
   const placements = [
     ...Array.from({ length: 23 }, (_, i) => {
@@ -284,29 +555,19 @@ function foliage(W, grain) {
     [-14, -16.02, .71], [-9.5, -16.72, .63], [-2.38, -16.74, .53], [10.3, -16.37, .78],
     [-15.92, -19.42, .61], [13.9, -22.45, .70], [-24.4, -8.25, 1.2],
   ].map(([x, z, s]) => ({ x, y: W.map.heightAt(x, z), z, ry: rand() * 6.28, sx: s, sy: s * (.81 + rand() * .35), sz: s }));
-  instances(W, 'Layered hedge and riverside shrubs', shrub, material, placements, { shadow: true });
+  instances(W, 'Layered hedge and riverside shrubs', shrub, material, placements, { shadow: false });
 }
 
 export function villageTree(W, x, z, scale) {
+  // 알파 카드 수관이 내장된 alder_tree.glb 전체를 그대로 배치해 GLB 감사 규격과 인게임 외형을 일치시킨다
   const group = placeModel(W.scene, villageModelId('alder_tree'), {
-    node: 'alder_tree__oak', x, y: W.map.heightAt(x, z), z, scale,
+    x, y: W.map.heightAt(x, z), z, scale,
     ry: x * .41 + z * .18, align: false, reflect: false,
   });
-  const { crown, material } = W.villageFoliage;
-  const leaves = surface(group, crown, material);
-  leaves.scale.set(1 + .13 * Math.sin(z), .91 + .17 * Math.cos(x), 1 + .13 * Math.sin(x));
-  leaves.layers.set(1);
-  return group;
-}
-
-function pathDistance(x, z, points) {
-  let best = Infinity;
-  for (let i = 1; i < points.length; i++) {
-    const [a, b] = points[i - 1], [c, d] = points[i], dx = c - a, dz = d - b;
-    const t = clamp(((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz), 0, 1);
-    best = Math.min(best, Math.hypot(x - a - dx * t, z - b - dz * t));
+  if (group) {
+    group.scale.multiply(new THREE.Vector3(1 + .06 * Math.sin(z), .95 + .08 * Math.cos(x), 1 + .06 * Math.sin(x)));
   }
-  return best;
+  return group;
 }
 
 function groundDetail(W) {
@@ -326,17 +587,18 @@ function groundDetail(W) {
     if (W.map.colliders.some(c => c.rx ? Math.hypot((lx - c.x) / c.rx, (lz - c.y) / c.ry) < 1
       : lx > c.x && lx < c.x + c.w && lz > c.y && lz < c.y + c.h)) continue;
     const plaza = Math.hypot(x, z - 1), s = .52 + rand() * .95;
-    if (plaza < 4.58 || VILLAGE_ROUTES.some(r => pathDistance(x, z, r.points) < r.width * .51)) continue;
+    if (plaza < 4.72 || VILLAGE_ROUTES.some(r => pathDistance(x, z, r.points) < r.width * .54)) continue;
     const y = W.map.heightAt(x, z) - .013;
     const ry = rand() * 6.28;
     if (rand() < .18) {
       stones.push({ x, y: y + .028, z, sx: .10 * s, sy: .065 * s, sz: .07 * s, ry,
-        color: new THREE.Color(rand() < .5 ? 0x9d9b7c : 0x6d7974) });
+        color: new THREE.Color(rand() < .5 ? 0x626a74 : 0x4f5760) });
     } else {
-      plant.setHex(rand() < .27 ? 0xa3ad5e : rand() < .55 ? 0x71894d : 0x53744b);
+      // ART_DIRECTION §3.3 식생 알베도 범위(#283D2D ~ #4A664C)
+      plant.setHex(rand() < .27 ? 0x466048 : rand() < .58 ? 0x354e39 : 0x283c2c);
       tufts.push({ x, y, z, sx: s, sy: s * (.65 + rand() * .5), sz: s, ry, color: plant.clone() });
-      if (rand() < .13) petals.push({ x: x + .032, y: y + .163 * s, z, sx: s * .047, sy: s * .041, sz: s * .047, ry,
-        color: new THREE.Color(rand() < .47 ? 0xd9baed : rand() < .55 ? 0xe0bd64 : 0xe2ddc3) });
+      if (rand() < .11) petals.push({ x: x + .032, y: y + .163 * s, z, sx: s * .045, sy: s * .040, sz: s * .045, ry,
+        color: new THREE.Color(rand() < .47 ? 0x9b8ec4 : rand() < .55 ? 0xc2a25c : 0xb4bab2) });
     }
   }
   const blades = new THREE.BufferGeometry();
@@ -347,9 +609,9 @@ function groundDetail(W) {
     .009, 0, -.045, .046, 0, .028, -.013, .193, -.058,
   ], 3));
   blades.computeVertexNormals();
-  instances(W, 'Instanced meadow grasses', blades, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, emissive: 0x162213 }), tufts);
+  instances(W, 'Instanced meadow grasses', blades, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), tufts);
   instances(W, 'Loose stones', new THREE.DodecahedronGeometry(1), new THREE.MeshLambertMaterial(), stones);
-  instances(W, 'Wildflower heads', new THREE.IcosahedronGeometry(1), new THREE.MeshLambertMaterial({ emissive: 0x211913 }), petals);
+  instances(W, 'Wildflower heads', new THREE.IcosahedronGeometry(1), new THREE.MeshLambertMaterial(), petals);
 }
 
 function woodlandEdge(W, M) {
@@ -359,9 +621,9 @@ function woodlandEdge(W, M) {
     const x = north ? -28 + i * 2.24 + rand() : -32.1 - rand() * 3.6;
     const z = north ? -28.15 - rand() * 3.3 : -25.3 + (i - 23) * 1.65;
     const height = north ? 2.6 + rand() * 2.2 : .45 + rand() * 1.45;
-    const s = .95 + rand() * .53, shade = .65 + rand() * .3;
+    const s = .95 + rand() * .53, shade = .62 + rand() * .28;
     slopes.push({ x, y: height - 1.16, z, sx: 2.4 + rand() * 2, sy: 1.65 + rand() * 1.65, sz: 2.15 + rand(), ry: rand() * 6,
-      color: new THREE.Color(0x6f8479).multiplyScalar(shade) });
+      color: new THREE.Color(0x495b63).multiplyScalar(shade) });
     if (i % 5 === 0) continue;
     grove.push({ x, y: height, z, sx: s, sy: s * (1.05 + rand() * .35), sz: s, ry: rand() * 6,
       color: new THREE.Color().setScalar(shade) });
@@ -369,21 +631,21 @@ function woodlandEdge(W, M) {
   }
   instances(W, 'Woodland rock slopes', new THREE.IcosahedronGeometry(1, 1), M.stone, slopes, { reflect: true });
   instances(W, 'Woodland trunks', new THREE.CylinderGeometry(.45, 1, 1, 6), M.woodDark, trunks);
-  const crowns = clusterGeometry([
-    [-.61, 3.1, .18, .87, .88, .86], [.67, 3.35, -.07, .77, 1, .77], [.10, 4.28, .03, .83, 1.05, .69],
-  ], [0x42674c, 0x52764c, 0x6f8953], 1083);
+  const crowns = cardClusterGeometry([
+    [-.65, 3.1, .18, .92, .88, .86], [.68, 3.35, -.08, .84, .96, .80], [.08, 4.25, .04, .88, .98, .76],
+  ], 10, [1.05, 1.48], [0xb6cab8, 0xc4d4c2, 0xd0dcc8], 1083);
   instances(W, 'Woodland crowns', crowns, W.villageFoliage.material, grove);
 }
 
 export function buildVillageLandscape(W, M) {
-  const grass = new THREE.MeshStandardMaterial({ map: grainTexture('grass'), vertexColors: true, roughness: .96 });
-  const dirt = new THREE.MeshStandardMaterial({ map: grainTexture('soil'), color: 0xa88b61, roughness: .96 });
+  const grass = villageGroundMaterial();
+  const roads = villageRoadMaterials(M);
   terrain(W, grass);
   terraces(W, M, grass);
   stream(W);
   bridges(W, M);
-  foliage(W, grass.map);
+  foliage(W);
   woodlandEdge(W, M);
   groundDetail(W);
-  return dirt;
+  return roads;
 }

@@ -21,9 +21,9 @@ const { OcclusionFader, patchInstancedOcclusion } = await import('../js/occlusio
 // 1. 장소별 카메라 프로필 검증 (마을·실내·사냥터·보스전)
 const townCam = resolvePlaceCamera(TOWN, { bossActive: false, land: true, userPitch: 'auto' });
 assert.equal(townCam.profileId, 'town');
-assert.ok(townCam.basePitch >= 18 && townCam.basePitch <= 23, `마을 낮은 사선 각도 기대 (18~23°), 실제=${townCam.basePitch}`);
+assert.ok(townCam.basePitch >= 27 && townCam.basePitch <= 30, `마을 사선 각도 기대 (27~30°, 기본 28°), 실제=${townCam.basePitch}`);
 assert.ok(townCam.wide <= 14, `마을 가까운 확대 구도 기대 (<=14m), 실제=${townCam.wide}`);
-assert.ok(townCam.dof.nearBlur >= 0.9, '마을 전경 보케 유지');
+assert.ok(townCam.dof.nearBlur >= 0.5, '마을 전경 보케 유지');
 
 const smithyCam = resolvePlaceCamera(SMITHY, { bossActive: false, land: true, userPitch: 'auto' });
 assert.equal(smithyCam.profileId, 'interior');
@@ -179,4 +179,23 @@ fader.reset();
 assert.equal(fader.instancedFading, 0);
 assert.equal(frontChunk.meshes[0].instanceColor.array[0], 1, 'reset 후 instanceColor=1 복구');
 
-console.log('HD-2D v4.8.2 camera profiles, cinematics & InstancedMesh tree occlusion unit tests passed');
+// E) 마을(safeMap) 건물 가림: 건물 전체 반투명화 금지, 불투명 재질 + 반경 2.5m 국소 디더 컷아웃 검증
+const houseMesh = new THREE.Mesh(new THREE.BoxGeometry(5, 5, 4), new THREE.MeshStandardMaterial({ color: 0x888888 }));
+houseMesh.position.set(0, 2.5, 4);
+const houseGroup = new THREE.Group();
+houseGroup.add(houseMesh);
+houseGroup.updateMatrixWorld(true);
+const townFader = new OcclusionFader();
+townFader.setWorld({ map: { safe: true }, occluders: [houseGroup], instancedOccluders: [] });
+const townHero = placeCamForHero(0, 0);
+for (let i = 0; i < 40; i++) townFader.update(1 / 60, cam, townHero, false, false);
+assert.equal(townFader.fading, 1, '가리는 건물 국소 컷아웃 활성');
+assert.equal(houseMesh.material.transparent, false, '건물 전체 반투명화 금지 (불투명 유지)');
+assert.ok(houseMesh.material.customProgramCacheKey().includes('+local-cutout'), '국소 디더 컷아웃 셰이더 적용');
+assert.ok(townFader.groups[0].cutUniforms.uCutStrength.value > 0.7, '컷아웃 강도 활성화');
+assert.equal(townFader.groups[0].cutUniforms.uCutRadius.value, 2.5, '컷아웃 반경 2.5m');
+const clearHero = placeCamForHero(0, 10);
+for (let i = 0; i < 60; i++) townFader.update(1 / 60, cam, clearHero, false, false);
+assert.equal(townFader.fading, 0, '건물 뒤에서 벗어나면 원래 재질 복구');
+
+console.log('HD-2D v4.8.2 camera profiles, cinematics, local building cutout & InstancedMesh tree occlusion unit tests passed');

@@ -129,6 +129,53 @@ function segmentHitsEllipsoid(ax, ay, az, bx, by, bz, e) {
   return tEnter < 0.985 && tExit > 0.02;
 }
 
+const LOCAL_CUTOUT_RADIUS = 2.5;  // ART_DIRECTION §4: 캐릭터 중심 반경 2.5m 국소 디더 컷아웃
+
+/**
+ * 마을 건물 등 일반 가림 그룹용 국소 디더 컷아웃 패치.
+ * 건물 전체를 반투명 유령화하는 대신, 카메라→캐릭터 시선 상의 캐릭터 앞쪽 반경 ~2.5m만
+ * Interleaved Gradient Noise 디더로 열어 건물 외벽의 불투명 질감과 깊이 버퍼를 유지한다.
+ */
+export function patchLocalCutout(material, uniforms) {
+  if (!material || material.userData._localCutoutPatched) return material;
+  material.userData._localCutoutPatched = true;
+  const prevCompile = material.onBeforeCompile;
+  const prevKey = material.customProgramCacheKey;
+  material.onBeforeCompile = (sh, renderer) => {
+    prevCompile?.call(material, sh, renderer);
+    Object.assign(sh.uniforms, uniforms);
+    sh.vertexShader = 'varying vec3 vCutWorld;\n' +
+      sh.vertexShader.replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+        vCutWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
+      `);
+    sh.fragmentShader = 'uniform vec3 uCutHero;\nuniform vec3 uCutCam;\nuniform float uCutRadius;\nuniform float uCutStrength;\nvarying vec3 vCutWorld;\n' +
+      sh.fragmentShader.replace('#include <clipping_planes_fragment>', `
+        #include <clipping_planes_fragment>
+        if (uCutStrength > 0.005) {
+          vec3 camToHero = uCutHero - uCutCam;
+          float rayLen = max(0.001, length(camToHero));
+          vec3 rayDir = camToHero / rayLen;
+          float proj = dot(vCutWorld - uCutCam, rayDir);
+          // 카메라와 캐릭터 사이(캐릭터 앞쪽)에 있는 프래그먼트만 국소 컷아웃
+          if (proj > 0.25 && proj < rayLen + 0.35) {
+            vec3 closest = uCutCam + rayDir * clamp(proj, 0.0, rayLen);
+            float rayDist = length(vCutWorld - closest);
+            float heroDist = length(vCutWorld - uCutHero);
+            float r = min(heroDist, rayDist * 1.12);
+            float mask = (1.0 - smoothstep(uCutRadius * 0.48, uCutRadius, r)) * uCutStrength;
+            if (mask > 0.01) {
+              float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+              if (dither < mask * 0.92) discard;
+            }
+          }
+        }
+      `);
+  };
+  material.customProgramCacheKey = () => (prevKey ? prevKey.call(material) : '') + '+local-cutout';
+  material.needsUpdate = true;
+  return material;
+}
+
 export class OcclusionFader {
   constructor() {
     this.ray = new THREE.Raycaster();
@@ -138,6 +185,8 @@ export class OcclusionFader {
     this.minAlpha = .38;
     this.safeMap = true;
     this._instancedFading = 0;
+    this.cutHero = new THREE.Vector3();
+    this.cutCam = new THREE.Vector3();
   }
 
   setWorld(W) {
@@ -146,7 +195,16 @@ export class OcclusionFader {
     this.groups = (W?.occluders || []).map(root => {
       const meshes = []; root.traverse(o => { if (o.isMesh && !o.isInstancedMesh) meshes.push(o); });
       root.updateMatrixWorld(true);
-      return { root, meshes, box: new THREE.Box3().setFromObject(root), alpha: 1, hit: false, blockTime: 0, swapped: false };
+      return {
+        root, meshes, box: new THREE.Box3().setFromObject(root),
+        alpha: 1, hit: false, blockTime: 0, swapped: false,
+        cutUniforms: {
+          uCutHero: { value: this.cutHero },
+          uCutCam: { value: this.cutCam },
+          uCutRadius: { value: LOCAL_CUTOUT_RADIUS },
+          uCutStrength: { value: 0 },
+        },
+      };
     });
     this.instancedChunks = (W?.instancedOccluders || []).map(chunk => {
       const b = chunk.bounds;
@@ -190,6 +248,7 @@ export class OcclusionFader {
   }
 
   swap(g) {
+    const useCutout = this.safeMap;
     for (const m of g.meshes) {
       const src = m.userData.fadeSource || m.material;
       if (Array.isArray(src)) continue;
@@ -198,7 +257,12 @@ export class OcclusionFader {
         const c = src.clone();
         c.onBeforeCompile = src.onBeforeCompile;
         c.customProgramCacheKey = src.customProgramCacheKey;
-        c.transparent = true; c.depthWrite = false;   // 원본은 그대로 둔다
+        if (useCutout) {
+          // 불투명 외벽 유지 + 캐릭터 반경 2.5m만 국소 디더 컷아웃
+          patchLocalCutout(c, g.cutUniforms);
+        } else {
+          c.transparent = true; c.depthWrite = false;   // 원본은 그대로 둔다
+        }
         m.userData.fadeMat = c;
       }
       m.material = m.userData.fadeMat;
@@ -207,6 +271,7 @@ export class OcclusionFader {
   }
 
   restore(g, dispose = false) {
+    if (g.cutUniforms) g.cutUniforms.uCutStrength.value = 0;
     for (const m of g.meshes) {
       if (m.userData.fadeSource) m.material = m.userData.fadeSource;
       if (dispose && m.userData.fadeMat) { m.userData.fadeMat.dispose(); delete m.userData.fadeMat; delete m.userData.fadeSource; }
@@ -282,13 +347,15 @@ export class OcclusionFader {
 
   /**
    * cam: 카메라, focus: 캐릭터 발밑 world 좌표, low: 저사양, inCombat: 전투 중 여부
-   * - 안전 지역(마을·실내): 전경 벽·지붕·아치가 짧은 통과를 자연스럽게 가리도록 허용(실루엣 패스 유지).
+   * - 안전 지역(마을·실내): 건물 전체 반투명화를 금지하고 캐릭터 반경 2.5m 국소 디더 컷아웃 적용.
    * - 전투 지역(사냥터·폐허): 시야를 가리는 나무·기둥을 즉각 부드럽게 투명화해 액션 가독성 확보.
    */
   update(dt, cam, focus, low = false, inCombat = false) {
     if (!focus) return;
     this.updateInstanced(dt, cam, focus, low, inCombat);
     if (!this.groups.length) return;
+    this.cutHero.set(focus.x, focus.y + .95, focus.z);
+    this.cutCam.copy(cam.position);
     this.t -= dt;
     if (this.t <= 0) {
       this.t = 1 / CHECK_HZ;
@@ -305,8 +372,8 @@ export class OcclusionFader {
         }
       }
     }
-    const dwell = !this.safeMap ? .04 : (inCombat ? .08 : .50);
-    const min = low ? .68 : (!this.safeMap ? .34 : (inCombat ? .42 : .54));
+    const dwell = !this.safeMap ? .04 : (inCombat ? .08 : .14);
+    const min = this.safeMap ? 0 : (low ? .68 : .34);
     const k = Math.min(1, dt / FADE_SECONDS);
     for (const g of this.groups) {
       if (g.hit) g.blockTime = Math.min(2, (g.blockTime || 0) + dt);
@@ -316,7 +383,11 @@ export class OcclusionFader {
       g.alpha += (want - g.alpha) * k + Math.sign(want - g.alpha) * Math.min(Math.abs(want - g.alpha), k * .05);
       if (g.alpha < .995) {
         if (!g.swapped) this.swap(g);
-        for (const m of g.meshes) if (m.userData.fadeMat) m.userData.fadeMat.opacity = (m.userData.fadeSource.opacity ?? 1) * g.alpha;
+        if (this.safeMap) {
+          g.cutUniforms.uCutStrength.value = Math.max(0, Math.min(1, 1 - g.alpha));
+        } else {
+          for (const m of g.meshes) if (m.userData.fadeMat) m.userData.fadeMat.opacity = (m.userData.fadeSource.opacity ?? 1) * g.alpha;
+        }
       } else if (g.swapped) { g.alpha = 1; this.restore(g); }
     }
   }
