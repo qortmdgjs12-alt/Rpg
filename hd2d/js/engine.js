@@ -198,6 +198,7 @@ export class Engine {
     // Existing light placement and intensity are preserved.
     const pts = [...W.points].sort((a, b) => a.userData.prio - b.userData.prio);
     pts.forEach((l, i) => { l.visible = i < this.q.lights || l.userData.always; });
+    W._lightFocus = null;
     for (const entry of W.reflectors) this.applyReflection(entry, restored);
     for (const p of W.particles) {
       const n = Math.round(p.userData.max * this.q.particles);
@@ -205,6 +206,20 @@ export class Engine {
       if (p.material.uniforms.uPR) p.material.uniforms.uPR.value = this.pixelRatio;
     }
     if (shadowChanged) W.scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
+  }
+
+  /** 동적 근거리 점광원 선택 — 활성 개수를 this.q.lights 로 고정해 구역별 가로등·문등을 켠다 */
+  updatePointLights(W, pos) {
+    if (!W?.points?.length || W.points.length <= this.q.lights) return;
+    const prev = W._lightFocus;
+    if (prev && prev.distanceToSquared(pos) < 2.25) return;
+    W._lightFocus = (prev || new THREE.Vector3()).copy(pos);
+    const ranked = W.points.map(l => {
+      const d = Math.hypot(l.position.x - pos.x, l.position.z - pos.z);
+      const score = d + (l.userData.prio - 2) * 2.5 - (l.userData.prio <= 1 && d < 20 ? 12 : 0);
+      return [l, score];
+    }).sort((a, b) => a[1] - b[1]);
+    ranked.forEach(([l], i) => { l.visible = i < this.q.lights || l.userData.always; });
   }
 
   resize(w, h) {
