@@ -491,16 +491,16 @@ function villageFacade(W, f) {
   }
   const lamp = g.localToWorld(new THREE.Vector3(x, 2.16, z + .6));
   const isSmithy = f.model === 'smithy_exterior';
-  W.addPoint(isSmithy ? 0xf09b4b : 0xe6a45c, isSmithy ? 8.8 : 7.0, isSmithy ? 7.5 : 6.6, lamp, 4);
+  W.addPoint(isSmithy ? 0xf09b4b : 0xe6a45c, isSmithy ? 8.6 : 7.8, isSmithy ? 7.8 : 7.2, lamp, 4);
   if (isSmithy) {
     // ART_DIRECTION §3.2: 대장간 야외 화로(#E79350) = 장면 내 단일 최강 주광(상대 휘도 1.0)
     const forgePos = g.localToWorld(new THREE.Vector3(.84, 1.05, 2.75));
-    const forgeLight = W.addPoint(0xe79350, 26, 14.5, forgePos, 1);
+    const forgeLight = W.addPoint(0xe79350, 24, 14.5, forgePos, 1);
     const forgeGlow = lightGlow(0xffa04a, 2.25);
     forgeGlow.position.copy(g.localToWorld(new THREE.Vector3(.84, .65, 2.42)));
     forgeGlow.material.opacity = .40;
     W.scene.add(forgeGlow);
-    W.fires.push({ g: forgeGlow, light: forgeLight, base: 26, seed: 3.1, glow: forgeGlow });
+    W.fires.push({ g: forgeGlow, light: forgeLight, base: 24, seed: 3.1, glow: forgeGlow });
     // 화로에서 소량 불티 + 굴뚝 상단(로컬 1.19, 5.62, -0.36) 연기
     const sparkOrigin = g.localToWorld(new THREE.Vector3(.84, .52, 2.34));
     const sparks = ambientPoints({ count: 16, mode: 'ember', box: [.55, 1.8, .35], size: .62, colors: ['#ffb86b', '#e79350', '#ff6b22'], tex: TX.softDot(), origin: sparkOrigin });
@@ -538,21 +538,21 @@ export function buildTown() {
   mats(); const W = newWorld(detailed ? TOWN : TOWN_LEGACY);
   if (detailed) {
     // ART_DIRECTION §3.1~§3.5: 청록 달빛 야경 + 호박색 포인트 대비 (대장간 실내 exposure 1.4 불변)
-    sky(W, { bg: 0x0d1c2c, fog: 0x1a3346, density: .0130 });
-    W.scene.add(new THREE.HemisphereLight(0x63a2c0, 0x1a313a, .86));
-    W.scene.add(new THREE.AmbientLight(0x1c3648, .24));
-    moonLight(W, 0x94c4de, 2.38, [-9, 18, -11]);
+    sky(W, { bg: 0x102232, fog: 0x203c50, density: .0128 });
+    W.scene.add(new THREE.HemisphereLight(0x5d96b2, 0x5a7c8c, 1.20));
+    W.scene.add(new THREE.AmbientLight(0x142836, .04));
+    moonLight(W, 0x94c4de, 2.22, [-9, 20, -6]);
     W.look = {
-      exposure: 1.22,
-      sat: 1.06,
-      vibrance: .14,
-      lift: [.002, .005, .010],
-      shadowTint: [.88, .99, 1.09],
-      highlightTint: [1.07, 1.0, .92],
-      vig: .44,
-      bloomStrength: .44,
-      bloomThreshold: .78,
-      bloomRadius: .45,
+      exposure: 1.54,
+      sat: 1.03,
+      vibrance: .09,
+      lift: [.000, .000, .000],
+      shadowTint: [.90, 1.0, 1.07],
+      highlightTint: [1.06, 1.0, .93],
+      vig: .48,
+      bloomStrength: .52,
+      bloomThreshold: .76,
+      bloomRadius: .46,
       protectCenterFg: true,
     };
     // ASSET_CONTRACT §7: 발광 재질(MAT_amber_glass, MAT_embers) 세기 구동
@@ -624,7 +624,7 @@ export function buildTown() {
     const glow = lightGlow(0xffa855, 1.06);
     glow.material.opacity = .29;
     glow.position.set(x, y + 2.53, z); W.scene.add(glow);
-    W.addPoint(0xf09b4b, 14.0, 10.2, glow.position, 2);
+    W.addPoint(0xf09b4b, 13.4, 10.6, glow.position, 2);
   });
   // 나무
   (detailed ? [...TOWN_TREES, ...VILLAGE_GROVES] : TOWN_TREES).forEach(([x, z, s], i) => {
