@@ -4,6 +4,10 @@
 
 ## 1) Codex에게 (먼저 보낸다)
 
+- **추천 모델**: Codex에서 고를 수 있는 가장 상위의 코딩 특화 모델. 목록은 도구마다 바뀌므로 사용자가 선택 화면에서 최신 상위 모델을 고른다.
+- **추천 추론 강도**: **높음(High)**. 건물 에셋(Blender 스크립트)과 계약 준수 검증은 정확도가 중요하다. 6·7번(BASE 기준표, 마을 데이터 방어 테스트)처럼 반복적인 일만 할 때는 중간으로 낮춰도 된다.
+- **작업 방식**: 에이전트 모드(파일 수정, 명령 실행 가능), 저장소 전체 접근, 네트워크(PyPI에서 `bpy` 설치) 허용.
+
 ```text
 저장소 qortmdgjs12-alt/Rpg의 docs/art-direction-draft 브랜치 최신 커밋을 기준으로 마을 광장 그래픽 슬라이스를 진행합니다. 먼저 TEAM_WORKFLOW.md(특히 §3.1, §9), ASSET_CONTRACT_village-slice.md, ART_DIRECTION.md, GAME_DESIGN.md를 읽고, 요청서 docs/briefs/village-slice/06-codex.md를 수행해 주세요. 모든 문서는 사용자가 승인했습니다.
 
@@ -17,6 +21,10 @@
 ```
 
 ## 2) Antigravity에게 (Codex가 BASE를 공지한 뒤 보낸다)
+
+- **추천 모델**: Antigravity에서 고를 수 있는 가장 상위의 추론 모델. 목록은 도구마다 바뀌므로 사용자가 선택 화면에서 최신 상위 모델을 고른다.
+- **추천 추론 강도**: **높음(High)**. 조명·카메라·셰이더는 코드와 화면을 함께 보며 반복해서 맞추는 일이라 가장 어렵다. 내장 브라우저로 실제 게임 화면을 보며 작업하게 한다.
+- **작업 방식**: 에이전트 모드, 저장소 전체 접근, 브라우저 사용 허용.
 
 ```text
 저장소 qortmdgjs12-alt/Rpg의 기준 커밋 ⟦BASE⟧에서 마을 광장 그래픽 슬라이스를 진행합니다. 작업 전에 git rev-parse HEAD로 BASE를 확인하고 보고서에 적어 주세요. TEAM_WORKFLOW.md(특히 §9), ASSET_CONTRACT_village-slice.md, ART_DIRECTION.md, GAME_DESIGN.md를 읽고, 요청서 docs/briefs/village-slice/05-antigravity.md를 수행해 주세요. 모든 문서는 사용자가 승인했습니다.
