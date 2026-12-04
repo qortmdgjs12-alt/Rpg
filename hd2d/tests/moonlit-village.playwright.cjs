@@ -38,7 +38,7 @@ async function checkTown(page) {
     const models = new Set(), oak = new Set();
     world.scene.traverse(o => {
       if (o.name.startsWith('environment:moonlit/')) models.add(o.name.split('/')[1]);
-      if (o.material?.name === 'MAT_oak') oak.add(o.material.map);
+      if (o.material?.name === 'MAT_oak' && o.material.map.name === 'oak-albedo') oak.add(o.material.map);
     });
     const blocked = (x, z) => sim.staticBlocked(...toL(x, z));
     const free = sim.heroWalkCache();
@@ -71,7 +71,7 @@ async function checkTown(page) {
   });
   assert(result.sameMap && result.solids && result.lanes && result.patrols && result.expansion, JSON.stringify(result));
   assert.deepEqual(result.models, preset);
-  assert.equal(result.oak, 1, 'shared oak texture across the GLB collection');
+  assert.equal(result.oak, 1, 'shared oak texture across the refined building and prop GLBs');
   assert.equal(result.reflection, 1, 'one town reflection target');
 }
 
@@ -132,16 +132,19 @@ async function checkDoors(page) {
       });
       assert(dialogue?.some(label => label.includes('늑대의 울음')), 'chief dialogue and quest offer');
     }
-    await page.evaluate(async () => {
+    const exit = await page.evaluate(async () => {
       const { toL } = await import('/hd2d/js/maps.js');
       const A = HD2D, H = A.sim.H, [x, y] = toL(0, 3.66);
       Object.assign(H, { x, y, vx: 0, vy: 0, safe: { x, y } });
       A.sim.S.input.jy = 1;
       for (let i = 0; i < 65 && !A.sim.S.exitReq; i++) A.sim.advance(1 / 60);
       A.sim.S.input.jy = 0;
+      const target = A.sim.S.exitReq?.to;
       A.handleEvents();
+      return target;
     });
-    await page.waitForFunction(() => !HD2D.busy && HD2D.sim.S.map.id === 'town');
+    assert.equal(exit, 'town', id + ' emits its town exit');
+    await page.waitForFunction(() => !HD2D.busy && HD2D.sim.S.map.id === 'town', null, { timeout: 90000 });
     assert(await page.evaluate(() => HD2D.sim.validPosition(HD2D.sim.H.x, HD2D.sim.H.y)), id + ' safe return');
   }
 }

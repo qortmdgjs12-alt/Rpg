@@ -32,3 +32,26 @@ blender -b --factory-startup --python-exit-code 1 --python hd2d/tools/blender/bu
 Blender 재임포트와 저장소의 Three.js GLTFLoader에서 전체 파일의 로딩, 내장 텍스처, 재질 및 원점을 확인했다. Khronos glTF Validator 결과는 오류 0건, 경고 0건이다. 대표 렌더의 카메라, 조명, 받침대는 에셋 전시용이다.
 
 제작 지침에는 blender-skills의 Prop Artist, Asset Optimization, Export Pipeline을 적용했다. BlenderMCP로 재임포트한 장면의 모델과 재질을 점검하고 대표 렌더를 실행했다. [blender-skills](https://github.com/arjun988/blender-skills) · [BlenderMCP](https://github.com/ahujasid/blender-mcp)
+
+
+## 광장 슬라이스 최초 제작
+
+길드 홀은 기존 탑, 출입부, `flag` 앵커를 유지하고 아틀라스와 정면 석재 디테일을 갱신했다. 대장간은 기존 차양과 화구를 유지하고 화구 그릴 및 재질을 보강했다. 가로등은 기존 직립 기둥과 크기 안에서 랜턴 금속 띠와 유리 질감을 보강했다. 나머지 건물과 소품은 기존 크기 안에서 오래된 기와·목재·회벽·석재의 알베도와 노멀을 교체했다.
+
+`hd2d/tools/blender/refine_village_assets.py <BASE 체크아웃> <출력 루트> A|B|C|D|E`를 `pip`로 설치한 `bpy`, NumPy, Pillow 환경에서 실행한다. 기와·석재·목재·회벽은 256², 철·황동·유리는 128², 길드 홀의 아틀라스는 1024²다. 지표는 에셋 시험값이다. A–E 각각에서 BASE 비교 감사가 통과했다.
+
+| 모델 | 삼각형 | 이미지 | 재질 |
+| --- | ---: | ---: | ---: |
+| `guild_hall` | 1,480 → 1,832 | 1 → 3 | 2 → 3 |
+| `smithy_exterior` | 4,708 → 4,808 | 6 → 15 | 9 → 9 |
+| `streetlamp` | 524 → 656 | 2 → 7 | 4 → 4 |
+| `general_store` | 4,768 → 4,768 | 6 → 14 | 8 → 8 |
+| `timber_house` | 4,376 → 4,376 | 6 → 14 | 8 → 8 |
+| `moon_inn` | 5,716 → 5,716 | 6 → 14 | 8 → 8 |
+| `stone_arch` | 1,492 → 1,492 | 3 → 7 | 4 → 4 |
+| `timber_fence` | 668 → 668 | 3 → 5 | 3 → 3 |
+| `timber_steps` | 880 → 880 | 2 → 3 | 2 → 2 |
+| `flowerbed` | 3,210 → 3,210 | 4 → 8 | 6 → 6 |
+| `barrel` | 444 → 444 | 2 → 3 | 2 → 2 |
+| `crate` | 648 → 648 | 2 → 3 | 2 → 2 |
+| `hanging_sign` | 416 → 416 | 3 → 7 | 4 → 4 |
