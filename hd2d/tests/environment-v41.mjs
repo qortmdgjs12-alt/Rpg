@@ -65,7 +65,19 @@ for (const file of models) {
   assert.equal(glb.readUInt32LE(8), glb.length);
   const data = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)));
   assert(data.extensionsRequired.includes('EXT_texture_webp'));
-  for (const img of data.images) { assert.match(img.uri, /^atlas-[0-9a-f]+[.]webp$/); atlases.add(img.uri); }
+  for (const img of data.images) {
+    if (file === 'guild_hall.glb') {
+      assert.equal(img.mimeType, 'image/webp');
+      const { byteOffset = 0, byteLength } = data.bufferViews[img.bufferView];
+      const start = 28 + glb.readUInt32LE(12) + byteOffset;
+      assert(byteLength >= 12);
+      assert.equal(glb.toString('ascii', start, start + 4), 'RIFF');
+      assert.equal(glb.toString('ascii', start + 8, start + 12), 'WEBP');
+    } else {
+      assert.match(img.uri, /^atlas-[0-9a-f]+[.]webp$/);
+      atlases.add(img.uri);
+    }
+  }
 }
 assert.equal(atlases.size, 2);
 for (const atlas of atlases) assert.equal(readFileSync(new URL(atlas, folder)).toString('ascii', 8, 12), 'WEBP');

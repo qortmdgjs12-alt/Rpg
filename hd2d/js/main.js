@@ -504,11 +504,29 @@ const App = {
     g.uFarBlur.value = dof?.farBlur ?? camCfg.dofFarBlur ?? .42;
     g.uBand.value = dof?.band ?? camCfg.dofBand ?? (this.ui.land ? .38 : .34);
     g.uBlur.value = dof?.blur ?? camCfg.dofBlur ?? .32;
+    const look = W.look;
+    const exp = look?.exposure ?? 1.4;
+    if (this.engine.renderer.toneMappingExposure !== exp) {
+      this.engine.renderer.toneMappingExposure = exp;
+      g.toneMappingExposure.value = exp;
+    }
+    g.uSat.value = look?.sat ?? 1.04;
+    g.uVibrance.value = look?.vibrance ?? 0;
+    g.uVig.value = look?.vig ?? .55;
+    g.uProtectCenterFg.value = look?.protectCenterFg ? 1 : 0;
+    if (look?.lift) g.uLift.value.set(...look.lift);
+    else g.uLift.value.set(.006, .006, .008);
+    if (look?.shadowTint) g.uShadowTint.value.set(...look.shadowTint);
+    else g.uShadowTint.value.set(.97, .99, 1.03);
+    if (look?.highlightTint) g.uHighlightTint.value.set(...look.highlightTint);
+    else g.uHighlightTint.value.set(1.04, 1.0, .94);
     g.uAwakeCol.value.set(...jobView(this.sim.job.id).edge);
     g.uDark.value = this.sim.S.dark;
     g.uAwake.value += ((awake ? 1 : 0) - g.uAwake.value) * Math.min(1, el * 4);
     g.uFlash.value = flash * .35;
-    this.engine.bloomStrength = .33 + flash * .9 + (awake ? .1 : 0);
+    this.engine.bloomStrength = (look?.bloomStrength ?? .33) + flash * .9 + (awake ? .1 : 0);
+    this.engine.bloomThreshold = look?.bloomThreshold ?? .9;
+    this.engine.bloomRadius = look?.bloomRadius ?? .4;
     if (W.barrier) W.barrier.material.opacity += ((this.sim.S.gateClosed ? .55 : 0) - W.barrier.material.opacity) * Math.min(1, el * 4);
     if (W.rune) W.rune.mat.opacity = this.sim.S.boss && !this.sim.S.boss.dead ? .9 + Math.sin(t * 6) * .1 : .45;
     this.engine.render(W.scene);

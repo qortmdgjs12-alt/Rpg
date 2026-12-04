@@ -52,7 +52,7 @@ export const WaterReflectorShader = {
   uniforms: {
     color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null },
     uTime: U.time, tMask: { value: null }, uMaskOn: { value: 0 }, uTint: { value: new THREE.Color('#0b1430') }, uMix: { value: .78 },
-    uRipple: { value: .015 }, uAlpha: { value: .92 }, uFreq: { value: 3 },
+    uRipple: { value: .015 }, uAlpha: { value: .92 }, uFreq: { value: 3 }, uGlintColor: { value: new THREE.Color('#8ca6ff') },
   },
   vertexShader: `uniform mat4 textureMatrix; varying vec4 vUvR; varying vec2 vUv0; varying vec3 vW;
     #include <common>
@@ -62,7 +62,7 @@ export const WaterReflectorShader = {
       #include <logdepthbuf_vertex>
     }`,
   fragmentShader: `${NOISE}
-    uniform vec3 color; uniform sampler2D tDiffuse, tMask; uniform float uTime, uMaskOn, uMix, uRipple, uAlpha, uFreq; uniform vec3 uTint;
+    uniform vec3 color; uniform sampler2D tDiffuse, tMask; uniform float uTime, uMaskOn, uMix, uRipple, uAlpha, uFreq; uniform vec3 uTint, uGlintColor;
     varying vec4 vUvR; varying vec2 vUv0; varying vec3 vW;
     #include <logdepthbuf_pars_fragment>
     void main(){
@@ -72,8 +72,8 @@ export const WaterReflectorShader = {
       float m = uMaskOn > .5 ? texture2D(tMask, vUv0).r : 1.;
       vec3 c = mix(uTint, r.rgb * color, uMix);
       float g = vnoise(vW.xz * 6. + vec2(uTime * .7, -uTime * .5)) * vnoise(vW.xz * 4.3 - vec2(uTime * .4, uTime * .6));
-      float glint = pow(g, 6.) * .9;
-      gl_FragColor = vec4(c + glint * vec3(.55, .65, 1.), m * uAlpha);
+      float glint = pow(g, 5.2) * 1.25;
+      gl_FragColor = vec4(c + glint * uGlintColor, m * uAlpha);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`,
@@ -179,14 +179,16 @@ export const GradeShader = {
     tDiffuse: { value: null }, tDepth: { value: null }, uUseDepth: { value: 0 }, uDofMode: { value: 2 },
     uRes: { value: new THREE.Vector2(390, 844) }, uNear: { value: .2 }, uFar: { value: 140 },
     uFocusDist: { value: 18 }, uNearBand: { value: 2.8 }, uNearRamp: { value: 6.0 }, uFarBand: { value: 6.0 }, uFarRamp: { value: 14.0 },
-    uNearBlur: { value: 1.0 }, uFarBlur: { value: .50 },
+    uNearBlur: { value: 1.0 }, uFarBlur: { value: .50 }, uProtectCenterFg: { value: 0 },
     uFocus: { value: .55 }, uBand: { value: .26 }, uBlur: { value: .55 }, uDof: { value: 1 },
-    uVig: { value: .55 }, uDark: { value: 0 }, uAwake: { value: 0 }, uLift: { value: new THREE.Vector3(.006, .006, .008) }, uSat: { value: 1.04 }, uFlash: { value: 0 }, uFade: { value: 0 }, uAwakeCol: { value: new THREE.Vector3(.45, .03, .02) },
+    uVig: { value: .55 }, uDark: { value: 0 }, uAwake: { value: 0 }, uLift: { value: new THREE.Vector3(.006, .006, .008) }, uSat: { value: 1.04 }, uVibrance: { value: 0 },
+    uShadowTint: { value: new THREE.Vector3(.97, .99, 1.03) }, uHighlightTint: { value: new THREE.Vector3(1.04, 1.0, .94) },
+    uFlash: { value: 0 }, uFade: { value: 0 }, uAwakeCol: { value: new THREE.Vector3(.45, .03, .02) },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
   // v4.5.2 OutputPass 통합 + v4.7.1 실제 깊이 버퍼(tDepth) 기반 전경/중경/후경 피사계 심도(DoF)
-  fragmentShader: `uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform float uUseDepth, uDofMode, uNear, uFar, uFocusDist, uNearBand, uNearRamp, uFarBand, uFarRamp, uNearBlur, uFarBlur;
-    uniform vec2 uRes; uniform float uFocus, uBand, uBlur, uDof, uVig, uDark, uAwake, uSat, uFlash, uFade; uniform vec3 uLift, uAwakeCol; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform float uUseDepth, uDofMode, uNear, uFar, uFocusDist, uNearBand, uNearRamp, uFarBand, uFarRamp, uNearBlur, uFarBlur, uProtectCenterFg;
+    uniform vec2 uRes; uniform float uFocus, uBand, uBlur, uDof, uVig, uDark, uAwake, uSat, uVibrance, uFlash, uFade; uniform vec3 uLift, uShadowTint, uHighlightTint, uAwakeCol; varying vec2 vUv;
     float linearDepth(vec2 uv) {
       float d = texture2D(tDepth, clamp(uv, vec2(0.001), vec2(0.999))).r;
       return (uNear * uFar) / max(1e-4, uFar - d * (uFar - uNear));
@@ -231,11 +233,19 @@ export const GradeShader = {
         if (uUseDepth > .5) {
           float zC = linearDepth(vUv);
           float cocC = signedCoc(zC);
+          // 마을 하단 중앙 60% 시야 보호(ART_DIRECTION §4: 하단 중앙 아치 전경 블러 번짐 교정)
+          float fgMask = 1.0;
+          if (uProtectCenterFg > 0.5) {
+            float centerX = 1.0 - smoothstep(0.24, 0.38, abs(vUv.x - 0.5));
+            float lowY = 1.0 - smoothstep(0.18, 0.44, vUv.y);
+            fgMask = 1.0 - centerX * lowY * 0.88;
+            if (cocC < 0.0) cocC *= fgMask;
+          }
           float absC = abs(cocC);
           float scaleY = uRes.y / 768.0;
           float blurK = clamp(uBlur / 0.34, 0.4, 1.5);
           // 전경은 풍부한 옥토패스 스타일 광학 보케(최대 10.5px), 후경은 완만한 공간감(최대 5.5px)
-          float fgMax = (uDofMode > 1.5 ? 10.5 : 6.4) * scaleY * blurK;
+          float fgMax = (uDofMode > 1.5 ? 10.5 : 6.4) * scaleY * blurK * fgMask;
           float bgMax = (uDofMode > 1.5 ? 5.6 : 3.6) * scaleY * blurK;
           float pxRad = cocC < -0.02 ? (absC * fgMax) : (cocC > 0.02 ? (absC * bgMax) : (zC < uFocusDist + 3.5 ? fgMax * 0.42 : 0.0));
           if (pxRad > 0.35) {
@@ -255,9 +265,9 @@ export const GradeShader = {
               col = mix(col, acc / wSum, clamp(absC * 1.35, 0.0, 1.0));
             }
             // 전경 보케 가장자리 광학 번짐 (중경 캐릭터는 전경 물체 바로 인접 외곽만 부드럽게 감쌈)
-            if (fgW > 0.05 && cocC >= -0.25) {
+            if (fgW > 0.05 && cocC >= -0.25 && fgMask > 0.25) {
               float tapCount = uDofMode > 1.5 ? 12.0 : 6.0;
-              float leak = clamp((fgW / tapCount) * 1.15, 0.0, 0.72);
+              float leak = clamp((fgW / tapCount) * 1.15 * fgMask, 0.0, 0.72);
               col = mix(col, fgAcc / fgW, leak);
             }
             c.rgb = col;
@@ -273,9 +283,13 @@ export const GradeShader = {
         }
       }
       float l = dot(c.rgb, vec3(.299, .587, .114));
-      c.rgb = mix(vec3(l), c.rgb, uSat) + uLift;
-      float hl = smoothstep(.25, .9, l);   // 스플릿 톤: 밝은 곳은 따뜻하게, 어두운 곳은 살짝 차갑게
-      c.rgb *= mix(vec3(.97, .99, 1.03), vec3(1.04, 1.0, .94), hl);
+      float mxC = max(c.r, max(c.g, c.b));
+      float mnC = min(c.r, min(c.g, c.b));
+      float curS = mxC > 1e-4 ? (mxC - mnC) / mxC : 0.0;
+      float effSat = uSat * (1.0 + uVibrance * (1.0 - curS));
+      c.rgb = mix(vec3(l), c.rgb, effSat) + uLift;
+      float hl = smoothstep(.18, .85, l);   // 스플릿 톤: 밝은 곳은 따뜻하게, 어두운 곳은 차갑게
+      c.rgb *= mix(uShadowTint, uHighlightTint, hl);
       vec2 q = vUv - .5; q.x *= uRes.x / uRes.y * 1.6; float v = smoothstep(.35, .95, length(q));
       c.rgb *= 1. - v * .55 * uVig;
       c.rgb = mix(c.rgb, c.rgb * vec3(.6, .35, .32), uDark * .35);

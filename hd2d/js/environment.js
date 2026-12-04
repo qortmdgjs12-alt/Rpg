@@ -1,6 +1,7 @@
 /* Cached 3D assets. Map coordinates remain authoritative for collision and interactions. */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { softFoliage } from './forest-ground.js';
 
 const modelIds = [
   'house_moonlit_a', 'house_moonlit_b', 'guild_hall', 'fountain_moon', 'lamp_post',
@@ -14,6 +15,18 @@ const villageModels = [
 ];
 export const villageModelId = name => 'moonlit/' + name;
 export const hasVillageKit = () => villageModels.every(name => hasModel(villageModelId(name)));
+const villageTextures = [
+  ['village_cobble_diff', 'albedo', true],
+  ['village_cobble_nor', 'normal', false],
+  ['village_flag_diff', 'albedo', true],
+  ['village_flag_nor', 'normal', false],
+  ['village_dirt_diff', 'albedo', true],
+  ['village_dirt_nor', 'normal', false],
+  ['village_grass_diff', 'albedo', true],
+  ['village_grass_nor', 'normal', false],
+  ['village_moss_diff', 'albedo', true],
+  ['village_leaf_card', 'leaf', false],
+];
 const surfaces = ['cobble', 'stone_wall', 'roof_tile_blue', 'wood_plank', 'flagstone_ruin'];
 // v4.5.1 대장간: Poly Haven CC0 모델·PBR 재질 (assets/hd2d/v451/CREDITS.md)
 // v4.6.0: 화로·모루·작업대·선반·통·상자를 Blender 소품으로 바꿔, 더는 쓰지 않는 v4.5.1 모델/PBR(벽돌·판자)은 불러오지 않는다
@@ -38,14 +51,19 @@ export const environmentStatus = { models: [], textures: [], fallback: [] };
 export function loadEnvironment() {
   if (loading) return loading;
   THREE.Cache.enabled = true;
-  const loadTexture = async (id, suffix, pngOnly = false, dir = 'assets/hd2d/tex/') => {
+  const loadTexture = async (id, suffix, pngOnly = false, dir = 'assets/hd2d/tex/', nearest = false) => {
     const root = dir + id;
     let tex;
     if (!pngOnly) tex = await texturesLoader.loadAsync(addVersion(root + '.webp')).catch(() => null);
     if (!tex) tex = await texturesLoader.loadAsync(addVersion(root + '.png')).catch(() => null);
     if (!tex) { environmentStatus.fallback.push(id); return; }
-    tex.colorSpace = suffix === 'albedo' || pngOnly ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-    if (!pngOnly) tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.colorSpace = suffix === 'albedo' || suffix === 'leaf' || pngOnly ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    if (!pngOnly && suffix !== 'leaf') tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    if (nearest) {
+      // ART_DIRECTION §2 시험값: 마을 슬라이스 32 texel/m 지면 질감에 한정해 확대 Nearest + 축소 Mipmap Linear
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+    }
     tex.anisotropy = 4;
     assets.set(id, tex); environmentStatus.textures.push(id);
   };
@@ -74,6 +92,9 @@ export function loadEnvironment() {
           o.material = cached;
         } else {
           if (m.map) m.map.anisotropy = 4;
+          if (id.startsWith('moonlit/') && m.alphaTest >= .4 && m.side === THREE.DoubleSide) {
+            softFoliage(m);
+          }
           materials.set(key, m);
         }
       });
@@ -88,6 +109,7 @@ export function loadEnvironment() {
   loading = Promise.all([
     ...modelIds.map(id => loadModel(id)),   // map 이 (id, index) 를 넘기면 index 가 file 인자가 되어 로딩이 실패한다
     ...villageModels.map(name => loadModel(villageModelId(name), 'assets/hd2d/moonlit-village/models/' + name + '.glb')),
+    ...villageTextures.map(([id, suffix, nearest]) => loadTexture(id, suffix, false, 'assets/hd2d/moonlit-village/tex/', nearest)),
     ...surfaces.flatMap(id => ['albedo', 'normal', 'orm'].map(s => loadTexture(id + '_' + s, s))),
     loadTexture('flower_moon', '', true), loadTexture('petal', '', true),
     ...v451Models.map(id => loadModel('v451/' + id, 'assets/hd2d/v451/models/' + id + '.glb')),
@@ -99,6 +121,14 @@ export function loadEnvironment() {
 }
 
 export const environmentTexture = id => assets.get(id);
+/** 마을 키트(moonlit/*) 공유 재질을 이름으로 조회한다 (ASSET_CONTRACT §7 발광 인터페이스 제어용) */
+export function villageMaterials(name) {
+  const out = [];
+  for (const [key, m] of materials.entries()) {
+    if (key.startsWith('["moonlit"') && m.name === name) out.push(m);
+  }
+  return out;
+}
 /** v4.5.1 PBR 재질: albedo · normal · ARM(AO/거칠기/금속성). 저사양은 normal·ARM 생략은 configure 가 아닌 호출 측 품질로 결정 */
 export function pbrMaterial(id, o = {}) {
   const map = assets.get(id + '_diff');

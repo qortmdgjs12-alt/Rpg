@@ -30,6 +30,8 @@ export class Engine {
     this.grade = { uniforms: THREE.UniformsUtils.clone(GradeShader.uniforms) };
     this.grade.uniforms.toneMappingExposure = { value: r.toneMappingExposure };
     this.bloomStrength = .42;
+    this.bloomThreshold = .9;
+    this.bloomRadius = .4;
     this.q = { ...PRESETS.mid };
     this.renderScale = 1;
     this.renderSerial = 0;
@@ -225,7 +227,11 @@ export class Engine {
     this.renderer.info.reset();
     if (this.composer) {
       this.renderPass.scene = scene;
-      if (this.bloom) this.bloom.strength = this.bloomStrength;
+      if (this.bloom) {
+        this.bloom.strength = this.bloomStrength;
+        this.bloom.threshold = this.bloomThreshold;
+        this.bloom.radius = this.bloomRadius;
+      }
       const depthTex = this.composer.readBuffer?.depthTexture || null;
       this.grade.uniforms.tDepth.value = depthTex;
       this.grade.uniforms.uUseDepth.value = depthTex ? 1 : 0;
