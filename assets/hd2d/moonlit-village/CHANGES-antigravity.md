@@ -81,3 +81,35 @@
 - **Round 0 (최초 제작)**: `plaza` `meanL 0.163`, `p5 0.034`, `p95 0.385`, `sat 0.609` → 암부·얼룩 제거는 성공했으나 전반적으로 어둡고 채도 과다, 개울 스파클이 큼, 마을 NPC 지붕 실루엣 잔상 확인.
 - **Round 1 (개선 1)**: NPC 실루엣 제거, 개울 미세 스파클, 도로 불투명 배칭+노이즈 디더, 광원/노출 상향 → `plaza` `meanL 0.255`, `p5 0.067`, `p95 0.537`, `sat 0.358` → 약간 밝고 저채도.
 - **Round 2 (개선 2, 최종)**: Round 0과 Round 1의 중간점 보정 + 화단 흙면 야간 잔디 통일 → 모든 컷이 `meanL 0.209~0.238`, `sat 0.408~0.466` 목표 구간 안착, 28°/30°/33° 비교 및 모바일 스모크 통과.
+
+---
+
+# 달빛 마을 v2 Round 1 변경 기록 — Antigravity (회청 황혼 룩 · 구역별 카메라 · 원경 · 확장 배치 제안)
+
+- **기준 커밋(BASE)**: `main` `fb7f0796836467d26908e9d9f0e4863fbbc1f4cc` (`fb7f079`)
+- **작업 브랜치**: `feature/village-v2-round1-antigravity`
+- **커밋 구성**:
+  1. `503e365`: 근거리 점광원 선택(`Engine.updatePointLights`, `View` 호출) 단독 분리 커밋 (`PRESETS.{low,mid,high}.lights` 3/6/12 상한 고정 유지).
+  2. `9f50030`: 회청 황혼 룩(`ART_DIRECTION.md` v2.0 §2~§3), 구역별 카메라 프로필(§4.2), 비충돌 원경(`village-backdrop.js`), 저시점 가림 컷아웃 반경 보정(`occlusion.js`) 및 단위 테스트 갱신.
+  3. `57bf38f`: 확장 구역(`forge-street`)·광장 모닥불·틸트시프트 구현/비용 제안서(`docs/proposals/village-v2-round1-layout.md` + `village-v2-round1-layout.png`, **승인 전 월드 bounds·충돌·보행로 미변경**).
+
+## v2 Round 1 주요 변경 내역
+- **회청 황혼 룩 (`world.js`, `village-landscape.js`, `view.js`)**: 청록 달빛 폐기 → 회청 황혼 하늘(`#365275 → #1A2738`), 안개(`#2A3B4F`, 광장 `0.0102` / 대장간 거리 `×1.42`), 중성 남색 환경광/반구광(`#758CAD / #2C2E3D`, `AmbientLight #2C2E3D`), `groundAO` 중성 남색(`[16,17,24]`), `W.look`(`exposure 1.23`, `sat 1.01`, `vibrance 0`, `lift [0.006, 0.006, 0.010]`, `shadowTint [0.96, 0.95, 1.06]`, `highlightTint [1.06, 0.99, 0.91]`, `vig 0.34`, `bloomStrength 0.48`, `bloomThreshold 0.76`, `bloomRadius 0.56`), 수면(`#142333` + `#7A9EB8`), 마을 `fillLight 0.72`. 대장간 실내(`pitch 24°`, `FOV 30°`, `exposure 1.4`, `sat 1.04`, `vibrance 0`) 및 타 맵 불변 확인.
+- **구역별 카메라 프로필 (`dynamic-camera.js`, `maps.js`, `view.js`, `occlusion.js`)**:
+  - `plaza`: `35°`, `FOV 29°`, `yaw 0°` / `forge-lane`: `20°` (`minPitch 18°`), `FOV 33°`, `lookY +2.25 m`, `zoomMul 1.12`(근접 금지) / `market`: `30°`, `FOV 30°`, 구역 고정 `yaw -8°` / `river-garden`: `32°`, `FOV 29°`, 구역 고정 `yaw +4°` / `upper-homes`: `26°`, `FOV 31°`.
+  - 경로 스플라인(`route-forge-alley`, `route-market-street`, `spline-upper-steps`, `spline-guild-steps`) 기준 전환(`transitionRate 2.3`, 약 1.0~1.2초, 경계 `hysteresis 1.2 m` / `feather 3.4~3.6 m`). 수동 피치(`--pitch=33` 등) 오버라이드 시 구역 오프셋 미적용으로 기준선 비교 호환 유지.
+  - 피치 `≤ 22°` 구역에서 국소 디더 컷아웃 반경을 `2.50 m → 2.15 m`로 자동 축소.
+- **비충돌 원경 (`hd2d/js/village-backdrop.js`)**: 회청 황혼 하늘 그라데이션 돔(`720 tris`), 2겹 산맥·침엽수림 알파 카드(`160 tris`), 비충돌 3D 성탑·성문·성벽 실루엣(**`1,608 tris`**, 상한 `≤ 8,000 tris` 준수, 정적 배칭 참여).
+
+## v2 Round 1 공용 하네스 캡처 및 정량 지표 (`--pitch=auto`, high, 1366×768, SwiftShader)
+
+> 실제 PC GPU 성능은 **미검증(소프트웨어 렌더링만)** 이다.
+
+| 지점 | 실측 피치 / FOV / 요 | `meanL` (목표 `.18~.22`) | `sat` (목표 `.34~.42`) | `p5` (목표 `.045~.065`) | `p95` (목표 `.40~.46` / 거리 `.48~.56`) | 그림자 RGB (`G-R`) | 주인공 높이 (`9~14%`) | 드로콜 / 삼각형 | 증빙 (`hd2d/screenshots/village-v2-r1/`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **`plaza`** | `35° / 29° / 0°` | **0.203** | **0.350** | **0.055** | **0.441** | `(0.046, 0.042, 0.074)` (`-0.004`) | **10.2%** | 380 / 235,744 | `pc-high-village-plaza.webp` |
+| **`forge`** | `20° / 33° / 0°` | 0.178 | **0.401** | **0.048** | **0.434** | `(0.036, 0.039, 0.067)` (`+0.003`) | **10.0%** | 383 / 233,472 | `pc-high-village-forge-lane.webp` |
+| **`market`** | `30.9° / 29.8° / -6.6°` | **0.202** | **0.353** | **0.063** | **0.454** | `(0.054, 0.048, 0.074)` (`-0.007`) | **10.2%** | 544 / 335,060 | `pc-high-village-market.webp` |
+| **`upper`** | `26° / 31° / 0°` | 0.179 | **0.374** | **0.049** | **0.510** | `(0.054, 0.039, 0.063)` (`-0.016`) | **10.0%** | 300 / 218,834 | `pc-high-village-upper-homes.webp` |
+| **`garden`** | `33.1° / 29° / +1.8°` | 0.138 | **0.419** | 0.033 | 0.296 | `(0.022, 0.025, 0.057)` (`+0.003`) | **10.3%** | 263 / 183,780 | `pc-high-village-garden.webp` |
+
