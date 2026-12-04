@@ -1,0 +1,609 @@
+{
+ "awning": {
+  "bytes": 18216,
+  "center_xz": [
+   0.0,
+   0.0
+  ],
+  "images": 2,
+  "material_names": [
+   "MAT_linen",
+   "MAT_oak"
+  ],
+  "materials": 2,
+  "min": [
+   -1.0,
+   0.0,
+   -0.596
+  ],
+  "size": [
+   2.0,
+   0.667,
+   1.191
+  ],
+  "tris": 440
+ },
+ "balcony": {
+  "bytes": 71364,
+  "center_xz": [
+   0.0,
+   0.0
+  ],
+  "images": 1,
+  "material_names": [
+   "MAT_oak"
+  ],
+  "materials": 1,
+  "min": [
+   -1.0,
+   0.0,
+   -0.5
+  ],
+  "size": [
+   2.0,
+   1.341,
+   1.0
+  ],
+  "tris": 924
+ },
+ "brazier": {
+  "bytes": 67444,
+  "center_xz": [
+   0.0,
+   0.0
+  ],
+  "images": 1,
+  "material_names": [
+   "MAT_embers",
+   "MAT_ironwork",
+   "MAT_limestone"
+  ],
+  "materials": 3,
+  "min": [
+   -0.561,
+   -0.0,
+   -0.547
+  ],
+  "size": [
+   1.122,
+   1.207,
+   1.094
+  ],
+  "tris": 756
+ },
+ "campfire_logs": {
+  "bytes": 22872,
+  "center_xz": [
+   0.0,
+   0.0
+  ],
+  "images": 1,
+  "material_names": [
+   "MAT_hide",
+   "MAT_oak"
+  ],
+  "materials": 2,
+  "min": [
+   -0.499,
+   0.0,
+   -0.535
+  ],
+  "size": [
+   0.999,
+   0.674,
+   1.07
+  ],
+  "tris": 352
+ },
+ "chimney": {
+  "bytes": 27520,
+  "center_xz": [
+   0.0,
+   0.0
+  ],
+  "images": 1,
+  "material_names": [
+   "MAT_ash_stone",
+   "MAT_ironwork",
+   "MAT_limestone"
+  ],
+  "materials": 3,
+  "min": [
+   -0.554,
+   0.0,
+   -0.471
+  ],
+  "size": [
+   1.109,
+   3.302,
+   0.942
+  ],
+  "tris": 320
+ },
+ "door_home": {
+  "bytes": 26976,
+  "center_xz": [
+   0.0,
+   -0.0
+  ],
+  "images": 1,
+  "material_names": [
+   "MAT_brasswork",
+   "MAT_ironwork",
+   "MAT_limestone",
+   "MAT_oak"
+  ],
+  "materials": 4,
+  "min": [
+   -0.665,
+   0.0,
+   -0.298
+  ],
+  "size": [
+   1.33,
+   2.155,
+   0.595
+  ],
+  "tris": 340
+ },
+ "door_shop": {
+  "bytes": 34984,
+  "center_xz": [
+   0.0,
+   -0.0
+  ],
+  "images": 1,
+  "material_names": [
+   "MAT_amber_glass",
+   "MAT_brasswork",
+   "MAT_ironwork",
+   "MAT_limestone",
+   "MAT_oak"
+  ],
+  "materials": 5,
+  "min": [
+   -0.855,
+   0.0,
+   -0.298
+  ],
+  "size": [
+   1.71,
+   2.34,
+   0.595
+  ],
+  "tris": 444
+ },
+ "dormer": {
+  "bytes": 65152,
+  "center_xz": [
+   0.0,
+   0.0
+  ],
+  "images": 2,
+  "material_names": [
+   "MAT_amber_glass",
+   "MAT_oak",
+   "MAT_plaster",
+   "MAT_slate"
+  ],
+  "materials": 4,
+  "min": [
+   -0.843,
+   0.0,
+   -0.84
+  ],
+  "size": [
+   1.687,
+   1.87,
+   1.679
+  ],
+  "tris": 836
+ },
+ "forge_shop": {
+  "bytes": 1014924,
+  "center_xz": [
+   0.0,
+   0.0
+  ],
+  "images": 3,
+  "material_names": [
+   "MAT_ash_stone",
+   "MAT_limestone",
+   "MAT_ironwork",
+   "MAT_oak",
+   "MAT_amber_glass",
+   "MAT_plaster",
+   "MAT_slate",
+   "MAT_linen",
+   "MAT_embers"
+  ],
+  "materials": 9,
+  "min": [
+   -3.122,
+   0.0,
+   -2.922
+  ],
+  "size": [
+   6.243,
+   6.852,
+   5.844
+  ],
+  "tris": 13560
+ },
+ "horse": {
+  "bytes": 87080,
+  "center_xz": [
+   0.0,
+   0.0
+  ],
+  "images": 1,
+  "material_names": [
+   "MAT_hide",
+   "MAT_ironwork"
+  ],
+  "materials": 2,
+  "min": [
+   -0.396,
+   0.0,
+   -1.168
+  ],
+  "size": [
+   0.793,
+   2.453,
+   2.336
+  ],
+  "tris": 1000
+ },
+ "noticeboard": {
+  "bytes": 36700,
+  "center_xz": [
+   0.0,
+   0.0
+  ],
+  "images": 2,
+  "material_names": [
+   "MAT_ironwork",
+   "MAT_oak",
+   "MAT_paper",
+   "MAT_slate"
+  ],
+  "materials": 4,
+  "min": [
+   -1.0,
+   0.0,
+   -0.215
+  ],
+  "size": [
+   2.0,
+   2.067,
+   0.429
+  ],
+  "tris": 436
+ },
+ "roof_corner": {
+  "bytes": 68936,
+  "center_xz": [
+   0.0,
+   0.0
+  ],
+  "images": 1,
+  "material_names": [
+   "MAT_slate"
+  ],
+  "materials": 1,
+  "min": [
+   -1.053,
+   0.0,
+   -1.053
+  ],
+  "size": [
+   2.107,
+   1.187,
+   2.105
+  ],
+  "tris": 892
+ },
+ "roof_gable": {
+  "bytes": 70988,
+  "center_xz": [
+   0.0,
+   0.0
+  ],
+  "images": 2,
+  "material_names": [
+   "MAT_oak",
+   "MAT_plaster",
+   "MAT_slate"
+  ],
+  "materials": 3,
+  "min": [
+   -2.613,
+   0.0,
+   -2.577
+  ],
+  "size": [
+   5.227,
+   2.89,
+   5.153
+  ],
+  "tris": 968
+ },
+ "skull_sign": {
+  "bytes": 46076,
+  "center_xz": [
+   0.0,
+   0.0
+  ],
+  "images": 1,
+  "material_names": [
+   "MAT_ironwork",
+   "MAT_limestone",
+   "MAT_oak"
+  ],
+  "materials": 3,
+  "min": [
+   -0.55,
+   0.0,
+   -0.151
+  ],
+  "size": [
+   1.1,
+   1.01,
+   0.301
+  ],
+  "tris": 572
+ },
+ "smiths_lodging": {
+  "bytes": 1193548,
+  "center_xz": [
+   0.0,
+   0.0
+  ],
+  "images": 3,
+  "material_names": [
+   "MAT_ash_stone",
+   "MAT_limestone",
+   "MAT_amber_glass",
+   "MAT_oak",
+   "MAT_ironwork",
+   "MAT_plaster",
+   "MAT_slate",
+   "MAT_linen"
+  ],
+  "materials": 8,
+  "min": [
+   -2.613,
+   0.0,
+   -2.886
+  ],
+  "size": [
+   5.227,
+   9.29,
+   5.772
+  ],
+  "tris": 16016
+ },
+ "torch": {
+  "bytes": 68368,
+  "center_xz": [
+   0.0,
+   0.0
+  ],
+  "images": 1,
+  "material_names": [
+   "MAT_embers",
+   "MAT_ironwork",
+   "MAT_limestone",
+   "MAT_oak"
+  ],
+  "materials": 4,
+  "min": [
+   -0.183,
+   0.0,
+   -0.178
+  ],
+  "size": [
+   0.366,
+   2.522,
+   0.357
+  ],
+  "tris": 756
+ },
+ "wall_plaster": {
+  "bytes": 55664,
+  "center_xz": [
+   0.0,
+   0.0
+  ],
+  "images": 1,
+  "material_names": [
+   "MAT_limestone",
+   "MAT_plaster"
+  ],
+  "materials": 2,
+  "min": [
+   -1.0,
+   0.0,
+   -0.14
+  ],
+  "size": [
+   2.0,
+   3.2,
+   0.28
+  ],
+  "tris": 704
+ },
+ "wall_stone": {
+  "bytes": 55660,
+  "center_xz": [
+   0.0,
+   0.0
+  ],
+  "images": 1,
+  "material_names": [
+   "MAT_ash_stone",
+   "MAT_limestone"
+  ],
+  "materials": 2,
+  "min": [
+   -1.0,
+   0.0,
+   -0.14
+  ],
+  "size": [
+   2.0,
+   3.2,
+   0.28
+  ],
+  "tris": 704
+ },
+ "wall_timber": {
+  "bytes": 36124,
+  "center_xz": [
+   0.0,
+   0.0
+  ],
+  "images": 1,
+  "material_names": [
+   "MAT_limestone",
+   "MAT_oak",
+   "MAT_plaster"
+  ],
+  "materials": 3,
+  "min": [
+   -1.0,
+   0.0,
+   -0.17
+  ],
+  "size": [
+   2.0,
+   3.2,
+   0.34
+  ],
+  "tris": 440
+ },
+ "weapon_rack": {
+  "bytes": 56124,
+  "center_xz": [
+   0.0,
+   0.0
+  ],
+  "images": 1,
+  "material_names": [
+   "MAT_ironwork",
+   "MAT_oak"
+  ],
+  "materials": 2,
+  "min": [
+   -1.0,
+   0.0,
+   -0.26
+  ],
+  "size": [
+   2.0,
+   1.823,
+   0.52
+  ],
+  "tris": 708
+ },
+ "window_arch": {
+  "bytes": 79296,
+  "center_xz": [
+   0.0,
+   0.0
+  ],
+  "images": 1,
+  "material_names": [
+   "MAT_ironwork",
+   "MAT_limestone",
+   "MAT_oak"
+  ],
+  "materials": 3,
+  "min": [
+   -0.5,
+   0.0,
+   -0.11
+  ],
+  "size": [
+   1.0,
+   1.361,
+   0.22
+  ],
+  "tris": 1012
+ },
+ "window_gothic": {
+  "bytes": 86096,
+  "center_xz": [
+   0.0,
+   0.0
+  ],
+  "images": 1,
+  "material_names": [
+   "MAT_amber_glass",
+   "MAT_limestone",
+   "MAT_oak"
+  ],
+  "materials": 3,
+  "min": [
+   -1.0,
+   0.0,
+   -0.11
+  ],
+  "size": [
+   2.0,
+   2.955,
+   0.22
+  ],
+  "tris": 1100
+ },
+ "window_lit": {
+  "bytes": 33460,
+  "center_xz": [
+   0.0,
+   0.0
+  ],
+  "images": 1,
+  "material_names": [
+   "MAT_amber_glass",
+   "MAT_limestone",
+   "MAT_oak"
+  ],
+  "materials": 3,
+  "min": [
+   -0.5,
+   0.0,
+   -0.11
+  ],
+  "size": [
+   1.0,
+   1.385,
+   0.22
+  ],
+  "tris": 396
+ },
+ "window_plain": {
+  "bytes": 33352,
+  "center_xz": [
+   0.0,
+   0.0
+  ],
+  "images": 1,
+  "material_names": [
+   "MAT_ironwork",
+   "MAT_limestone",
+   "MAT_oak"
+  ],
+  "materials": 3,
+  "min": [
+   -0.5,
+   0.0,
+   -0.11
+  ],
+  "size": [
+   1.0,
+   1.385,
+   0.22
+  ],
+  "tris": 396
+ }
+}
