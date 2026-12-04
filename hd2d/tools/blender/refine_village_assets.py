@@ -36,6 +36,9 @@ COLORS = {
     'brasswork': ('AB8955', .49, 'iron'),
     'amber_glass': ('F2BB75', .58, 'glass'),
     'embers': ('E79350', .82, 'glass'),
+    'lavender': ('817586', .93, None),
+    'primrose': ('AC9472', .92, None),
+    'leaf': ('37503B', .92, 'foliage'),
     'loam': ('4A4136', 1, 'masonry'),
 }
 
@@ -164,7 +167,21 @@ def guild(source, output, directory):
         for row in range(4):
             trim.box((.29 + .07*(row % 2), .19, .10), (x, .68 + row*.22, 2.20),
                      mat='limestone', bevel=.014, jitter=.004)
+    # Front faces of the four main casements and two narrower tower lights.
+    for x, y, z, w, h in [
+        (-.90, 1.295, 2.39, .66, .95), (-.90, 3.055, 2.39, .66, .95),
+        (2.65, 1.295, 2.39, .66, .95), (2.65, 3.055, 2.39, .66, .95),
+        (-2.83, 2.905, 1.18, .40, .77), (-2.83, 4.625, 1.18, .40, .77),
+    ]:
+        for side in (-1, 1):
+            trim.box((.065, h + .11, .09), (x + side*w/2, y, z), mat='oak')
+            trim.box((w, .065, .09), (x, y + side*h/2, z), mat='oak')
+        trim.box((.037, h, .045), (x, y, z + .021), mat='oak', bevel=.004)
+        trim.box((w, .047, .05), (x, y + h*.16, z + .024), mat='oak', bevel=.004)
+        trim.box((w + .17, .075, .14), (x, y - h/2 - .055, z), mat='limestone')
     prepare(trim.bms, directory)
+    # The standalone guild uses a different runtime material cache from the village kit.
+    material('oak').name = 'MAT_guild_oak'
     trim.build().parent = bpy.data.objects['world']
     assert bpy.data.objects['flag'].parent.name == 'world'
     export(output / GUILD)
@@ -177,6 +194,23 @@ def detail(prop):
                        mat='ironwork', segs=6, smooth=False)
         prop.lathe([(.064,1.72),(.092,1.74),(.092,1.79),(.063,1.81)],
                    mat='ironwork',segs=10)
+    elif prop.name == 'general_store':
+        # Hang the linen hem from the existing canopy. Merchandise stays on the counter.
+        center, front = 5.2 * .17, 3.55 / 2
+        MATERIALS['market_linen'] = (tuple(linear(rgb('617672'))), .96, 0, 1)
+        material('market_linen').name = 'MAT_market_linen'
+        for i in range(7):
+            x = center + (i - 3) * .405
+            prop.prism([(-.20, 0), (-.20, -.15), (-.13, -.22), (0, -.25),
+                        (.13, -.22), (.20, -.15), (.20, 0)], .035,
+                       (x, 2.49, front + 1.25), mat='market_linen')
+        for i in range(3):
+            x = center + (i - 1)*.38
+            top = 1.13 + i*.02 + (.22 + i*.035)/2
+            prop.lathe([(.105, 0), (.105, .03), (.057, .075), (.054, .12),
+                        (.066, .13), (.066, .15)], (x, top, front + .32),
+                       mat='limestone', segs=8)
+            prop.cyl(.054, .045, (x, top + .16, front + .32), mat='oak', segs=8)
     elif prop.name == 'smithy_exterior':
         cx = 4.95*.17
         prop.rivets([(cx+x, y, 3.0) for x in (-.38,.38) for y in (.34,.66)],
