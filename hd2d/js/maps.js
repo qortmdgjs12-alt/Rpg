@@ -59,17 +59,17 @@ export const TOWN_FACADES = [
   ...FORGE_STREET_FACADES,
 ];
 export const TOWN_GARDENS = [
-  { x: -3.48, z: 4.1, w: 2.28, d: 1.12, h: .25, ry: -.40 },
-  { x: 3.65, z: 4.64, w: 2.12, d: 1.06, h: .28, ry: .22 },
-  { x: -4.65, z: -4.52, w: 2.35, d: 1.28, h: .34, ry: .32 },
-  { x: 4.90, z: -4.82, w: 2.10, d: 1.28, h: .38, ry: -.46 },
-  { x: -7.8, z: 10.75, w: 3.38, d: 1.45, h: .42, ry: -.12, hedge: true },
-  { x: 7.8, z: 10.75, w: 3.38, d: 1.45, h: .42, ry: .12, hedge: true },
+  { x: -3.85, z: 4.35, w: 1.95, d: 1.05, h: .24, ry: -.52 },
+  { x: 3.25, z: 5.35, w: 1.45, d: .92, h: .20, ry: .18 },
+  { x: -5.10, z: -4.35, w: 2.55, d: 1.18, h: .34, ry: .24 },
+  { x: 4.55, z: -5.05, w: 1.65, d: 1.08, h: .30, ry: -.35 },
+  { x: -8.35, z: 10.65, w: 3.10, d: 1.35, h: .38, ry: -.18, hedge: true },
+  { x: 6.55, z: 11.15, w: 2.15, d: 1.10, h: .30, ry: .08, hedge: true },
 ];
 export const TOWN_FENCES = [[-5.3, -9.55], [5.3, -9.55], [-8.22, -9.55], [8.22, -9.55]];
 export const TOWN_INN_SIGN = { x: 7.65, z: 5.55, w: .48, d: .44, ry: .24 };
 export const TOWN_ARCHES = [
-  { x: 0, z: 12.84, ry: 0 },
+  { x: 0, z: 13.02, ry: 0 },
   { x: 17, z: .50, ry: -quarterTurn },
 ];
 
@@ -167,7 +167,10 @@ const townColliders = detailed => {
   return c;
 };
 export const TOWN_LAMPS = [[-4.2, -2.6], [4.2, -2.6], [-4.2, 5.2], [4.2, 5.2], [-9, 9.6], [9, 9.6], [-1.6, -12.8 + 3.6], [15.6, -1.2]];
-export const TOWN_REBUILT_LAMPS = [[-4.2, -1.76], [4.2, -1.76], ...TOWN_LAMPS.slice(2)];
+export const TOWN_REBUILT_LAMPS = [
+  [-4.75, -1.35], [3.85, -2.25], [-5.15, 5.65], [3.75, 4.85],
+  [-9.65, 9.15], [8.35, 10.15], [-1.6, -12.8 + 3.6], [15.6, -1.2],
+];
 export const TOWN_TREES = [[-16, -1.2, 1.1], [-16.2, 11, 1.3], [16.2, 11, 1.2], [-6.5, -8.8, .8], [6.5, -8.8, .8], [-15.8, -11, 1.2], [15.8, -11, 1.2]];
 export const TOWN_PROPS = [
   { k: 'barrel', x: -6.2, z: -2.2, r: .38, col: 1 }, { k: 'barrel', x: -6.2, z: -1.4, r: .38, col: 1 }, { k: 'crate', x: 6.3, z: -2.1, w: .8, d: .8, col: 1 },
@@ -177,7 +180,9 @@ export const TOWN_PROPS = [
 ];
 export const TOWN_REBUILT_PROPS = [
   { k: 'barrel', x: -7.48, z: -1.17, r: .38, col: 1 }, { k: 'barrel', x: -8.28, z: -1.28, r: .38, col: 1 },
-  ...TOWN_PROPS.filter(p => p.k !== 'barrel'),
+  { k: 'bench', x: -4.65, z: 9.35, w: 1.8, d: .55, ry: .34, col: 1 },
+  { k: 'bench', x: 3.95, z: -3.55, w: 1.8, d: .55, ry: -.52, col: 1 },
+  ...TOWN_PROPS.filter(p => p.k !== 'barrel' && p.k !== 'bench'),
 ];
 export const TOWN_PUDDLES = [[-2.8, 4.8, 1.3, .7], [3.4, -1.6, 1.0, .55], [6.8, 3.4, 1.5, .8], [-6.6, 2.6, 1.1, .6], [1.5, 9.2, 1.2, .5], [-1.4, -6.2, .9, .45], [11.8, 0.8, 1.3, .6]];
 

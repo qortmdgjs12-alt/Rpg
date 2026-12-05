@@ -93,7 +93,7 @@ function computeSplat(x, z) {
   return [clamp(shoulder, 0, 1), clamp(moss, 0, 1), clamp(silt, 0, 1), clamp(pebble, 0, 1)];
 }
 
-/** 달빛 마을 다층 스플랫 지면 재질 (돌길/자갈·흙·이끼·야간 잔디, 32 texel/m = 4 m 타일) */
+/** 달빛 마을 다층 스플랫 지면 재질 (돌길/자갈·흙·이끼·야간 잔디, 64x64 / 2 m = 32 texel/m, NearestFilter) */
 function villageGroundMaterial() {
   const grass = environmentTexture('village_grass_diff');
   const grassNor = environmentTexture('village_grass_nor');
@@ -106,8 +106,8 @@ function villageGroundMaterial() {
   const m = new THREE.MeshStandardMaterial({
     map: grass,
     normalMap: grassNor || null,
-    normalScale: new THREE.Vector2(.65, .65),
-    roughness: .95,
+    normalScale: new THREE.Vector2(.85, .85),
+    roughness: .96,
     metalness: 0,
     vertexColors: true,
   });
@@ -128,38 +128,42 @@ function villageGroundMaterial() {
       float vvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
         return mix(mix(vh21(i), vh21(i + vec2(1, 0)), f.x), mix(vh21(i + vec2(0, 1)), vh21(i + vec2(1, 1)), f.x), f.y); }
     ` + sh.fragmentShader.replace('#include <map_fragment>', `
-      float macro = vvn(vGuv * .42 + vec2(7.3, 2.9));
-      float micro = vvn(vGuv * 2.1 + vec2(3.1, 1.7));
-      vec2 rotUv = mat2(.8, .6, -.6, .8) * vGuv * .67 + vec2(.29, .17);
-      vec3 col = mix(texture2D(map, vGuv).rgb, texture2D(map, rotUv).rgb, smoothstep(.35, .72, macro) * .42);
-      // 잔디 + 이끼 패치
-      float mossW = clamp(vSplat.g * .78 + smoothstep(.48, .82, macro) * .32, 0.0, 0.90);
-      if (mossW > 0.02) {
-        col = mix(col, texture2D(t_moss, vGuv * 1.05).rgb, mossW);
+      // Round 2: 32 texel/m 픽셀 그리드 정렬 샘플링 + 픽셀 디더 전환(안티앨리어싱/회전 블러 제거)
+      vec2 pCell = floor(vGuv * 64.0);
+      vec2 pWorld = pCell / 64.0;
+      float macro = vvn(pWorld * .52 + vec2(7.3, 2.9));
+      float micro = vvn(pWorld * 2.4 + vec2(3.1, 1.7));
+      float bayer = fract(dot(mod(pCell, 4.0), vec2(0.31, 0.17)));
+      vec3 col = texture2D(map, vGuv).rgb * (0.90 + 0.18 * macro);
+      // 잔디 + 이끼 패치 (픽셀 계단 전환)
+      float mossW = clamp(vSplat.g * .82 + smoothstep(.46, .80, macro) * .30, 0.0, 0.92);
+      if (mossW > 0.12 && step(bayer * 0.72, mossW) > 0.5) {
+        col = mix(col, texture2D(t_moss, vGuv).rgb, smoothstep(0.12, 0.72, mossW));
       }
-      // 흙·자갈 전환대(길·광장 경계 0.3~0.5m) + 자연스러운 흙 비침
-      float dirtW = clamp(vSplat.r * (.78 + .32 * micro) + smoothstep(.76, .93, vvn(vGuv * .72 + vec2(11.0, 5.0))) * .22, 0.0, 0.95);
-      if (dirtW > 0.02) {
-        col = mix(col, texture2D(t_dirt, vGuv).rgb, dirtW);
+      // 흙·자갈 전환대(길·광장 경계) + 자연스러운 픽셀 경계 부수기
+      float dirtW = clamp(vSplat.r * (.85 + .30 * micro) + smoothstep(.74, .92, vvn(pWorld * .82 + vec2(11.0, 5.0))) * .24, 0.0, 0.96);
+      if (dirtW > 0.10) {
+        float dMask = smoothstep(0.18, 0.65, dirtW + (bayer - 0.5) * 0.28);
+        col = mix(col, texture2D(t_dirt, vGuv).rgb, dMask);
       }
-      // 보행로 인접 미세 자갈·돌 전환
-      float pebW = clamp(vSplat.a * smoothstep(.34, .72, micro) * .58, 0.0, 0.55);
-      if (pebW > 0.02) {
-        col = mix(col, texture2D(t_cobble, vGuv).rgb * .92, pebW);
+      // 보행로 인접 자갈·돌 조각 전환
+      float pebW = clamp(vSplat.a * smoothstep(.30, .70, micro) * .68, 0.0, 0.65);
+      if (pebW > 0.14) {
+        col = mix(col, texture2D(t_cobble, vGuv).rgb * .90, smoothstep(0.18, 0.62, pebW + (bayer - 0.5) * 0.22));
       }
       // 개울 둑·바닥 습토/암석
-      if (vSplat.b > 0.02) {
-        vec3 siltCol = texture2D(t_dirt, vGuv * .9).rgb * .56;
-        col = mix(col, siltCol, vSplat.b * .86);
+      if (vSplat.b > 0.04) {
+        vec3 siltCol = texture2D(t_dirt, vGuv).rgb * .56;
+        col = mix(col, siltCol, vSplat.b * .88);
       }
       diffuseColor.rgb *= col;
     `);
   };
-  m.customProgramCacheKey = () => 'village-ground-splat-v2';
+  m.customProgramCacheKey = () => 'village-ground-splat-px-r2';
   return m;
 }
 
-/** 마을 보행로·광장 전용 재질(32 texel/m + 대장간 화로 앞·분수 둘레 젖은 돌 거칠기 변조, 불투명 배칭 + 디더 경계 블렌딩) */
+/** 마을 보행로·광장 전용 픽셀 재질(32 texel/m NearestFilter + 반복감 완화 + 분수 물웅덩이 + 픽셀 경계 디더) */
 export function villageRoadMaterials(M) {
   const cobD = environmentTexture('village_cobble_diff');
   const cobN = environmentTexture('village_cobble_nor');
@@ -167,15 +171,20 @@ export function villageRoadMaterials(M) {
   const flgN = environmentTexture('village_flag_nor');
   const drtD = environmentTexture('village_dirt_diff');
   const drtN = environmentTexture('village_dirt_nor');
+  const curbD = environmentTexture('px_curb_stone_diff') || flgD;
 
-  const patchRoad = (mat, { wetSpots = false, edgeFade = true } = {}) => {
+  const patchRoad = (mat, { wetSpots = false, edgeFade = true, cobbleVar = false } = {}) => {
     const prevCompile = mat.onBeforeCompile;
     mat.onBeforeCompile = (sh, renderer) => {
       prevCompile?.call(mat, sh, renderer);
-      if (edgeFade || wetSpots) {
+      if (edgeFade || wetSpots || cobbleVar) {
         sh.vertexShader = 'varying vec3 vRoadWorld;\n' +
           sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vRoadWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-        sh.fragmentShader = 'varying vec3 vRoadWorld;\n' + sh.fragmentShader;
+        sh.fragmentShader = `varying vec3 vRoadWorld;
+          float rh21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+          float rvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+            return mix(mix(rh21(i), rh21(i + vec2(1, 0)), f.x), mix(rh21(i + vec2(0, 1)), rh21(i + vec2(1, 1)), f.x), f.y); }
+        ` + sh.fragmentShader;
       }
       if (edgeFade) {
         sh.vertexShader = 'attribute float _edge;\nvarying float vRoadEdge;\n' +
@@ -183,80 +192,107 @@ export function villageRoadMaterials(M) {
         sh.fragmentShader = 'varying float vRoadEdge;\n' +
           sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
             if (vRoadEdge < 0.995) {
-              float wBreak = sin(vRoadWorld.x * 3.7 + vRoadWorld.z * 2.9) * .12 + sin(vRoadWorld.x * 8.3 - vRoadWorld.z * 7.1) * .08;
-              float rd = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-              if (rd > clamp(smoothstep(0.05, 0.92, vRoadEdge + wBreak), 0.0, 1.0)) discard;
+              // Round 2: 16 px/m 픽셀 단위로 깨지는 돌길-잔디 경계(직선 절단 느낌 제거)
+              vec2 ep = floor(vRoadWorld.xz * 16.0) / 16.0;
+              float wBreak = (rvn(ep * 1.8 + vec2(4.2, 1.9)) - 0.5) * 0.42 + (rvn(ep * 4.5) - 0.5) * 0.22;
+              float bayer = fract(dot(mod(floor(vRoadWorld.xz * 32.0), 4.0), vec2(0.31, 0.17)));
+              if (vRoadEdge + wBreak < 0.28 + bayer * 0.48) discard;
             }
+          `);
+      }
+      if (cobbleVar) {
+        sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+            // Round 2: 광장 돌바닥 반복감 완화(돌 단위 명도/색조 편차 + 균열 어두움 + 틈새 이끼 + 분수 물웅덩이)
+            vec2 pGrid = floor(vRoadWorld.xz * 32.0) / 32.0;
+            vec2 tileCell = floor(vRoadWorld.xz * 2.5);
+            float tileHash = rh21(tileCell);
+            float macroTone = rvn(pGrid * 0.65 + vec2(5.1, 2.3));
+            float stain = smoothstep(0.62, 0.92, rvn(pGrid * 1.45 + vec2(13.7, 8.2)));
+            float mossCrev = smoothstep(0.74, 0.94, rvn(pGrid * 2.8 + vec2(2.4, 9.1))) * smoothstep(0.20, 0.55, 1.0 - dot(diffuseColor.rgb, vec3(0.33)));
+            vec3 tintVar = mix(vec3(0.88, 0.90, 0.96), vec3(1.06, 1.02, 0.96), tileHash);
+            diffuseColor.rgb *= tintVar * (0.86 + 0.24 * macroTone) * (1.0 - stain * 0.14);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.27, 0.19), mossCrev * 0.55);
+            // 분수 주변 비대칭 젖은 돌·물웅덩이 4엽
+            vec2 fRel = vRoadWorld.xz - vec2(0.0, 1.0);
+            float fRad = length(fRel);
+            float fAng = atan(fRel.y, fRel.x);
+            float fLobe = 0.45 * sin(fAng * 3.0 + 0.9) + 0.30 * cos(fAng * 2.0 - 0.6);
+            float fPuddle = (1.0 - smoothstep(2.45, 3.65 + fLobe, fRad)) * smoothstep(2.10, 2.42, fRad);
+            float fPudPool = smoothstep(0.42, 0.78, fPuddle * (0.68 + 0.55 * rvn(pGrid * 2.2)));
+            diffuseColor.rgb *= (1.0 - fPuddle * 0.22);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22, 0.31, 0.44), fPudPool * 0.36);
           `);
       }
       if (wetSpots) {
         sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-            // ART_DIRECTION §2.4/§3.3: 대장간 화로 앞·분수 둘레·공방 거리 화로·광장 모닥불 주변 젖은 돌 거칠기 변조(0.30~0.42)
+            // 분수 주변 물웅덩이·대장간 화로 앞·광장 모닥불·공방 거리 화로 젖은 돌 반사 변조
+            vec2 fRelR = vRoadWorld.xz - vec2(0.0, 1.0);
+            float fRadR = length(fRelR);
+            float fLobeR = 0.45 * sin(atan(fRelR.y, fRelR.x) * 3.0 + 0.9) + 0.30 * cos(atan(fRelR.y, fRelR.x) * 2.0 - 0.6);
+            float wetFount = (1.0 - smoothstep(2.45, 3.80 + fLobeR, fRadR)) * smoothstep(2.05, 2.40, fRadR);
             float dForge = length(vRoadWorld.xz - vec2(-9.5, -2.1));
-            float wetForge = 1.0 - smoothstep(1.2, 4.4, dForge);
-            float dFount = abs(length(vRoadWorld.xz - vec2(0.0, 1.0)) - 2.95);
-            float wetFount = (1.0 - smoothstep(0.35, 1.35, dFount)) * 0.65;
+            float wetForge = (1.0 - smoothstep(1.2, 4.0, dForge)) * 0.55;
             float dCamp = length(vRoadWorld.xz - vec2(4.95, 3.45));
-            float wetCamp = (1.0 - smoothstep(0.6, 2.8, dCamp)) * 0.68;
+            float wetCamp = (1.0 - smoothstep(0.6, 2.5, dCamp)) * 0.50;
             float inStreet = (1.0 - smoothstep(1.8, 3.6, abs(vRoadWorld.x + 28.5))) * smoothstep(-10.5, -14.5, vRoadWorld.z) * smoothstep(-32.5, -29.0, vRoadWorld.z);
             float dBrz = min(length(vRoadWorld.xz - vec2(-31.55, -21.25)), length(vRoadWorld.xz - vec2(-25.35, -20.45)));
-            float wetStreet = max(inStreet * 0.62, (1.0 - smoothstep(1.4, 5.2, dBrz)) * 0.85);
+            float wetStreet = max(inStreet * 0.45, (1.0 - smoothstep(1.4, 4.8, dBrz)) * 0.68);
             float wet = clamp(max(max(wetForge, wetFount), max(wetCamp, wetStreet)), 0.0, 1.0);
-            roughnessFactor = mix(roughnessFactor, 0.30, wet);
+            roughnessFactor = mix(roughnessFactor, 0.24, wet);
           `);
       }
     };
-    mat.customProgramCacheKey = () => `village-road-v3-${wetSpots ? 'wet' : 'dry'}-${edgeFade ? 'dither' : 'solid'}`;
+    mat.customProgramCacheKey = () => `village-road-px-r2-${wetSpots ? 'wet' : 'dry'}-${edgeFade ? 'dither' : 'solid'}-${cobbleVar ? 'var' : 'plain'}`;
     return mat;
   };
 
   const cobble = cobD ? patchRoad(new THREE.MeshStandardMaterial({
     map: cobD,
     normalMap: cobN || null,
-    normalScale: new THREE.Vector2(.82, .82),
-    roughness: .84,
-    metalness: .04,
+    normalScale: new THREE.Vector2(.95, .95),
+    roughness: .90,
+    metalness: .02,
     polygonOffset: true,
     polygonOffsetFactor: -1,
-  }), { wetSpots: true, edgeFade: true }) : M.cobble;
+  }), { wetSpots: true, edgeFade: true, cobbleVar: true }) : M.cobble;
 
   const cobblePlaza = cobD ? patchRoad(new THREE.MeshStandardMaterial({
     map: cobD,
     normalMap: cobN || null,
-    normalScale: new THREE.Vector2(.82, .82),
-    roughness: .84,
-    metalness: .04,
+    normalScale: new THREE.Vector2(.95, .95),
+    roughness: .90,
+    metalness: .02,
     polygonOffset: true,
     polygonOffsetFactor: -1,
-  }), { wetSpots: true, edgeFade: false }) : M.cobble;
+  }), { wetSpots: true, edgeFade: false, cobbleVar: true }) : M.cobble;
 
   const flag = flgD ? patchRoad(new THREE.MeshStandardMaterial({
     map: flgD,
     normalMap: flgN || null,
-    normalScale: new THREE.Vector2(.76, .76),
-    roughness: .86,
-    metalness: .03,
+    normalScale: new THREE.Vector2(.88, .88),
+    roughness: .91,
+    metalness: .02,
     polygonOffset: true,
     polygonOffsetFactor: -1,
-  }), { wetSpots: false, edgeFade: true }) : M.flag;
+  }), { wetSpots: false, edgeFade: true, cobbleVar: true }) : M.flag;
 
   const dirt = drtD ? patchRoad(new THREE.MeshStandardMaterial({
     map: drtD,
     normalMap: drtN || null,
-    normalScale: new THREE.Vector2(.68, .68),
-    roughness: .95,
+    normalScale: new THREE.Vector2(.78, .78),
+    roughness: .96,
     metalness: 0,
     polygonOffset: true,
     polygonOffsetFactor: -1,
-  }), { wetSpots: false, edgeFade: true }) : new THREE.MeshStandardMaterial({ map: grainTexture('soil'), color: 0x736253, roughness: .96 });
+  }), { wetSpots: false, edgeFade: true, cobbleVar: false }) : new THREE.MeshStandardMaterial({ map: grainTexture('soil'), color: 0x736253, roughness: .96 });
 
-  const curb = flgD ? new THREE.MeshStandardMaterial({
-    map: flgD,
+  const curb = curbD ? new THREE.MeshStandardMaterial({
+    map: curbD,
     normalMap: flgN || null,
-    normalScale: new THREE.Vector2(.72, .72),
-    color: 0xb8bec8,   // 기단·링은 보행로보다 약 12% 어둡게 (ART_DIRECTION §3.3)
-    roughness: .88,
-    metalness: .04,
+    normalScale: new THREE.Vector2(.80, .80),
+    color: 0xc2c8d2,
+    roughness: .92,
+    metalness: .02,
   }) : M.stoneDark;
 
   return { cobble, cobblePlaza, flag, dirt, curb };
@@ -268,7 +304,7 @@ function gridGeometry(xs, zs, vertex) {
     const x = xs[xi], z = zs[zi];
     const [vx, y, vz, color, u, v, splat] = vertex(x, z);
     pos.push(vx, y, vz);
-    uv.push(u ?? vx / 4.0, v ?? vz / 4.0);
+    uv.push(u ?? vx / 2.0, v ?? vz / 2.0);
     if (color) colors.push(color.r, color.g, color.b);
     if (splat) splats.push(splat[0], splat[1], splat[2], splat[3]);
     if (xi + 1 === xs.length || zi + 1 === zs.length) continue;
@@ -304,7 +340,7 @@ function terrain(W, grass) {
       y -= drop * drop * 5.6;
       color.multiplyScalar(1 - drop * .38);
     }
-    return [x, y, z, color, x / 4.0, z / 4.0, splat];
+    return [x, y, z, color, x / 2.0, z / 2.0, splat];
   });
   const ground = surface(W.scene, geo, grass, 0, 0, 0, false);
   ground.name = 'Village meadow and cut stream bed';
@@ -749,6 +785,170 @@ function woodlandEdge(W, M) {
   instances(W, 'Woodland crowns', crowns, W.villageFoliage.material, grove);
 }
 
+/** Round 2: 돌바닥-잔디 경계 연석·이끼 데칼·돌길 가장자리를 덮는 2D 픽셀 잔디 다발 및 여백 픽셀 빌보드 소품 */
+function plazaBordersAndMicroClutter(W, roads) {
+  const rand = random(9207);
+  const crossCard = (w, h) => {
+    const a = new THREE.PlaneGeometry(w, h);
+    a.translate(0, h * .5, 0);
+    const b = a.clone().rotateY(Math.PI / 2);
+    return mergeGeometries([a, b], false);
+  };
+  const cardMat = tex => tex ? new THREE.MeshStandardMaterial({
+    map: tex,
+    alphaTest: .5,
+    side: THREE.DoubleSide,
+    roughness: .95,
+    metalness: 0,
+  }) : null;
+
+  const tuftTex = environmentTexture('px_grass_tuft');
+  const weedTex = environmentTexture('px_weed_flower');
+  const pebTex = environmentTexture('px_pebbles_leaves');
+  const mossTex = environmentTexture('px_moss_decal');
+
+  // 1) 광장 주요 보행로 경계 연석(curb stone): 직선 절단을 부수는 불규칙 석재 연석 블록
+  const curbs = [];
+  const addCurbLine = (x0, z0, x1, z1, step = .68) => {
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    const cnt = Math.max(2, Math.round(len / step));
+    const ang = Math.atan2(x1 - x0, z1 - z0);
+    for (let i = 0; i < cnt; i++) {
+      const t = (i + .5) / cnt;
+      const x = THREE.MathUtils.lerp(x0, x1, t) + (rand() - .5) * .05;
+      const z = THREE.MathUtils.lerp(z0, z1, t) + (rand() - .5) * .05;
+      const y = W.map.heightAt(x, z);
+      curbs.push({
+        x, y: y + .032 + rand() * .018, z,
+        sx: .20 + rand() * .04, sy: .09 + rand() * .035, sz: step * (.86 + rand() * .10),
+        ry: ang + (rand() - .5) * .08,
+        color: new THREE.Color().setScalar(.84 + rand() * .26),
+      });
+    }
+  };
+  // 남문 진입로 좌·우 연석
+  addCurbLine(-1.42, 5.75, -1.42, 11.45, .64);
+  addCurbLine(1.42, 5.75, 1.42, 11.45, .64);
+  // 서측 대장간 진입로 남·북 연석
+  addCurbLine(-4.65, 2.32, -8.55, 2.55, .66);
+  addCurbLine(-4.65, -.52, -7.85, -.82, .66);
+  // 동측 여관·상점길 남·북 연석
+  addCurbLine(4.65, 2.38, 7.35, 2.55, .66);
+  addCurbLine(4.65, -.45, 7.65, -.55, .66);
+  // 중앙 원형 광장 외곽 분할 연석 (진입로 개구부 제외)
+  for (let i = 0; i < 40; i++) {
+    const ang = (i / 40) * Math.PI * 2;
+    const x = Math.cos(ang) * 4.66;
+    const z = 1.0 + Math.sin(ang) * 4.66;
+    // 남/북/동/서 4개 도로 개구부는 비워 자연스럽게 연결
+    if (Math.abs(x) < 1.55 || Math.abs(z - 1.0) < 1.45) continue;
+    curbs.push({
+      x, y: .036 + rand() * .016, z,
+      sx: .24, sy: .095 + rand() * .03, sz: .62,
+      ry: -ang + (rand() - .5) * .07,
+      color: new THREE.Color().setScalar(.84 + rand() * .24),
+    });
+  }
+  instances(W, 'Plaza curb stones', new THREE.BoxGeometry(1, 1, 1), roads.curb, curbs, { shadow: false });
+
+  // 2) 돌바닥 가장자리를 살짝 덮는 2D 픽셀 잔디 다발 (px_grass_tuft)
+  const grassTufts = [];
+  const pushTuft = (x, z, sMin = .36, sMax = .64) => {
+    const y = W.map.heightAt(x, z);
+    const s = sMin + rand() * (sMax - sMin);
+    grassTufts.push({
+      x, y: y - .01, z,
+      sx: s, sy: s * (.85 + rand() * .35), sz: s,
+      ry: rand() * Math.PI,
+      color: new THREE.Color().setScalar(.82 + rand() * .32),
+    });
+  };
+  // 남문 도로·동서 도로·광장 외곽 경계를 따라 돌길 가장자리에 걸치도록 밀집 배치
+  for (let z = 5.4; z <= 12.1; z += .46) {
+    for (const side of [-1, 1]) {
+      if (rand() < .82) pushTuft(side * (1.30 + (rand() - .35) * .42), z + (rand() - .5) * .25);
+    }
+  }
+  for (let i = 0; i < 64; i++) {
+    const ang = (i / 64) * Math.PI * 2 + (rand() - .5) * .06;
+    const r = 4.48 + (rand() - .35) * .55;
+    const x = Math.cos(ang) * r, z = 1.0 + Math.sin(ang) * r;
+    if (Math.abs(x) < 1.25 || Math.abs(z - 1.0) < 1.15) continue;
+    pushTuft(x, z, .34, .58);
+  }
+  for (let x = -10.8; x <= 10.2; x += .58) {
+    if (Math.abs(x) < 4.5) continue;
+    for (const dz of [-.58, 2.38]) {
+      if (rand() < .74) pushTuft(x + (rand() - .5) * .25, dz + (rand() - .5) * .35, .36, .62);
+    }
+  }
+  // 남쪽 담장·화단·가로등·건물 모서리 주변 잡초/잔디 다발
+  const hotspots = [
+    [-4.75, -1.35], [3.85, -2.25], [-5.15, 5.65], [3.75, 4.85], [-9.65, 9.15], [8.35, 10.15],
+    [-3.85, 4.35], [3.25, 5.35], [-5.10, -4.35], [4.55, -5.05], [-8.35, 10.65], [6.55, 11.15],
+    [-2.8, 12.35], [2.8, 12.35], [-5.5, 12.3], [5.5, 12.3], [-10.8, 7.6], [8.6, 9.4],
+    [-7.6, -2.4], [7.8, 2.8], [7.8, 5.2], [-4.55, 8.35], [5.65, -1.55],
+  ];
+  const weeds = [], pebs = [], mossDecals = [];
+  for (const [hx, hz] of hotspots) {
+    for (let k = 0; k < 5; k++) {
+      const a = rand() * Math.PI * 2, rad = .35 + rand() * 1.05;
+      const x = hx + Math.cos(a) * rad, z = hz + Math.sin(a) * rad;
+      if (Math.hypot(x, z - 1) < 2.55) continue;
+      if (k < 2) pushTuft(x, z, .38, .66);
+      else if (k < 4) {
+        const s = .40 + rand() * .28;
+        weeds.push({ x, y: W.map.heightAt(x, z) - .01, z, sx: s, sy: s, sz: s, ry: rand() * Math.PI, color: new THREE.Color().setScalar(.86 + rand() * .24) });
+      } else {
+        const s = .46 + rand() * .26;
+        pebs.push({ x, y: W.map.heightAt(x, z) + .01, z, sx: s, sy: s * .75, sz: s, ry: rand() * Math.PI, color: new THREE.Color().setScalar(.86 + rand() * .24) });
+      }
+    }
+  }
+  // 광장 가장자리·분수 외연·남문 아치 기단 이끼 데칼 (px_moss_decal)
+  const mossSpots = [
+    [-2.52, 12.55, 1.35], [2.52, 12.55, 1.25], [-1.52, 8.9, .95], [1.55, 7.6, .85],
+    [-1.48, 6.2, .80], [1.52, 10.3, .95], [-2.55, 1.85, .95], [2.45, .35, .90],
+    [-1.85, 3.15, .85], [1.95, 2.75, .92], [-4.65, 2.45, 1.05], [4.55, -1.25, .95],
+    [-4.85, 5.55, .95], [3.65, 4.95, .85], [8.55, 9.35, 1.15], [-8.2, 10.5, 1.15],
+  ];
+  for (const [mx, mz, ms] of mossSpots) {
+    mossDecals.push({
+      x: mx, y: W.map.heightAt(mx, mz) + .018, z: mz,
+      sx: ms, sy: 1, sz: ms * (.82 + rand() * .32),
+      ry: rand() * Math.PI * 2,
+      color: new THREE.Color().setScalar(.84 + rand() * .22),
+    });
+  }
+
+  const tuftMat = cardMat(tuftTex);
+  if (tuftMat && grassTufts.length) {
+    instances(W, 'Pixel road-edge grass tufts', crossCard(.58, .48), tuftMat, grassTufts, { shadow: false });
+  }
+  const weedMat = cardMat(weedTex);
+  if (weedMat && weeds.length) {
+    instances(W, 'Pixel weeds and wildflowers', crossCard(.60, .54), weedMat, weeds, { shadow: false });
+  }
+  const pebMat = cardMat(pebTex);
+  if (pebMat && pebs.length) {
+    instances(W, 'Pixel pebbles and fallen leaves', crossCard(.58, .38), pebMat, pebs, { shadow: false });
+  }
+  if (mossTex && mossDecals.length) {
+    const mGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    const mMat = new THREE.MeshStandardMaterial({
+      map: mossTex,
+      transparent: true,
+      alphaTest: .15,
+      depthWrite: false,
+      roughness: .96,
+      metalness: 0,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+    });
+    instances(W, 'Pixel moss decals', mGeo, mMat, mossDecals, { shadow: false });
+  }
+}
+
 export function buildVillageLandscape(W, M) {
   const grass = villageGroundMaterial();
   const roads = villageRoadMaterials(M);
@@ -759,5 +959,6 @@ export function buildVillageLandscape(W, M) {
   foliage(W);
   woodlandEdge(W, M);
   groundDetail(W);
+  plazaBordersAndMicroClutter(W, roads);
   return roads;
 }

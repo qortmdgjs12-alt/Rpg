@@ -53,6 +53,7 @@ export const WaterReflectorShader = {
     color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null },
     uTime: U.time, tMask: { value: null }, uMaskOn: { value: 0 }, uTint: { value: new THREE.Color('#0b1430') }, uMix: { value: .78 },
     uRipple: { value: .015 }, uAlpha: { value: .92 }, uFreq: { value: 3 }, uGlintColor: { value: new THREE.Color('#8ca6ff') },
+    uPixelWater: { value: 0 }, uCenter: { value: new THREE.Vector2(0, 1) },
   },
   vertexShader: `uniform mat4 textureMatrix; varying vec4 vUvR; varying vec2 vUv0; varying vec3 vW;
     #include <common>
@@ -62,18 +63,31 @@ export const WaterReflectorShader = {
       #include <logdepthbuf_vertex>
     }`,
   fragmentShader: `${NOISE}
-    uniform vec3 color; uniform sampler2D tDiffuse, tMask; uniform float uTime, uMaskOn, uMix, uRipple, uAlpha, uFreq; uniform vec3 uTint, uGlintColor;
+    uniform vec3 color; uniform sampler2D tDiffuse, tMask; uniform float uTime, uMaskOn, uMix, uRipple, uAlpha, uFreq, uPixelWater; uniform vec3 uTint, uGlintColor; uniform vec2 uCenter;
     varying vec4 vUvR; varying vec2 vUv0; varying vec3 vW;
     #include <logdepthbuf_pars_fragment>
     void main(){
       #include <logdepthbuf_fragment>
-      vec2 d = vec2(sin(vW.x * uFreq + uTime * 1.7) + sin(vW.z * uFreq * 1.37 - uTime * 1.3), cos(vW.z * uFreq * 1.1 + uTime * 1.5) + sin(vW.x * uFreq * .9 + uTime)) * uRipple;
+      vec2 pw = uPixelWater > .5 ? floor(vW.xz * 26.0) / 26.0 : vW.xz;
+      vec2 d = vec2(sin(pw.x * uFreq + uTime * 1.7) + sin(pw.y * uFreq * 1.37 - uTime * 1.3), cos(pw.y * uFreq * 1.1 + uTime * 1.5) + sin(pw.x * uFreq * .9 + uTime)) * uRipple;
       vec4 r = texture2DProj(tDiffuse, vec4(vUvR.xy + d * vUvR.w, vUvR.zw));
       float m = uMaskOn > .5 ? texture2D(tMask, vUv0).r : 1.;
       vec3 c = mix(uTint, r.rgb * color, uMix);
-      float g = vnoise(vW.xz * 6. + vec2(uTime * .7, -uTime * .5)) * vnoise(vW.xz * 4.3 - vec2(uTime * .4, uTime * .6));
-      float glint = pow(g, 5.2) * 1.25;
-      gl_FragColor = vec4(c + glint * uGlintColor, m * uAlpha);
+      if (uPixelWater > .5) {
+        // Round 2: 분수 픽셀 수면 파동(동심원 파문 + 중앙 낙수 포말 + 테두리 잔물결)
+        float rad = length(pw - uCenter);
+        float wave = sin(rad * 16.0 - uTime * 3.2);
+        float ring = step(0.68, wave) * smoothstep(2.15, 0.35, rad);
+        float rimFoam = smoothstep(1.88, 2.08, rad) * step(0.35, sin(atan(pw.y - uCenter.y, pw.x - uCenter.x) * 14.0 + uTime * 1.4));
+        float splashFoam = (1.0 - smoothstep(0.42, 0.88, rad)) * step(0.25, h21(floor(pw * 26.0 + floor(uTime * 6.0))));
+        float sparkle = step(0.84, vnoise(pw * 8.5 + vec2(uTime * .6, -uTime * .4))) * .55;
+        c += uGlintColor * (ring * 0.24 + rimFoam * 0.28 + splashFoam * 0.58 + sparkle * 0.32);
+        gl_FragColor = vec4(c, m * uAlpha);
+      } else {
+        float g = vnoise(vW.xz * 6. + vec2(uTime * .7, -uTime * .5)) * vnoise(vW.xz * 4.3 - vec2(uTime * .4, uTime * .6));
+        float glint = pow(g, 5.2) * 1.25;
+        gl_FragColor = vec4(c + glint * uGlintColor, m * uAlpha);
+      }
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`,
@@ -244,17 +258,16 @@ export const GradeShader = {
           float pxRad = 0.0;
           float absC = 0.0;
           if (uTiltShift > 0.5) {
-            // 틸트시프트 안 A(ASSET_CONTRACT §12.6): 상단 0~22%(vUv.y>0.78)·하단 0~15%(vUv.y<0.15)만 흐림, 중앙 22~78% 완전 선명
-            float topEnv = smoothstep(0.78, 0.98, vUv.y);
-            float botEnv = 1.0 - smoothstep(0.01, 0.15, vUv.y);
-            float farDepth = max(max(cocC, 0.0), smoothstep(uFocusDist + 2.5, uFocusDist + uFarBand + 8.0, zC) * max(uFarBlur, 0.55));
-            float nearDepth = max(max(-cocC, 0.0), smoothstep(uFocusDist - 1.2, max(1.0, uFocusDist - uNearBand - 4.0), zC) * max(uNearBlur, 0.55));
+            // Round 2 틸트시프트: 최상단(vUv.y>0.84)·최하단(vUv.y<0.11)만 은은하게 흐림, 중앙 광장·주인공(11~84%) 100% 선명 유지
+            float topEnv = smoothstep(0.84, 0.99, vUv.y);
+            float botEnv = 1.0 - smoothstep(0.01, 0.11, vUv.y);
+            float farDepth = max(max(cocC, 0.0), smoothstep(uFocusDist + 3.0, uFocusDist + uFarBand + 9.0, zC) * max(uFarBlur, 0.52));
+            float nearDepth = max(max(-cocC, 0.0), smoothstep(uFocusDist - 1.5, max(1.0, uFocusDist - uNearBand - 4.0), zC) * max(uNearBlur, 0.52));
             cocC = topEnv * farDepth - botEnv * nearDepth * fgMask;
             absC = abs(cocC);
             float scaleFhd = uRes.y / 1080.0;
-            // FHD 기준 최대 CoC 3.0~4.5 px 상한 (추가 패스·렌더 타깃 0개)
-            float fgMax = (uDofMode > 1.5 ? 4.2 : 3.2) * scaleFhd * fgMask;
-            float bgMax = (uDofMode > 1.5 ? 3.8 : 2.9) * scaleFhd;
+            float fgMax = (uDofMode > 1.5 ? 3.4 : 2.6) * scaleFhd * fgMask;
+            float bgMax = (uDofMode > 1.5 ? 3.2 : 2.4) * scaleFhd;
             pxRad = cocC < -0.01 ? (absC * fgMax) : (cocC > 0.01 ? (absC * bgMax) : 0.0);
           } else {
             absC = abs(cocC);
@@ -281,10 +294,10 @@ export const GradeShader = {
             if (absC > 0.02 && wSum > centerW + 0.01) {
               col = mix(col, acc / wSum, clamp(absC * 1.35, 0.0, 1.0));
             }
-            // 전경 보케 가장자리 광학 번짐 (틸트시프트 모드에서는 하단 15% 외곽만 허용)
-            if (fgW > 0.05 && cocC >= -0.25 && fgMask > 0.25 && (uTiltShift <= 0.5 || vUv.y < 0.15)) {
+            // 전경 보케 가장자리 광학 번짐 (틸트시프트 모드에서는 최하단 11% 외곽만 허용)
+            if (fgW > 0.05 && cocC >= -0.25 && fgMask > 0.25 && (uTiltShift <= 0.5 || vUv.y < 0.11)) {
               float tapCount = uDofMode > 1.5 ? 12.0 : 6.0;
-              float leak = clamp((fgW / tapCount) * 1.15 * fgMask, 0.0, 0.72);
+              float leak = clamp((fgW / tapCount) * 1.10 * fgMask, 0.0, 0.65);
               col = mix(col, fgAcc / fgW, leak);
             }
             c.rgb = col;
@@ -292,7 +305,7 @@ export const GradeShader = {
         } else {
           // 비깊이 경량 폴백 (WebGL1 등)
           float k = uTiltShift > .5
-            ? max(smoothstep(.78, .98, vUv.y), 1.0 - smoothstep(.01, .15, vUv.y)) * uBlur * .85
+            ? max(smoothstep(.84, .99, vUv.y), 1.0 - smoothstep(.01, .11, vUv.y)) * uBlur * .78
             : smoothstep(uBand, uBand + .28, abs(vUv.y - uFocus)) * uBlur;
           if (k > .02) {
             vec2 px = k * 2.4 / uRes; vec3 acc = c.rgb;

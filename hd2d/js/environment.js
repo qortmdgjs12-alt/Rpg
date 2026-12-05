@@ -31,15 +31,35 @@ export const hasVillageV2Model = (name, kind = 'modules') => hasModel(villageV2M
 export const hasVillageV2Kit = () => VILLAGE_V2_MODULES.every(name => hasVillageV2Model(name, 'modules'));
 const villageTextures = [
   ['village_cobble_diff', 'albedo', true],
-  ['village_cobble_nor', 'normal', false],
+  ['village_cobble_nor', 'normal', true],
   ['village_flag_diff', 'albedo', true],
-  ['village_flag_nor', 'normal', false],
+  ['village_flag_nor', 'normal', true],
   ['village_dirt_diff', 'albedo', true],
-  ['village_dirt_nor', 'normal', false],
+  ['village_dirt_nor', 'normal', true],
   ['village_grass_diff', 'albedo', true],
-  ['village_grass_nor', 'normal', false],
+  ['village_grass_nor', 'normal', true],
   ['village_moss_diff', 'albedo', true],
-  ['village_leaf_card', 'leaf', false],
+  ['village_leaf_card', 'leaf', true],
+  // Round 2: 건축·소품·빌보드 픽셀 아트 통일 텍스처 (32x32 / 1 m = 32 texel/m, 무손실 NearestFilter)
+  ['px_stone_wall_diff', 'albedo', true],
+  ['px_stone_wall_nor', 'normal', true],
+  ['px_plaster_diff', 'albedo', true],
+  ['px_plaster_nor', 'normal', true],
+  ['px_wood_oak_diff', 'albedo', true],
+  ['px_wood_oak_nor', 'normal', true],
+  ['px_roof_slate_diff', 'albedo', true],
+  ['px_roof_slate_nor', 'normal', true],
+  ['px_window_pane_diff', 'albedo', true],
+  ['px_curb_stone_diff', 'albedo', true],
+  ['px_cloth_fabric_diff', 'albedo', true],
+  ['px_terracotta_diff', 'albedo', true],
+  ['px_pennant_flag', 'leaf', true],
+  ['px_grass_tuft', 'leaf', true],
+  ['px_weed_flower', 'leaf', true],
+  ['px_pebbles_leaves', 'leaf', true],
+  ['px_ivy_vine', 'leaf', true],
+  ['px_water_splash', 'leaf', true],
+  ['px_moss_decal', 'leaf', true],
 ];
 const surfaces = ['cobble', 'stone_wall', 'roof_tile_blue', 'wood_plank', 'flagstone_ruin'];
 // v4.5.1 대장간: Poly Haven CC0 모델·PBR 재질 (assets/hd2d/v451/CREDITS.md)
@@ -47,7 +67,7 @@ const surfaces = ['cobble', 'stone_wall', 'roof_tile_blue', 'wood_plank', 'flags
 const v451Models = ['antique_estoc', 'hatchet', 'lantern_chandelier_01', 'ornate_war_hammer',
   'sledgehammer_01', 'wooden_bucket_01', 'wooden_lantern_01', 'wooden_stool_01'];
 const v451Surfaces = ['rustic_stone_wall', 'cobblestone_floor_08'];
-// v4.6.0 대장간 소품(Blender 제작): GLB 한 개 + 모든 소품이 공유하는 재질 텍스처 한 벌(d 확산·n 노멀·a ARM·e 발광)
+// v460 대장간 소품(Blender 제작): GLB 한 개 + 모든 소품이 공유하는 재질 텍스처 한 벌(d 확산·n 노멀·a ARM·e 발광)
 const v460Textures = { wood_beam: 'dna', wood_furn: 'dna', bark: 'dna', iron: 'dna', steel: 'da', leather: 'dna', burlap: 'dna', cloth: 'dn', firebrick: 'dna', sand: 'dna', coal: 'dna', endgrain: 'd', coal_hot: 'e' };
 const v460Suffix = { d: ['diff', 'albedo'], n: ['nor', 'normal'], a: ['arm', 'orm'], e: ['emi', 'albedo'] };
 export const surfaceHooks = new Set();
@@ -62,10 +82,24 @@ let loading, loadingV2;
 
 export const environmentStatus = { models: [], textures: [], fallback: [] };
 
+/** 텍스처에 Nearest-Neighbor 필터링 강제 (선형 보간·블러·밉맵 흐림 완전 제거) */
+export function forceNearestTexture(t) {
+  if (!t) return t;
+  t.magFilter = THREE.NearestFilter;
+  t.minFilter = THREE.NearestFilter;
+  t.generateMipmaps = false;
+  t.anisotropy = 1;
+  t.needsUpdate = true;
+  return t;
+}
+
+const VILLAGE_GLB_IDS = new Set(['fountain_moon', 'props_town', 'guild_hall', 'house_moonlit_a', 'house_moonlit_b', 'lamp_post', 'terrace_stairs']);
+
 async function loadModelAsset(id, file = 'assets/hd2d/models/' + id + '.glb', { optional = false } = {}) {
   if (models.has(id)) return true;
   try {
     const { scene, parser } = await modelsLoader.loadAsync(addVersion(file));
+    const isVillageAsset = id.startsWith('moonlit/') || VILLAGE_GLB_IDS.has(id);
     scene.traverse(o => {
       if (!o.isMesh) return;
       const m = o.material, ref = parser.associations.get(m)?.materials;
@@ -87,12 +121,15 @@ async function loadModelAsset(id, file = 'assets/hd2d/models/' + id + '.glb', { 
         if (m !== cached) m.dispose();
         o.material = cached;
       } else {
-        if (m.map) {
-          m.map.anisotropy = 4;
-          if (id.startsWith('moonlit/v2-round1/')) {
-            m.map.magFilter = THREE.NearestFilter;
-            m.map.minFilter = THREE.LinearMipmapLinearFilter;
+        if (isVillageAsset) {
+          for (const slot of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) {
+            if (m[slot]) forceNearestTexture(m[slot]);
           }
+          if (typeof m.roughness === 'number' && !/iron|brass|steel|gold/i.test(m.name || '')) {
+            m.roughness = Math.max(m.roughness, 0.86);
+          }
+        } else if (m.map) {
+          m.map.anisotropy = 4;
         }
         if (id.startsWith('moonlit/') && m.alphaTest >= .4 && m.side === THREE.DoubleSide) {
           softFoliage(m);
@@ -138,11 +175,11 @@ export function loadEnvironment() {
     tex.colorSpace = suffix === 'albedo' || suffix === 'leaf' || pngOnly ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     if (!pngOnly && suffix !== 'leaf') tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     if (nearest) {
-      // ART_DIRECTION §2 시험값: 마을 슬라이스 32 texel/m 지면 질감에 한정해 확대 Nearest + 축소 Mipmap Linear
-      tex.magFilter = THREE.NearestFilter;
-      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      // Round 2: 마을 3D 배경·빌보드 전체 NearestFilter 강제 (선형 보간·블러 제거, 32 texel/m 픽셀 통일)
+      forceNearestTexture(tex);
+    } else {
+      tex.anisotropy = 4;
     }
-    tex.anisotropy = 4;
     assets.set(id, tex); environmentStatus.textures.push(id);
   };
   loading = Promise.all([
@@ -151,7 +188,7 @@ export function loadEnvironment() {
     ...VILLAGE_V2_MODULES.map(name => loadModelAsset(villageV2ModuleId(name), 'assets/hd2d/moonlit-village/v2-round1/modules/' + name + '.glb', { optional: true })),
     ...villageTextures.map(([id, suffix, nearest]) => loadTexture(id, suffix, false, 'assets/hd2d/moonlit-village/tex/', nearest)),
     ...surfaces.flatMap(id => ['albedo', 'normal', 'orm'].map(s => loadTexture(id + '_' + s, s))),
-    loadTexture('flower_moon', '', true), loadTexture('petal', '', true),
+    loadTexture('flower_moon', '', true, 'assets/hd2d/tex/', true), loadTexture('petal', '', true),
     ...v451Models.map(id => loadModelAsset('v451/' + id, 'assets/hd2d/v451/models/' + id + '.glb')),
     ...v451Surfaces.flatMap(id => [['diff', 'albedo'], ['nor', 'normal'], ['arm', 'orm']].map(([f, s]) => loadTexture(id + '_' + f, s, false, 'assets/hd2d/v451/tex/'))),
     loadModelAsset('v460/smithy_v460', 'assets/hd2d/v460/models/smithy_v460.glb'),
@@ -168,6 +205,73 @@ export function villageMaterials(name) {
     if (key.startsWith('["moonlit"') && m.name === name) out.push(m);
   }
   return out;
+}
+
+/** Round 2: 마을 GLB 공유 재질(벽·지붕·목재·석재·창문)을 32x32 NearestFilter 픽셀 텍스처로 일괄 통일 */
+export function applyVillagePixelMaterials() {
+  const stoneD = assets.get('px_stone_wall_diff'), stoneN = assets.get('px_stone_wall_nor');
+  const plasterD = assets.get('px_plaster_diff'), plasterN = assets.get('px_plaster_nor');
+  const woodD = assets.get('px_wood_oak_diff'), woodN = assets.get('px_wood_oak_nor');
+  const roofD = assets.get('px_roof_slate_diff'), roofN = assets.get('px_roof_slate_nor');
+  const winD = assets.get('px_window_pane_diff');
+  if (!stoneD || !plasterD || !woodD || !roofD) return;
+
+  const cloneRepeat = (tex, rx, ry) => {
+    if (!tex) return null;
+    const t = tex.clone();
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rx, ry);
+    return forceNearestTexture(t);
+  };
+
+  const rules = {
+    MAT_ash_stone: { d: stoneD, n: stoneN, rep: [2.2, 2.2], color: 0xd0d5de, rough: .94, metal: .02, nScale: .88 },
+    MAT_limestone: { d: stoneD, n: stoneN, rep: [2.0, 2.0], color: 0xddd8ce, rough: .92, metal: .02, nScale: .84 },
+    MAT_parchment_plaster: { d: plasterD, n: plasterN, rep: [2.4, 2.4], color: 0xeae2d2, rough: .96, metal: 0, nScale: .65 },
+    MAT_rose_plaster: { d: plasterD, n: plasterN, rep: [2.4, 2.4], color: 0xd9c2ba, rough: .96, metal: 0, nScale: .65 },
+    MAT_sage_plaster: { d: plasterD, n: plasterN, rep: [2.4, 2.4], color: 0xc2cec2, rough: .96, metal: 0, nScale: .65 },
+    MAT_oak: { d: woodD, n: woodN, rep: [2.0, 2.0], color: 0xd8c2a8, rough: .91, metal: 0, nScale: .82 },
+    MAT_indigo_slate: { d: roofD, n: roofN, rep: [2.6, 2.6], color: 0xc4cee4, rough: .89, metal: .04, nScale: .95 },
+    MAT_soot_slate: { d: roofD, n: roofN, rep: [2.6, 2.6], color: 0x9aa4b4, rough: .92, metal: .03, nScale: .95 },
+    MAT_wine_slate: { d: roofD, n: roofN, rep: [2.6, 2.6], color: 0xc4a4b4, rough: .89, metal: .04, nScale: .95 },
+    MAT_teal_slate: { d: roofD, n: roofN, rep: [2.6, 2.6], color: 0x9cbcb8, rough: .89, metal: .04, nScale: .95 },
+  };
+
+  for (const [key, m] of materials.entries()) {
+    if (!key.startsWith('["moonlit"')) continue;
+    const rule = rules[m.name];
+    if (rule) {
+      m.map = cloneRepeat(rule.d, rule.rep[0], rule.rep[1]);
+      if (rule.n) {
+        m.normalMap = cloneRepeat(rule.n, rule.rep[0], rule.rep[1]);
+        m.normalScale?.set(rule.nScale, rule.nScale);
+      }
+      m.roughnessMap = null;
+      m.metalnessMap = null;
+      m.roughness = rule.rough;
+      m.metalness = rule.metal;
+      m.color.setHex(rule.color);
+      m.needsUpdate = true;
+    } else if (m.name === 'MAT_amber_glass' && winD) {
+      // 평면 노란 사각형 제거: 픽셀 격자 창살·내부 등불 그라데이션을 map/emissiveMap 양쪽에 적용
+      const wt = cloneRepeat(winD, 1, 1);
+      m.map = wt;
+      m.emissiveMap = wt;
+      m.emissive.setHex(0xffd088);
+      m.emissiveIntensity = 1.25;
+      m.roughness = .75;
+      m.metalness = 0;
+      m.needsUpdate = true;
+    } else if (m.name === 'MAT_ironwork') {
+      m.roughness = .80;
+      m.metalness = .24;
+      m.needsUpdate = true;
+    } else if (m.name === 'MAT_brasswork') {
+      m.roughness = .68;
+      m.metalness = .35;
+      m.needsUpdate = true;
+    }
+  }
 }
 /** v4.5.1 PBR 재질: albedo · normal · ARM(AO/거칠기/금속성). 저사양은 normal·ARM 생략은 configure 가 아닌 호출 측 품질로 결정 */
 export function pbrMaterial(id, o = {}) {
