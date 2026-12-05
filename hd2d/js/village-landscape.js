@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { environmentTexture, placeModel, villageModelId } from './environment.js';
 import { softFoliage } from './forest-ground.js';
+import { VILLAGE_FOREGROUND_BEDS } from './village-depth-v3.js';
 import { U } from './shaders.js';
 import { toL } from './maps.js';
 import { VILLAGE_BRIDGES, ALL_VILLAGE_BRIDGES, VILLAGE_STREAM, VILLAGE_ROUTES,
@@ -680,6 +681,14 @@ function foliage(W) {
     [-19.2, -13.2, .78], [-19.4, -20.8, .72], [-19.2, -28.0, .82],
     [-38.4, -13.8, .85], [-38.5, -20.2, .80], [-38.2, -27.5, .84],
   ].map(([x, z, s]) => ({ x, y: W.map.heightAt(x, z), z, ry: rand() * 6.28, sx: s, sy: s * (.81 + rand() * .35), sz: s }));
+  // Round 3: silhouette overlap at the plaza edges, inside existing flowerbeds.
+  // Reuse the same instanced draw call and alpha card texture.
+  if (leafTex) {
+    for (const { x, z, scale, yaw } of VILLAGE_FOREGROUND_BEDS) {
+      placements.push({ x, z, y: W.map.heightAt(x, z) + .24, ry: yaw,
+        sx: scale, sy: scale * 1.65, sz: scale });
+    }
+  }
   instances(W, 'Layered hedge and riverside shrubs', shrub, material, placements, { shadow: false });
 }
 
