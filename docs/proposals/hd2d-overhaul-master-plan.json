@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 1,
+  "status": "design-only; not a runtime config",
+  "base": "feat/hd2d-village-v3-camera",
+  "units": "metres and degrees; art targets, not reference measurements",
+  "preserve": [
+    "main and live deployment",
+    "Round 2 forge-street and routes",
+    "existing map ids, doors, NPC ids, quest and save schema",
+    "combat timing, damage, hitboxes, inventory, service logic"
+  ],
+  "camera": {
+    "town": {
+      "pitch": 27,
+      "range": [
+        21,
+        29
+      ],
+      "fov": 32,
+      "landDistanceFactor": 0.65,
+      "portDistanceFactor": 0.76,
+      "heroScreenHeight": [
+        0.12,
+        0.17
+      ],
+      "yaw": "fixed; authored zone variation only if tested"
+    },
+    "interior": {
+      "pitchCandidates": [
+        34,
+        38,
+        42
+      ],
+      "heroScreenHeight": [
+        0.1,
+        0.15
+      ],
+      "composition": "cutaway; room and service counter visible; fixed room anchor with soft follow"
+    },
+    "fieldExplore": {
+      "pitchCandidates": [
+        28,
+        32
+      ],
+      "heroScreenHeight": [
+        0.11,
+        0.16
+      ]
+    },
+    "fieldCombat": {
+      "pitchCandidates": [
+        35,
+        40
+      ],
+      "heroScreenHeight": [
+        0.08,
+        0.13
+      ],
+      "combatHysteresisSeconds": [
+        0.8,
+        2.5
+      ]
+    },
+    "boss": {
+      "introPitchCandidates": [
+        16,
+        22
+      ],
+      "combatPitchCandidates": [
+        36,
+        42
+      ],
+      "maxIntroSeconds": 1.4,
+      "combat": "all telegraphs visible; no forced yaw while controlling"
+    },
+    "manual": "preserve explicit user overrides and provide legacy comparison"
+  },
+  "districts": [
+    {
+      "id": "plaza",
+      "focus": [
+        0,
+        1
+      ],
+      "priority": "first",
+      "foreground": "existing beds; edge silhouettes",
+      "midground": "fountain plus staggered shop facades",
+      "background": "guild terraces and roofs",
+      "constraint": "fountain radius 2.45 and door paths unchanged"
+    },
+    {
+      "id": "forge-lane",
+      "focus": [
+        -9.1,
+        -1.2
+      ],
+      "foreground": "forge eaves, wood stack",
+      "midground": "stone smithy and warm furnace",
+      "background": "bridge and rising street"
+    },
+    {
+      "id": "forge-street",
+      "focus": [
+        -28.5,
+        -21.5
+      ],
+      "foreground": "side facade and rail",
+      "midground": "six existing facade footprints and rising road",
+      "background": "castle towers and valley",
+      "constraint": "retain north view corridor and all five Round 1 route links"
+    },
+    {
+      "id": "market",
+      "focus": [
+        9.3,
+        0.5
+      ],
+      "foreground": "awning edge",
+      "midground": "stalls and shop fronts",
+      "background": "roofs and east gate"
+    },
+    {
+      "id": "river-garden",
+      "focus": [
+        -22.6,
+        5.8
+      ],
+      "foreground": "bank foliage",
+      "midground": "water, stone bridge and flowers",
+      "background": "rock ledges and trees"
+    },
+    {
+      "id": "upper-homes",
+      "focus": [
+        3,
+        -19
+      ],
+      "foreground": "steps and railing",
+      "midground": "staggered residential roofs",
+      "background": "woodland hills"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "smithy",
+      "existing": true,
+      "focus": "forge, anvil, work bench, weapon rack"
+    },
+    {
+      "id": "shop",
+      "existing": true,
+      "focus": "counter, wall shelves, stock"
+    },
+    {
+      "id": "alch",
+      "existing": true,
+      "focus": "cauldron, herb rack, vials"
+    },
+    {
+      "id": "guild",
+      "existing": true,
+      "focus": "quest board, service desk, tables"
+    },
+    {
+      "id": "chief",
+      "existing": true,
+      "focus": "desk, hearth, bookcases"
+    },
+    {
+      "id": "inn",
+      "existing": false,
+      "focus": "reception, beds, tables, warm lamps",
+      "constraint": "new optional map; needs explicit integration of door, NPC, collision and save migration; no invented existing service"
+    }
+  ],
+  "regions": [
+    {
+      "id": "ruins",
+      "identity": "broken temple, moonlight, Fenri arena"
+    },
+    {
+      "id": "moonwood",
+      "identity": "dense layered forest, roots, shafts"
+    },
+    {
+      "id": "mistmarsh",
+      "identity": "misty wetland, reed banks, safe-path contrast"
+    },
+    {
+      "id": "ironmine",
+      "identity": "rock tunnel, timber supports, warm ore lighting"
+    },
+    {
+      "id": "frostpass",
+      "identity": "snow, cliffs, cold light, high-contrast path"
+    }
+  ],
+  "qualityTargets": {
+    "high": {
+      "fps": 60,
+      "drawCalls": 450,
+      "triangles": 350000
+    },
+    "mid": {
+      "fps": 30,
+      "drawCalls": 280,
+      "triangles": 220000
+    },
+    "low": {
+      "fps": 30,
+      "drawCalls": 180,
+      "triangles": 120000
+    },
+    "note": "initial profiling budgets; not measured results; adjust using real device captures"
+  },
+  "gates": [
+    "capture before and after at identical position and aspect",
+    "full walking loop and facility entry/exit",
+    "manual pitch and pinch zoom regression",
+    "all four classes and save compatibility",
+    "no telegraph clipping; boss intro skippable",
+    "actual iPhone Safari performance, touch and thermal stability",
+    "separate preview; main only after approval"
+  ]
+}
