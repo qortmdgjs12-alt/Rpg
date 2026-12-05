@@ -12,6 +12,7 @@ import { hasSmithyProps, placeProp, propNode, propAnchor, hotCoalMaterial, smith
 import { contactShadows, floorDecals, hotBlade } from './smithy-decals.js';
 import { buildVillageLandscape, villageTree } from './village-landscape.js';
 import { buildVillageBackdrop } from './village-backdrop.js';
+import { VILLAGE_FOREGROUND_TREES } from './village-depth-v3.js';
 import { VILLAGE_ROUTES, VILLAGE_GROVES, VILLAGE_LANTERNS, VILLAGE_GARDEN_BEDS, FORGE_STREET_PROPS, PLAZA_CAMPFIRE } from './village-layout.js';
 import { U, flameMaterial, swayMaterial, WaterReflectorShader, ambientPoints } from './shaders.js';
 import { TOWN, TOWN_LEGACY, TOWN_LAMPS, TOWN_REBUILT_LAMPS, TOWN_TREES, TOWN_PROPS, TOWN_REBUILT_PROPS, TOWN_PUDDLES, TOWN_FACADES, TOWN_GARDENS, TOWN_FENCES, TOWN_INN_SIGN, TOWN_ARCHES,
@@ -1247,6 +1248,17 @@ export function buildTown() {
     occluder(W, villageTree(W, x, z, s));
     groundAO(W, x, z, 2.2 * s, 2.2 * s, 0, y + .019, .24, true);
   });
+  // Round 3: real world-space foreground canopy behind the south wall.
+  // No new gameplay colliders; use the existing local occlusion system.
+  if (detailed) {
+    for (const { x, z, scale } of VILLAGE_FOREGROUND_TREES) {
+      const g = villageTree(W, x, z, scale);
+      if (!g) continue;
+      g.name = 'v3_foreground_tree';
+      occluder(W, g);
+      groundAO(W, x, z, 2.2 * scale, 2.2 * scale, 0, W.map.heightAt(x, z) + .019, .24, true);
+    }
+  }
   // 소품
   for (const p of detailed ? TOWN_REBUILT_PROPS : TOWN_PROPS) {
     if (detailed && (p.k === 'barrel' || p.k === 'crate')) {
