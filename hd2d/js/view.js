@@ -15,6 +15,7 @@ import { jobView } from './job-views.js';
 import { COMBO, DASH_STAGES, BARRAGE, TIMING, ULT_LEAP, ULT_REVEAL, visibleAwake } from './berserker.js';
 import { SHADOW_TIMES } from './shadow.js';
 import { DynamicCameraRig, resolveCameraProfile, resolvePlaceCamera } from './dynamic-camera.js';
+import { villageExploreFrame } from './village-camera-v3.js';
 
 export const CAMERA_PITCHES = ['auto', 24, 35, 42];
 
@@ -522,16 +523,17 @@ export class View {
     const occCombat = !W.map.safe && (bossAlive || (S.mons || []).some(m => !m.dead && Math.hypot(m.x - H.x, m.y - H.y) < 165));
     const dyn = this.camRig.update(hp, dt, { snap: this.first, inCombat: false, land, allowYaw: false });
     this.camDyn = dyn;
+    const explore = villageExploreFrame(placeCam, dyn, this.userZoom, land);
     const fovRate = placeCam.profileId === 'town' ? 2.4 : 4.0;
-    const targetFov = (placeCam.fov || 30) + (placeCam.manualPitch ? 0 : (dyn.fovOffset || 0));
+    const targetFov = explore?.fov ?? ((placeCam.fov || 30) + (placeCam.manualPitch ? 0 : (dyn.fovOffset || 0)));
     const nextFov = this.first ? targetFov : THREE.MathUtils.lerp(cam.fov, targetFov, 1 - Math.exp(-fovRate * dt));
     if (Math.abs(cam.fov - nextFov) > 0.005) { cam.fov = nextFov; cam.updateProjectionMatrix(); }
     const th = Math.tan(cam.fov * Math.PI / 360);
     const zoneMinPitch = Math.max(18, Math.min(placeCam.minPitch ?? 20, dyn.minPitch ?? 20));
     const zoneMaxPitch = placeCam.maxPitch ?? 52;
-    const wantPitch = placeCam.manualPitch
+    const wantPitch = explore?.pitch ?? (placeCam.manualPitch
       ? placeCam.basePitch
-      : THREE.MathUtils.clamp(placeCam.basePitch + dyn.pitchOffset, zoneMinPitch, zoneMaxPitch);
+      : THREE.MathUtils.clamp(placeCam.basePitch + dyn.pitchOffset, zoneMinPitch, zoneMaxPitch));
     const pitchRate = placeCam.profileId === 'town' ? 2.5 : 4.5;
     this.pitch = this.first ? wantPitch : THREE.MathUtils.lerp(this.pitch, wantPitch, 1 - Math.exp(-pitchRate * dt));
     const pitch = this.pitch * Math.PI / 180;
@@ -546,14 +548,16 @@ export class View {
     }
     const bossMul = THREE.MathUtils.lerp(1, placeCam.bossZoomMul, this.bossBlend);
     const cinematic = a ? H.hitDone ? 1 + .12 * (1 - Math.min(1, (H.t - TIMING.R[0]) / .32)) : .91 : 1;
-    const want = Math.min(cap, this.userZoom * dyn.zoomMul * bossMul * cinematic);
+    const want = Math.min(cap, (explore?.zoom ?? (this.userZoom * dyn.zoomMul)) * bossMul * cinematic);
     this.zoom = (this.first || !this.zoom) ? want : this.zoom + (want - this.zoom) * (1 - Math.exp(-3.4 * dt));
     const dist = base * this.zoom;
-    let fxWant = hp.x + dyn.lookX + dyn.leadVecX;
-    let fzWant = hp.z + dyn.lookZ + dyn.leadVecZ;
-    if (dyn.focusWeight > 0) {
-      fxWant = THREE.MathUtils.lerp(fxWant, dyn.focusX, dyn.focusWeight);
-      fzWant = THREE.MathUtils.lerp(fzWant, dyn.focusZ, dyn.focusWeight);
+    const leadScale = explore?.leadScale ?? 1;
+    const focusWeight = explore?.focusWeight ?? dyn.focusWeight;
+    let fxWant = hp.x + dyn.lookX + dyn.leadVecX * leadScale;
+    let fzWant = hp.z + dyn.lookZ + dyn.leadVecZ * leadScale;
+    if (focusWeight > 0) {
+      fxWant = THREE.MathUtils.lerp(fxWant, dyn.focusX, focusWeight);
+      fzWant = THREE.MathUtils.lerp(fzWant, dyn.focusZ, focusWeight);
     }
     // 보스전: 보스 전체와 공격 패턴(물기·포효·돌진)이 화면 안에 안정적으로 들어오도록 부드러운 중간 초점 가중치
     if (bossAlive && placeCam.bossFocusWeight > 0 && !dyn.cinematic) {
@@ -568,7 +572,7 @@ export class View {
     tx = placeCam.area ? clampTo(fxWant, placeCam.area, hw) : Math.max(placeCam.minX, Math.min(placeCam.maxX, fxWant));
     tz = placeCam.areaZ ? clampTo(fzWant, placeCam.areaZ, hz) : Math.max(placeCam.minZ, Math.min(placeCam.maxZ, fzWant));
     if (W.scene.fog && W.fogBase) W.scene.fog.density = (W.fogBase * (dyn.fogDensityMul ?? 1)) / Math.pow(this.zoom, .8);   // 구역별 안개 + 줌 거리 보정
-    const target = new THREE.Vector3(tx, hp.y * .85 + .95 + placeCam.lookY + dyn.lookY, tz + placeCam.lookZ);
+    const target = new THREE.Vector3(tx, hp.y * .85 + .95 + placeCam.lookY + (explore?.lookY ?? dyn.lookY), tz + placeCam.lookZ);
     if (a && !H.hitDone) {
       const landing = this.wpos(a.tx, a.ty);
       target.x = THREE.MathUtils.lerp(tx, landing.x, .34);
