@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080d18"><title>Night Express — Square Arena</title><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080d18"><title>Night Express — Combat Camera & Mobile HUD</title><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script>
 <style>*{box-sizing:border-box}html,body{margin:0;height:100%;background:#060810;color:#e5d9be;font-family:Georgia,"Apple SD Gothic Neo",serif}body{display:grid;place-items:center;overflow:hidden}#stage{position:relative;width:100%;height:100%;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none}#stage:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 95px 20px #02030ab0;pointer-events:none}#top,#bottom{position:absolute;left:0;right:0;height:7%;background:#03040a;pointer-events:none;z-index:2}#top{top:0}#bottom{bottom:0}#caption{position:absolute;bottom:10%;left:10%;right:10%;text-align:center;text-shadow:0 2px 8px #000;font-size:clamp(12px,2vw,20px);z-index:3;letter-spacing:.08em;pointer-events:none}#intro{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:linear-gradient(0deg,#05070ddd,#05070d55 60%,#05070d99);z-index:5;padding:20px}#intro h1{font-size:clamp(26px,6vw,64px);font-weight:400;letter-spacing:.09em;margin:8px 0;color:#eedbb7}#intro small{letter-spacing:.28em;color:#bf9b67}button{color:#f1dfbc;background:#251b18e8;border:1px solid #ad8652;border-radius:3px;font:inherit;padding:12px 24px;cursor:pointer;touch-action:manipulation}#controls{position:absolute;top:9%;right:3%;z-index:6;display:flex;gap:6px}#controls button{padding:7px 11px;font-size:12px}#flash{position:absolute;inset:0;background:#fff1d4;opacity:0;pointer-events:none;z-index:4}#bossbar{position:absolute;top:13%;left:20%;width:60%;text-align:center;opacity:0;z-index:3;font-size:clamp(13px,2vw,22px);letter-spacing:.13em;transition:opacity .4s;pointer-events:none}#bossbar i{display:block;height:7px;border:1px solid #d3b17b;background:linear-gradient(90deg,#631b27,#c74948);margin-top:8px}#error{display:none;color:#ffc9a1;max-width:480px;font:15px system-ui;line-height:1.6}#play:disabled{opacity:.5} @media(orientation:portrait){#stage{height:auto;aspect-ratio:16/10}#controls button{font-size:10px;padding:5px 8px}#intro h1{font-size:25px}}
 #battleHUD{position:absolute;inset:0;z-index:5;pointer-events:none;display:none;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 #battleHUD.on{display:block}#hpPanel{position:absolute;top:3%;left:3%;width:24%;max-width:215px;text-shadow:0 2px 3px #000;font-size:11px;letter-spacing:.08em}
@@ -18,6 +18,29 @@
 @media(orientation:portrait){#stage{height:auto;aspect-ratio:16/10}#keyHelp{display:none}#controls{right:2%}#controls button{font-size:8px;padding:4px}#hpPanel{font-size:9px}#bossbar{top:5%;font-size:10px}#bossState{top:15%}}
 @media(pointer:coarse){#keyHelp{display:none}}
 @media(orientation:portrait){#stage{aspect-ratio:4/3}#actions{bottom:4%}#joystick{bottom:4%}}
+
+/* Keep portrait controls in their own dock, never over the combat viewport. */
+#stage.battle-mode #controls{top:2%;right:2%;gap:4px}
+#stage.battle-mode #bossbar{left:31%;width:35%;top:3%}
+#stage.battle-mode #bossState{top:13%;left:27%;right:27%}
+@media(orientation:portrait){
+ #stage.battle-mode{width:100%;height:100dvh;max-height:none;aspect-ratio:auto;--head:112px;--dock:clamp(150px,24dvh,210px);background:linear-gradient(#121724,#080b13)}
+ #stage.battle-mode canvas{position:absolute;left:0;top:var(--head);width:100%;height:calc(100% - var(--head) - var(--dock));}
+ #stage.battle-mode:after{box-shadow:none}
+ #stage.battle-mode #battleHUD:before{content:"";position:absolute;bottom:0;left:0;right:0;height:var(--dock);background:linear-gradient(#1b2029,#090d17);border-top:1px solid #93774c80;pointer-events:none}
+ #stage.battle-mode #controls{top:max(7px,env(safe-area-inset-top));right:12px}
+ #stage.battle-mode #controls button{padding:7px 9px;font-size:10px}
+ #stage.battle-mode #hpPanel{top:40px;left:4%;width:35%;font-size:11px}
+ #stage.battle-mode #bossbar{top:42px;left:43%;width:53%;font-size:12px}
+ #stage.battle-mode #bossState{top:91px;left:3%;right:3%;font-size:11px}
+ #stage.battle-mode #battleNotice{top:40%}
+ #stage.battle-mode #joystick{bottom:calc((var(--dock) - 110px)/2 + env(safe-area-inset-bottom)*.35);left:6%;width:106px}
+ #stage.battle-mode #actions{bottom:calc((var(--dock) - 120px)/2 + env(safe-area-inset-bottom)*.35);right:5%;gap:8px}
+ #stage.battle-mode #actions button{width:52px;font-size:11px}
+ #stage.battle-mode #actions #attack{width:78px}
+ #stage.battle-mode #actions button span{font-size:22px}
+}
+@media(orientation:portrait) and (max-width:345px){#stage.battle-mode #joystick{width:86px;left:4%}#stage.battle-mode #actions{right:3%;gap:5px}#stage.battle-mode #actions button{width:45px}#stage.battle-mode #actions #attack{width:65px}}
 </style></head>
 <body><main id="stage"><div id="top"></div><div id="bottom"></div><div id="flash"></div><div id="sceneFade" style="position:absolute;inset:0;background:#05070d;opacity:0;z-index:7;pointer-events:none"></div><div id="caption"></div><div id="bossbar">붉은 갈기 · 철권의 귀왕<i><b id="bossHP"></b></i></div><div id="controls"><button id="replay">다시 보기</button><button id="mute">소리 OFF</button></div><div id="battleHUD"><div id="hpPanel">Lv. 18 · 검사 <span id="hpText"></span><div class="meter"><b id="hpFill"></b></div><div class="meter st"><b id="stFill"></b></div><span id="stText">기력</span></div><div id="bossState"></div><div id="battleNotice"></div><div id="joystick" aria-label="이동 조이스틱"><div id="stick"></div></div><div id="actions"><button id="skill"><span>✦</span>검기</button><button id="parry"><span>◇</span>패링</button><button id="heal"><span>✚</span>회복 2</button><button id="dodge"><span>➤</span>회피</button><button id="attack"><span>⚔</span>공격</button></div><div id="keyHelp">WASD / 방향키 이동 · J 공격 · K 회피 · L 패링 · U 검기 · H 회복</div></div><div id="battleEnd"><div><h2 id="endTitle"></h2><p id="endDesc"></p><button id="retry">다시 도전</button></div></div><div id="intro"><div><small>CHRONICLES OF THE ABYSS</small><h1>THE NIGHT EXPRESS</h1><p>설원 급행열차 — 시네마틱과 대연회장 보스전</p><button id="play" disabled>장면 불러오는 중…</button><button id="skip" disabled>보스전 바로 시작</button><p id="error"></p></div></div></main>
 <script type="module">
@@ -27,8 +50,11 @@ const T=await import('three');
 const [{EffectComposer},{RenderPass},{UnrealBloomPass},{ShaderPass},{OutputPass},{mergeGeometries}]=await Promise.all([import('three/addons/postprocessing/EffectComposer.js'),import('three/addons/postprocessing/RenderPass.js'),import('three/addons/postprocessing/UnrealBloomPass.js'),import('three/addons/postprocessing/ShaderPass.js'),import('three/addons/postprocessing/OutputPass.js'),import('three/addons/utils/BufferGeometryUtils.js')]);
 const scene=new T.Scene();scene.background=new T.Color(0x101c38);scene.fog=new T.FogExp2(0x13213b,.019);
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.2));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;stage.prepend(renderer.domElement);
-const camera=new T.PerspectiveCamera(47,1,.05,180);
-const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
+const cinematicCamera=new T.PerspectiveCamera(47,1,.05,180);
+const battleCamera=new T.OrthographicCamera(-10,10,7,-7,.05,180);battleCamera.aspect=1;
+let camera=cinematicCamera;
+const composer=new EffectComposer(renderer);const renderPass=new RenderPass(scene,camera);composer.addPass(renderPass);
+function selectCamera(battle){camera=battle?battleCamera:cinematicCamera;renderPass.camera=camera;}
 const bloom=new UnrealBloomPass(new T.Vector2(1,1),.64,.60,.86);composer.addPass(bloom);
 const tilt=new ShaderPass({uniforms:{tDiffuse:{value:null},resolution:{value:new T.Vector2(1,1)},amount:{value:.8}},vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 resolution;uniform float amount;varying vec2 vUv;
 void main(){vec2 uv=vUv;float a=smoothstep(.16,.48,abs(uv.y-.48))*amount;vec2 d=vec2(1.)/resolution*(1.+a*7.);vec4 c=texture2D(tDiffuse,uv)*.36;c+=texture2D(tDiffuse,uv+vec2(d.x,d.y))*.16;c+=texture2D(tDiffuse,uv-vec2(d.x,d.y))*.16;c+=texture2D(tDiffuse,uv+vec2(-d.x,d.y))*.16;c+=texture2D(tDiffuse,uv+vec2(d.x,-d.y))*.16;gl_FragColor=mix(texture2D(tDiffuse,uv),c,a);}`});composer.addPass(tilt);composer.addPass(new OutputPass());
@@ -165,9 +191,14 @@ function setTrainStage(combat){
  for(const o of cineLinks)o.visible=!combat;for(const o of arenaLinks)o.visible=combat;
 }
 setTrainStage(false);
-scene.add(new T.HemisphereLight(0x9ebce9,0x53301b,.83));const moon=new T.DirectionalLight(0xaecbff,1.25);moon.position.set(-8,14,-20);scene.add(moon);
+const hemi=new T.HemisphereLight(0x9ebce9,0x53301b,.83);scene.add(hemi);const moon=new T.DirectionalLight(0xaecbff,1.25);moon.position.set(-8,14,-20);scene.add(moon);
+const combatLamps=[];for(const x of [-9.9,9.9])for(const z of [-7,7]){const l=new T.PointLight(0xffa04a,28,12,2);l.position.set(x,2.5,z);next.add(l);combatLamps.push(l);}
+function battleLighting(on){hemi.intensity=on?.32:.83;moon.intensity=on?.69:1.25;scene.background.setHex(on?0x080f21:0x101c38);scene.fog.color.setHex(on?0x0b1429:0x13213b);scene.fog.density=on?.033:.019;bakedFloor.lightMapIntensity=on?.95:2.1;bakedRug.lightMapIntensity=on?.85:2.1;}
 const moonDisk=ball(scene,new T.MeshBasicMaterial({color:0xd6e8ff}),-22,24,-80,4,4,4);
 const terrain=box(scene,snowM,0,-1.17,-25,160,.3,180);
+// Dim, mottled snowy ground instead of an empty uniform blue plane.
+const snowCanvas=document.createElement('canvas');snowCanvas.width=snowCanvas.height=128;const sc=snowCanvas.getContext('2d');sc.fillStyle='#748ba6';sc.fillRect(0,0,128,128);for(let i=0;i<380;i++){const a=.03+rand()*.16;sc.fillStyle=i%2?'rgba(207,223,239,'+a+')':'rgba(20,39,66,'+a+')';sc.fillRect(rand()*128,rand()*128,2+rand()*14,1+rand()*6)}
+const snowTex=new T.CanvasTexture(snowCanvas);snowTex.colorSpace=T.SRGBColorSpace;snowTex.wrapS=snowTex.wrapT=T.RepeatWrapping;snowTex.repeat.set(30,34);const terrainMat=snowM.clone();terrainMat.map=snowTex;terrainMat.color.setHex(0x8397b3);terrain.material=terrainMat;
 for(let x of [-1.1,1.1])box(scene,armor,x,-.91,-28,.11,.16,160);
 const sleepers=[];for(let i=0;i<85;i++)sleepers.push(box(scene,wood,0,-.99,-90+i*1.6,3.5,.09,.22));
 const trees=[];const cone=new T.ConeGeometry(1,1,7);for(let i=0;i<100;i++){const p=new T.Group();const s=rand()<.5?-1:1;p.position.set(s*(12.0+rand()*27),-1,-90+rand()*140);const h=2.3+rand()*5;box(p,wood,0,h*.22,0,.18,h*.44,.18);for(let j=0;j<3;j++){const y=h*(.34+j*.22),w=h*(.23-j*.043);mesh(p,cone,pineM,0,y,0,w,h*.55,w);mesh(p,cone,snowM,0,y+h*.08,0,w*.79,h*.4,w*.79)}batch(p,[]);scene.add(p);trees.push(p)}
@@ -214,25 +245,32 @@ $('mute').onclick=async()=>{muted=!muted;$('mute').textContent=muted?'소리 OFF
 let started=false,t=0,last=performance.now(),prev=0;const total=10.8;
 let transitionFade=0;let fight=false,ended=false,HP=100,SP=100,BHP=540,potions=2,attackCD=0,dodgeCD=0,skillCD=0,parryCD=0,inv=0,parryWindow=0,dashTime=0,slashTime=0,noticeTime=0,shakeFight=0,phase=1,patternIndex=0,state='idle',timer=1.15,moveX=0,moveY=0,joyId=null,attackHeld=false;
 const keys=new Set(), dashDir=V(0,0,-1), aim=V(0,0,0), enemyFrom=V(0,0,0), heroPos=hero.root.position,bossPos=boss.root.position;
-const combatCam=V(12.3,25.8,1.1),combatLook=V(0,.25,-19);
-const cameraOffset=combatCam.clone().sub(combatLook),followFocus=V(0,.25,-19),followGoal=V(0,.8,-19);let followZoom=.73;
+const combatCam=V(0,17.04,-1),combatLook=V(0,.25,-19);
+const cameraOffset=combatCam.clone().sub(combatLook),followFocus=V(0,.25,-19),followGoal=V(0,.8,-19);let followZoom=.64;
 function trackBattleCamera(dt,n,snap=false){
- followGoal.set((heroPos.x+bossPos.x)*.5,.8,(heroPos.z+bossPos.z)*.5);
- const gap=dist(heroPos,bossPos);
- // 27% closer during normal combat; widen smoothly when the fighters separate.
- const zoom=Math.max(.73,Math.min(1,.73+(gap-9)*.028)) * Math.max(1,1.18/camera.aspect);
+ followGoal.set((heroPos.x+bossPos.x)*.5,1.05,(heroPos.z+bossPos.z)*.5);
+ // Screen-aligned orthographic combat camera, pitched 43 degrees.
+ // Base view is 12.8 units high, expands only enough to fit both fighters.
+ const spanX=Math.abs(heroPos.x-bossPos.x),spanZ=Math.abs(heroPos.z-bossPos.z);
+ const requiredH=Math.max(12.8,(spanX+4.6)/camera.aspect,spanZ*.682+5.0);
+ const zoom=requiredH/20;
  const k=snap?1:1-Math.exp(-dt*5.0);
  followFocus.lerp(followGoal,k);followZoom=mix(followZoom,zoom,k);
- camera.position.copy(followFocus).addScaledVector(cameraOffset,followZoom);
- camera.position.x+=shakeFight*Math.sin(n*72);camera.position.y+=shakeFight*Math.cos(n*61);
- camera.lookAt(followFocus);camera.updateMatrixWorld(true);
+ camera.position.copy(followFocus).add(cameraOffset);
+ const half=10*followZoom;camera.left=-half*camera.aspect;camera.right=half*camera.aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();
+ const shakeX=shakeFight*Math.sin(n*72),shakeY=shakeFight*Math.cos(n*61);camera.position.x+=shakeX;camera.position.y+=shakeY;
+ camera.lookAt(followFocus.clone().add(V(shakeX,shakeY,0)));camera.updateMatrixWorld(true);
 }
 const playerMax=100,bossMax=540;
 const ringGeo=new T.RingGeometry(.91,1,56),diskGeo=new T.CircleGeometry(1,56);
 function flat(geo,color,opacity){const o=new T.Mesh(geo,new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:T.DoubleSide}));o.rotation.x=-Math.PI/2;o.position.y=.15;train.add(o);return o}
-const danger=flat(diskGeo,0xff3929,.23),dangerRing=flat(ringGeo,0xff6945,.88),wave=flat(ringGeo,0xffc078,.95),playerShadow=flat(diskGeo,0x08070a,.56),bossShadow=flat(diskGeo,0x08070a,.58),guardRing=flat(ringGeo,0x8be4ff,.85);
+const danger=flat(diskGeo,0x170f12,.52),dangerRing=flat(new T.RingGeometry(.87,1,64),0xffc34f,1),wave=flat(ringGeo,0xffdb7a,.95),playerShadow=flat(diskGeo,0x08070a,.56),bossShadow=flat(diskGeo,0x08070a,.58),guardRing=flat(ringGeo,0x8be4ff,.85);
 playerShadow.scale.set(.37,.25,1);bossShadow.scale.set(.95,.65,1);
-const lane=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:0xff352b,transparent:true,opacity:.27,depthWrite:false,side:T.DoubleSide}));lane.rotation.x=-Math.PI/2;lane.position.y=.16;train.add(lane);
+dangerRing.material.color.setRGB(2.5,1.5,.22);dangerRing.material.toneMapped=false;wave.material.color.setRGB(1.8,1.1,.35);
+const lane=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:0x1d1117,transparent:true,opacity:.52,depthWrite:false,side:T.DoubleSide}));lane.rotation.x=-Math.PI/2;lane.position.y=.16;train.add(lane);
+const warnEdge=new T.MeshBasicMaterial({color:new T.Color(2.4,1.3,.18),toneMapped:false,transparent:true,opacity:.98,depthWrite:false,side:T.DoubleSide});
+for(const x of [-.475,.475]){const edge=new T.Mesh(new T.PlaneGeometry(.05,1),warnEdge);edge.position.set(x,0,.012);lane.add(edge)}for(const y of [-.49,.49]){const edge=new T.Mesh(new T.PlaneGeometry(1,.025),warnEdge);edge.position.set(0,y,.012);lane.add(edge)}
+
 const slash=new T.Mesh(new T.RingGeometry(.68,1,30,1,-.85,1.7),new T.MeshBasicMaterial({color:new T.Color(2.6,1.8,.65),transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));slash.rotation.x=-Math.PI/2;train.add(slash);
 const sparks=[];for(let i=0;i<25;i++){const o=box(train,flame,0,0,0,.045,.045,.045);o.visible=false;sparks.push({o,life:0,v:V(0,0,0)})}
 let waveAge=0,waveHit=false,waveOn=false,hitFreeze=0,bossFlash=0,heroFlash=0;
@@ -255,7 +293,7 @@ function swing(power=false){if(!fight||ended)return;if(power){if(skillCD>0||SP<3
 function dodge(){if(!fight||ended||dodgeCD>0||SP<18)return;SP-=18;dodgeCD=.75;inv=.32;dashTime=.20;dashDir.copy(inputDirection());if(dashDir.lengthSq()<.02)dashDir.copy(direction(bossPos,heroPos));sound(600,.16,true,.09)}
 function parry(){if(!fight||ended||parryCD>0)return;parryCD=.9;parryWindow=.24;guardRing.visible=true;sound(650,.12,false,.10)}
 function heal(){if(!fight||ended||!potions||HP>=100)return;potions--;HP=Math.min(100,HP+40);announce('+40 HP');sound(530,.35,false,.12)}
-function beginBattle(){const fromCutscene=started&&!fight&&t>=total;transitionFade=fromCutscene?1:0;setTrainStage(true);$("sceneFade").style.opacity=String(transitionFade);fight=true;ended=false;started=true;t=total;prev=t;last=performance.now();HP=100;SP=100;BHP=bossMax;potions=2;phase=1;patternIndex=0;state='idle';timer=1.15;attackCD=dodgeCD=skillCD=parryCD=inv=parryWindow=dashTime=slashTime=noticeTime=shakeFight=waveAge=hitFreeze=bossFlash=heroFlash=0;waveOn=waveHit=false;attackHeld=false;keys.clear();moveX=moveY=0;joyId=null;$('stick').style.transform='translate(0,0)';heroPos.set(-3.5,.13,-13.5);bossPos.set(3.5,.13,-24.5);wreckage.visible=true;heroSprite.m.color.setHex(0xffffff);bossSprite.m.color.setHex(0xffffff);boss.root.visible=true;hero.root.visible=true;bossSprite.m.map=bossSprite.maps[0];for(const o of startCutaway)o.visible=true;for(const o of [...endCutaway,...nextRoof,...nextBeams])o.visible=false;for(const d of debris)d.o.visible=false;for(const d of dust)d.o.material.opacity=0;hidden.forEach(o=>o.visible=false);for(const p of sparks){p.life=0;p.o.visible=false}$('intro').style.display='none';$('battleEnd').style.display='none';$('battleHUD').classList.add('on');$('top').style.display=$('bottom').style.display='none';$('bossbar').style.opacity=1;$('caption').textContent='';$('flash').style.opacity=0;trackBattleCamera(0,0,true);heroGhost.visible=false;tilt.uniforms.amount.value=.19;announce('BOSS BATTLE',1.25);updateHUD()}
+function beginBattle(){const fromCutscene=started&&!fight&&t>=total;stage.classList.add('battle-mode');selectCamera(true);battleLighting(true);resize();transitionFade=fromCutscene?1:0;setTrainStage(true);$("sceneFade").style.opacity=String(transitionFade);fight=true;ended=false;started=true;t=total;prev=t;last=performance.now();HP=100;SP=100;BHP=bossMax;potions=2;phase=1;patternIndex=0;state='idle';timer=1.15;attackCD=dodgeCD=skillCD=parryCD=inv=parryWindow=dashTime=slashTime=noticeTime=shakeFight=waveAge=hitFreeze=bossFlash=heroFlash=0;waveOn=waveHit=false;attackHeld=false;keys.clear();moveX=moveY=0;joyId=null;$('stick').style.transform='translate(0,0)';heroPos.set(-2.3,.13,-15.0);bossPos.set(2.3,.13,-22.7);wreckage.visible=true;heroSprite.m.color.setHex(0xffffff);bossSprite.m.color.setHex(0xffffff);boss.root.visible=true;hero.root.visible=true;bossSprite.m.map=bossSprite.maps[0];for(const o of startCutaway)o.visible=true;for(const o of [...endCutaway,...nextRoof,...nextBeams])o.visible=false;for(const d of debris)d.o.visible=false;for(const d of dust)d.o.material.opacity=0;hidden.forEach(o=>o.visible=false);for(const p of sparks){p.life=0;p.o.visible=false}$('intro').style.display='none';$('battleEnd').style.display='none';$('battleHUD').classList.add('on');$('top').style.display=$('bottom').style.display='none';$('bossbar').style.opacity=1;$('caption').textContent='';$('flash').style.opacity=0;trackBattleCamera(0,0,true);heroGhost.visible=false;tilt.uniforms.amount.value=.06;announce('BOSS BATTLE',1.25);updateHUD()}
 $('skip').disabled=false;$('skip').onclick=beginBattle;$('retry').onclick=beginBattle;
 const keySet=new Set(['w','a','s','d','arrowup','arrowleft','arrowdown','arrowright','j','k','l','u','h',' ']);
 window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!fight||!keySet.has(k))return;e.preventDefault();keys.add(k);if(e.repeat)return;if(k==='j'||k===' ')swing();if(k==='k')dodge();if(k==='l')parry();if(k==='u')swing(true);if(k==='h')heal()});window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>{keys.clear();attackHeld=false;moveX=moveY=0;joyId=null;$('stick').style.transform='translate(0,0)'});
@@ -264,7 +302,7 @@ joy.addEventListener('pointerdown',e=>{e.preventDefault();if(joyId!==null)return
 for(const [id,fn] of [['skill',()=>swing(true)],['dodge',dodge],['parry',parry],['heal',heal]])$(id).addEventListener('pointerdown',e=>{e.preventDefault();fn()});
 $('attack').addEventListener('pointerdown',e=>{e.preventDefault();$('attack').setPointerCapture(e.pointerId);attackHeld=true;swing()});for(const e of ['pointerup','pointercancel','lostpointercapture'])$('attack').addEventListener(e,()=>attackHeld=false);
 function showDanger(radius){danger.position.set(aim.x,.16,aim.z);dangerRing.position.copy(danger.position);dangerRing.position.y=.18;danger.scale.setScalar(radius);dangerRing.scale.setScalar(radius);danger.visible=dangerRing.visible=true}
-function startPattern(){let p=patternIndex++%3;aim.copy(heroPos);enemyFrom.copy(bossPos);if(p===0){state='slamTell';timer=phase===2?.65:1.03;showDanger(1.55);$('bossState').textContent='주먹 강타 · 붉은 원을 벗어나세요'}else if(p===1){state='rushTell';timer=phase===2?.58:.9;const dx=aim.x-bossPos.x,dz=aim.z-bossPos.z;lane.position.set((aim.x+bossPos.x)/2,.16,(aim.z+bossPos.z)/2);lane.rotation.set(-Math.PI/2,0,Math.atan2(-dx,-dz));lane.scale.set(2.2,Math.max(1.4,Math.hypot(dx,dz)+1.2),1);lane.visible=true;$('bossState').textContent='돌진 · 측면 회피'}else{state='waveTell';timer=phase===2?.75:1.05;aim.copy(bossPos);showDanger(1.08);$('bossState').textContent='충격파 · 타이밍에 맞춰 회피 또는 패링'}}
+function startPattern(){let p=patternIndex++%3;aim.copy(heroPos);enemyFrom.copy(bossPos);if(p===0){state='slamTell';timer=phase===2?.65:1.03;showDanger(1.55);$('bossState').textContent='주먹 강타 · 금빛 경고 원을 벗어나세요'}else if(p===1){state='rushTell';timer=phase===2?.58:.9;const dx=aim.x-bossPos.x,dz=aim.z-bossPos.z;lane.position.set((aim.x+bossPos.x)/2,.16,(aim.z+bossPos.z)/2);lane.rotation.set(-Math.PI/2,0,Math.atan2(-dx,-dz));lane.scale.set(2.2,Math.max(1.4,Math.hypot(dx,dz)+1.2),1);lane.visible=true;$('bossState').textContent='돌진 · 측면 회피'}else{state='waveTell';timer=phase===2?.75:1.05;aim.copy(bossPos);showDanger(1.08);$('bossState').textContent='충격파 · 타이밍에 맞춰 회피 또는 패링'}}
 function fightTick(dt,n){
 transitionFade=Math.max(0,transitionFade-dt*2.4);$("sceneFade").style.opacity=String(transitionFade);
 if(!ended){
@@ -276,7 +314,7 @@ if(state!=='rush')separateFighters();
 if(attackHeld||keys.has('j')||keys.has(' '))swing();if(!ended){
 timer-=dt;
 if(state==='idle'){bossSprite.m.map=bossSprite.maps[0];if(dist(bossPos,heroPos)>2.5){bossPos.addScaledVector(direction(bossPos,heroPos),dt*(phase===2?3.0:2.1));bound(bossPos)}if(timer<=0)startPattern()}
-else if(state==='slamTell'||state==='waveTell'||state==='rushTell'){bossSprite.m.map=bossSprite.maps[1];danger.material.opacity=.20+.10*Math.sin(n*16);lane.material.opacity=.24+.09*Math.sin(n*16);if(timer<=0){danger.visible=dangerRing.visible=lane.visible=false;if(state==='slamTell'){bossPos.x=aim.x;bossPos.z=aim.z-.75;bound(bossPos);burst(aim);state='recover';timer=.95;shakeFight=.22;sound(90,.45,true,.32);if(dist(heroPos,aim)<1.55)hurt(phase===2?33:25)}else if(state==='rushTell'){state='rush';timer=.30;enemyFrom.copy(bossPos);waveHit=false}else{state='recover';timer=1.1;waveOn=true;waveAge=0;waveHit=false;wave.position.set(bossPos.x,.20,bossPos.z);wave.visible=true;shakeFight=.14;sound(75,.55,false,.22)}}}
+else if(state==='slamTell'||state==='waveTell'||state==='rushTell'){bossSprite.m.map=bossSprite.maps[1];danger.material.opacity=.54+.08*Math.sin(n*16);lane.material.opacity=.52+.07*Math.sin(n*16);dangerRing.material.opacity=.88+.12*Math.sin(n*16);if(timer<=0){danger.visible=dangerRing.visible=lane.visible=false;if(state==='slamTell'){bossPos.x=aim.x;bossPos.z=aim.z-.75;bound(bossPos);burst(aim);state='recover';timer=.95;shakeFight=.22;sound(90,.45,true,.32);if(dist(heroPos,aim)<1.55)hurt(phase===2?33:25)}else if(state==='rushTell'){state='rush';timer=.30;enemyFrom.copy(bossPos);waveHit=false}else{state='recover';timer=1.1;waveOn=true;waveAge=0;waveHit=false;wave.position.set(bossPos.x,.20,bossPos.z);wave.visible=true;shakeFight=.14;sound(75,.55,false,.22)}}}
 else if(state==='rush'){bossSprite.m.map=bossSprite.maps[1];const p=clamp(1-timer/.30);bossPos.x=mix(enemyFrom.x,aim.x,p);bossPos.z=mix(enemyFrom.z,aim.z,p);bound(bossPos);if(!waveHit&&dist(heroPos,bossPos)<1.1){waveHit=true;hurt(phase===2?29:22)}if(state==='rush'&&timer<=0){state='recover';timer=.65;burst(bossPos);shakeFight=.13}}
 else if(state==='recover'||state==='stagger'){bossSprite.m.map=bossSprite.maps[2];$('bossState').textContent=state==='stagger'?'경직! 공격 기회':'공격 후 빈틈';if(timer<=0){state='idle';timer=phase===2?.5:.95}}
 if(waveOn){waveAge+=dt;const rad=.4+waveAge*8.5;wave.scale.setScalar(rad);wave.material.opacity=Math.max(0,1-waveAge/1.6);const d=Math.hypot(heroPos.x-wave.position.x,heroPos.z-wave.position.z);if(!waveHit&&Math.abs(d-rad)<.46){waveHit=true;hurt(phase===2?27:20)}if(waveAge>1.6){waveOn=false;wave.visible=false}}
@@ -290,9 +328,9 @@ playerShadow.visible=bossShadow.visible=true;playerShadow.position.set(heroPos.x
 trackBattleCamera(dt,n);train.position.y=.009*Math.sin(n*17);train.rotation.z=.002*Math.sin(n*9);train.updateMatrixWorld(true);updateHeroVisibility();updateHUD();if(useFX)composer.render();else renderer.render(scene,camera)
 }
 
-function reset(){heroGhost.visible=false;setTrainStage(false);for(const o of normalCutaway)o.visible=true;transitionFade=0;$("sceneFade").style.opacity=0;wreckage.visible=false;fight=false;ended=false;attackHeld=false;keys.clear();moveX=moveY=0;hidden.forEach(o=>o.visible=false);for(const p of sparks)p.o.visible=false;$('battleHUD').classList.remove('on');$('battleEnd').style.display='none';$('top').style.display=$('bottom').style.display='block';$('bossHP').style.width='100%';heroPos.set(-.65,.13,2.4);heroSprite.m.color.setHex(0xffffff);bossSprite.m.color.setHex(0xffffff);t=0;prev=0;started=true;last=performance.now();$('intro').style.display='none';$('bossbar').style.opacity=0;boss.root.visible=false;for(let o of [...nextRoof,...nextBeams])o.visible=true;for(let d of debris)d.o.visible=false;for(let d of dust)d.o.material.opacity=0;$('flash').style.opacity=0}
+function reset(){stage.classList.remove('battle-mode');selectCamera(false);battleLighting(false);tilt.uniforms.amount.value=.8;resize();heroGhost.visible=false;setTrainStage(false);for(const o of normalCutaway)o.visible=true;transitionFade=0;$("sceneFade").style.opacity=0;wreckage.visible=false;fight=false;ended=false;attackHeld=false;keys.clear();moveX=moveY=0;hidden.forEach(o=>o.visible=false);for(const p of sparks)p.o.visible=false;$('battleHUD').classList.remove('on');$('battleEnd').style.display='none';$('top').style.display=$('bottom').style.display='block';$('bossHP').style.width='100%';heroPos.set(-.65,.13,2.4);heroSprite.m.color.setHex(0xffffff);bossSprite.m.color.setHex(0xffffff);t=0;prev=0;started=true;last=performance.now();$('intro').style.display='none';$('bossbar').style.opacity=0;boss.root.visible=false;for(let o of [...nextRoof,...nextBeams])o.visible=true;for(let d of debris)d.o.visible=false;for(let d of dust)d.o.material.opacity=0;$('flash').style.opacity=0}
 $('play').disabled=false;$('play').textContent='▶ 컷씬 재생';$('play').onclick=reset;$('replay').onclick=reset;
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);composer.setSize(w,h);tilt.uniforms.resolution.value.set(w*renderer.getPixelRatio(),h*renderer.getPixelRatio());camera.aspect=w/h;camera.updateProjectionMatrix()}window.addEventListener('resize',resize);resize();
+function resize(){const w=Math.max(1,renderer.domElement.clientWidth),h=Math.max(1,renderer.domElement.clientHeight);renderer.setSize(w,h,false);composer.setSize(w,h);tilt.uniforms.resolution.value.set(w*renderer.getPixelRatio(),h*renderer.getPixelRatio());camera.aspect=w/h;if(camera===battleCamera){camera.left=-10*followZoom*camera.aspect;camera.right=10*followZoom*camera.aspect;camera.top=10*followZoom;camera.bottom=-10*followZoom;}camera.updateProjectionMatrix()}window.addEventListener('resize',resize);resize();
 function cam(a,b,k,la,lb){camera.position.copy(a).lerp(b,k);camera.lookAt(la.clone().lerp(lb,k))}
 function tick(now){requestAnimationFrame(tick);let dt=Math.min(.06,(now-last)/1000);last=now;if(started&&!fight){prev=t;t=Math.min(total,t+dt*1.28)}const n=now/1000;
 updateWind(dt);for(let p of trees){p.position.z+=dt*21;if(p.position.z>50)p.position.z-=140}for(let p of sleepers){p.position.z+=dt*21;if(p.position.z>45)p.position.z-=136}for(let i=0;i<N;i++){positions[i*3+2]+=dt*speeds[i];positions[i*3]-=dt*3.0;if(positions[i*3+2]>30)positions[i*3+2]-=100;if(positions[i*3]<-33)positions[i*3]+=66}sg.attributes.position.needsUpdate=true;
