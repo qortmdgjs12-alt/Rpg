@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080d18"><title>Chronicles of the Abyss — Night Express</title>
+<style>*{box-sizing:border-box}html,body{margin:0;height:100%;background:#060810;color:#e5d9be;font-family:Georgia,"Apple SD Gothic Neo",serif}body{display:grid;place-items:center;overflow:hidden}#stage{position:relative;width:100%;height:100%;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none}#stage:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 95px 20px #02030ab0;pointer-events:none}#top,#bottom{position:absolute;left:0;right:0;height:7%;background:#03040a;pointer-events:none;z-index:2}#top{top:0}#bottom{bottom:0}#caption{position:absolute;bottom:10%;left:10%;right:10%;text-align:center;text-shadow:0 2px 8px #000;font-size:clamp(12px,2vw,20px);z-index:3;letter-spacing:.08em;pointer-events:none}#intro{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:linear-gradient(0deg,#05070ddd,#05070d55 60%,#05070d99);z-index:5;padding:20px}#intro h1{font-size:clamp(26px,6vw,64px);font-weight:400;letter-spacing:.09em;margin:8px 0;color:#eedbb7}#intro small{letter-spacing:.28em;color:#bf9b67}button{color:#f1dfbc;background:#251b18e8;border:1px solid #ad8652;border-radius:3px;font:inherit;padding:12px 24px;cursor:pointer;touch-action:manipulation}#controls{position:absolute;top:9%;right:3%;z-index:6;display:flex;gap:6px}#controls button{padding:7px 11px;font-size:12px}#flash{position:absolute;inset:0;background:#fff1d4;opacity:0;pointer-events:none;z-index:4}#bossbar{position:absolute;top:13%;left:20%;width:60%;text-align:center;opacity:0;z-index:3;font-size:clamp(13px,2vw,22px);letter-spacing:.13em;transition:opacity .4s;pointer-events:none}#bossbar i{display:block;height:7px;border:1px solid #d3b17b;background:linear-gradient(90deg,#631b27,#c74948);margin-top:8px}#error{display:none;color:#ffc9a1;max-width:480px;font:15px system-ui;line-height:1.6}#play:disabled{opacity:.5} @media(orientation:portrait){#stage{height:auto;aspect-ratio:16/10}#controls button{font-size:10px;padding:5px 8px}#intro h1{font-size:25px}}</style></head>
+<body><main id="stage"><div id="top"></div><div id="bottom"></div><div id="flash"></div><div id="caption"></div><div id="bossbar">붉은 갈기 · 철권의 귀왕<i></i></div><div id="controls"><button id="replay">다시 보기</button><button id="mute">소리 OFF</button></div><div id="intro"><div><small>CHRONICLES OF THE ABYSS</small><h1>THE NIGHT EXPRESS</h1><p>설원 급행열차 — 보스 등장 시네마틱</p><button id="play" disabled>장면 불러오는 중…</button><p id="error"></p></div></div></main>
+<script type="module">
+const $=id=>document.getElementById(id), stage=$('stage');
+try {
+const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');
+const scene=new T.Scene();scene.background=new T.Color(0x101c38);scene.fog=new T.FogExp2(0x13213b,.019);
+const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.3;stage.prepend(renderer.domElement);
+const camera=new T.PerspectiveCamera(54,1,.05,180);const V=(x,y,z)=>new T.Vector3(x,y,z);const clamp=x=>Math.max(0,Math.min(1,x));const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};const ease=x=>clamp(x)**3;const mix=(a,b,k)=>a+(b-a)*k;
+let seed=31;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+const mat=(c,r=.7,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+function texture(base,grain){const c=document.createElement('canvas');c.width=128;c.height=256;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,128,256);for(let i=0;i<2000;i++){g.fillStyle=grain;g.globalAlpha=rand()*.27;g.fillRect(rand()*128,rand()*256,1+rand()*2,4+rand()*70)}g.globalAlpha=1;const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t}
+const wood=mat(0x805035,.51),floor=mat(0x60402d,.55),brass=mat(0xd5a055,.28,.7),dark=mat(0x201718),red=mat(0x751d2b),roofM=mat(0x344454,.52,.35),snowM=mat(0x9eb0d0),pineM=mat(0x1b3441),skin=mat(0x9b786e,.87),armor=mat(0x262430,.44,.45),hair=mat(0x8d1835),cape=mat(0x60192e);
+wood.map=texture('#986344','#25160e');floor.map=texture('#a37754','#30190e');red.map=texture('#934048','#2a1020');
+const flame=new T.MeshBasicMaterial({color:0xffc47a}),eye=new T.MeshBasicMaterial({color:0xff373e});
+const boxGeo=new T.BoxGeometry(1,1,1),ballGeo=new T.IcosahedronGeometry(1,1),cylGeo=new T.CylinderGeometry(1,1,1,10);
+function mesh(parent,geo,m,x,y,z,sx,sy,sz){const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);return o}
+const box=(p,m,x,y,z,w,h,d)=>mesh(p,boxGeo,m,x,y,z,w,h,d);
+const ball=(p,m,x,y,z,w,h,d)=>mesh(p,ballGeo,m,x,y,z,w,h,d);
+const cyl=(p,m,x,y,z,w,h,d)=>mesh(p,cylGeo,m,x,y,z,w,h,d);
+const train=new T.Group();scene.add(train);
+const nextRoof=[],nextBeams=[];const lamps=[];
+function lamp(p,x,y,z,lit){box(p,brass,x,y,z,.14,.58,.14);box(p,flame,x,y,z,.24,.35,.24);for(let a of [-1,1]){box(p,brass,x+a*.14,y,z,.026,.45,.26);box(p,brass,x,y,z+a*.14,.26,.45,.026)}box(p,brass,x,y+.22,z,.33,.07,.33);box(p,brass,x,y-.22,z,.33,.07,.33);if(lit){const l=new T.PointLight(0xffa248,19,7,2);l.position.set(x,y,z);p.add(l);lamps.push(l)}}
+function car(z,breakable,lit){const p=new T.Group();p.position.z=z;train.add(p);
+box(p,dark,0,-.15,0,4.8,.38,12.6);for(let i=0;i<14;i++)box(p,floor,-2.16+i*.332,.025,0,.324,.10,12.4);
+box(p,red,0,.09,0,1.05,.025,12.1);for(let x of [-.52,.52])box(p,brass,x,.105,0,.035,.02,12.1);for(let j=-5;j<=5;j++){let o=box(p,brass,0,.108,j,.22,.016,.22);o.rotation.y=Math.PI/4}
+for(let s of [-1,1]){let x=s*2.33;box(p,wood,x,.49,0,.22,.86,12.4);box(p,wood,x,3.02,0,.22,.48,12.4);for(let i=-2;i<=2;i++){const zz=i*2.45;for(let dz of [-1.21,1.21])box(p,wood,x,1.75,zz+dz,.23,1.85,.18);for(let y of [.99,2.77])box(p,brass,x-s*.13,y,zz,.09,.065,2.28);box(p,brass,x-s*.13,1.88,zz-1.11,.07,1.75,.045);box(p,brass,x-s*.13,1.88,zz+1.11,.07,1.75,.045);
+if(!(z===0&&s===1&&i===-1)){box(p,red,x-s*.20,2.57,zz,.12,.36,2.05);for(let j=0;j<7;j++)box(p,brass,x-s*.27,2.38,zz-.9+j*.3,.04,.08,.045)}
+if(i%2===0)lamp(p,x-s*.35,2.35,zz+1.0,lit&&s===1);
+box(p,red,s*1.76,.50,zz,.77,.27,1.54);box(p,red,s*2.08,.98,zz,.26,.90,1.54);box(p,wood,s*1.76,.26,zz,.81,.2,1.61);for(let j=-1;j<=1;j++)box(p,brass,s*2.09,.92,zz+j*.45,.035,.5,.027);
+if(i%2===0){box(p,wood,s*1.42,.87,zz+.85,.66,.095,.62);box(p,brass,s*1.42,.43,zz+.85,.065,.85,.065);cyl(p,brass,s*1.5,.99,zz+.83,.08,.18,.08)}
+}}
+for(let e of [-1,1]){box(p,wood,-1.55,1.5,e*6.16,1.62,3,.19);box(p,wood,1.55,1.5,e*6.16,1.62,3,.19);box(p,wood,0,2.89,e*6.16,1.5,.48,.19);for(let x of [-.76,.76])box(p,brass,x,1.35,e*6.04,.07,2.7,.09)}
+for(let i=0;i<9;i++){let zz=-5.6+i*1.4;let o=box(p,roofM,0,3.32,zz,4.88,.22,1.41);let beam=box(p,wood,0,3.10,zz,4.6,.13,.16);if(breakable&&Math.abs(zz)<2.5){nextRoof.push(o);nextBeams.push(beam)}else{for(let s of [-1,1])box(p,brass,s*2.21,3.12,zz,.055,.06,1.4)}}
+for(let z0 of [-4.5,4.5])for(let s of [-1,1]){let o=cyl(p,dark,s*1.8,-.45,z0,.49,.19,.49);o.rotation.z=Math.PI/2}return p}
+const current=car(0,false,true),next=car(-14,true,true);car(-28,false,false);
+box(train,dark,0,-.06,-7,1.7,.17,1.55);box(train,dark,0,-.06,-21,1.7,.17,1.55);
+scene.add(new T.HemisphereLight(0x9ebce9,0x53301b,2));const moon=new T.DirectionalLight(0xaecbff,2.1);moon.position.set(-8,14,-20);scene.add(moon);
+const moonDisk=ball(scene,new T.MeshBasicMaterial({color:0xd6e8ff}),-22,24,-80,4,4,4);
+const terrain=box(scene,snowM,0,-1.17,-25,160,.3,180);
+for(let x of [-1.1,1.1])box(scene,armor,x,-.91,-28,.11,.16,160);
+const sleepers=[];for(let i=0;i<85;i++)sleepers.push(box(scene,wood,0,-.99,-90+i*1.6,3.5,.09,.22));
+const trees=[];const cone=new T.ConeGeometry(1,1,7);for(let i=0;i<100;i++){const p=new T.Group();const s=rand()<.5?-1:1;p.position.set(s*(5+rand()*26),-1,-90+rand()*140);const h=2.3+rand()*5;box(p,wood,0,h*.22,0,.18,h*.44,.18);for(let j=0;j<3;j++){const y=h*(.34+j*.22),w=h*(.23-j*.043);mesh(p,cone,pineM,0,y,0,w,h*.55,w);mesh(p,cone,snowM,0,y+h*.08,0,w*.79,h*.4,w*.79)}scene.add(p);trees.push(p)}
+const N=470,positions=new Float32Array(N*3),speeds=[];for(let i=0;i<N;i++){positions[i*3]=(rand()-.5)*65;positions[i*3+1]=rand()*12;positions[i*3+2]=-70+rand()*100;speeds.push(8+rand()*14)}
+const sg=new T.BufferGeometry();sg.setAttribute('position',new T.BufferAttribute(positions,3));const snowfall=new T.Points(sg,new T.PointsMaterial({color:0xc5d8fa,size:.065,transparent:true,opacity:.8}));scene.add(snowfall);
+function limb(p,m,x,y,z,w,h,d){const g=new T.Group();g.position.set(x,y,z);p.add(g);ball(g,m,0,-h*.38,0,w,h*.55,d);return g}
+function figure(p,giant){const root=new T.Group();p.add(root);let scale=giant?1.22:.62;root.scale.setScalar(scale);
+const body=new T.Group();root.add(body);
+ball(body,giant?skin:armor,0,1.37,0,.49,.55,.32);ball(body,armor,0,.91,0,.36,.30,.27);box(body,brass,0,.99,.28,.68,.13,.10);ball(body,skin,0,1.96,0,.29,.34,.27);ball(body,giant?hair:armor,0,2.16,-.045,.32,.19,.29);
+for(let s of [-1,1]){box(body,giant?eye:brass,s*.11,1.99,.244,.095,.042,.035);const leg=limb(body,armor,s*.22,.91,0,.19,.78,.21);ball(leg,brass,0,-.36,.11,.2,.2,.14);box(leg,armor,0,-.66,.10,.32,.18,.48)}
+const right=limb(body,giant?skin:armor,.52,1.66,0,.22,.54,.23),left=limb(body,giant?skin:armor,-.52,1.66,0,.22,.54,.23);let arms=[left,right];for(let a of arms){const fore=limb(a,armor,0,-.46,0,.21,.46,.21);for(let j=0;j<3;j++)cyl(fore,brass,0,-.10-j*.12,0,.235,.035,.235);ball(fore,giant?skin:armor,0,-.43,0,.23,.23,.23);a.userData.fore=fore}
+const mantle=box(body,cape,0,1.12,-.31,.76,1.25,.075);mantle.rotation.x=-.2;
+const mane=[];for(let i=0;i<(giant?23:6);i++){const a=i*2.399;const strand=mesh(body,cone,giant?hair:brass,Math.sin(a)*.31,2.04+rand()*.33,-.19+Math.cos(a)*.16,.12+rand()*.09,.48+rand()*.55,.14);strand.rotation.set(-.7+rand()*.7,0,Math.sin(a)*.9);mane.push({o:strand,rz:strand.rotation.z})}
+return {root,body,arms,mantle,mane}}
+const hero=figure(train,false);hero.root.position.set(-.65,.13,2.4);hero.root.rotation.y=Math.PI;
+const boss=figure(train,true);boss.root.position.set(1,3.5,-39);boss.root.rotation.y=0;boss.root.visible=false;
+const debris=[];for(let i=0;i<70;i++){let o=box(train,i%4===0?brass:wood,0,0,0,.08+rand()*.23,.05+rand()*.14,.18+rand()*.65);o.visible=false;debris.push({o,v:V((rand()-.5)*7,1+rand()*5,(rand()-.5)*8),r:V(rand()*9,rand()*9,rand()*9)})}
+const dustCanvas=document.createElement('canvas');dustCanvas.width=dustCanvas.height=64;const dg=dustCanvas.getContext('2d');const grad=dg.createRadialGradient(32,32,1,32,32,32);grad.addColorStop(0,'rgba(214,177,147,.75)');grad.addColorStop(1,'rgba(214,177,147,0)');dg.fillStyle=grad;dg.fillRect(0,0,64,64);const dustTex=new T.CanvasTexture(dustCanvas);const dust=[];for(let i=0;i<32;i++){const o=new T.Sprite(new T.SpriteMaterial({map:dustTex,transparent:true,depthWrite:false,opacity:0}));train.add(o);dust.push({o,x:(rand()-.5)*5,z:(rand()-.5)*6,y:rand()*2})}
+let audio=null,muted=true;function sound(freq,dur,noise=false,volume=.22){if(muted||!audio)return;const now=audio.currentTime;const g=audio.createGain();g.gain.setValueAtTime(volume,now);g.gain.exponentialRampToValueAtTime(.001,now+dur);g.connect(audio.destination);if(noise){const b=audio.createBuffer(1,Math.floor(audio.sampleRate*dur),audio.sampleRate);const d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/d.length*4);const src=audio.createBufferSource();src.buffer=b;const filter=audio.createBiquadFilter();filter.type='lowpass';filter.frequency.value=freq;src.connect(filter);filter.connect(g);src.start()}else{const o=audio.createOscillator();o.type='triangle';o.frequency.setValueAtTime(freq,now);o.frequency.exponentialRampToValueAtTime(25,now+dur);o.connect(g);o.start();o.stop(now+dur)}}
+$('mute').onclick=async()=>{muted=!muted;$('mute').textContent=muted?'소리 OFF':'소리 ON';if(!muted){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();await audio.resume()}catch{muted=true;$('mute').textContent='소리 OFF'}}};
+let started=false,t=0,last=performance.now(),prev=0;const total=10.8;
+function reset(){t=0;prev=0;started=true;last=performance.now();$('intro').style.display='none';$('bossbar').style.opacity=0;boss.root.visible=false;for(let o of [...nextRoof,...nextBeams])o.visible=true;for(let d of debris)d.o.visible=false;for(let d of dust)d.o.material.opacity=0;$('flash').style.opacity=0}
+$('play').disabled=false;$('play').textContent='▶ 컷씬 재생';$('play').onclick=reset;$('replay').onclick=reset;
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}window.addEventListener('resize',resize);resize();
+function cam(a,b,k,la,lb){camera.position.copy(a).lerp(b,k);camera.lookAt(la.clone().lerp(lb,k))}
+function tick(now){requestAnimationFrame(tick);let dt=Math.min(.06,(now-last)/1000);last=now;if(started){prev=t;t=Math.min(total,t+dt)}const n=now/1000;
+for(let p of trees){p.position.z+=dt*15;if(p.position.z>50)p.position.z-=140}for(let p of sleepers){p.position.z+=dt*15;if(p.position.z>45)p.position.z-=136}for(let i=0;i<N;i++){positions[i*3+2]+=dt*speeds[i];positions[i*3]-=dt*1.5;if(positions[i*3+2]>30)positions[i*3+2]-=100;if(positions[i*3]<-33)positions[i*3]+=66}sg.attributes.position.needsUpdate=true;
+const hit=6.30,q=t-hit;const shake=(t>.7&&t<2.1?.075*Math.sin((t-.7)*Math.PI/1.4):0)+(q>=0&&q<.75?.18*(1-q/.75):0);train.position.y=.012*Math.sin(n*17);train.rotation.z=shake*.075*Math.sin(n*28);
+for(let l of lamps)l.intensity=19+Math.sin(n*13+l.position.z)*1.4;
+hero.body.rotation.z=shake*Math.sin(n*28);hero.arms[0].rotation.x=-.12;hero.arms[1].rotation.x=-.20;
+const inside=V(.2,1.75,4.4),near=V(1.65,1.95,-2.2),window=V(2.75,2.02,-2.55),outside=V(5.65,4.3,-5.4),nextCam=V(.15,1.73,-8.65);
+if(t<1.8){cam(inside,inside,0,V(0,1.35,-3),V(0,1.35,-3));$('caption').textContent=started?(t<.7?'':'갑자기, 열차가 흔들린다.'):'';
+}else if(t<3.4){const k=smooth((t-1.8)/1.6);cam(inside,near,k,V(0,1.35,-3),V(3.1,2.02,-3.5));$('caption').textContent='';
+}else if(t<4.5){let k=smooth((t-3.4)/1.1);cam(near,window,k,V(3.1,2.02,-3.5),V(2.6,3.8,-38));$('caption').textContent='';
+}else if(t<5.45){let k=smooth((t-4.5)/.95);cam(window,outside,k,V(2.6,3.8,-38),V(1.3,4.5,-34));$('caption').textContent='';}
+else if(t<hit){const k=ease((t-5.45)/(hit-5.45));cam(outside,V(5,4.5,-7),k,V(1.3,4.5,-34),V(0,3.6,-14));$('caption').textContent='';}
+else if(t<6.58){cam(V(5,4.5,-7),V(5,4.5,-7),0,V(0,3.6,-14),V(0,3.6,-14));$('caption').textContent='';}
+else{const k=smooth((t-6.58)/2);cam(nextCam,V(.1,1.56,-10.0),k,V(0,2.0,-14),V(0,1.66,-14));$('caption').textContent=t>9.25?'보스전 개시 — 연출 데모':'';}
+camera.position.x+=shake*Math.sin(n*58);camera.position.y+=shake*Math.cos(n*47);camera.rotateZ(shake*.12*Math.sin(n*43));
+boss.root.visible=t>=4.5;if(t<5.45){boss.root.position.set(1.0,3.5,-36.5);boss.body.rotation.x=.18;boss.arms[1].rotation.x=-.6;boss.arms[0].rotation.x=.25;}
+else if(t<hit){let k=ease((t-5.45)/(hit-5.45));boss.root.position.set(mix(1,0,k),3.5+Math.sin(k*Math.PI)*4.2,mix(-36.5,-14,k));boss.body.rotation.x=mix(.6,1.04,k);boss.arms[1].rotation.x=mix(-1.8,-.30,k);boss.arms[0].rotation.x=.9;boss.arms[1].userData.fore.rotation.x=-.25;}
+else{const land=smooth(q/.30),stand=smooth((q-1.5)/1.4);boss.root.position.set(0,mix(3.5,.12,land),-14);boss.body.rotation.x=mix(1.0,.07,stand);boss.body.position.y=mix(-.33,0,stand);boss.arms[1].rotation.x=mix(-.15,.18,stand);boss.arms[0].rotation.x=mix(.9,-.2,stand);boss.arms[1].userData.fore.rotation.x=mix(-.1,-.35,stand);}
+for(let m of boss.mane)m.o.rotation.z=m.rz+.22*Math.sin(n*13+m.rz);boss.mantle.rotation.x=-.25-.20*Math.sin(n*9);
+if(prev<hit&&t>=hit){sound(1400,.85,true,.38);sound(82,.9,false,.35)}if(prev<.7&&t>=.7)sound(130,.85,true,.25);if(prev<5.45&&t>=5.45)sound(700,.6,true,.15);if(prev<8.0&&t>=8)sound(68,1.5,false,.20);
+for(let o of [...nextRoof,...nextBeams])o.visible=q<0;
+for(let d of debris){d.o.visible=q>=0&&q<2.1;if(d.o.visible){const a=q;d.o.position.set(d.v.x*a,3.3+d.v.y*a-5.7*a*a,-14+d.v.z*a);d.o.rotation.set(d.r.x*a,d.r.y*a,d.r.z*a);if(d.o.position.y<.12)d.o.position.y=.12}}
+for(let d of dust){const a=Math.max(0,q);d.o.position.set(d.x*Math.min(1.2,a+.12),.45+d.y*Math.min(1,a),-14+d.z*Math.min(1,a));d.o.scale.setScalar(.4+a*2.2);d.o.material.opacity=q>=0?Math.max(0,.6-q*.22):0}
+$('flash').style.opacity=q>=0&&q<.22?(.55*(1-q/.22)).toFixed(3):'0';$('bossbar').style.opacity=t>9.25?'1':'0';renderer.render(scene,camera)}
+requestAnimationFrame(tick);
+}catch(e){console.error(e);$('error').style.display='block';$('error').textContent='3D 장면을 불러오지 못했습니다. Safari에서 페이지를 다시 열어주세요. '+String(e.message||e);$('play').textContent='재로드';$('play').disabled=false;$('play').onclick=()=>location.reload()}
+</script></body></html>
