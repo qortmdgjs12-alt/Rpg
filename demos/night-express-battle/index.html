@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080d18"><title>Night Express — Cinematic Train / Grand Arena</title><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080d18"><title>Night Express — Square Arena</title><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script>
 <style>*{box-sizing:border-box}html,body{margin:0;height:100%;background:#060810;color:#e5d9be;font-family:Georgia,"Apple SD Gothic Neo",serif}body{display:grid;place-items:center;overflow:hidden}#stage{position:relative;width:100%;height:100%;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none}#stage:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 95px 20px #02030ab0;pointer-events:none}#top,#bottom{position:absolute;left:0;right:0;height:7%;background:#03040a;pointer-events:none;z-index:2}#top{top:0}#bottom{bottom:0}#caption{position:absolute;bottom:10%;left:10%;right:10%;text-align:center;text-shadow:0 2px 8px #000;font-size:clamp(12px,2vw,20px);z-index:3;letter-spacing:.08em;pointer-events:none}#intro{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:linear-gradient(0deg,#05070ddd,#05070d55 60%,#05070d99);z-index:5;padding:20px}#intro h1{font-size:clamp(26px,6vw,64px);font-weight:400;letter-spacing:.09em;margin:8px 0;color:#eedbb7}#intro small{letter-spacing:.28em;color:#bf9b67}button{color:#f1dfbc;background:#251b18e8;border:1px solid #ad8652;border-radius:3px;font:inherit;padding:12px 24px;cursor:pointer;touch-action:manipulation}#controls{position:absolute;top:9%;right:3%;z-index:6;display:flex;gap:6px}#controls button{padding:7px 11px;font-size:12px}#flash{position:absolute;inset:0;background:#fff1d4;opacity:0;pointer-events:none;z-index:4}#bossbar{position:absolute;top:13%;left:20%;width:60%;text-align:center;opacity:0;z-index:3;font-size:clamp(13px,2vw,22px);letter-spacing:.13em;transition:opacity .4s;pointer-events:none}#bossbar i{display:block;height:7px;border:1px solid #d3b17b;background:linear-gradient(90deg,#631b27,#c74948);margin-top:8px}#error{display:none;color:#ffc9a1;max-width:480px;font:15px system-ui;line-height:1.6}#play:disabled{opacity:.5} @media(orientation:portrait){#stage{height:auto;aspect-ratio:16/10}#controls button{font-size:10px;padding:5px 8px}#intro h1{font-size:25px}}
 #battleHUD{position:absolute;inset:0;z-index:5;pointer-events:none;display:none;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 #battleHUD.on{display:block}#hpPanel{position:absolute;top:3%;left:3%;width:24%;max-width:215px;text-shadow:0 2px 3px #000;font-size:11px;letter-spacing:.08em}
@@ -85,56 +85,56 @@ const wreckage=new T.Group();wreckage.visible=false;
 // Floor 20 x 24; clear fighting rectangle 15.6 x 21.0.
 function grandCar(z){
  const p=new T.Group();p.position.z=z;train.add(p);
- box(p,hull,0,-.17,0,20,.48,24);
- box(p,bakedFloor,0,.025,0,19.65,.10,23.65);
- for(let x of [-5.9,0,5.9])box(p,bakedRug,x,.087,0,5.65,.024,22.6);
- for(let x of [-8.85,-3.03,-2.86,2.86,3.03,8.85])box(p,trim,x,.11,0,.04,.015,22.7);
- for(let z0 of [-11.35,11.35])box(p,trim,0,.11,z0,17.8,.015,.055);
+ box(p,hull,0,-.17,0,22,.48,22);
+ box(p,bakedFloor,0,.025,0,21.65,.10,21.65);
+ box(p,bakedRug,0,.087,0,18,.024,18);
+ for(let x of [-9.04,-8.86,8.86,9.04])box(p,trim,x,.11,0,.045,.015,18.1);
+ for(let z0 of [-9.04,-8.86,8.86,9.04])box(p,trim,0,.11,z0,18.1,.015,.045);
  for(let s of [-1,1]){
-  let x=s*9.82;
-  box(p,panelMat,x,.48,0,.26,.91,23.8);
-  box(p,hull,x+s*.16,.48,0,.06,.91,23.8);
-  const upper=box(p,wood,x,3.14,0,.34,.42,23.8);if(s===1)endCutaway.push(upper);
+  let x=s*10.82;
+  box(p,panelMat,x,.48,0,.26,.91,21.8);
+  box(p,hull,x+s*.16,.48,0,.06,.91,21.8);
+  const upper=box(p,wood,x,3.14,0,.34,.42,21.8);if(s===1)endCutaway.push(upper);
   for(let i=-4;i<=4;i++){
-   const zz=i*2.58;
-   const post=box(p,panelMat,x,1.88,zz-1.25,.32,2.12,.20);
-   const cap=box(p,trim,x-s*.18,2.80,zz,.11,.10,2.4);
-   const frame=box(p,brass,x-s*.19,1.87,zz+1.17,.09,1.76,.075);
+   const zz=i*2.35;
+   const post=box(p,panelMat,x,1.88,zz-1.13,.32,2.12,.20);
+   const cap=box(p,trim,x-s*.18,2.80,zz,.11,.10,2.19);
+   const frame=box(p,brass,x-s*.19,1.87,zz+1.08,.09,1.76,.075);
    if(s===1)endCutaway.push(post,cap,frame);
-   box(p,trim,x-s*.18,1.02,zz,.09,.065,2.4);
+   box(p,trim,x-s*.18,1.02,zz,.09,.065,2.19);
    if(i%2===0){
     const pre=p.children.length;lamp(p,x-s*.42,2.31,zz+.95,false);
     if(s===1)endCutaway.push(...p.children.slice(pre).filter(o=>o.isSprite||(o.isMesh&&o.material!==poolMaterial)));
    }
    // Edge furniture is beyond the walkable boundary; no stretched seats.
    if(i%2===0){
-    box(p,velvet,s*8.94,.50,zz,.97,.28,1.72);
-    box(p,velvet,s*9.38,1.01,zz,.32,.93,1.72);
-    box(p,wood,s*8.94,.25,zz,1.0,.20,1.8);
-    for(let d of [-.75,.75]){box(p,velvet,s*8.94,.70,zz+d,1.0,.32,.19);box(p,brass,s*8.94,.87,zz+d,1.0,.045,.19)}
+    box(p,velvet,s*9.94,.50,zz,.97,.28,1.72);
+    box(p,velvet,s*10.38,1.01,zz,.32,.93,1.72);
+    box(p,wood,s*9.94,.25,zz,1.0,.20,1.8);
+    for(let d of [-.75,.75]){box(p,velvet,s*9.94,.70,zz+d,1.0,.32,.19);box(p,brass,s*9.94,.87,zz+d,1.0,.045,.19)}
    }else{
-    box(p,wood,s*9.04,.87,zz,.88,.12,.82);cyl(p,brass,s*9.04,.45,zz,.08,.81,.08);
-    box(p,flame,s*9.04,1.10,zz,.15,.14,.15);cyl(p,trim,s*9.04,.99,zz,.05,.18,.05);
+    box(p,wood,s*10.04,.87,zz,.88,.12,.82);cyl(p,brass,s*10.04,.45,zz,.08,.81,.08);
+    box(p,flame,s*10.04,1.10,zz,.15,.14,.15);cyl(p,trim,s*10.04,.99,zz,.05,.18,.05);
    }
   }
  }
- for(let z0 of [-11.85,11.85]){
-  for(let x of [-6.0,6.0]){
-   const wall=box(p,panelMat,x,1.55,z0,7.1,3.05,.26);
-   const rail=box(p,brass,x,2.85,z0+Math.sign(-z0)*.17,7.08,.065,.05);
+ for(let z0 of [-10.85,10.85]){
+  for(let x of [-6.6,6.6]){
+   const wall=box(p,panelMat,x,1.55,z0,8.05,3.05,.26);
+   const rail=box(p,brass,x,2.85,z0+Math.sign(-z0)*.17,8.02,.065,.05);
    if(z0>0)endCutaway.push(wall,rail);
   }
   const header=box(p,wood,0,2.97,z0,4.9,.36,.27);if(z0>0)endCutaway.push(header);
  }
  for(let i=-5;i<=5;i++){
-  const zz=i*2.15;
+  const zz=i*2.0;
   for(let j=-3;j<=3;j++){
-   const xx=j*2.79;
-   const roof=box(p,roofM,xx,3.56,zz,2.81,.22,2.16);
-   const snow=box(p,snowRoof,xx,3.70,zz,2.74,.07,2.10);
+   const xx=j*3.14;
+   const roof=box(p,roofM,xx,3.56,zz,3.16,.22,2.01);
+   const snow=box(p,snowRoof,xx,3.70,zz,3.09,.07,1.95);
    if(Math.abs(i)<=1&&Math.abs(j)<=1)nextRoof.push(roof,snow);else endCutaway.push(roof,snow);
   }
-  const beam=box(p,wood,0,3.37,zz,19.7,.14,.18);
+  const beam=box(p,wood,0,3.37,zz,21.7,.14,.18);
   if(Math.abs(i)<=1)nextBeams.push(beam);else endCutaway.push(beam);
  }
  for(let zz of [-9,-5,5,9])for(let side of [-1,1]){
@@ -142,8 +142,8 @@ function grandCar(z){
  }
  // Broken roof ribs remain on the perimeter after impact; clear centre stays playable.
  p.add(wreckage);for(let j=0;j<22;j++){
-  const side=j%2===0?-1:1,zz=-10.7+(j%11)*2.1;
-  const rib=box(wreckage,j%3?wood:roofM,side*(9.4-rand()*.32),2.4+rand()*.72,zz,.17,.18,1.05+rand()*1.6);
+  const side=j%2===0?-1:1,zz=-9.8+(j%11)*1.96;
+  const rib=box(wreckage,j%3?wood:roofM,side*(10.4-rand()*.32),2.4+rand()*.72,zz,.17,.18,1.05+rand()*1.6);
   rib.rotation.set((rand()-.5)*1.0,(rand()-.5)*.8,side*(.2+rand()*.6));
  }
  return p
@@ -158,10 +158,10 @@ for(const o of current.children)if((o.isMesh||o.isSprite)&&(o.position.y>3.04||o
 function batch(p,exclude){const groups=new Map();for(const o of [...p.children]){if(!o.isMesh||exclude.includes(o))continue;o.updateMatrix();const g=o.geometry.clone().applyMatrix4(o.matrix);let key=o.material.uuid+':'+(g.index?'indexed':'nonindexed')+':'+Object.keys(g.attributes).sort().join(',');let a=groups.get(key);if(!a)groups.set(key,a={m:o.material,gs:[]});a.gs.push(g);p.remove(o)}for(const {m,gs} of groups.values()){const geo=mergeGeometries(gs,false);if(geo){p.add(new T.Mesh(geo,m));for(const g of gs)g.dispose()}else for(const g of gs)p.add(new T.Mesh(g,m));}}
 for(const p of [current,next,normalCar,far,far2])batch(p,[...startCutaway,...endCutaway,...normalCutaway,...nextRoof,...nextBeams]);
 const cineLinks=[box(train,dark,0,-.06,-7,1.7,.17,1.55),box(train,dark,0,-.06,-21,1.7,.17,1.55),box(train,dark,0,-.06,-35,1.7,.17,1.55)];
-const arenaLinks=[box(train,dark,0,-.06,-6.65,1.7,.17,.8),box(train,dark,0,-.06,-31.65,1.7,.17,1.15),box(train,dark,0,-.06,-45,1.7,.17,1.55)];
+const arenaLinks=[box(train,dark,0,-.06,-7.15,1.7,.17,1.7),box(train,dark,0,-.06,-30.35,1.7,.17,.7),box(train,dark,0,-.06,-44,1.7,.17,1.55)];
 function setTrainStage(combat){
  normalCar.visible=!combat;next.visible=combat;
- far.position.z=combat?-38:-28;far2.position.z=combat?-52:-42;
+ far.position.z=combat?-37:-28;far2.position.z=combat?-51:-42;
  for(const o of cineLinks)o.visible=!combat;for(const o of arenaLinks)o.visible=combat;
 }
 setTrainStage(false);
@@ -176,7 +176,7 @@ const sg=new T.BufferGeometry();sg.setAttribute('position',new T.BufferAttribute
 const streakCount=220,streakPos=new Float32Array(streakCount*6),streakData=[];
 for(let i=0;i<streakCount;i++)streakData.push({side:i%2?1:-1,x:rand()*20,y:.35+rand()*11,z:-65+rand()*100,speed:24+rand()*25,len:.28+rand()*.9});
 const streakGeo=new T.BufferGeometry();streakGeo.setAttribute('position',new T.BufferAttribute(streakPos,3).setUsage(T.DynamicDrawUsage));const streaks=new T.LineSegments(streakGeo,new T.LineBasicMaterial({color:0xbad6ff,transparent:true,opacity:.29,depthWrite:false}));streaks.frustumCulled=false;scene.add(streaks);
-function updateWind(dt){for(let i=0;i<streakCount;i++){const a=streakData[i];a.z+=a.speed*dt;if(a.z>35)a.z-=100;const x=a.side*((fight?10.6:3.1)+a.x),j=i*6;streakPos.set([x,a.y,a.z,x+a.side*.14,a.y+.08,a.z-a.len],j)}streakGeo.attributes.position.needsUpdate=true;}
+function updateWind(dt){for(let i=0;i<streakCount;i++){const a=streakData[i];a.z+=a.speed*dt;if(a.z>35)a.z-=100;const x=a.side*((fight?11.6:3.1)+a.x),j=i*6;streakPos.set([x,a.y,a.z,x+a.side*.14,a.y+.08,a.z-a.len],j)}streakGeo.attributes.position.needsUpdate=true;}
 function limb(p,m,x,y,z,w,h,d){const g=new T.Group();g.position.set(x,y,z);p.add(g);ball(g,m,0,-h*.38,0,w,h*.55,d);return g}
 function figure(p,giant){const root=new T.Group();p.add(root);let scale=giant?1.22:.62;root.scale.setScalar(scale);
 const body=new T.Group();root.add(body);
@@ -214,7 +214,7 @@ $('mute').onclick=async()=>{muted=!muted;$('mute').textContent=muted?'소리 OFF
 let started=false,t=0,last=performance.now(),prev=0;const total=10.8;
 let transitionFade=0;let fight=false,ended=false,HP=100,SP=100,BHP=540,potions=2,attackCD=0,dodgeCD=0,skillCD=0,parryCD=0,inv=0,parryWindow=0,dashTime=0,slashTime=0,noticeTime=0,shakeFight=0,phase=1,patternIndex=0,state='idle',timer=1.15,moveX=0,moveY=0,joyId=null,attackHeld=false;
 const keys=new Set(), dashDir=V(0,0,-1), aim=V(0,0,0), enemyFrom=V(0,0,0), heroPos=hero.root.position,bossPos=boss.root.position;
-const combatCam=V(11.6,25.8,1.8),combatLook=V(0,.25,-19);
+const combatCam=V(12.3,25.8,1.1),combatLook=V(0,.25,-19);
 const cameraOffset=combatCam.clone().sub(combatLook),followFocus=V(0,.25,-19),followGoal=V(0,.8,-19);let followZoom=.73;
 function trackBattleCamera(dt,n,snap=false){
  followGoal.set((heroPos.x+bossPos.x)*.5,.8,(heroPos.z+bossPos.z)*.5);
@@ -240,7 +240,7 @@ const hidden=[danger,dangerRing,wave,playerShadow,bossShadow,guardRing,lane,slas
 hidden.forEach(o=>o.visible=false);
 function announce(msg,seconds=.8){$('battleNotice').textContent=msg;$('battleNotice').style.opacity=1;noticeTime=seconds}
 function updateHUD(){ $('hpText').textContent=Math.ceil(HP)+'/100';$('hpFill').style.width=HP+'%';$('stFill').style.width=SP+'%';$('bossHP').style.width=(BHP/bossMax*100)+'%';$('heal').innerHTML='<span>✚</span>회복 '+potions;$('heal').disabled=!potions||ended;$('skill').disabled=skillCD>0||SP<30||ended;$('dodge').disabled=dodgeCD>0||SP<18||ended;$('parry').disabled=parryCD>0||ended;$('attack').disabled=ended;$('stText').textContent='기력 '+Math.floor(SP)+' / 100';}
-const ARENA={minX:-7.8,maxX:7.8,minZ:-29.5,maxZ:-8.5};
+const ARENA={minX:-9,maxX:9,minZ:-28,maxZ:-10};
 function bound(p){p.x=Math.max(ARENA.minX,Math.min(ARENA.maxX,p.x));p.z=Math.max(ARENA.minZ,Math.min(ARENA.maxZ,p.z));p.y=.13;}
 const BODY_GAP=1.45;
 function separateFighters(){const d=dist(heroPos,bossPos);if(d>=BODY_GAP)return;const angle=d>.0001?Math.atan2(heroPos.z-bossPos.z,heroPos.x-bossPos.x):0;let best=null,score=Infinity;for(let i=0;i<24;i++){const a=angle+i*Math.PI/12,x=bossPos.x+Math.cos(a)*(BODY_GAP+.015),z=bossPos.z+Math.sin(a)*(BODY_GAP+.015);if(x<ARENA.minX||x>ARENA.maxX||z<ARENA.minZ||z>ARENA.maxZ)continue;const cost=(x-heroPos.x)**2+(z-heroPos.z)**2;if(cost<score){score=cost;best=[x,z]}}if(best)heroPos.set(best[0],.13,best[1]);}
@@ -255,7 +255,7 @@ function swing(power=false){if(!fight||ended)return;if(power){if(skillCD>0||SP<3
 function dodge(){if(!fight||ended||dodgeCD>0||SP<18)return;SP-=18;dodgeCD=.75;inv=.32;dashTime=.20;dashDir.copy(inputDirection());if(dashDir.lengthSq()<.02)dashDir.copy(direction(bossPos,heroPos));sound(600,.16,true,.09)}
 function parry(){if(!fight||ended||parryCD>0)return;parryCD=.9;parryWindow=.24;guardRing.visible=true;sound(650,.12,false,.10)}
 function heal(){if(!fight||ended||!potions||HP>=100)return;potions--;HP=Math.min(100,HP+40);announce('+40 HP');sound(530,.35,false,.12)}
-function beginBattle(){const fromCutscene=started&&!fight&&t>=total;transitionFade=fromCutscene?1:0;setTrainStage(true);$("sceneFade").style.opacity=String(transitionFade);fight=true;ended=false;started=true;t=total;prev=t;last=performance.now();HP=100;SP=100;BHP=bossMax;potions=2;phase=1;patternIndex=0;state='idle';timer=1.15;attackCD=dodgeCD=skillCD=parryCD=inv=parryWindow=dashTime=slashTime=noticeTime=shakeFight=waveAge=hitFreeze=bossFlash=heroFlash=0;waveOn=waveHit=false;attackHeld=false;keys.clear();moveX=moveY=0;joyId=null;$('stick').style.transform='translate(0,0)';heroPos.set(-2.9,.13,-11.9);bossPos.set(1.9,.13,-23.5);wreckage.visible=true;heroSprite.m.color.setHex(0xffffff);bossSprite.m.color.setHex(0xffffff);boss.root.visible=true;hero.root.visible=true;bossSprite.m.map=bossSprite.maps[0];for(const o of startCutaway)o.visible=true;for(const o of [...endCutaway,...nextRoof,...nextBeams])o.visible=false;for(const d of debris)d.o.visible=false;for(const d of dust)d.o.material.opacity=0;hidden.forEach(o=>o.visible=false);for(const p of sparks){p.life=0;p.o.visible=false}$('intro').style.display='none';$('battleEnd').style.display='none';$('battleHUD').classList.add('on');$('top').style.display=$('bottom').style.display='none';$('bossbar').style.opacity=1;$('caption').textContent='';$('flash').style.opacity=0;trackBattleCamera(0,0,true);heroGhost.visible=false;tilt.uniforms.amount.value=.19;announce('BOSS BATTLE',1.25);updateHUD()}
+function beginBattle(){const fromCutscene=started&&!fight&&t>=total;transitionFade=fromCutscene?1:0;setTrainStage(true);$("sceneFade").style.opacity=String(transitionFade);fight=true;ended=false;started=true;t=total;prev=t;last=performance.now();HP=100;SP=100;BHP=bossMax;potions=2;phase=1;patternIndex=0;state='idle';timer=1.15;attackCD=dodgeCD=skillCD=parryCD=inv=parryWindow=dashTime=slashTime=noticeTime=shakeFight=waveAge=hitFreeze=bossFlash=heroFlash=0;waveOn=waveHit=false;attackHeld=false;keys.clear();moveX=moveY=0;joyId=null;$('stick').style.transform='translate(0,0)';heroPos.set(-3.5,.13,-13.5);bossPos.set(3.5,.13,-24.5);wreckage.visible=true;heroSprite.m.color.setHex(0xffffff);bossSprite.m.color.setHex(0xffffff);boss.root.visible=true;hero.root.visible=true;bossSprite.m.map=bossSprite.maps[0];for(const o of startCutaway)o.visible=true;for(const o of [...endCutaway,...nextRoof,...nextBeams])o.visible=false;for(const d of debris)d.o.visible=false;for(const d of dust)d.o.material.opacity=0;hidden.forEach(o=>o.visible=false);for(const p of sparks){p.life=0;p.o.visible=false}$('intro').style.display='none';$('battleEnd').style.display='none';$('battleHUD').classList.add('on');$('top').style.display=$('bottom').style.display='none';$('bossbar').style.opacity=1;$('caption').textContent='';$('flash').style.opacity=0;trackBattleCamera(0,0,true);heroGhost.visible=false;tilt.uniforms.amount.value=.19;announce('BOSS BATTLE',1.25);updateHUD()}
 $('skip').disabled=false;$('skip').onclick=beginBattle;$('retry').onclick=beginBattle;
 const keySet=new Set(['w','a','s','d','arrowup','arrowleft','arrowdown','arrowright','j','k','l','u','h',' ']);
 window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!fight||!keySet.has(k))return;e.preventDefault();keys.add(k);if(e.repeat)return;if(k==='j'||k===' ')swing();if(k==='k')dodge();if(k==='l')parry();if(k==='u')swing(true);if(k==='h')heal()});window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>{keys.clear();attackHeld=false;moveX=moveY=0;joyId=null;$('stick').style.transform='translate(0,0)'});
