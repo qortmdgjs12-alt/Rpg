@@ -1,0 +1,637 @@
+{
+ "meta": {
+  "source": "train/specs/LOUNGE_CAR_SPEC.md + CAPTURE_SPEC.md (Claude Code truth data; independent of Antigravity JSON)",
+  "units": "m",
+  "axes": "+Y up, +X length, +Z camera side, origin interior floor center"
+ },
+ "tolerance": {
+  "dimPct": 0.02,
+  "dimAbsMin": 0.03,
+  "position": 0.1,
+  "propSizeAbs": 0.03
+ },
+ "interior": {
+  "length": 20,
+  "width": 4.9,
+  "wallHeight": 3.2,
+  "apex": 3.8
+ },
+ "windows": {
+  "bays": [
+   -7,
+   -5,
+   -1,
+   1,
+   5,
+   7
+  ],
+  "width": 1.3,
+  "height": 1.1,
+  "sill": 1.0
+ },
+ "shell": {
+  "floor": {
+   "min": [
+    -10,
+    0,
+    -2.45
+   ],
+   "max": [
+    10,
+    0,
+    2.45
+   ]
+  },
+  "wall_far": {
+   "min": [
+    -10,
+    0,
+    -2.7
+   ],
+   "max": [
+    10,
+    3.2,
+    -2.45
+   ]
+  },
+  "wall_end_W": {
+   "min": [
+    -10.25,
+    0,
+    -2.45
+   ],
+   "max": [
+    -10,
+    3.8,
+    2.45
+   ]
+  },
+  "wall_end_E": {
+   "min": [
+    10,
+    0,
+    -2.45
+   ],
+   "max": [
+    10.25,
+    3.8,
+    2.45
+   ]
+  },
+  "nearwall_low": {
+   "min": [
+    -10,
+    0,
+    2.45
+   ],
+   "max": [
+    10,
+    0.35,
+    2.7
+   ]
+  },
+  "nearwall_upper": {
+   "min": [
+    -10,
+    0.35,
+    2.45
+   ],
+   "max": [
+    10,
+    3.2,
+    2.7
+   ]
+  },
+  "ceiling": {
+   "min": [
+    -10,
+    null,
+    -2.45
+   ],
+   "max": [
+    10,
+    3.8,
+    2.45
+   ]
+  },
+  "door_W": {
+   "min": [
+    -10.1,
+    0,
+    -0.55
+   ],
+   "max": [
+    -9.9,
+    2.2,
+    0.55
+   ]
+  },
+  "door_E": {
+   "min": [
+    9.9,
+    0,
+    -0.55
+   ],
+   "max": [
+    10.1,
+    2.2,
+    0.55
+   ]
+  }
+ },
+ "props": [
+  {
+   "id": "prop_barcounter",
+   "x": -6.0,
+   "z": -1.35,
+   "sx": 3.6,
+   "sz": 0.7,
+   "h": [
+    1.0,
+    1.25
+   ],
+   "base": 0.0,
+   "collision": true
+  },
+  {
+   "id": "prop_stool_1",
+   "x": -7.1,
+   "z": -0.75,
+   "sx": 0.4,
+   "sz": 0.4,
+   "h": [
+    0.7,
+    0.85
+   ],
+   "base": 0.0,
+   "collision": true
+  },
+  {
+   "id": "prop_stool_2",
+   "x": -6.4,
+   "z": -0.75,
+   "sx": 0.4,
+   "sz": 0.4,
+   "h": [
+    0.7,
+    0.85
+   ],
+   "base": 0.0,
+   "collision": true
+  },
+  {
+   "id": "prop_stool_3",
+   "x": -5.7,
+   "z": -0.75,
+   "sx": 0.4,
+   "sz": 0.4,
+   "h": [
+    0.7,
+    0.85
+   ],
+   "base": 0.0,
+   "collision": true
+  },
+  {
+   "id": "prop_stool_4",
+   "x": -5.0,
+   "z": -0.75,
+   "sx": 0.4,
+   "sz": 0.4,
+   "h": [
+    0.7,
+    0.85
+   ],
+   "base": 0.0,
+   "collision": true
+  },
+  {
+   "id": "prop_cabinet_drinks",
+   "x": -3.0,
+   "z": -2.1,
+   "sx": 1.4,
+   "sz": 0.7,
+   "h": [
+    1.95,
+    2.15
+   ],
+   "base": 0.0,
+   "collision": true
+  },
+  {
+   "id": "prop_sofa_1",
+   "x": -1.0,
+   "z": -1.9,
+   "sx": 1.6,
+   "sz": 0.9,
+   "h": [
+    0.85,
+    1.0
+   ],
+   "base": 0.0,
+   "collision": true
+  },
+  {
+   "id": "prop_sofa_2",
+   "x": 1.0,
+   "z": -1.9,
+   "sx": 1.6,
+   "sz": 0.9,
+   "h": [
+    0.85,
+    1.0
+   ],
+   "base": 0.0,
+   "collision": true
+  },
+  {
+   "id": "prop_table_round",
+   "x": 0.0,
+   "z": -0.6,
+   "sx": 0.9,
+   "sz": 0.9,
+   "h": [
+    0.7,
+    1.05
+   ],
+   "base": 0.0,
+   "collision": true
+  },
+  {
+   "id": "prop_bookcase_1",
+   "x": 3.0,
+   "z": -2.1,
+   "sx": 1.6,
+   "sz": 0.35,
+   "h": [
+    2.1,
+    2.3
+   ],
+   "base": 0.0,
+   "collision": true
+  },
+  {
+   "id": "prop_bookcase_2",
+   "x": 9.0,
+   "z": -2.1,
+   "sx": 1.6,
+   "sz": 0.35,
+   "h": [
+    2.1,
+    2.3
+   ],
+   "base": 0.0,
+   "collision": true
+  },
+  {
+   "id": "prop_armchair",
+   "x": 4.3,
+   "z": -1.95,
+   "sx": 0.9,
+   "sz": 0.9,
+   "h": [
+    0.85,
+    1.0
+   ],
+   "base": 0.0,
+   "collision": true
+  },
+  {
+   "id": "prop_piano",
+   "x": 6.0,
+   "z": -2.0,
+   "sx": 1.4,
+   "sz": 0.6,
+   "h": [
+    1.15,
+    1.3
+   ],
+   "base": 0.0,
+   "collision": true
+  },
+  {
+   "id": "prop_piano_bench",
+   "x": 6.0,
+   "z": -1.2,
+   "sx": 0.7,
+   "sz": 0.35,
+   "h": [
+    0.4,
+    0.5
+   ],
+   "base": 0.0,
+   "collision": true
+  },
+  {
+   "id": "prop_ottoman_1",
+   "x": -1.5,
+   "z": 1.9,
+   "sx": 0.9,
+   "sz": 0.5,
+   "h": [
+    0.4,
+    0.55
+   ],
+   "base": 0.0,
+   "collision": true
+  },
+  {
+   "id": "prop_ottoman_2",
+   "x": 1.5,
+   "z": 1.9,
+   "sx": 0.9,
+   "sz": 0.5,
+   "h": [
+    0.4,
+    0.55
+   ],
+   "base": 0.0,
+   "collision": true
+  },
+  {
+   "id": "prop_ottoman_3",
+   "x": 6.5,
+   "z": 1.9,
+   "sx": 0.9,
+   "sz": 0.5,
+   "h": [
+    0.4,
+    0.55
+   ],
+   "base": 0.0,
+   "collision": true
+  },
+  {
+   "id": "prop_plant_1",
+   "x": -9.2,
+   "z": 2.0,
+   "sx": 0.5,
+   "sz": 0.5,
+   "h": [
+    0.5,
+    0.55
+   ],
+   "base": 0.0,
+   "collision": true
+  },
+  {
+   "id": "prop_plant_2",
+   "x": 9.2,
+   "z": 2.0,
+   "sx": 0.5,
+   "sz": 0.5,
+   "h": [
+    0.5,
+    0.55
+   ],
+   "base": 0.0,
+   "collision": true
+  },
+  {
+   "id": "prop_floorlamp_1",
+   "x": -8.4,
+   "z": -2.0,
+   "sx": 0.35,
+   "sz": 0.35,
+   "h": [
+    1.5,
+    1.7
+   ],
+   "base": 0.0,
+   "collision": false
+  },
+  {
+   "id": "prop_floorlamp_2",
+   "x": 7.6,
+   "z": -2.0,
+   "sx": 0.35,
+   "sz": 0.35,
+   "h": [
+    1.5,
+    1.7
+   ],
+   "base": 0.0,
+   "collision": false
+  },
+  {
+   "id": "prop_luggagerack",
+   "x": -9.0,
+   "z": -2.3,
+   "sx": 1.6,
+   "sz": 0.3,
+   "h": [
+    0.18,
+    0.22
+   ],
+   "base": 1.7,
+   "collision": false,
+   "wall": true
+  }
+ ],
+ "wallAttachments": [
+  {
+   "id": "prop_curtain_1",
+   "cx": -7,
+   "cy": 1.64,
+   "cz": -2.37,
+   "tol": 0.15
+  },
+  {
+   "id": "prop_curtain_2",
+   "cx": -5,
+   "cy": 1.64,
+   "cz": -2.37,
+   "tol": 0.15
+  },
+  {
+   "id": "prop_curtain_3",
+   "cx": -1,
+   "cy": 1.64,
+   "cz": -2.37,
+   "tol": 0.15
+  },
+  {
+   "id": "prop_curtain_4",
+   "cx": 1,
+   "cy": 1.64,
+   "cz": -2.37,
+   "tol": 0.15
+  },
+  {
+   "id": "prop_curtain_5",
+   "cx": 5,
+   "cy": 1.64,
+   "cz": -2.37,
+   "tol": 0.15
+  },
+  {
+   "id": "prop_curtain_6",
+   "cx": 7,
+   "cy": 1.64,
+   "cz": -2.37,
+   "tol": 0.15
+  },
+  {
+   "id": "prop_sconce_1",
+   "cx": -9.0,
+   "cy": 2.6,
+   "cz": -2.36,
+   "sx": 0.14,
+   "sy": 0.28,
+   "sz": 0.14,
+   "tol": 0.1
+  },
+  {
+   "id": "prop_sconce_2",
+   "cx": -3.0,
+   "cy": 2.6,
+   "cz": -2.36,
+   "sx": 0.14,
+   "sy": 0.28,
+   "sz": 0.14,
+   "tol": 0.1
+  },
+  {
+   "id": "prop_sconce_3",
+   "cx": 3.0,
+   "cy": 2.6,
+   "cz": -2.36,
+   "sx": 0.14,
+   "sy": 0.28,
+   "sz": 0.14,
+   "tol": 0.1
+  },
+  {
+   "id": "prop_sconce_4",
+   "cx": 8.4,
+   "cy": 2.6,
+   "cz": -2.36,
+   "sx": 0.14,
+   "sy": 0.28,
+   "sz": 0.14,
+   "tol": 0.1
+  },
+  {
+   "id": "prop_clock",
+   "cx": 9.2,
+   "cy": 2.55,
+   "cz": -2.38,
+   "d": 0.42,
+   "tol": 0.1
+  }
+ ],
+ "ceilingLights": [
+  {
+   "id": "prop_chandelier_main",
+   "x": 0,
+   "z": 0,
+   "d": 1.2,
+   "minY": 2.7
+  },
+  {
+   "id": "prop_chandelier_small_1",
+   "x": -6,
+   "z": 0,
+   "d": 0.7,
+   "minY": 2.6
+  },
+  {
+   "id": "prop_chandelier_small_2",
+   "x": 6,
+   "z": 0,
+   "d": 0.7,
+   "minY": 2.6
+  },
+  {
+   "id": "prop_pendant_1",
+   "x": -7,
+   "z": -1.35,
+   "d": 0.28,
+   "minY": 2.0
+  },
+  {
+   "id": "prop_pendant_2",
+   "x": -6,
+   "z": -1.35,
+   "d": 0.28,
+   "minY": 2.0
+  },
+  {
+   "id": "prop_pendant_3",
+   "x": -5,
+   "z": -1.35,
+   "d": 0.28,
+   "minY": 2.0
+  }
+ ],
+ "references": {
+  "hero": {
+   "id": "ref_hero_1.7m",
+   "height": 1.7
+  },
+  "ruler": {
+   "id": "ref_ruler_x"
+  }
+ },
+ "counts": {
+  "prop_chandelier_main": 1,
+  "prop_chandelier_small": 2,
+  "prop_pendant": 3,
+  "prop_curtain": 6,
+  "prop_sconce": 4,
+  "prop_stool": 4,
+  "prop_sofa": 2,
+  "prop_ottoman": 3,
+  "prop_bookcase": 2,
+  "prop_plant": 2,
+  "prop_floorlamp": 2,
+  "window_frame": 6,
+  "window_glass": 6,
+  "lightsTotal": 6
+ },
+ "passage": {
+  "heroRadius": 0.32,
+  "spawn": [
+   -8.8,
+   0.0
+  ],
+  "exitX": 9.4,
+  "minAisle": 2.35,
+  "occlusionZ": 1.35,
+  "occlusionMaxH": 0.55
+ },
+ "capturePositions": {
+  "F1": [
+   0,
+   0.3
+  ],
+  "F2": [
+   -1.05,
+   -0.6
+  ],
+  "F3": [
+   1,
+   -1.1
+  ],
+  "F4": [
+   0,
+   0.3
+  ],
+  "F5": [
+   -6,
+   -0.2
+  ],
+  "F7": [
+   0,
+   0.3
+  ]
+ },
+ "budgets": {
+  "shellTris": 12000,
+  "propsTris": 35000,
+  "totalTris": 60000,
+  "textureMax": 1024,
+  "enforceFor": "final"
+ },
+ "allowedOverlaps": []
+}
