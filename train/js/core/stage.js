@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { seededRandom } from '../sim/clock.js';
 
-export function createLounge(spec, seed) {
+export function createLounge(spec, seed, target) {
   const { l, w } = spec.interior.size;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0b1920);
@@ -33,8 +33,9 @@ export function createLounge(spec, seed) {
     new THREE.RingGeometry(0.32, 0.36, 32), new THREE.MeshBasicMaterial({ color: 0xb3a278, side: THREE.DoubleSide }),
   );
   marker.rotation.x = -Math.PI / 2;
-  marker.position.y = 0.012;
+  marker.position.set(target.x, 0.012, target.z);
   scene.add(marker);
+  addBox(0x896a49, 0.26, 0.76, 0.26, target.x, 0.38, target.z);
   return { scene, reflectors: [], marker };
 }
 
@@ -47,11 +48,14 @@ export function createFixtureCamera(mode, pitch) {
   const ground = 32 * Math.cos(angle);
   camera.position.set(ground * Math.sin(azimuth), 32 * Math.sin(angle), ground * Math.cos(azimuth));
   camera.lookAt(0, 0, 0);
+  const origin = camera.position.clone();
+  let portrait = false;
   return {
     camera,
     resize(w, h) {
       const aspect = w / h;
-      const width = Math.max(span, 8 * aspect);
+      portrait = aspect < 0.82;
+      const width = Math.max(portrait ? span * 0.48 : span, 8 * aspect);
       camera.left = -width / 2;
       camera.right = width / 2;
       camera.top = width / aspect / 2;
@@ -59,6 +63,13 @@ export function createFixtureCamera(mode, pitch) {
       camera.near = 0.1;
       camera.far = 90;
       camera.updateProjectionMatrix();
+    },
+    frame(player) {
+      camera.position.copy(origin);
+      if (portrait) {
+        camera.position.x += player.x;
+        camera.position.z += player.z;
+      }
     },
   };
 }

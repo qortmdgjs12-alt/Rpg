@@ -1,15 +1,25 @@
 import * as THREE from 'three';
+import { WORLD_BUDGETS, WorldCache } from '../../../hd2d/js/world-cache.js';
+import { bindIntent, EMPTY_INTENT } from '../input/intent.js';
+import { loadStandIn } from '../loader/ironblood.js';
 import { createClock, DT } from '../sim/clock.js';
+import { createLoungeSim, TARGET } from '../sim/lounge.js';
 import { createMetrics } from './metrics.js';
 import { fixtureFor, parseOptions, QUALITY } from './options.js';
 import { createFixtureCamera, createLounge } from './stage.js';
 
 const status = document.querySelector('#status');
 
-function start() {
+async function start() {
   const options = parseOptions(location.search);
   const car = fixtureFor(options.mode);
-  const { scene, marker } = createLounge(car, options.seed);
+  const sim = createLoungeSim(car, options.seed);
+  const cache = new WorldCache();
+  const world = cache.get(car.id, () => createLounge(car, options.seed, TARGET));
+  const { scene, marker } = world;
+  const standIn = await loadStandIn();
+  scene.add(standIn.root);
+  const input = bindIntent(document.querySelector('#touch-stick'), document.querySelector('#actions'));
   const view = createFixtureCamera(options.mode, options.pitch);
   const viewport = document.querySelector('#viewport');
   const quality = document.querySelector('#quality');
@@ -17,12 +27,22 @@ function start() {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   viewport.append(renderer.domElement);
   const metrics = createMetrics(renderer, scene);
-  const clock = createClock(() => {});
+  const clock = createClock(dt => sim.step(dt, options.fixedTime ? EMPTY_INTENT : input.consume()));
+  const events = [];
+  let hitFlashUntil = 0;
   let preset = options.preset;
   let previous;
   let lastOverlay = -Infinity;
 
   function render() {
+    for (const event of sim.S.ev.splice(0)) {
+      events.push(event.type);
+      if (events.length > 32) events.shift();
+      if (event.type === 'hit') hitFlashUntil = clock.tick + 9;
+    }
+    standIn.draw(sim.S, clock.tick * DT);
+    view.frame(sim.S.player);
+    marker.material.color.setHex(hitFlashUntil > clock.tick ? 0xffd491 : 0xb3a278);
     marker.scale.setScalar(0.96 + 0.08 * Math.sin(clock.tick * DT * 2));
     renderer.render(scene, view.camera);
   }
@@ -39,6 +59,7 @@ function start() {
   function setQuality(name) {
     if (!Object.hasOwn(QUALITY, name)) return;
     preset = quality.value = name;
+    cache.prune(world, WORLD_BUDGETS[name]);
     metrics.clear();
     resize();
     showMetrics();
@@ -47,9 +68,9 @@ function start() {
   function showMetrics() {
     if (!options.metrics) return;
     const m = metrics.report(preset);
-    const fps = m.fpsP50 === null ? '—' : m.fpsP50.toFixed(1);
+    const fps = m.fpsP50 === null ? '— FPS' : m.fpsP50.toFixed(1) + ' FPS';
     overlay.textContent = preset.toUpperCase() + ' · ' + m.env.renderer + '\n' +
-      fps + ' FPS · ' + m.drawCalls + ' draws\n' + m.env.res.join(' × ');
+      (options.fixedTime ? '고정 캡처' : fps) + ' · ' + m.drawCalls + ' draws\n' + m.env.res.join(' × ');
   }
 
   function frame(now) {
@@ -76,14 +97,16 @@ function start() {
     revision: THREE.REVISION,
     metrics: () => metrics.report(preset),
     clearMetrics: () => metrics.clear(),
-    snapshot: () => ({ ...options, preset, tick: clock.tick, tier: car.tier }),
+    snapshot: () => ({
+      ...options, preset, tick: clock.tick, tier: car.tier,
+      simulation: { ...sim.S.player, targetHp: sim.S.targetHp, action: sim.S.action, ticks: sim.ticks },
+      cacheWorlds: cache.stats().worlds, events: [...events],
+    }),
   });
   if (!options.fixedTime) requestAnimationFrame(frame);
 }
 
-try {
-  start();
-} catch (error) {
+start().catch(error => {
   status.textContent = '라운지를 시작할 수 없습니다. WebGL 2 환경을 확인하세요.';
   console.error(error);
-}
+});

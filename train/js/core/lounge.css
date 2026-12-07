@@ -22,3 +22,21 @@ select { font: inherit; color: inherit; background: #14282e; border: 1px solid #
 .metrics { top: calc(var(--top) + 4.3rem); right: var(--right); padding: .55rem .7rem; white-space: pre-line; border: 1px solid #48656a; background: #0a181dec; color: #cadcd9; font: .72rem/1.45 ui-monospace, monospace; pointer-events: none; }
 #status { position: absolute; bottom: var(--bottom); left: var(--left); right: var(--right); color: #ffdfac; }
 :focus-visible { outline: 2px solid #f0d7a7; outline-offset: 3px; }
+#keys { bottom: var(--bottom); left: var(--left); right: var(--right); text-align: center; color: #adc5c1; font-size: .8rem; }
+#touch-stick, #actions { display: none; }
+@media (pointer: coarse) {
+  #keys { display: none; }
+  #touch-stick {
+    position: absolute; bottom: var(--bottom); left: var(--left); display: grid; place-items: center;
+    width: clamp(68px, 16vw, 104px); aspect-ratio: 1; border: 1px solid #67888a; border-radius: 50%;
+    background: #132b32d9; touch-action: none; user-select: none;
+  }
+  #touch-stick span { width: 36%; aspect-ratio: 1; border-radius: 50%; background: #63807d; pointer-events: none; }
+  #actions { display: grid; grid-template-columns: repeat(3, minmax(44px, 1fr)); gap: 6px; bottom: var(--bottom); right: var(--right); }
+  #actions button {
+    min-height: 44px; min-width: 44px; padding: 4px .55rem; touch-action: manipulation;
+    border: 1px solid #678589; border-radius: .4rem; background: #162f36; font: inherit; font-size: .75rem; color: #e8efe7;
+  }
+  #actions button:last-child { grid-column: span 2; color: #ffe0ab; border-color: #b49769; }
+  #actions button:active { background: #386260; }
+}

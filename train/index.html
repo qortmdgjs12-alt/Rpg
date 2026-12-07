@@ -22,6 +22,15 @@
       </label>
     </header>
     <output id="metrics" class="hud metrics" hidden></output>
+    <p id="keys" class="hud">WASD 이동 · Space 공격 · Shift 회피 · Q 패링 · E 검기 · R 회복</p>
+    <div id="touch-stick" aria-label="이동 조이스틱"><span></span></div>
+    <div id="actions" class="hud" aria-label="전투 조작">
+      <button type="button" data-action="parry">패링</button>
+      <button type="button" data-action="heal">회복</button>
+      <button type="button" data-action="skill">검기</button>
+      <button type="button" data-action="dodge">회피</button>
+      <button type="button" data-action="attack">공격</button>
+    </div>
     <p id="status" role="status">라운지를 준비하는 중입니다</p>
   </main>
 </body>

@@ -1,0 +1,23 @@
+# Night Express Batch 1 engine verification
+
+Run from the repository root using `python -m http.server 3000 --bind 127.0.0.1` and open `http://127.0.0.1:3000/train/`. The test harness starts its own loopback server.
+
+- `node train/tests/sim.mjs`
+- `node train/tests/browser.cjs chrome software`
+- `node train/tests/browser.cjs msedge software`
+- `node train/tests/browser.cjs chrome gpu` on RTX 3060 Ti
+
+The browser test uses an existing Playwright installation. Optional environment overrides are `TRAIN_PLAYWRIGHT` and `TRAIN_PYTHON`. Set `TRAIN_OUTPUT` to an existing directory to save captures and the RTX measurement. The static capture ID seeds the floor planks and simulation. A fixed frame uses `?capture=F-engine&t=1.25&metrics=1&cam=explore&pitch=43&q=mid`.
+
+## Reuse handoff
+
+Snapshot `cd948a26afc70590fc004ec9d811523812a29aea` supplies the read-only imports and stand-in sprite. There are no copied source files to register in `train/FORKS.md`.
+
+| Source | Usage | Owner review |
+| --- | --- | --- |
+| `hd2d/js/sprites.js`, `hd2d/js/sprite-hd.js` | Real SpriteActor, native-resolution ironblood sheet, original 96 px frame and foot pivot | SpriteActor imports PX from the village maps module and has module-scoped texture state. For a later standalone fork, move only the unit/texture dependency behind the renderer boundary and provide the original source SHA to the owner. |
+| `assets/external/ironblood_sheet.png`, `assets/manifest.json` | Existing sheet and referenced frame layout. The spike loads only that PNG and uses the known hero grid. | Replace with the approved inspector sprite and train-owned manifest when available. |
+| `hd2d/js/world-cache.js` | Live lounge cache plus shared-resource eviction test | Static lounge assets are cache-owned. The actor follows the player and is attached after registering the static world. Define actor cleanup before implementing real car transitions. |
+| `js/shared/combat-core.js` | Pure ironblood melee timing, hit box, deterministic damage through a metres-to-pixels adapter | Existing module exposes a global export. A future owner review can assess a named ESM port if both projects need an isolated module. |
+
+The stand-in, floor and target post are verification fixtures. Three car tiers use a shared placeholder specification. The quality presets change render resolution and expose the contracted budget fields. Bloom, tilt shift, shadows and particles stay disabled while the render pipeline is a fixture. Healing, skill, parry and dodge are spike actions, and the target is stationary. Real car content, final profiles and the full combat loop require later work.

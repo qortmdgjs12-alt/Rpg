@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const { createHash } = require('node:crypto');
 const { once } = require('node:events');
+const { writeFileSync } = require('node:fs');
 const { chromium, devices } = require(process.env.TRAIN_PLAYWRIGHT || 'playwright');
 
 const [channel = 'chrome', mode = 'software'] = process.argv.slice(2);
@@ -28,9 +29,18 @@ const profiles = [
 async function checkPage(browser, origin, name, options) {
   const page = await browser.newPage(options);
   const errors = [];
+  let spriteLoaded = false;
+  await page.addInitScript(() => {
+    for (const method of ['getItem', 'setItem', 'removeItem', 'clear']) {
+      Storage.prototype[method] = () => { throw new Error('Save storage accessed'); };
+    }
+  });
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-  page.on('response', response => { if (response.status() >= 400) errors.push(response.status() + ' ' + response.url()); });
+  page.on('response', response => {
+    if (response.status() >= 400) errors.push(response.status() + ' ' + response.url());
+    if (response.ok() && new URL(response.url()).pathname.endsWith('/ironblood_sheet.png')) spriteLoaded = true;
+  });
   page.on('requestfailed', request => errors.push(request.failure().errorText + ' ' + request.url()));
   try {
     const capture = '/train/?q=mid&metrics=1&capture=F-engine&t=1.25&cam=explore&pitch=43';
@@ -39,6 +49,9 @@ async function checkPage(browser, origin, name, options) {
     const first = await page.evaluate(() => NightExpress.snapshot());
     assert.equal(first.tick, 75);
     assert.equal(first.tier, 'story');
+    assert.equal(first.simulation.ticks, 75);
+    assert.equal(first.cacheWorlds, 1);
+    assert(spriteLoaded);
     const initial = await page.evaluate(() => NightExpress.metrics());
     assert.equal(await page.evaluate(() => NightExpress.revision), '180');
     assert.equal(initial.env.renderer, software ? 'software' : 'gpu');
@@ -71,8 +84,72 @@ async function checkPage(browser, origin, name, options) {
       assert.deepEqual([state.mode, state.tier, state.pitch, state.tick], [cam, tier, pitch, 30]);
       assert(!(await page.locator('#metrics').isVisible()));
     }
+    await page.goto(origin + '/train/');
+    await page.waitForFunction(() => window.NightExpress);
+    const touch = name.startsWith('mobile');
+    if (touch) await page.locator('[data-action="attack"]').tap();
+    else await page.keyboard.press('Space');
+    await page.waitForFunction(() => NightExpress.snapshot().simulation.targetHp < 100);
+    assert.deepEqual((await page.evaluate(() => NightExpress.snapshot().events)).slice(0, 2), ['tele', 'hit']);
+    await page.waitForFunction(() => NightExpress.snapshot().simulation.action === null);
+    if (touch) {
+      const stick = page.locator('#touch-stick');
+      const rect = await stick.boundingBox();
+      assert(rect && rect.y + rect.height <= options.viewport.height);
+      const cdp = await page.context().newCDPSession(page);
+      const x = rect.x + rect.width * .82;
+      const y = rect.y + rect.height / 2;
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await page.waitForFunction(() => NightExpress.snapshot().simulation.x > 0.55);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.locator('[data-action="parry"]').tap();
+    } else {
+      await page.keyboard.down('KeyD');
+      await page.waitForFunction(() => NightExpress.snapshot().simulation.x > 0.55);
+      await page.keyboard.up('KeyD');
+      await page.keyboard.press('KeyQ');
+    }
+    await page.waitForFunction(() => NightExpress.snapshot().events.includes('parry'));
+    assert((await page.evaluate(() => NightExpress.snapshot().simulation.x)) <= 0.62, 'Target collision');
+    const cacheReleases = await page.evaluate(async () => {
+      const { WorldCache } = await import('../hd2d/js/world-cache.js');
+      const { Scene, BoxGeometry, MeshBasicMaterial, Mesh } = await import('three');
+      const geometry = new BoxGeometry();
+      const material = new MeshBasicMaterial();
+      let released = 0;
+      geometry.addEventListener('dispose', () => released++);
+      const build = () => {
+        const scene = new Scene();
+        scene.add(new Mesh(geometry, material));
+        return { scene, reflectors: [] };
+      };
+      const cache = new WorldCache();
+      const active = cache.get('active', build);
+      cache.get('old', build);
+      cache.prune(active, { count: 1, bytes: Infinity });
+      const afterPrune = released;
+      cache.remove('active');
+      return [afterPrune, released];
+    });
+    assert.deepEqual(cacheReleases, [0, 1]);
+    if (!software && name === 'pc') {
+      await page.goto(origin + '/train/?q=mid&metrics=1');
+      await page.waitForFunction(() => window.NightExpress && NightExpress.metrics().sampleFrames >= 60);
+      await page.evaluate(() => NightExpress.clearMetrics());
+      await page.waitForFunction(() => NightExpress.metrics().sampleFrames >= 180);
+      const report = await page.evaluate(() => NightExpress.metrics());
+      assert.match(report.env.gpu, /NVIDIA.*RTX 3060 Ti/i);
+      assert(report.frameMsP95 > 0 && report.triangles > 0);
+      const result = JSON.stringify({
+        ...report, revision: '180', browser: browser.version(), channel, viewport: options.viewport,
+        scenario: 'Lounge fixture, idle, PC; 60 warm-up frames', frameTimeSource: 'requestAnimationFrame',
+      }, null, 2);
+      if (output) writeFileSync(output + '/night-express-rtx-3060-ti.json', result + '\n');
+      console.log(result);
+    }
     assert.deepEqual(errors, []);
-    return { profile: name, capturesRepeat: true, widths: dimensions, renderer: initial.env.gpu, errors };
+    return { profile: name, input: touch ? 'touch' : 'keyboard', capturesRepeat: true,
+      widths: dimensions, renderer: initial.env.gpu, errors };
   } finally {
     await page.close();
   }
