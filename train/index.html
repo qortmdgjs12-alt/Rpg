@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a151b">
+  <title>Night Express — 라운지 엔진 데모</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./js/core/lounge.css">
+  <script type="importmap">{"imports":{"three":"../hd2d/vendor/three/three.module.min.js"}}</script>
+  <script type="module" src="./js/core/main.js"></script>
+</head>
+<body>
+  <main id="stage" aria-label="Night Express 라운지">
+    <div id="viewport"></div>
+    <header class="hud header">
+      <div><h1>Night Express</h1><p>라운지 · 엔진 검증용</p></div>
+      <label>화질
+        <select id="quality" aria-label="화질">
+          <option value="low">Low</option><option value="mid">Mid</option><option value="high">High</option>
+        </select>
+      </label>
+    </header>
+    <output id="metrics" class="hud metrics" hidden></output>
+    <p id="status" role="status">라운지를 준비하는 중입니다</p>
+  </main>
+</body>
+</html>
