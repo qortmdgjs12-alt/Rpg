@@ -69,8 +69,6 @@ def build_wall_panel_modules(spec: dict, h: dict) -> list:
         else:
             h["add_box"](bm_up, bx, low_h + (wain_h - low_h) * 0.5, z_near, 2.0, wain_h - low_h, wt, mat_idx=1)
             h["add_box"](bm_up, bx, wain_h + (wall_h - wain_h) * 0.5, z_near, 2.0, wall_h - wain_h, wt, mat_idx=0)
-    # 가까운 쪽 코니스 몰딩(절개 시 함께 숨김)
-    h["add_box"](bm_up, 0.0, wall_h - 0.06, half_w + 0.055, L, 0.12, 0.12, mat_idx=1)
     objs.append(
         h["finalize_object"]("nearwall_upper", bm_up, ["mat_panel", "mat_wood_floor"], module_slot="kit_wall_panel")
     )
