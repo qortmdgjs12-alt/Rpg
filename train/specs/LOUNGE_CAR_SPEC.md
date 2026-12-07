@@ -102,7 +102,7 @@
 - 최종: `car_lounge_shell.glb`, `kit_*.glb`, `prop_*.glb`, 매니페스트 `assets/train/manifest.json`.
 - 쉘 필수 노드: `floor`, `wall_far`, `wall_end_W`, `wall_end_E`, `nearwall_low`(높이 0.35 상시), `nearwall_upper`(절개 대상, 엔진이 숨김/페이드), `ceiling`, `window_frame_*`, `window_glass_*`, `door_W`, `door_E`.
 - 소품 노드명 = §3의 ID. 피벗 바닥 중심, 정면 +Z.
-- 블록아웃 포함물: 쉘(창 구멍 포함), §3 소품 **바운딩 박스 프록시**(이름 동일), 샹들리에 프록시 5개(메인 1·보조 2·펜던트 위치), `ref_hero_1.7m`(1.7 m 원통), `ref_ruler_x`(1 m 눈금). 치수 ±2% (`final:false`는 최종 증거 아님).
+- 블록아웃 포함물: 쉘(창 구멍 포함), §3 소품 **바운딩 박스 프록시**(이름 동일), 샹들리에·펜던트 프록시 6개(메인 1·보조 2·펜던트 3), `ref_hero_1.7m`(1.7 m 원통), `ref_ruler_x`(1 m 눈금). 치수 ±2% (`final:false`는 최종 증거 아님).
 
 ## 7. 예산 (시험값, ASSET_SPEC_TRAIN 승계)
 

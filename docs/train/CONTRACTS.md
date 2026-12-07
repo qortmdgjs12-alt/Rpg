@@ -6,14 +6,14 @@
 
 | # | 이름 | 정의 소유 | 소비자 | 필드 |
 | --- | --- | --- | --- | --- |
-| 1 | `Intent` | Codex | 전체 | `move:{x,y}`(−1..1), `attack`, `dodge`, `parry`, `skill`, `heal`(bool, 이벤트 엣지). 키보드·터치·패드 공통 |
+| 1 | `Intent` | Codex | 전체 | `move:{x,y}`(−1..1, **y=−1이 위(카메라에서 먼 쪽, −Z)**), `attack`, `dodge`, `parry`, `skill`, `heal`(bool, 이벤트 엣지). 키보드·터치·패드 공통 |
 | 2 | `CameraProfile` | Antigravity | Codex | `mode`, `pitchDeg`, `vh`, `projection`(ortho\|persp), `fov?`, `deadzone:{x,y}`, `clampRect`, `safeInsets:{l,r,t,b}`, `lookAhead`, `shake` |
 | 3 | `QualityProfile` | Codex | Antigravity | `resScale`, `maxLights`, `bloom`, `tiltShift`, `particleCap`, `shadowMode`. `?q=low\|mid\|high` |
 | 4 | `ExteriorSpec` | Claude Code | Antigravity, Codex | `length`, `width`, `height`, `floorY`, `wheelDia`. X안·Y안 후보 병기(확정 아님) |
 | 5 | `CarSpec` | Claude Code(스키마) / Codex(로더) | Antigravity, Codex | `id`, `tier`(story\|combat\|boss), `interior:{size:{l,w,h}, zones[]}`, `spawns[]`, `doors[]`, `navGrid`, `cameraProfiles{explore?,combat?,boss?}`, `lightingProfile`, `outsidePlate`, `kitModules[]` |
 | 6 | `ArenaSpec` | Claude Code | Codex, Antigravity | `size:{l,w}`(m), `obstacles[]`, `spawns[]`. 보스·몬스터 패턴 거리는 **m 단위** |
-| 7 | `RenderEvents`(sim→view) | Codex | Antigravity | 기존 `S.ev` 이벤트 계약 승계(hit, parry, dodge, tele 등). 시각 효과가 게임 로직을 바꾸지 않는다 |
-| 8 | `MetricsReport` | Claude Code | 전체 | `fpsP50`, `fpsP95`, `frameMsP95`, `frameMsP99`, `drawCalls`, `triangles`, `textures`, `geometries`, `gpuMiB`, `lights`, `env:{renderer:"gpu"\|"software", gpu, res, preset}` |
+| 7 | `RenderEvents`(sim→view) | Codex | Antigravity | 기존 `S.ev` 이벤트 계약 승계. **이벤트 이름·필드는 `hd2d/js/sim.js`와 같다**(`hit`, `parry`, `heal{x,y,v}`, `tele{tele}`, 회피는 `dash{skill}`). 시각 효과가 게임 로직을 바꾸지 않는다 |
+| 8 | `MetricsReport` | Claude Code | 전체 | `fpsP50`(중앙값 FPS), `fpsP95`(**정의: 1000 / frameMsP95, 하위 5% 프레임 기준**), `frameMsP95`, `frameMsP99`, `drawCalls`, `triangles`, `textures`, `geometries`, `gpuMiB`, `lights`, `env:{renderer:"gpu"\|"software", gpu, res, preset}` |
 
 `MetricsReport.env.renderer`가 `software`이면 성능 판정은 **미검증**이다.
 
@@ -50,3 +50,5 @@
 - 입력은 `Intent`만 거친다. 키보드·터치가 시뮬에 직접 닿지 않는다.
 - 마을 코드는 import로 읽기 전용 참조하거나 포크한다. 포크는 `train/FORKS.md`에 원 파일·원 커밋 해시·변경 사유를 기록한다.
 - 전역 `assets/manifest.json` 대신 `assets/train/manifest.json`을 쓴다.
+
+`MetricsReport.frameMs*`는 프레임 간격(rAF)이며 vsync 상한이 있어 GPU 시간이 아니다. `gpuMiB`는 측정하지 못하면 `null`이다.
