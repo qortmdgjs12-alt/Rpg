@@ -1,12 +1,26 @@
 {
   "meta": {
-    "specVersion": "WI-P1-04/05",
-    "specCommit": "95775388b6a0cb2436f3e687de03de8341325554",
+    "specVersion": "WI-P1-04/05-r2",
+    "specCommit": "b894ee9bdb3ed2f057d34eee2f368c54a1dffb49",
+    "integrationBase": "95775388b6a0cb2436f3e687de03de8341325554",
     "final": false,
     "units": "meters",
     "upAxis": "+Y",
     "lengthAxis": "+X",
     "cameraSide": "+Z"
+  },
+  "moduleSlots": {
+    "windowFrame": "kit_window_frame",
+    "wallPanel": "kit_wall_panel",
+    "ceilingMolding": "kit_ceiling_molding",
+    "velvetSofa": "prop_velvet_sofa",
+    "brassChandelier": "prop_brass_chandelier"
+  },
+  "captureFrames": {
+    "F1": { "heroPos": [0.0, 0.0, 0.3], "cameraTargetX": 0.0, "cameraTargetZ": 0.0, "label": "기본 전경" },
+    "F2": { "heroPos": [-2.2, 0.0, -0.6], "cameraTargetX": -2.2, "cameraTargetZ": -0.6, "label": "주인공 근접(소파 옆, Claude 승인 사양)" },
+    "F3": { "heroPos": [1.0, 0.0, -1.1], "cameraTargetX": 1.0, "cameraTargetZ": -1.1, "label": "창가" },
+    "F5": { "heroPos": [-6.0, 0.0, -0.2], "cameraTargetX": -6.0, "cameraTargetZ": -0.2, "label": "바 카운터" }
   },
   "interior": {
     "length": 20.0,
@@ -14,6 +28,7 @@
     "wallHeight": 3.2,
     "ceilingApex": 3.8,
     "wallThickness": 0.25,
+    "wainscotHeight": 0.9,
     "nearwallLowHeight": 0.35,
     "bayWidth": 2.0,
     "bayCentersX": [-9, -7, -5, -3, -1, 1, 3, 5, 7, 9],
@@ -33,6 +48,15 @@
       "xMax": 9.0,
       "width": 1.4,
       "thickness": 0.008
+    },
+    "nav": {
+      "gridStep": 0.5,
+      "heroRadius": 0.32,
+      "spawn": [-8.8, 0.0],
+      "exitX": 9.4,
+      "nearBandZ": 1.35,
+      "farBandZ": -1.35,
+      "barFarBandZ": -1.0
     },
     "zones": [
       { "id": "A_entrance", "label": "입구", "xMin": -10.0, "xMax": -8.0 },
@@ -56,23 +80,23 @@
     "mat_ref_ruler": { "color": "#e6d294", "roughness": 0.7, "metalness": 0.0 }
   },
   "props": [
-    { "id": "prop_barcounter", "kind": "box", "pos": [-6.0, 0.0, -1.35], "size": [3.6, 1.05, 0.7], "material": "mat_prop_atlas", "accent": "mat_brass", "collision": true, "zone": "B_bar" },
-    { "id": "prop_stool_1", "kind": "cylinder", "pos": [-7.1, 0.0, -0.75], "diameter": 0.4, "height": 0.75, "material": "mat_velvet", "accent": "mat_brass", "collision": true, "zone": "B_bar" },
-    { "id": "prop_stool_2", "kind": "cylinder", "pos": [-6.4, 0.0, -0.75], "diameter": 0.4, "height": 0.75, "material": "mat_velvet", "accent": "mat_brass", "collision": true, "zone": "B_bar" },
-    { "id": "prop_stool_3", "kind": "cylinder", "pos": [-5.7, 0.0, -0.75], "diameter": 0.4, "height": 0.75, "material": "mat_velvet", "accent": "mat_brass", "collision": true, "zone": "B_bar" },
-    { "id": "prop_stool_4", "kind": "cylinder", "pos": [-5.0, 0.0, -0.75], "diameter": 0.4, "height": 0.75, "material": "mat_velvet", "accent": "mat_brass", "collision": true, "zone": "B_bar" },
+    { "id": "prop_barcounter", "kind": "barcounter", "pos": [-6.0, 0.0, -1.35], "size": [3.6, 1.05, 0.7], "material": "mat_prop_atlas", "accent": "mat_brass", "collision": true, "zone": "B_bar" },
+    { "id": "prop_stool_1", "kind": "stool", "pos": [-7.1, 0.0, -0.75], "diameter": 0.4, "height": 0.75, "material": "mat_velvet", "accent": "mat_brass", "collision": true, "zone": "B_bar" },
+    { "id": "prop_stool_2", "kind": "stool", "pos": [-6.4, 0.0, -0.75], "diameter": 0.4, "height": 0.75, "material": "mat_velvet", "accent": "mat_brass", "collision": true, "zone": "B_bar" },
+    { "id": "prop_stool_3", "kind": "stool", "pos": [-5.7, 0.0, -0.75], "diameter": 0.4, "height": 0.75, "material": "mat_velvet", "accent": "mat_brass", "collision": true, "zone": "B_bar" },
+    { "id": "prop_stool_4", "kind": "stool", "pos": [-5.0, 0.0, -0.75], "diameter": 0.4, "height": 0.75, "material": "mat_velvet", "accent": "mat_brass", "collision": true, "zone": "B_bar" },
     { "id": "prop_cabinet_drinks", "kind": "box", "pos": [-3.0, 0.0, -2.1], "size": [1.4, 2.0, 0.7], "material": "mat_wood_floor", "accent": "mat_brass", "collision": true, "zone": "B_bar" },
-    { "id": "prop_sofa_1", "kind": "sofa", "pos": [-1.0, 0.0, -1.9], "size": [1.6, 0.9, 0.9], "material": "mat_velvet", "accent": "mat_wood_floor", "collision": true, "zone": "C_lounge" },
-    { "id": "prop_sofa_2", "kind": "sofa", "pos": [1.0, 0.0, -1.9], "size": [1.6, 0.9, 0.9], "material": "mat_velvet", "accent": "mat_wood_floor", "collision": true, "zone": "C_lounge" },
+    { "id": "prop_sofa_1", "kind": "sofa", "module": "prop_velvet_sofa", "pos": [-1.0, 0.0, -1.9], "size": [1.6, 0.9, 0.9], "material": "mat_velvet", "accent": "mat_wood_floor", "collision": true, "zone": "C_lounge" },
+    { "id": "prop_sofa_2", "kind": "sofa", "module": "prop_velvet_sofa", "pos": [1.0, 0.0, -1.9], "size": [1.6, 0.9, 0.9], "material": "mat_velvet", "accent": "mat_wood_floor", "collision": true, "zone": "C_lounge" },
     { "id": "prop_table_round", "kind": "round_table", "pos": [0.0, 0.0, -0.6], "diameter": 0.9, "height": 0.7, "material": "mat_wood_floor", "accent": "mat_emissive_warm", "collision": true, "zone": "C_lounge" },
     { "id": "prop_bookcase_1", "kind": "box", "pos": [3.0, 0.0, -2.1], "size": [1.6, 2.2, 0.35], "material": "mat_wood_floor", "accent": "mat_prop_atlas", "collision": true, "zone": "D_study" },
     { "id": "prop_bookcase_2", "kind": "box", "pos": [9.0, 0.0, -2.1], "size": [1.6, 2.2, 0.35], "material": "mat_wood_floor", "accent": "mat_prop_atlas", "collision": true, "zone": "E_rear" },
-    { "id": "prop_armchair", "kind": "sofa", "pos": [4.2, 0.0, -1.95], "size": [0.9, 0.9, 0.9], "material": "mat_velvet", "accent": "mat_wood_floor", "collision": true, "zone": "D_study" },
+    { "id": "prop_armchair", "kind": "armchair", "module": "prop_velvet_sofa", "pos": [4.2, 0.0, -1.95], "size": [0.9, 0.9, 0.9], "material": "mat_velvet", "accent": "mat_wood_floor", "collision": true, "zone": "D_study" },
     { "id": "prop_piano", "kind": "piano", "pos": [6.0, 0.0, -2.0], "size": [1.4, 1.2, 0.6], "material": "mat_prop_atlas", "accent": "mat_brass", "collision": true, "zone": "D_study" },
     { "id": "prop_piano_bench", "kind": "box", "pos": [6.0, 0.0, -1.2], "size": [0.7, 0.45, 0.35], "material": "mat_wood_floor", "accent": "mat_velvet", "collision": true, "zone": "D_study" },
-    { "id": "prop_ottoman_1", "kind": "box", "pos": [-1.5, 0.0, 1.9], "size": [0.9, 0.45, 0.5], "material": "mat_velvet", "accent": "mat_brass", "collision": true, "zone": "C_lounge" },
-    { "id": "prop_ottoman_2", "kind": "box", "pos": [1.5, 0.0, 1.9], "size": [0.9, 0.45, 0.5], "material": "mat_velvet", "accent": "mat_brass", "collision": true, "zone": "C_lounge" },
-    { "id": "prop_ottoman_3", "kind": "box", "pos": [6.5, 0.0, 1.9], "size": [0.9, 0.45, 0.5], "material": "mat_velvet", "accent": "mat_brass", "collision": true, "zone": "D_study" },
+    { "id": "prop_ottoman_1", "kind": "ottoman", "module": "prop_velvet_sofa", "pos": [-1.5, 0.0, 1.9], "size": [0.9, 0.45, 0.5], "material": "mat_velvet", "accent": "mat_brass", "collision": true, "zone": "C_lounge" },
+    { "id": "prop_ottoman_2", "kind": "ottoman", "module": "prop_velvet_sofa", "pos": [1.5, 0.0, 1.9], "size": [0.9, 0.45, 0.5], "material": "mat_velvet", "accent": "mat_brass", "collision": true, "zone": "C_lounge" },
+    { "id": "prop_ottoman_3", "kind": "ottoman", "module": "prop_velvet_sofa", "pos": [6.5, 0.0, 1.9], "size": [0.9, 0.45, 0.5], "material": "mat_velvet", "accent": "mat_brass", "collision": true, "zone": "D_study" },
     { "id": "prop_plant_1", "kind": "plant", "pos": [-9.2, 0.0, 2.0], "diameter": 0.5, "height": 0.55, "material": "mat_panel", "accent": "mat_brass", "collision": true, "zone": "A_entrance" },
     { "id": "prop_plant_2", "kind": "plant", "pos": [9.2, 0.0, 2.0], "diameter": 0.5, "height": 0.55, "material": "mat_panel", "accent": "mat_brass", "collision": true, "zone": "E_rear" },
     { "id": "prop_floorlamp_1", "kind": "floorlamp", "pos": [-8.4, 0.0, -2.0], "diameter": 0.35, "height": 1.6, "material": "mat_brass", "accent": "mat_emissive_warm", "collision": false, "zone": "A_entrance" },
@@ -81,35 +105,36 @@
   ],
   "wallAttachments": {
     "curtains": [
-      { "id": "prop_curtain_1", "x": -7.0, "z": -2.37, "windowWidth": 1.3, "yMin": 0.95, "yMax": 2.25 },
-      { "id": "prop_curtain_2", "x": -5.0, "z": -2.37, "windowWidth": 1.3, "yMin": 0.95, "yMax": 2.25 },
-      { "id": "prop_curtain_3", "x": -1.0, "z": -2.37, "windowWidth": 1.3, "yMin": 0.95, "yMax": 2.25 },
-      { "id": "prop_curtain_4", "x": 1.0, "z": -2.37, "windowWidth": 1.3, "yMin": 0.95, "yMax": 2.25 },
-      { "id": "prop_curtain_5", "x": 5.0, "z": -2.37, "windowWidth": 1.3, "yMin": 0.95, "yMax": 2.25 },
-      { "id": "prop_curtain_6", "x": 7.0, "z": -2.37, "windowWidth": 1.3, "yMin": 0.95, "yMax": 2.25 }
+      { "id": "prop_curtain_1", "x": -7.0, "z": -2.38, "windowWidth": 1.3, "yMin": 0.95, "yMax": 2.25 },
+      { "id": "prop_curtain_2", "x": -5.0, "z": -2.38, "windowWidth": 1.3, "yMin": 0.95, "yMax": 2.25 },
+      { "id": "prop_curtain_3", "x": -1.0, "z": -2.38, "windowWidth": 1.3, "yMin": 0.95, "yMax": 2.25 },
+      { "id": "prop_curtain_4", "x": 1.0, "z": -2.38, "windowWidth": 1.3, "yMin": 0.95, "yMax": 2.25 },
+      { "id": "prop_curtain_5", "x": 5.0, "z": -2.38, "windowWidth": 1.3, "yMin": 0.95, "yMax": 2.25 },
+      { "id": "prop_curtain_6", "x": 7.0, "z": -2.38, "windowWidth": 1.3, "yMin": 0.95, "yMax": 2.25 }
     ],
     "sconces": [
-      { "id": "prop_sconce_1", "x": -9.0, "y": 1.9, "z": -2.36 },
-      { "id": "prop_sconce_2", "x": -3.0, "y": 1.9, "z": -2.36 },
-      { "id": "prop_sconce_3", "x": 3.0, "y": 1.9, "z": -2.36 },
-      { "id": "prop_sconce_4", "x": 9.0, "y": 1.9, "z": -2.36 }
+      { "id": "prop_sconce_1", "x": -9.0, "y": 1.9, "z": -2.39 },
+      { "id": "prop_sconce_2", "x": -3.0, "y": 1.9, "z": -2.39 },
+      { "id": "prop_sconce_3", "x": 3.0, "y": 1.9, "z": -2.39 },
+      { "id": "prop_sconce_4", "x": 9.0, "y": 1.9, "z": -2.39 }
     ],
     "clock": {
       "id": "prop_clock",
       "x": 9.0,
       "y": 2.1,
-      "z": -2.38,
+      "z": -2.41,
       "diameter": 0.42,
-      "depth": 0.08
+      "depth": 0.08,
+      "specNote": "LOUNGE_CAR_SPEC §3 (x=+9, y=2.1) 정확 준수. wall_far(z=-2.45) 밀착 배치로 prop_bookcase_2(z=-2.275..-1.925)와 3D 물리 간섭 없음(시각 가림은 REQ-002에서 Claude 사양 확정 대기)."
     }
   },
   "ceilingLights": [
-    { "id": "prop_chandelier_main", "kind": "chandelier", "x": 0.0, "z": 0.0, "diameter": 1.2, "bottomY": 2.7, "bulbs": 12 },
-    { "id": "prop_chandelier_small_1", "kind": "chandelier", "x": -6.0, "z": 0.0, "diameter": 0.7, "bottomY": 2.6, "bulbs": 6 },
-    { "id": "prop_chandelier_small_2", "kind": "chandelier", "x": 6.0, "z": 0.0, "diameter": 0.7, "bottomY": 2.6, "bulbs": 6 },
-    { "id": "prop_pendant_1", "kind": "pendant", "x": -7.0, "z": -1.35, "diameter": 0.28, "bottomY": 2.0 },
-    { "id": "prop_pendant_2", "kind": "pendant", "x": -6.0, "z": -1.35, "diameter": 0.28, "bottomY": 2.0 },
-    { "id": "prop_pendant_3", "kind": "pendant", "x": -5.0, "z": -1.35, "diameter": 0.28, "bottomY": 2.0 }
+    { "id": "prop_chandelier_main", "kind": "chandelier", "module": "prop_brass_chandelier", "x": 0.0, "z": 0.0, "diameter": 1.2, "bottomY": 2.7, "bulbs": 12 },
+    { "id": "prop_chandelier_small_1", "kind": "chandelier", "module": "prop_brass_chandelier", "x": -6.0, "z": 0.0, "diameter": 0.7, "bottomY": 2.6, "bulbs": 6 },
+    { "id": "prop_chandelier_small_2", "kind": "chandelier", "module": "prop_brass_chandelier", "x": 6.0, "z": 0.0, "diameter": 0.7, "bottomY": 2.6, "bulbs": 6 },
+    { "id": "prop_pendant_1", "kind": "pendant", "module": "prop_brass_chandelier", "x": -7.0, "z": -1.35, "diameter": 0.28, "bottomY": 2.0 },
+    { "id": "prop_pendant_2", "kind": "pendant", "module": "prop_brass_chandelier", "x": -6.0, "z": -1.35, "diameter": 0.28, "bottomY": 2.0 },
+    { "id": "prop_pendant_3", "kind": "pendant", "module": "prop_brass_chandelier", "x": -5.0, "z": -1.35, "diameter": 0.28, "bottomY": 2.0 }
   ],
   "references": {
     "hero": { "id": "ref_hero_1.7m", "pos": [-8.8, 0.0, 0.0], "diameter": 0.5, "height": 1.7 },
