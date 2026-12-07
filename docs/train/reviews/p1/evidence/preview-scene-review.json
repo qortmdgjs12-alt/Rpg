@@ -1,0 +1,229 @@
+{
+  "source": "three-preview",
+  "results": [
+    {
+      "id": "nodes.required",
+      "status": "pass",
+      "msg": "all 49 required nodes present",
+      "severity": "error"
+    },
+    {
+      "id": "nodes.unexpected",
+      "status": "warn",
+      "msg": "unlisted nodes: ref_npc_bartender, ref_npc_passenger",
+      "severity": "warn"
+    },
+    {
+      "id": "counts",
+      "status": "pass",
+      "msg": "counts match (chandelier 1 + small 2 + pendant 3 = 6)",
+      "severity": "error"
+    },
+    {
+      "id": "dims.shell",
+      "status": "pass",
+      "msg": "shell bboxes within ±2% (min 0.03 m)",
+      "severity": "error"
+    },
+    {
+      "id": "axis.length",
+      "status": "pass",
+      "msg": "floor 20.00×4.90 m, length along +X",
+      "severity": "error"
+    },
+    {
+      "id": "origin.floorCenter",
+      "status": "pass",
+      "msg": "origin at interior floor centre, floor top at y=0",
+      "severity": "error"
+    },
+    {
+      "id": "axis.camera+Z",
+      "status": "pass",
+      "msg": "cutaway near wall on +Z (camera side)",
+      "severity": "error"
+    },
+    {
+      "id": "cutaway.structure",
+      "status": "pass",
+      "msg": "nearwall_low (≤0.35 m) and nearwall_upper are separate nodes",
+      "severity": "error"
+    },
+    {
+      "id": "windows.bays",
+      "status": "pass",
+      "msg": "6 window frame+glass pairs on bays -7,-5,-1,1,5,7",
+      "severity": "error"
+    },
+    {
+      "id": "furniture.position",
+      "status": "fail",
+      "msg": "prop_barcounter footprint 3.64×0.79 vs 3.6×0.7; prop_floorlamp_2 pos (8.40,-2.00) vs (7.6,-2)",
+      "severity": "error"
+    },
+    {
+      "id": "furniture.wallAttach",
+      "status": "fail",
+      "msg": "prop_sconce_1 centre (-9.00,1.89,-2.35) vs (-9,2.6,-2.36) Δ0.71; prop_sconce_2 centre (-3.00,1.89,-2.35) vs (-3,2.6,-2.36) Δ0.71; prop_sconce_3 centre (3.00,1.89,-2.35) vs (3,2.6,-2.36) Δ0.71; prop_sconce_4 centre (9.00,1.89,-2.35) vs (8.4,2.6,-2.36) Δ0.71; prop_clock centre (9.00,2.10,-2.38) vs (9.2,2.55,-2.38) Δ0.45",
+      "severity": "error"
+    },
+    {
+      "id": "lights.chandelierPendant",
+      "status": "pass",
+      "msg": "6 ceiling lights (chandelier 1 + small 2 + pendant 3) placed, diameters and drop heights ok",
+      "severity": "error"
+    },
+    {
+      "id": "ref.hero",
+      "status": "pass",
+      "msg": "ref hero height 1.700 m (expected 1.7 ±2%)",
+      "severity": "error"
+    },
+    {
+      "id": "final.flag",
+      "status": "pass",
+      "msg": "final:false on 67 nodes/scene",
+      "severity": "error"
+    },
+    {
+      "id": "collision.furniture",
+      "status": "fail",
+      "msg": "overlapping props: prop_armchair ↔ prop_bookcase_1; prop_bookcase_2 ↔ prop_floorlamp_2",
+      "severity": "error"
+    },
+    {
+      "id": "collision.envelope",
+      "status": "pass",
+      "msg": "all props inside the interior envelope",
+      "severity": "error"
+    },
+    {
+      "id": "collision.wallAttach",
+      "status": "fail",
+      "msg": "wall items intersect furniture: prop_sconce_1 ↔ prop_luggagerack; prop_sconce_2 ↔ prop_cabinet_drinks",
+      "severity": "error"
+    },
+    {
+      "id": "passage.reachable",
+      "status": "pass",
+      "msg": "hero (r=0.32) can walk spawn(-8.8,0) → exit x≥9.08",
+      "severity": "error"
+    },
+    {
+      "id": "passage.minAisle",
+      "status": "pass",
+      "msg": "narrowest clear Z span 2.60 m at x=-0.40 (target ≥ 2.35)",
+      "severity": "warn"
+    },
+    {
+      "id": "occlusion.nearSide",
+      "status": "pass",
+      "msg": "everything at z>1.35 is ≤0.55 m",
+      "severity": "error"
+    },
+    {
+      "id": "capture.heroPositions",
+      "status": "pass",
+      "msg": "all capture hero positions are on free floor",
+      "severity": "error"
+    },
+    {
+      "id": "budget.triangles",
+      "status": "pass",
+      "msg": "tris shell 2172 / props 4074 / total 6682 — within budget",
+      "severity": "warn",
+      "tris": {
+        "shell": 2172,
+        "props": 4074,
+        "total": 6682
+      }
+    },
+    {
+      "id": "lightmap.uv2",
+      "status": "skip",
+      "msg": "UV2 (lightmap) is only required for final assets",
+      "severity": "warn"
+    },
+    {
+      "id": "normals.floorUp",
+      "status": "pass",
+      "msg": "floor triangles face +Y",
+      "severity": "error"
+    },
+    {
+      "id": "normals.ceilingDown",
+      "status": "pass",
+      "msg": "ceiling inner faces point down",
+      "severity": "warn"
+    }
+  ],
+  "nodeNames": [
+    "lounge_blockout_root",
+    "floor",
+    "carpet_runner",
+    "wall_far",
+    "window_frame_1",
+    "window_glass_1",
+    "window_frame_2",
+    "window_glass_2",
+    "window_frame_3",
+    "window_glass_3",
+    "window_frame_4",
+    "window_glass_4",
+    "window_frame_5",
+    "window_glass_5",
+    "window_frame_6",
+    "window_glass_6",
+    "nearwall_low",
+    "nearwall_upper",
+    "wall_end_W",
+    "door_W",
+    "wall_end_E",
+    "door_E",
+    "ceiling",
+    "prop_barcounter",
+    "prop_stool_1",
+    "prop_stool_2",
+    "prop_stool_3",
+    "prop_stool_4",
+    "prop_cabinet_drinks",
+    "prop_sofa_1",
+    "prop_sofa_2",
+    "prop_table_round",
+    "prop_bookcase_1",
+    "prop_bookcase_2",
+    "prop_armchair",
+    "prop_piano",
+    "prop_piano_bench",
+    "prop_ottoman_1",
+    "prop_ottoman_2",
+    "prop_ottoman_3",
+    "prop_plant_1",
+    "prop_plant_2",
+    "prop_floorlamp_1",
+    "prop_floorlamp_2",
+    "prop_luggagerack",
+    "prop_curtain_1",
+    "prop_curtain_2",
+    "prop_curtain_3",
+    "prop_curtain_4",
+    "prop_curtain_5",
+    "prop_curtain_6",
+    "prop_sconce_1",
+    "prop_sconce_2",
+    "prop_sconce_3",
+    "prop_sconce_4",
+    "prop_clock",
+    "prop_chandelier_main",
+    "prop_chandelier_small_1",
+    "prop_chandelier_small_2",
+    "prop_pendant_1",
+    "prop_pendant_2",
+    "prop_pendant_3",
+    "ref_hero_1.7m",
+    "ref_ruler_x",
+    "ref_npc_bartender",
+    "ref_npc_passenger",
+    "exterior_snow_backdrop"
+  ]
+}

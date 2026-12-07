@@ -17,7 +17,7 @@
 | 1 | `fpsP95`가 **상위** 5% FPS를 보고한다. 95프레임 16.7 ms + 5프레임 100 ms 입력 시 `fpsP95 = 59.9`(하위 5%는 10 FPS). `frameMsP95`·`P99`는 정확 | `train/js/core/metrics.js` `fps = ordered.toReversed()…percentile(fps,.95)` 스텁 실행으로 확인 | Codex: `fpsP95 = 1000/frameMsP95`로 계산. 정의는 CONTRACTS에 기재 |
 | 2 | 회피 이벤트 이름이 `dodge`(hd2d는 `dash {skill}`). RenderEvents "기존 S.ev 승계" 위반 가능 | `train/js/sim/lounge.js` vs `hd2d/js/sim.js:366` | Codex: `dash`로 맞춤(또는 계약 변경 요청) |
 | 3 | 임시 스프라이트가 세계 높이 약 2.17 m(사양 1.7 m). 주인공 비율이 23.9%까지 올라 18°·22°·원근 3종이 16~22% 상한을 넘음 | 알파 박스 실측 후 cos 피치 역산(18°·43° 일치) | Codex: 임시 스프라이트 스케일 조정(알파 박스 높이 = 1.7 m). 수치 재측정은 Claude Code |
-| 4 | F2 캡처 위치 (−0.4,−0.6)가 원탁 충돌 영역 안 | 사양 소품 표와 대조 | **Claude Code 수정 완료**: 사양 (−2.2,−0.6). Codex는 `train/js/core/capture.js` F2를 같은 값으로 맞춤 |
+| 4 | F2 캡처 위치 (−0.4,−0.6)가 원탁 충돌 영역 안 | 사양 소품 표와 대조 | **Claude Code 수정 완료**: 사양 (−2.2,−0.6) → **후속 정정(P1B1 검수)**: Antigravity REQ-001 수용, 사양 F2 = **(−1.05,−0.6)**. Codex는 `train/js/core/capture.js` F2를 이 값으로 맞춤 |
 | 5 | 결정적 캡처 테스트가 헤더 `<select>`의 호버·포커스 렌더 차이로 실패(이 환경). 장면 자체는 4회 신규 로드 해시 동일 | `train/tests/browser.cjs` `digest()`가 HUD 포함 전체 화면 | Codex: 비교 시 `.hud` 숨김 또는 캔버스 영역만. HUD 숨김 패치본(저장소 밖)으로 pc·모바일 가로·세로 3종 통과 확인 |
 
 ## 후속 개선

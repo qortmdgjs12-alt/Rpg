@@ -1,0 +1,161 @@
+{
+  "source": "emulated-blender",
+  "note": "script logic only; real Blender export not exercised",
+  "results": [
+    {
+      "id": "nodes.required",
+      "status": "pass",
+      "msg": "all 49 required nodes present",
+      "severity": "error"
+    },
+    {
+      "id": "nodes.unexpected",
+      "status": "pass",
+      "msg": "no unlisted nodes",
+      "severity": "warn"
+    },
+    {
+      "id": "counts",
+      "status": "pass",
+      "msg": "counts match (chandelier 1 + small 2 + pendant 3 = 6)",
+      "severity": "error"
+    },
+    {
+      "id": "dims.shell",
+      "status": "pass",
+      "msg": "shell bboxes within ±2% (min 0.03 m)",
+      "severity": "error"
+    },
+    {
+      "id": "axis.length",
+      "status": "pass",
+      "msg": "floor 20.00×4.90 m, length along +X",
+      "severity": "error"
+    },
+    {
+      "id": "origin.floorCenter",
+      "status": "pass",
+      "msg": "origin at interior floor centre, floor top at y=0",
+      "severity": "error"
+    },
+    {
+      "id": "axis.camera+Z",
+      "status": "pass",
+      "msg": "cutaway near wall on +Z (camera side)",
+      "severity": "error"
+    },
+    {
+      "id": "cutaway.structure",
+      "status": "pass",
+      "msg": "nearwall_low (≤0.35 m) and nearwall_upper are separate nodes",
+      "severity": "error"
+    },
+    {
+      "id": "windows.bays",
+      "status": "pass",
+      "msg": "6 window frame+glass pairs on bays -7,-5,-1,1,5,7",
+      "severity": "error"
+    },
+    {
+      "id": "furniture.position",
+      "status": "fail",
+      "msg": "prop_floorlamp_2 pos (8.40,-2.00) vs (7.6,-2)",
+      "severity": "error"
+    },
+    {
+      "id": "furniture.wallAttach",
+      "status": "fail",
+      "msg": "prop_sconce_1 centre (-9.00,1.90,-2.36) vs (-9,2.6,-2.36) Δ0.70; prop_sconce_2 centre (-3.00,1.90,-2.36) vs (-3,2.6,-2.36) Δ0.70; prop_sconce_3 centre (3.00,1.90,-2.36) vs (3,2.6,-2.36) Δ0.70; prop_sconce_4 centre (9.00,1.90,-2.36) vs (8.4,2.6,-2.36) Δ0.70; prop_clock centre (9.00,2.10,-2.38) vs (9.2,2.55,-2.38) Δ0.45",
+      "severity": "error"
+    },
+    {
+      "id": "lights.chandelierPendant",
+      "status": "pass",
+      "msg": "6 ceiling lights (chandelier 1 + small 2 + pendant 3) placed, diameters and drop heights ok",
+      "severity": "error"
+    },
+    {
+      "id": "ref.hero",
+      "status": "pass",
+      "msg": "ref hero height 1.700 m (expected 1.7 ±2%)",
+      "severity": "error"
+    },
+    {
+      "id": "final.flag",
+      "status": "pass",
+      "msg": "final:false on 63 nodes/scene",
+      "severity": "error"
+    },
+    {
+      "id": "collision.furniture",
+      "status": "fail",
+      "msg": "overlapping props: prop_armchair ↔ prop_bookcase_1; prop_bookcase_2 ↔ prop_floorlamp_2",
+      "severity": "error"
+    },
+    {
+      "id": "collision.envelope",
+      "status": "pass",
+      "msg": "all props inside the interior envelope",
+      "severity": "error"
+    },
+    {
+      "id": "collision.wallAttach",
+      "status": "fail",
+      "msg": "wall items intersect furniture: prop_sconce_1 ↔ prop_luggagerack; prop_sconce_2 ↔ prop_cabinet_drinks",
+      "severity": "error"
+    },
+    {
+      "id": "passage.reachable",
+      "status": "pass",
+      "msg": "hero (r=0.32) can walk spawn(-8.8,0) → exit x≥9.08",
+      "severity": "error"
+    },
+    {
+      "id": "passage.minAisle",
+      "status": "pass",
+      "msg": "narrowest clear Z span 2.61 m at x=-0.40 (target ≥ 2.35)",
+      "severity": "warn"
+    },
+    {
+      "id": "occlusion.nearSide",
+      "status": "pass",
+      "msg": "everything at z>1.35 is ≤0.55 m",
+      "severity": "error"
+    },
+    {
+      "id": "capture.heroPositions",
+      "status": "pass",
+      "msg": "all capture hero positions are on free floor",
+      "severity": "error"
+    },
+    {
+      "id": "budget.triangles",
+      "status": "pass",
+      "msg": "tris shell 2084 / props 1908 / total 4316 — within budget",
+      "severity": "warn",
+      "tris": {
+        "shell": 2084,
+        "props": 1908,
+        "total": 4316
+      }
+    },
+    {
+      "id": "lightmap.uv2",
+      "status": "skip",
+      "msg": "UV2 (lightmap) is only required for final assets",
+      "severity": "warn"
+    },
+    {
+      "id": "normals.floorUp",
+      "status": "pass",
+      "msg": "floor triangles face +Y",
+      "severity": "error"
+    },
+    {
+      "id": "normals.ceilingDown",
+      "status": "pass",
+      "msg": "ceiling inner faces point down",
+      "severity": "warn"
+    }
+  ]
+}
