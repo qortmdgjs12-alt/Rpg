@@ -1,10 +1,10 @@
 /**
- * Night Express Phase 1 (WI-P1-05) 라운지 객차 블록아웃 & 외형 X/Y 비교 Three.js r180 프리뷰 빌더.
+ * Night Express Phase 1 (WI-P1-05) 라운지 객차 블록아웃 & 외형 X/Y 로더·프리뷰 빌더.
  *
- * - 단일 사양 JSON(train/tools/blender/lounge_blockout_spec.json)과 5대 독립 모듈
- *   (train/js/render/modules/lounge-kit-modules.js)을 소비하여
- *   Blender 제작 스크립트(build_lounge_blockout.py)와 1:1 노드명·피벗·치수·재질 구조를 유지한다.
- * - 모든 블록아웃 노드는 userData.final = false를 표기한다 (최종 그래픽 증거 아님).
+ * - 기본 경로: 실제 Blender 생성 GLB(`assets/train/cars/lounge_blockout.glb` 등)를
+ *   Three.js r180 `GLTFLoader`로 직접 읽어 중복 지오메트리 구현 문제를 제거한다.
+ * - GLB 미생성(404) 환경에서만 `buildLoungeBlockoutScene(spec)` 폴백 및
+ *   Claude Code 독립 검수(`preview-scene.mjs`, `parity-*.mjs`)용 씬을 제공한다.
  */
 import * as THREE from '../../../hd2d/vendor/three/three.module.min.js';
 import {
@@ -45,8 +45,111 @@ function makeMaterials(spec) {
   return mats;
 }
 
+/** 창밖 차가운 청록 설원 배경판 (객차 63노드와 분리된 프리뷰 배경) */
+export function buildSnowBackdrop() {
+  const backdrop = tagBlockout(new THREE.Group(), 'exterior_snow_backdrop');
+  const snowPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(70, 26),
+    new THREE.MeshStandardMaterial({ color: 0x486985, roughness: 0.95 })
+  );
+  snowPlane.rotation.x = -Math.PI * 0.5;
+  snowPlane.position.set(0, -0.8, -14);
+  backdrop.add(snowPlane);
+
+  const skyPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(80, 28),
+    new THREE.MeshBasicMaterial({ color: 0x162b3d })
+  );
+  skyPlane.position.set(0, 8.5, -24);
+  backdrop.add(skyPlane);
+
+  const treeMat = new THREE.MeshStandardMaterial({ color: 0x102533, roughness: 0.9 });
+  const coneGeo = new THREE.ConeGeometry(1.1, 4.6, 7);
+  for (let i = -14; i <= 14; i += 2.3) {
+    const t = new THREE.Mesh(coneGeo, treeMat);
+    t.position.set(i * 1.4, 1.5, -7.5 - Math.abs(Math.sin(i * 1.7)) * 6.0);
+    backdrop.add(t);
+  }
+  return backdrop;
+}
+
+function stripBlenderSuffix(name) {
+  return (name || '').replace(/\.\d{3}$/, '');
+}
+
 /**
- * 라운지 객차 내부 블록아웃 + 창밖 설원 배경 구성 (Blender GLB와 노드 트리 1:1 동일).
+ * 실제 Blender 생성 GLB(`lounge_blockout.glb`)를 Three.js GLTFLoader로 로드.
+ * - 노드명 규약(`nearwall_upper`, `ref_hero_1.7m`, `.001` 접미사 무시)과 `extras.final`을 해석한다.
+ */
+export async function loadLoungeBlockoutGlb(glbUrl, options = {}) {
+  const { GLTFLoader } = await import('../../../hd2d/vendor/three/addons/loaders/GLTFLoader.js');
+  const loader = new GLTFLoader();
+  const gltf = await loader.loadAsync(glbUrl);
+  const root = gltf.scene;
+  root.name = 'lounge_blockout_glb_root';
+
+  let heroRef = null;
+  let nearUpper = null;
+  let allFinalFalse = true;
+
+  root.traverse(obj => {
+    const base = stripBlenderSuffix(obj.name);
+    if (obj.isMesh) {
+      obj.castShadow = !base.startsWith('window_glass') && base !== 'floor' && base !== 'carpet_runner';
+      obj.receiveShadow = true;
+    }
+    if (base === 'nearwall_upper') {
+      nearUpper = obj;
+      obj.visible = options.showNearwallUpper === true;
+    }
+    if (base === 'ref_hero_1.7m' || base === 'ref_hero_17m') {
+      heroRef = obj;
+      if (options.heroPos) obj.position.set(options.heroPos[0], options.heroPos[1], options.heroPos[2]);
+      obj.visible = options.showHero !== false;
+    }
+    if (obj !== root && obj.parent === root && obj.userData && 'final' in obj.userData && obj.userData.final !== false) {
+      allFinalFalse = false;
+    }
+  });
+
+  const backdrop = options.includeBackdrop !== false ? buildSnowBackdrop() : tagBlockout(new THREE.Group(), 'exterior_snow_backdrop');
+  return {
+    source: 'glb',
+    glbUrl,
+    root,
+    backdrop,
+    heroRef,
+    nearUpper,
+    allFinalFalse,
+    carNodeCount: root.children.length,
+  };
+}
+
+/**
+ * 실제 외형 GLB 2종(`car_exterior_X_BLOCKOUT.glb`, `car_exterior_Y_BLOCKOUT.glb`) 비교 로더.
+ */
+export async function loadExteriorComparisonGlb(urlX, urlY) {
+  const { GLTFLoader } = await import('../../../hd2d/vendor/three/addons/loaders/GLTFLoader.js');
+  const loader = new GLTFLoader();
+  const [gltfX, gltfY] = await Promise.all([loader.loadAsync(urlX), loader.loadAsync(urlY)]);
+  const root = tagBlockout(new THREE.Group(), 'exterior_xy_comparison_glb');
+  gltfX.scene.position.set(0, 0, -4.2);
+  gltfY.scene.position.set(0, 0, 4.2);
+  root.add(gltfX.scene);
+  root.add(gltfY.scene);
+
+  const railGround = new THREE.Mesh(
+    new THREE.PlaneGeometry(50, 26),
+    new THREE.MeshStandardMaterial({ color: 0x3b5369, roughness: 0.95 })
+  );
+  railGround.rotation.x = -Math.PI * 0.5;
+  railGround.receiveShadow = true;
+  root.add(railGround);
+  return { source: 'glb', root };
+}
+
+/**
+ * GLB 미생성 시 폴백 및 Claude Code 구조 정합 검수용 Three.js 씬 빌더 (63노드 1:1 동일).
  */
 export function buildLoungeBlockoutScene(spec, options = {}) {
   const root = tagBlockout(new THREE.Group(), 'lounge_blockout_root');
@@ -55,7 +158,6 @@ export function buildLoungeBlockoutScene(spec, options = {}) {
   const L = inter.length;
   const W = inter.width;
 
-  // 1) 바닥 & 카펫 러너
   const floorGeo = new THREE.PlaneGeometry(L, W, 20, 6);
   floorGeo.rotateX(-Math.PI * 0.5);
   const floor = tagBlockout(new THREE.Mesh(floorGeo, mats.mat_wood_floor), 'floor');
@@ -72,13 +174,11 @@ export function buildLoungeBlockoutScene(spec, options = {}) {
   }
   root.add(carpet);
 
-  // 2) 독립 모듈 1·2·3: 벽면 패널/절개벽/연결문, 창틀/창유리, 아치형 천장/코니스
   const { nodes: wallNodes, nearUpper } = buildWallPanelModules(spec, mats, options);
   for (const n of wallNodes) root.add(n);
   for (const n of buildWindowFrameModules(spec, mats)) root.add(n);
   root.add(buildCeilingMoldingModule(spec, mats));
 
-  // 3) §3 가구·소품 프록시 (벨벳 소파군은 독립 모듈 4 사용)
   for (const p of spec.props) {
     if (p.module === 'prop_velvet_sofa') {
       root.add(buildVelvetSeatingModule(p, mats));
@@ -96,9 +196,9 @@ export function buildLoungeBlockoutScene(spec, options = {}) {
       addCyl(g, mainM, 0, p.height - 0.06, 0, p.diameter * 0.5, 0.12, 16);
     } else if (p.kind === 'barcounter') {
       const [sx, sy, sz] = p.size;
-      addBox(g, mainM, 0, sy * 0.5, 0, sx, sy, sz);
-      addBox(g, accM, 0, sy + 0.02, 0, sx + 0.04, 0.04, sz + 0.04);
-      addBox(g, accM, 0, 0.15, sz * 0.5 + 0.05, sx - 0.2, 0.04, 0.04);
+      addBox(g, mainM, 0, (sy - 0.05) * 0.5, -0.03, sx - 0.02, sy - 0.05, sz - 0.06);
+      addBox(g, accM, 0, sy - 0.025, 0, sx, 0.05, sz);
+      addBox(g, accM, 0, 0.15, sz * 0.5 - 0.02, sx - 0.2, 0.04, 0.04);
     } else if (p.kind === 'round_table') {
       const r = p.diameter * 0.5;
       addCyl(g, mainM, 0, p.height - 0.04, 0, r, 0.08, 18);
@@ -125,7 +225,6 @@ export function buildLoungeBlockoutScene(spec, options = {}) {
     root.add(g);
   }
 
-  // 4) 벽 부착물: 커튼 ×6, 벽시계 ×1
   for (const c of spec.wallAttachments.curtains) {
     const g = tagBlockout(new THREE.Group(), c.id);
     g.position.set(c.x, c.yMin, c.z);
@@ -143,11 +242,9 @@ export function buildLoungeBlockoutScene(spec, options = {}) {
   addCyl(gClk, mats.mat_brass, 0, 0, 0, clk.diameter * 0.5, clk.depth, 16, 'Z', false, false);
   root.add(gClk);
 
-  // 5) 독립 모듈 5: 천장 조명(메인 샹들리에 1, 보조 2, 펜던트 3) & 벽등 ×4
   for (const n of buildBrassChandelierModules(spec, mats)) root.add(n);
   for (const n of buildBrassSconceModules(spec, mats)) root.add(n);
 
-  // 6) 레퍼런스: ref_hero_1.7m & ref_ruler_x (Blender GLB와 동일 63노드 구조)
   const heroCfg = spec.references.hero;
   const heroPos = options.heroPos || heroCfg.pos;
   const heroRef = tagBlockout(new THREE.Group(), heroCfg.id);
@@ -166,48 +263,12 @@ export function buildLoungeBlockoutScene(spec, options = {}) {
   }
   root.add(ruler);
 
-  // 선택적 NPC 프록시 (기본 OFF -> GLB와 정확히 63개 노드 일치)
-  if (options.showNpcRefs === true) {
-    for (const npc of spec.references.npcs) {
-      const ng = tagBlockout(new THREE.Group(), npc.id);
-      ng.position.set(npc.pos[0], npc.pos[1], npc.pos[2]);
-      addCyl(ng, mats.mat_ceiling, 0, npc.height * 0.5, 0, npc.diameter * 0.5, npc.height, 12, 'Y', true, false);
-      root.add(ng);
-    }
-  }
-
-  // 창밖 설원 배경판 (프리뷰 대비 확인용, 별도 루트 반환으로 객차 63노드와 분리)
-  const backdrop = tagBlockout(new THREE.Group(), 'exterior_snow_backdrop');
-  if (options.includeBackdrop !== false) {
-    const snowPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(70, 26),
-      new THREE.MeshStandardMaterial({ color: 0x486985, roughness: 0.95 })
-    );
-    snowPlane.rotation.x = -Math.PI * 0.5;
-    snowPlane.position.set(0, -0.8, -14);
-    backdrop.add(snowPlane);
-
-    const skyPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(80, 28),
-      new THREE.MeshBasicMaterial({ color: 0x162b3d })
-    );
-    skyPlane.position.set(0, 8.5, -24);
-    backdrop.add(skyPlane);
-
-    const treeMat = new THREE.MeshStandardMaterial({ color: 0x102533, roughness: 0.9 });
-    const coneGeo = new THREE.ConeGeometry(1.1, 4.6, 7);
-    for (let i = -14; i <= 14; i += 2.3) {
-      const t = new THREE.Mesh(coneGeo, treeMat);
-      t.position.set(i * 1.4, 1.5, -7.5 - Math.abs(Math.sin(i * 1.7)) * 6.0);
-      backdrop.add(t);
-    }
-  }
-
-  return { root, backdrop, heroRef, nearUpper, carNodeCount: root.children.length };
+  const backdrop = options.includeBackdrop !== false ? buildSnowBackdrop() : tagBlockout(new THREE.Group(), 'exterior_snow_backdrop');
+  return { source: 'fallback-spec', root, backdrop, heroRef, nearUpper, carNodeCount: root.children.length };
 }
 
 /**
- * 외형 X안 vs Y안 실루엣 비교 프록시 씬 빌더 (Blender 외형 GLB와 1:1 동일 구조).
+ * 외형 X안 vs Y안 실루엣 비교 폴백 씬 빌더 (AG-8 연결부 지붕 정리 반영).
  */
 export function buildExteriorComparisonScene(spec) {
   const root = tagBlockout(new THREE.Group(), 'exterior_xy_comparison');
@@ -221,10 +282,11 @@ export function buildExteriorComparisonScene(spec) {
 
     const bodyWallTop = ext.height - ext.roofRise;
     const bodyH = bodyWallTop - ext.floorY;
+    const mainRoofLen = ext.bodyLength + ext.bulkheadEach * 2;
+    const vestX = ext.bodyLength * 0.5 + ext.bulkheadEach + ext.vestibuleEach * 0.5;
 
     const bodyNode = tagBlockout(new THREE.Group(), `exterior_${key}_body`);
-    addBox(bodyNode, mats.mat_panel, 0, ext.floorY + bodyH * 0.5, 0, ext.bodyLength + ext.bulkheadEach * 2, bodyH, ext.width);
-    const vestX = ext.bodyLength * 0.5 + ext.bulkheadEach + ext.vestibuleEach * 0.5;
+    addBox(bodyNode, mats.mat_panel, 0, ext.floorY + bodyH * 0.5, 0, mainRoofLen, bodyH, ext.width);
     for (const s of [-1, 1]) {
       addBox(bodyNode, mats.mat_prop_atlas, s * vestX, ext.floorY + (bodyH - 0.15) * 0.5, 0, ext.vestibuleEach, bodyH - 0.15, ext.width * 0.78);
     }
@@ -236,8 +298,12 @@ export function buildExteriorComparisonScene(spec) {
       const z0 = -ext.width * 0.5 + (ext.width * (i + 0.5)) / rSegs;
       const yh = archY(z0, ext.width, bodyWallTop, ext.height) - bodyWallTop;
       if (yh > 0.01) {
-        addBox(roofNode, mats.mat_prop_atlas, 0, bodyWallTop + yh * 0.5, z0, ext.length, yh, ext.width / rSegs + 0.02);
+        addBox(roofNode, mats.mat_prop_atlas, 0, bodyWallTop + yh * 0.5, z0, mainRoofLen, yh, ext.width / rSegs + 0.02);
       }
+    }
+    const vestRoofH = Math.max(0.18, ext.roofRise * 0.65);
+    for (const s of [-1, 1]) {
+      addBox(roofNode, mats.mat_prop_atlas, s * vestX, bodyWallTop - 0.15 + vestRoofH * 0.5, 0, ext.vestibuleEach, vestRoofH, ext.width * 0.78);
     }
     g.add(roofNode);
 

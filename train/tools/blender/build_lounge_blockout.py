@@ -466,7 +466,7 @@ def _run_blender_build(spec: dict, out_dir: Path) -> None:
     half_l = L * 0.5
     half_w = W * 0.5
 
-    # 바닥 (floor)
+    # 바닥 (floor): 열린 시트이므로 +Y 법선 와인딩을 보존(recalc_normals=False, AG-6)
     bm_floor = bmesh.new()
     segs_x, segs_z = 20, 6
     grid = []
@@ -480,7 +480,7 @@ def _run_blender_build(spec: dict, out_dir: Path) -> None:
     for ix in range(segs_x):
         for iz in range(segs_z):
             bm_floor.faces.new((grid[ix][iz], grid[ix][iz + 1], grid[ix + 1][iz + 1], grid[ix + 1][iz]))
-    h["finalize_object"]("floor", bm_floor, ["mat_wood_floor"])
+    h["finalize_object"]("floor", bm_floor, ["mat_wood_floor"], recalc_normals=False)
 
     # 카펫 러너 (carpet_runner: 버건디 본체 + 황동 테두리 선 — Three.js 프리뷰와 1:1 동일)
     cr = inter["carpetRunner"]
@@ -515,9 +515,10 @@ def _run_blender_build(spec: dict, out_dir: Path) -> None:
             h["finalize_object"](p["id"], bm_p, [main_m, acc_m], pivot_game=(px, py, pz))
         elif kind == "barcounter":
             sx, sy, sz = p["size"]
-            h["add_box"](bm_p, px, py + sy * 0.5, pz, sx, sy, sz, mat_idx=0)
-            h["add_box"](bm_p, px, py + sy + 0.02, pz, sx + 0.04, 0.04, sz + 0.04, mat_idx=1)
-            h["add_box"](bm_p, px, py + 0.15, pz + sz * 0.5 + 0.05, sx - 0.2, 0.04, 0.04, mat_idx=1)
+            # 상판(3.6×0.7) 아래 본체를 앞(+Z)쪽으로 0.06m 들여 황동 발걸이가 0.70m 풋프린트 안에 수납되도록 구성
+            h["add_box"](bm_p, px, py + (sy - 0.05) * 0.5, pz - 0.03, sx - 0.02, sy - 0.05, sz - 0.06, mat_idx=0)
+            h["add_box"](bm_p, px, py + sy - 0.025, pz, sx, 0.05, sz, mat_idx=1)
+            h["add_box"](bm_p, px, py + 0.15, pz + sz * 0.5 - 0.02, sx - 0.2, 0.04, 0.04, mat_idx=1)
             h["finalize_object"](p["id"], bm_p, [main_m, acc_m], pivot_game=(px, py, pz))
         elif kind == "round_table":
             r = p["diameter"] * 0.5
@@ -615,12 +616,18 @@ def _run_blender_build(spec: dict, out_dir: Path) -> None:
         h["finalize_object"](f"exterior_{variant}_body", bm_body, ["mat_panel", "mat_prop_atlas"])
 
         bm_roof = bmesh.new()
+        main_roof_len = bl + ext["bulkheadEach"] * 2.0
         r_segs = 12
         for i in range(r_segs):
             z0 = -ew * 0.5 + ew * (i + 0.5) / r_segs
             yh = arch_y(z0, ew, body_wall_top, eh) - body_wall_top
             if yh > 0.01:
-                h["add_box"](bm_roof, 0.0, body_wall_top + yh * 0.5, z0, el, yh, ew / r_segs + 0.02, mat_idx=0)
+                h["add_box"](bm_roof, 0.0, body_wall_top + yh * 0.5, z0, main_roof_len, yh, ew / r_segs + 0.02, mat_idx=0)
+        # 양 끝 연결부 상단 지붕은 연결부 폭(ew * 0.78)에 맞춤 (AG-8)
+        vest_roof_w = ew * 0.78
+        vest_roof_h = max(0.18, rise * 0.65)
+        for s in (-1.0, 1.0):
+            h["add_box"](bm_roof, s * vest_x, body_wall_top - 0.15 + vest_roof_h * 0.5, 0.0, vest_l, vest_roof_h, vest_roof_w, mat_idx=0)
         h["finalize_object"](f"exterior_{variant}_roof", bm_roof, ["mat_prop_atlas"])
 
         bm_win = bmesh.new()

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>WI-P1-05 라운지 블록아웃 프리뷰 (final:false)</title>
+  <title>WI-P1-05 라운지 블록아웃 프리뷰 (GLB 우선, final:false)</title>
   <style>
     * { box-sizing: border-box; }
     html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #0e1824; color: #e8dcc4; font-family: system-ui, -apple-system, sans-serif; }
@@ -16,17 +16,30 @@
     }
     #hud strong { color: #ffb15e; }
   </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../../../hd2d/vendor/three/three.module.min.js",
+        "three/addons/": "../../../hd2d/vendor/three/addons/"
+      }
+    }
+  </script>
 </head>
 <body>
   <div id="hud">로딩 중…</div>
   <script type="module">
     import * as THREE from '../../../hd2d/vendor/three/three.module.min.js';
-    import { buildLoungeBlockoutScene, buildExteriorComparisonScene } from '../../js/render/lounge-blockout-scene.js';
-    import { CAMERA_MATRIX, createTrainCamera, applyTrainCameraPose, normalizedVhForPitch } from '../../js/camera/train-camera.js';
+    import {
+      loadLoungeBlockoutGlb,
+      loadExteriorComparisonGlb,
+      buildLoungeBlockoutScene,
+      buildExteriorComparisonScene,
+    } from '../../js/render/lounge-blockout-scene.js';
+    import { CAMERA_MATRIX, createTrainCameraController, normalizedVhForPitch } from '../../js/camera/train-camera.js';
 
     const params = new URLSearchParams(location.search);
     const mode = params.get('mode') || 'interior'; // interior | exterior
-    const frame = params.get('frame') || 'F1';     // F1 | F2 | F3 | F5
+    const frame = params.get('frame') || 'F1';     // F1 | F2 | F3 | F4 | F5 | F7
     const camId = params.get('cam') || 'C4';       // C1..C8 (기본 C4 = 43° 직교)
     const projOverride = params.get('proj');
     const pitchOverride = params.get('pitch');
@@ -34,7 +47,8 @@
     const vhOverride = params.get('vh');
     const showNearwallUpper = params.get('cutaway') === '0';
     const showHero = params.get('hero') !== '0';
-    const showNpcRefs = params.get('npcs') === '1';
+    const glbUrl = params.get('glb') || '../../../assets/train/cars/lounge_blockout.glb';
+    const forceFallback = params.get('fallback') === '1';
 
     const spec = await fetch('./lounge_blockout_spec.json').then(r => r.json());
 
@@ -77,9 +91,24 @@
     let poseInfo = null;
     let heroScreenBox = null;
     let carNodeCount = 0;
+    let source = 'fallback-spec';
 
     if (mode === 'exterior') {
-      const extRoot = buildExteriorComparisonScene(spec);
+      let extRoot;
+      if (!forceFallback) {
+        try {
+          const loaded = await loadExteriorComparisonGlb(
+            '../../../assets/train/cars/car_exterior_X_BLOCKOUT.glb',
+            '../../../assets/train/cars/car_exterior_Y_BLOCKOUT.glb'
+          );
+          extRoot = loaded.root;
+          source = loaded.source;
+        } catch {
+          extRoot = buildExteriorComparisonScene(spec);
+        }
+      } else {
+        extRoot = buildExteriorComparisonScene(spec);
+      }
       scene.add(extRoot);
       const extKey = new THREE.DirectionalLight(0xdceaff, 2.2);
       extKey.position.set(16, 18, 22);
@@ -98,12 +127,22 @@
       }
       camera.updateMatrixWorld(true);
       document.getElementById('hud').innerHTML =
-        `<strong>WI-P1-05 외형 X/Y 실루엣 비교 (BLOCKOUT, final:false)</strong><br>` +
+        `<strong>WI-P1-05 외형 X/Y 실루엣 비교 (${source}, final:false)</strong><br>` +
         `뒤쪽(−Z): X안 26×5.4×5.2m (광폭·저중심) &nbsp;|&nbsp; 앞쪽(+Z): Y안 26×4.6×5.6m (슬림·고전형)`;
     } else {
       const frameCfg = spec.captureFrames[frame] || spec.captureFrames.F1;
       const heroPos = frameCfg.heroPos;
-      const built = buildLoungeBlockoutScene(spec, { heroPos, showHero, showNearwallUpper, showNpcRefs });
+      let built;
+      if (!forceFallback) {
+        try {
+          built = await loadLoungeBlockoutGlb(glbUrl, { heroPos, showHero, showNearwallUpper });
+        } catch {
+          built = buildLoungeBlockoutScene(spec, { heroPos, showHero, showNearwallUpper });
+        }
+      } else {
+        built = buildLoungeBlockoutScene(spec, { heroPos, showHero, showNearwallUpper });
+      }
+      source = built.source;
       scene.add(built.root);
       scene.add(built.backdrop);
       carNodeCount = built.carNodeCount;
@@ -114,46 +153,57 @@
       const fov = fovOverride ? Number(fovOverride) : (preset.fov || 24);
       const vh = vhOverride ? Number(vhOverride) : (pitchOverride ? normalizedVhForPitch(pitchDeg) : preset.vh);
 
-      camera = createTrainCamera({ projection, pitchDeg, fov, vh }, aspect);
-      poseInfo = applyTrainCameraPose(camera, frameCfg.cameraTargetX, 0.0, frameCfg.cameraTargetZ, aspect);
+      const carDescriptor = { interior: { size: { l: spec.interior.length, w: spec.interior.width } } };
+      const shot = { z: frameCfg.cameraTargetZ };
+      const camCtrl = createTrainCameraController({ projection, pitch: pitchDeg, fov, vh }, carDescriptor, shot);
+      camCtrl.resize(window.innerWidth, window.innerHeight);
+      poseInfo = camCtrl.frame({ x: frameCfg.cameraTargetX, z: frameCfg.cameraTargetZ }, 0);
+      camera = camCtrl.camera;
 
-      const box = new THREE.Box3().setFromObject(built.heroRef);
-      const corners = [
-        new THREE.Vector3(box.min.x, box.min.y, box.min.z),
-        new THREE.Vector3(box.min.x, box.min.y, box.max.z),
-        new THREE.Vector3(box.min.x, box.max.y, box.min.z),
-        new THREE.Vector3(box.min.x, box.max.y, box.max.z),
-        new THREE.Vector3(box.max.x, box.min.y, box.min.z),
-        new THREE.Vector3(box.max.x, box.min.y, box.max.z),
-        new THREE.Vector3(box.max.x, box.max.y, box.min.z),
-        new THREE.Vector3(box.max.x, box.max.y, box.max.z),
-      ];
-      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-      for (const c of corners) {
-        c.project(camera);
-        const sx = (c.x * 0.5 + 0.5) * window.innerWidth;
-        const sy = (-c.y * 0.5 + 0.5) * window.innerHeight;
-        minX = Math.min(minX, sx); minY = Math.min(minY, sy);
-        maxX = Math.max(maxX, sx); maxY = Math.max(maxY, sy);
+      if (built.nearUpper && params.get('cutaway') === null) {
+        built.nearUpper.visible = !poseInfo.hideNearwallUpper;
       }
-      heroScreenBox = {
-        x: Math.round(minX), y: Math.round(minY),
-        w: Math.round(maxX - minX), h: Math.round(maxY - minY),
-        heightPct: Number((((maxY - minY) / window.innerHeight) * 100).toFixed(2)),
-        topPct: Number(((minY / window.innerHeight) * 100).toFixed(2)),
-      };
+
+      if (built.heroRef) {
+        const box = new THREE.Box3().setFromObject(built.heroRef);
+        const corners = [
+          new THREE.Vector3(box.min.x, box.min.y, box.min.z),
+          new THREE.Vector3(box.min.x, box.min.y, box.max.z),
+          new THREE.Vector3(box.min.x, box.max.y, box.min.z),
+          new THREE.Vector3(box.min.x, box.max.y, box.max.z),
+          new THREE.Vector3(box.max.x, box.min.y, box.min.z),
+          new THREE.Vector3(box.max.x, box.min.y, box.max.z),
+          new THREE.Vector3(box.max.x, box.max.y, box.min.z),
+          new THREE.Vector3(box.max.x, box.max.y, box.max.z),
+        ];
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (const c of corners) {
+          c.project(camera);
+          const sx = (c.x * 0.5 + 0.5) * window.innerWidth;
+          const sy = (-c.y * 0.5 + 0.5) * window.innerHeight;
+          minX = Math.min(minX, sx); minY = Math.min(minY, sy);
+          maxX = Math.max(maxX, sx); maxY = Math.max(maxY, sy);
+        }
+        heroScreenBox = {
+          x: Math.round(minX), y: Math.round(minY),
+          w: Math.round(maxX - minX), h: Math.round(maxY - minY),
+          heightPct: Number((((maxY - minY) / window.innerHeight) * 100).toFixed(2)),
+          topPct: Number(((minY / window.innerHeight) * 100).toFixed(2)),
+        };
+      }
 
       document.getElementById('hud').innerHTML =
-        `<strong>WI-P1-05 라운지 블록아웃 (final:false)</strong> — ${frame} (${frameCfg.label}, hero=${heroPos[0]}, ${heroPos[2]})<br>` +
+        `<strong>WI-P1-05 라운지 블록아웃 (${source}, final:false)</strong> — ${frame} (${frameCfg.label}, hero=${heroPos[0]}, ${heroPos[2]})<br>` +
         `카메라: ${camId} (${projection} ${pitchDeg}°${projection === 'persp' ? ` FOV ${fov}°` : ''}, vh=${vh}m) | ` +
-        `주인공 1.7m: <strong>${heroScreenBox.heightPct}%</strong> (상단 ${heroScreenBox.topPct}%) | ` +
+        `주인공 1.7m: <strong>${heroScreenBox ? heroScreenBox.heightPct + '%' : 'N/A'}</strong> | ` +
         `노드: ${carNodeCount} | void: ${poseInfo.voidExposed ? '있음' : '0'}`;
     }
 
     renderer.render(scene, camera);
 
     window.__trainCapture = {
-      build: 'wi-p1-05-blockout-r2',
+      build: 'wi-p1-05-blockout-v1.1',
+      source,
       mode,
       frame,
       final: false,
