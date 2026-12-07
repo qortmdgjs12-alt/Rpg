@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>WI-P1-05 라운지 블록아웃 프리뷰 (GLB 우선, final:false)</title>
+  <link rel="icon" href="data:,">
   <style>
     * { box-sizing: border-box; }
     html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #0e1824; color: #e8dcc4; font-family: system-ui, -apple-system, sans-serif; }
@@ -151,7 +152,7 @@
       const pitchDeg = pitchOverride ? Number(pitchOverride) : preset.pitchDeg;
       const projection = projOverride || preset.projection;
       const fov = fovOverride ? Number(fovOverride) : (preset.fov || 24);
-      const vh = vhOverride ? Number(vhOverride) : (pitchOverride ? normalizedVhForPitch(pitchDeg) : preset.vh);
+      const vh = vhOverride ? Number(vhOverride) : normalizedVhForPitch(pitchDeg, projection, fov);
 
       const carDescriptor = { interior: { size: { l: spec.interior.length, w: spec.interior.width } } };
       const shot = { z: frameCfg.cameraTargetZ };

@@ -11,21 +11,18 @@
  */
 import * as THREE from '../../../hd2d/vendor/three/three.module.min.js';
 
-export const CAMERA_MATRIX = {
-  C1: { id: 'C1', projection: 'ortho', pitchDeg: 18, vh: 8.94, fov: null },
-  C2: { id: 'C2', projection: 'ortho', pitchDeg: 22, vh: 8.88, fov: null },
-  C3: { id: 'C3', projection: 'ortho', pitchDeg: 38, vh: 8.24, fov: null },
-  C4: { id: 'C4', projection: 'ortho', pitchDeg: 43, vh: 7.90, fov: null },
-  C5: { id: 'C5', projection: 'ortho', pitchDeg: 48, vh: 7.50, fov: null },
-  C6: { id: 'C6', projection: 'persp', pitchDeg: 22, vh: 8.88, fov: 24 },
-  C7: { id: 'C7', projection: 'persp', pitchDeg: 38, vh: 8.24, fov: 24 },
-  C8: { id: 'C8', projection: 'persp', pitchDeg: 43, vh: 7.90, fov: 24 },
-};
+export const CAMERA_MATRIX = Object.fromEntries([
+  ['C1', 'ortho', 18], ['C2', 'ortho', 22], ['C3', 'ortho', 38], ['C4', 'ortho', 43],
+  ['C5', 'ortho', 48], ['C6', 'persp', 22], ['C7', 'persp', 38], ['C8', 'persp', 43],
+].map(([id, projection, pitchDeg]) => [
+  id, { id, projection, pitchDeg, fov: projection === 'persp' ? 24 : null,
+    vh: normalizedVhForPitch(pitchDeg, projection) },
+]));
 
 export const DEFAULT_EXPLORE_PROFILE = {
   mode: 'explore',
   pitchDeg: 43,
-  vh: 7.90,
+  vh: CAMERA_MATRIX.C4.vh,
   projection: 'ortho',
   fov: 24,
   deadzone: { x: 0.30, y: 0.15 },
@@ -36,13 +33,15 @@ export const DEFAULT_EXPLORE_PROFILE = {
   shake: { amp: 0.01, hz: 2.5, reduced: false },
 };
 
-/**
- * 피치에 따른 19% 주인공 화면 높이 정규화 vh 근사값 (CAPTURE_SPEC §4).
- */
-export function normalizedVhForPitch(pitchDeg) {
-  const rad = THREE.MathUtils.degToRad(Math.max(0, pitchDeg - 15));
-  const spriteFactor = Math.cos(rad);
-  return Number(((1.7 * spriteFactor) / 0.19).toFixed(2));
+/** View height for a 1.7 m upright sprite at the F1 focus, targeting 19% of the viewport. */
+export function normalizedVhForPitch(pitchDeg, projection = 'ortho', fov = 24, bottomInset = 0.4) {
+  const angle = THREE.MathUtils.degToRad(pitchDeg);
+  const height = 1.7 * Math.cos(angle);
+  const depth = projection === 'persp'
+    ? 2 * Math.tan(THREE.MathUtils.degToRad(fov / 2)) * 1.7 * Math.sin(angle)
+    : 0;
+  // Perspective magnifies the head relative to the feet. Include the vertical framing offset.
+  return Number(((height + depth * 0.2 * bottomInset) / 0.19 + depth).toFixed(2));
 }
 
 /**
@@ -58,6 +57,11 @@ export function shouldHideNearwallUpper(pitchDeg, cameraZ = 20, nearWallZ = 2.45
  * safeInsets.b(하단 UI 안전 영역)에 따른 수직 타깃 오프셋 비율.
  * 하단 40% UI 회피 -> 주인공 상단 42% 배치(= 중심 대비 -0.08 * vh).
  */
+function followDeadzone(current, target, halfWidth, blend) {
+  const delta = target - current;
+  return current + Math.sign(delta) * Math.max(0, Math.abs(delta) - halfWidth) * blend;
+}
+
 function verticalOffsetRatio(safeInsets) {
   const bottom = safeInsets?.b ?? 0.40;
   return -0.2 * bottom;
@@ -71,12 +75,11 @@ export function createTrainCameraController(options = {}, car = null, shot = nul
   const projection = options.projection ?? options.proj ?? DEFAULT_EXPLORE_PROFILE.projection;
   const mode = options.mode ?? DEFAULT_EXPLORE_PROFILE.mode;
   const fov = options.fov ?? DEFAULT_EXPLORE_PROFILE.fov;
-  const defaultVhMap = { 18: 8.94, 22: 8.88, 38: 8.24, 43: 7.90, 48: 7.50 };
-  const baseVh = defaultVhMap[pitchDeg] ?? normalizedVhForPitch(pitchDeg);
+  const baseVh = normalizedVhForPitch(pitchDeg, projection, fov, options.safeInsets?.b);
   const vh = options.vh ?? ({ explore: baseVh, combat: 10.8, boss: 13.8 }[mode] ?? baseVh);
 
   const carL = car?.interior?.size?.l ?? 20.0;
-  const carW = car?.interior?.size?.w ?? 4.9;
+  const carW = car?.interior?.size?.w ?? options.carWidth ?? 4.9;
   const profile = {
     ...DEFAULT_EXPLORE_PROFILE,
     ...options,
@@ -107,6 +110,7 @@ export function createTrainCameraController(options = {}, car = null, shot = nul
 
   let aspect = 1;
   let followX = null;
+  let followZ = null;
   let clockSec = 0;
 
   function resize(w, h) {
@@ -134,31 +138,32 @@ export function createTrainCameraController(options = {}, car = null, shot = nul
     const minX = profile.clampRect.xMin + halfVis;
     const maxX = profile.clampRect.xMax - halfVis;
 
-    // 1) deadzone & lookAhead 추적 (실시간 이동 시 dt > 0, 정지 캡처 시 즉시 위치)
-    let desiredX = focus.x;
-    if (dt > 0 && !shot?.focus) {
-      const dirSign = player.dir === 'l' ? -1 : player.dir === 'r' ? 1 : 0;
-      const ahead = player.moving ? dirSign * profile.lookAhead : 0;
-      const targetWithAhead = focus.x + ahead;
-      if (followX === null) followX = targetWithAhead;
-      const dzHalf = visibleWidth * profile.deadzone.x * 0.5;
-      const delta = targetWithAhead - followX;
-      if (Math.abs(delta) > dzHalf) {
-        followX += (delta - Math.sign(delta) * dzHalf) * Math.min(1, dt * 6);
-      }
-      desiredX = followX;
+    // Follow only the part of the target movement outside the deadzone on each axis.
+    const tracking = dt > 0 && !shot?.focus;
+    const facing = player.dir === 'l' ? -1 : player.dir === 'r' ? 1 : 0;
+    const ahead = tracking && player.moving ? facing * profile.lookAhead : 0;
+    const wantedX = focus.x + ahead;
+    const wantedZ = focus.z ?? 0;
+    if (tracking) {
+      const blend = Math.min(1, dt * 6);
+      followX = followDeadzone(followX ?? wantedX, wantedX, visibleWidth * profile.deadzone.x / 2, blend);
+      const groundProjection = Math.sin(angle);
+      const deadDepth = groundProjection > 0 ? vh * profile.deadzone.y / (2 * groundProjection) : Infinity;
+      followZ = followDeadzone(followZ ?? wantedZ, wantedZ, deadDepth, blend);
     } else {
-      followX = desiredX;
+      followX = wantedX;
+      followZ = wantedZ;
     }
 
     // 2) 객차 끝 void 노출 0 클램프
     const clampedX = opts.disableClamp
-      ? desiredX
-      : (minX > maxX ? 0.0 : THREE.MathUtils.clamp(desiredX, minX, maxX));
+      ? followX
+      : (minX > maxX ? (minX + maxX) / 2 : THREE.MathUtils.clamp(followX, minX, maxX));
+    followX = clampedX;
 
     // 3) safeInsets 기반 42% 수직 오프셋 + 열차 미세 흔들림(저감 옵션 존중)
     const vOffset = vh * verticalOffsetRatio(profile.safeInsets);
-    target.set(clampedX, focus.y ?? 0, focus.z ?? 0).addScaledVector(up, vOffset);
+    target.set(clampedX, focus.y ?? 0, followZ).addScaledVector(up, vOffset);
     camera.position.copy(target).addScaledVector(back, distance);
 
     if (dt > 0 && profile.shake && !profile.shake.reduced && profile.shake.amp > 0) {
@@ -207,7 +212,7 @@ export function createTrainCamera(profile, aspect) {
 /** 하위 호환 래퍼 */
 export function applyTrainCameraPose(camera, targetX, targetY, targetZ, aspect, options = {}) {
   const p = camera.userData.profile || DEFAULT_EXPLORE_PROFILE;
-  const ctrl = createTrainCameraController(p);
+  const ctrl = createTrainCameraController(p, null, { focus: { x: targetX, y: targetY, z: targetZ } });
   ctrl.resize(aspect * 1000, 1000);
   const info = ctrl.frame({ x: targetX, z: targetZ }, 0, options);
   camera.position.copy(ctrl.camera.position);

@@ -8,7 +8,8 @@ import { createLoungeSim, TARGET } from '../sim/lounge.js';
 import { captureFrame, carCoverage, screenBox } from './capture.js';
 import { createMetrics, measureIntervals } from './metrics.js';
 import { fixtureFor, parseOptions, QUALITY } from './options.js';
-import { createFixtureCamera, createLounge } from './stage.js';
+import { createTrainCameraController } from '../camera/train-camera.js';
+import { createLounge } from './stage.js';
 
 const status = document.querySelector('#status');
 
@@ -19,16 +20,18 @@ async function start() {
   if (!versionResponse.ok) throw new Error('Missing train version');
   const { version: build } = await versionResponse.json();
   const car = fixtureFor(options.mode);
-  const sim = createLoungeSim(car, options.seed);
   const cache = new WorldCache();
   const [lounge, standIn] = await Promise.all([loadLounge(), loadStandIn()]);
+  const sim = createLoungeSim(car, options.seed, lounge.footprints);
   const world = cache.get(car.id, () => createLounge(lounge, TARGET));
   const { scene, marker } = world;
   standIn.root.visible = options.hero;
   scene.add(standIn.root);
   const input = bindIntent(document.querySelector('#touch-stick'), document.querySelector('#actions'));
   const shot = captureFrame(options.capture, options.time);
-  const view = createFixtureCamera(options, car, shot, lounge.upperWall);
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const view = createTrainCameraController({ ...options, shake: { reduced: reducedMotion.matches } }, car, shot);
+  reducedMotion.addEventListener('change', event => { view.profile.shake.reduced = event.matches; });
   const viewport = document.querySelector('#viewport');
   const quality = document.querySelector('#quality');
   const overlay = document.querySelector('#metrics');
@@ -42,14 +45,15 @@ async function start() {
   let previous;
   let lastOverlay = -Infinity;
 
-  function render() {
+  function render(dt = 0) {
     for (const event of sim.S.ev.splice(0)) {
       events.push(event.type);
       if (events.length > 32) events.shift();
       if (event.type === 'hit') hitFlashUntil = clock.tick + 9;
     }
     standIn.draw(sim.S, clock.tick * DT);
-    view.frame(sim.S.player);
+    const { hideNearwallUpper } = view.frame(sim.S.player, dt);
+    for (const node of lounge.upperWall) node.visible = !hideNearwallUpper;
     marker.material.color.setHex(hitFlashUntil > clock.tick ? 0xffd491 : 0xb3a278);
     marker.scale.setScalar(0.96 + 0.08 * Math.sin(clock.tick * DT * 2));
     renderer.render(scene, view.camera);
@@ -82,12 +86,13 @@ async function start() {
   }
 
   function frame(now) {
+    const dt = previous === undefined ? 0 : Math.min((now - previous) / 1000, 0.25);
     if (previous !== undefined) {
       clock.advance((now - previous) / 1000);
       metrics.add(now - previous);
     }
     previous = now;
-    render();
+    render(dt);
     if (now - lastOverlay >= 250) {
       showMetrics();
       lastOverlay = now;

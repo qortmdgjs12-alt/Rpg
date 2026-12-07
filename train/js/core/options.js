@@ -12,7 +12,7 @@ export function fixtureFor(mode) {
     id: 'lounge-fixture-' + CAMERA_TIERS[mode],
     tier: CAMERA_TIERS[mode],
     interior: { size: { l: FIXTURE.length, w: FIXTURE.width, h: FIXTURE.height }, zones: [] },
-    spawns: [{ x: 0, z: 0 }], doors: [], navGrid: null, cameraProfiles: {},
+    spawns: [{ x: 0, z: 0.3 }], doors: [], navGrid: null, cameraProfiles: {},
     lightingProfile: null, outsidePlate: null, kitModules: [],
   };
 }

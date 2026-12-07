@@ -76,7 +76,7 @@ async function checkPage(browser, origin, name, options) {
     assert(await page.locator('#stage').evaluate(el => el.scrollWidth === el.clientWidth && el.scrollHeight === el.clientHeight));
     const metadata = await page.evaluate(() => window.__trainCapture);
     assert.equal(metadata.build, '0.1.0-alpha.3');
-    assert.deepEqual([metadata.camera.proj, metadata.camera.pitchDeg, metadata.camera.vh], ['ortho', 43, 7.9]);
+    assert.deepEqual([metadata.camera.proj, metadata.camera.pitchDeg, metadata.camera.vh], ['ortho', 43, 6.54]);
     assert.deepEqual([metadata.time, metadata.seed], [12, 1]);
     assert(metadata.heroScreenBox.h > 0 && metadata.carFill > 0 && metadata.carFill <= 1);
     assert.equal(metadata.voidExposed, false);
@@ -109,7 +109,10 @@ async function checkPage(browser, origin, name, options) {
         await page.waitForFunction(() => window.NightExpress);
         const m = await page.evaluate(() => window.__trainCapture);
         assert.deepEqual([m.camera.proj, m.camera.pitchDeg, m.camera.fov, m.camera.vh], [projection, pitchDeg, fov, vh]);
-        assert(m.heroScreenBox.h > 0 && m.camera.pos.every(Number.isFinite));
+        const heroRatio = m.heroScreenBox.h / m.viewport.h;
+        assert(Math.abs(heroRatio - 0.19) < 0.003, id + ' frames the 1.7 m sprite at 19%');
+        assert(m.camera.pos.every(Number.isFinite));
+        assert.equal(m.voidExposed, false, id + ' keeps the PC frame inside the car');
         matrix[id] = m;
         if (output) await screenshot(output + '/night-express-' + id + '.png');
       }
@@ -161,7 +164,9 @@ async function checkPage(browser, origin, name, options) {
       await page.keyboard.press('KeyQ');
     }
     await page.waitForFunction(() => NightExpress.snapshot().events.includes('parry'));
-    assert((await page.evaluate(() => NightExpress.snapshot().simulation.x)) <= 0.62, 'Target collision');
+    const stoppedAtTarget = await page.evaluate(() => NightExpress.snapshot().simulation);
+    const targetDistance = Math.hypot(stoppedAtTarget.x - 1.26, stoppedAtTarget.z);
+    assert(targetDistance >= 0.64 && targetDistance < 0.71, 'Target collision');
     const cacheReleases = await page.evaluate(async () => {
       const { WorldCache } = await import('../hd2d/js/world-cache.js');
       const { Scene, BoxGeometry, MeshBasicMaterial, Mesh } = await import('three');
@@ -183,6 +188,38 @@ async function checkPage(browser, origin, name, options) {
       return [afterPrune, released];
     });
     assert.deepEqual(cacheReleases, [0, 1]);
+    if (name === 'pc') {
+      await page.goto(origin + '/train/');
+      await page.waitForFunction(() => window.NightExpress);
+      await page.keyboard.down('KeyW');
+      await page.waitForFunction(() => NightExpress.snapshot().tick >= 24);
+      await page.keyboard.up('KeyW');
+      const againstTable = await page.evaluate(() => NightExpress.snapshot().simulation.z);
+      assert(againstTable >= 0.17 && againstTable < 0.23, 'Keyboard movement is blocked by the actual round table');
+      await page.keyboard.down('KeyS');
+      await page.waitForFunction(() => NightExpress.snapshot().simulation.z >= 0.85);
+      await page.keyboard.up('KeyS');
+      await page.keyboard.down('KeyA');
+      await page.waitForFunction(() => NightExpress.snapshot().simulation.x < -9.4);
+      await page.keyboard.up('KeyA');
+      await page.keyboard.down('KeyD');
+      await page.waitForFunction(() => NightExpress.snapshot().simulation.x > 9.4);
+      await page.keyboard.up('KeyD');
+      const exit = await page.evaluate(() => NightExpress.snapshot().simulation);
+      assert(exit.z >= 0.85 && exit.z < 1.25, 'The same aisle connects west and east exits');
+      const preview = '/train/tools/blender/preview_blockout.html';
+      for (const [url, source, mode] of [
+        [preview, 'glb', 'interior'], [preview + '?mode=exterior', 'glb', 'exterior'],
+        [preview + '?fallback=1', 'fallback-spec', 'interior'],
+      ]) {
+        await page.goto(origin + url);
+        await page.waitForFunction(() => window.__trainReady);
+        const result = await page.evaluate(() => window.__trainCapture);
+        assert.equal(result.source, source);
+        assert.equal(result.mode, mode);
+        assert(result.rendererInfo.triangles > 0);
+      }
+    }
     if (!software && name === 'pc') {
       await page.goto(origin + '/train/?q=mid&metrics=1');
       await page.waitForFunction(() => window.NightExpress);

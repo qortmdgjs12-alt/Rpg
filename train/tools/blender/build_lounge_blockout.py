@@ -2,8 +2,8 @@
 """Night Express Phase 1 (WI-P1-05) 라운지 객차 블록아웃 & 외형 X/Y 프록시 제작 스크립트.
 
 사양 기준:
-- train/specs/LOUNGE_CAR_SPEC.md (b894ee9 / 9577538)
-- train/specs/CAPTURE_SPEC.md (F2 = (-2.2, -0.6), C1~C8 카메라 매트릭스)
+- train/specs/LOUNGE_CAR_SPEC.md (9096b04)
+- train/specs/CAPTURE_SPEC.md (F2 = (-1.05, -0.6), C1~C8 카메라 매트릭스)
 - docs/train/ASSET_SPEC_TRAIN.md
 
 실행 방법 (Windows / Linux 공식 Blender CLI):
@@ -516,7 +516,7 @@ def _run_blender_build(spec: dict, out_dir: Path) -> None:
             h["finalize_object"](p["id"], bm_p, [main_m, acc_m], pivot_game=(px, py, pz))
         elif kind == "barcounter":
             sx, sy, sz = p["size"]
-            # 상판(3.6×0.7) 아래 본체를 앞(+Z)쪽으로 0.06m 들여 황동 발걸이가 0.70m 풋프린트 안에 수납되도록 구성
+            # 상판(3.6×0.7) 아래 본체를 0.06m 들여 황동 발걸이가 0.70m 풋프린트 안에 수납되도록 구성
             h["add_box"](bm_p, px, py + (sy - 0.05) * 0.5, pz - 0.03, sx - 0.02, sy - 0.05, sz - 0.06, mat_idx=0)
             h["add_box"](bm_p, px, py + sy - 0.025, pz, sx, 0.05, sz, mat_idx=1)
             h["add_box"](bm_p, px, py + 0.15, pz + sz * 0.5 - 0.02, sx - 0.2, 0.04, 0.04, mat_idx=1)

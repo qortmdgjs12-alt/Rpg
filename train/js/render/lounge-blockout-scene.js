@@ -20,6 +20,8 @@ import {
   buildBrassSconceModules,
 } from './modules/lounge-kit-modules.js';
 
+import { loadLoungeGlb } from '../loader/lounge.js';
+
 export { archY };
 
 function makeMaterials(spec) {
@@ -82,30 +84,23 @@ function stripBlenderSuffix(name) {
  * - 노드명 규약(`nearwall_upper`, `ref_hero_1.7m`, `.001` 접미사 무시)과 `extras.final`을 해석한다.
  */
 export async function loadLoungeBlockoutGlb(glbUrl, options = {}) {
-  const { GLTFLoader } = await import('../../../hd2d/vendor/three/addons/loaders/GLTFLoader.js');
-  const loader = new GLTFLoader();
-  const gltf = await loader.loadAsync(glbUrl);
-  const root = gltf.scene;
+  const { scene: root, nodes, upperWall } = await loadLoungeGlb(glbUrl);
   root.name = 'lounge_blockout_glb_root';
 
-  let heroRef = null;
-  let nearUpper = null;
+  const [heroRef] = nodes.get('ref_hero_1.7m') ?? [];
+  const [nearUpper] = upperWall;
+  for (const wall of upperWall) wall.visible = options.showNearwallUpper === true;
+  if (heroRef) {
+    if (options.heroPos) heroRef.position.fromArray(options.heroPos);
+    heroRef.visible = options.showHero !== false;
+  }
   let allFinalFalse = true;
 
   root.traverse(obj => {
-    const base = stripBlenderSuffix(obj.name);
+    const base = stripBlenderSuffix(obj.userData.name ?? obj.name);
     if (obj.isMesh) {
       obj.castShadow = !base.startsWith('window_glass') && base !== 'floor' && base !== 'carpet_runner';
       obj.receiveShadow = true;
-    }
-    if (base === 'nearwall_upper') {
-      nearUpper = obj;
-      obj.visible = options.showNearwallUpper === true;
-    }
-    if (base === 'ref_hero_1.7m' || base === 'ref_hero_17m') {
-      heroRef = obj;
-      if (options.heroPos) obj.position.set(options.heroPos[0], options.heroPos[1], options.heroPos[2]);
-      obj.visible = options.showHero !== false;
     }
     if (obj !== root && obj.parent === root && obj.userData && 'final' in obj.userData && obj.userData.final !== false) {
       allFinalFalse = false;

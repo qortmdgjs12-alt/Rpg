@@ -9,7 +9,7 @@ export const TARGET = Object.freeze({ x: 1.26, z: 0, radius: 0.32 });
 const stats = { atk: 14, crit: 12, critDmg: 150 };
 const melee = meleeShape('ironblood', { combo: 1 });
 
-export function createLoungeSim(car, seed) {
+export function createLoungeSim(car, seed, footprints = []) {
   const { l, w } = car.interior.size;
   const spawn = car.spawns[0];
   const random = seededRandom(seed);
@@ -24,9 +24,17 @@ export function createLoungeSim(car, seed) {
     S.ev.push({ type, ...fields });
   }
 
+  function overlapsFurniture(x, z, prop) {
+    if (prop.radius !== undefined) return Math.hypot(x - prop.x, z - prop.z) < RADIUS + prop.radius;
+    const nearestX = Math.max(prop.minX, Math.min(x, prop.maxX));
+    const nearestZ = Math.max(prop.minZ, Math.min(z, prop.maxZ));
+    return Math.hypot(x - nearestX, z - nearestZ) < RADIUS;
+  }
+
   function allowed(x, z) {
     return Math.abs(x) <= bounds.x && Math.abs(z) <= bounds.z &&
-      Math.hypot(x - TARGET.x, z - TARGET.z) >= RADIUS + TARGET.radius;
+      Math.hypot(x - TARGET.x, z - TARGET.z) >= RADIUS + TARGET.radius &&
+      !footprints.some(prop => overlapsFurniture(x, z, prop));
   }
 
   function strike(power) {
