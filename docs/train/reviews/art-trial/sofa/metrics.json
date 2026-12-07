@@ -1,6 +1,6 @@
 {
  "file": "prop_sofa_1.glb",
- "file_bytes": 1267904,
+ "file_bytes": 1145540,
  "nodes": [
   "prop_sofa_1"
  ],
@@ -64,8 +64,8 @@
     "TEXCOORD_1"
    ],
    "uv0_range": [
-    0.01171875,
-    0.98828125
+    0.005859375,
+    0.994140625
    ],
    "uv1_range": [
     0.0078125,
@@ -84,8 +84,8 @@
     "TEXCOORD_1"
    ],
    "uv0_range": [
-    0.015625,
-    0.984375
+    0.00390625,
+    0.99609375
    ],
    "uv1_range": [
     0.0078125,
@@ -134,7 +134,7 @@
     512,
     512
    ],
-   "png_bytes": 69471
+   "png_bytes": 69601
   },
   {
    "name": "sofa_velvet_basecolor",
@@ -155,53 +155,53 @@
   {
    "name": "sofa_mahogany_normal",
    "size": [
-    512,
-    512
+    1024,
+    128
    ],
-   "png_bytes": 247460
+   "png_bytes": 178014
   },
   {
    "name": "sofa_mahogany_basecolor",
    "size": [
-    512,
-    512
+    1024,
+    128
    ],
-   "png_bytes": 146191
+   "png_bytes": 82773
   },
   {
    "name": "sofa_mahogany_orm",
    "size": [
-    256,
-    256
+    1024,
+    128
    ],
-   "png_bytes": 32390
+   "png_bytes": 57093
   },
   {
    "name": "sofa_brass_normal",
    "size": [
-    256,
-    256
+    1024,
+    64
    ],
-   "png_bytes": 13554
+   "png_bytes": 8153
   },
   {
    "name": "sofa_brass_basecolor",
    "size": [
-    256,
-    256
+    1024,
+    64
    ],
-   "png_bytes": 22833
+   "png_bytes": 16834
   },
   {
    "name": "sofa_brass_orm",
    "size": [
-    256,
-    256
+    1024,
+    64
    ],
-   "png_bytes": 11384
+   "png_bytes": 8447
   }
  ],
- "gpu_texture_bytes_rgba8_mips": 22369618,
+ "gpu_texture_bytes_rgba8_mips": 21321041,
  "uv0": {
   "mat_velvet": {
    "overlap_px": 0,
@@ -210,13 +210,13 @@
   },
   "mat_mahogany": {
    "overlap_px": 0,
-   "covered_px": 119209,
-   "coverage_pct": 2.8
+   "covered_px": 978537,
+   "coverage_pct": 23.3
   },
   "mat_brass": {
    "overlap_px": 0,
-   "covered_px": 11300,
-   "coverage_pct": 0.3
+   "covered_px": 186256,
+   "coverage_pct": 4.4
   }
  },
  "uv1": {
@@ -232,14 +232,14 @@
    "p95": 370
   },
   "mat_mahogany": {
-   "p5": 103,
-   "median": 106,
-   "p95": 111
+   "p5": 209,
+   "median": 215,
+   "p95": 225
   },
   "mat_brass": {
-   "p5": 52,
-   "median": 52,
-   "p95": 53
+   "p5": 213,
+   "median": 214,
+   "p95": 215
   }
  },
  "uv1_texel_density_px_per_m_at_512": null

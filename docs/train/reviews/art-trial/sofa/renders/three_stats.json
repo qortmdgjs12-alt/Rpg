@@ -1,0 +1,154 @@
+{
+ "game_1080_pitch43": {
+  "sofaBox": {
+   "x": 857.5116580283246,
+   "y": 212.20313259986014,
+   "w": 218.64179598903968,
+   "h": 167.50890454167958
+  },
+  "W": 1920,
+  "H": 1080,
+  "pitch": 43,
+  "fov": 24,
+  "vh": 7.9,
+  "calls": 12,
+  "tris": 3122,
+  "textures": 14,
+  "heroScreenH": 187.02935187109455,
+  "heroPct": 17.317532580656902,
+  "consoleIssues": [
+   "[.WebGL-0x2c0c003bb800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+   "[.WebGL-0x2c0c003bb800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+  ]
+ },
+ "game_1080_pitch22": {
+  "sofaBox": {
+   "x": 870.7114218650828,
+   "y": 287.8944044218247,
+   "w": 190.48229983192948,
+   "h": 131.5286320698524
+  },
+  "W": 1920,
+  "H": 1080,
+  "pitch": 22,
+  "fov": 24,
+  "vh": 8.88,
+  "calls": 12,
+  "tris": 3122,
+  "textures": 14,
+  "heroScreenH": 200.44664437459235,
+  "heroPct": 18.559874479128922,
+  "consoleIssues": [
+   "[.WebGL-0x2c0c003bb800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+   "[.WebGL-0x2c0c003bb800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ]
+ },
+ "game_1080_pitch18": {
+  "sofaBox": {
+   "x": 871.6244411222832,
+   "y": 300.6452136763493,
+   "w": 188.53452541850368,
+   "h": 125.59646963793449
+  },
+  "W": 1920,
+  "H": 1080,
+  "pitch": 18,
+  "fov": 24,
+  "vh": 8.94,
+  "calls": 12,
+  "tris": 3122,
+  "textures": 14,
+  "heroScreenH": 202.5353491243295,
+  "heroPct": 18.753273067067546,
+  "consoleIssues": []
+ },
+ "game_1080_pitch48": {
+  "sofaBox": {
+   "x": 851.3839166574321,
+   "y": 189.58200235781334,
+   "w": 231.714310900624,
+   "h": 178.59632053072193
+  },
+  "W": 1920,
+  "H": 1080,
+  "pitch": 48,
+  "fov": 24,
+  "vh": 7.5,
+  "calls": 12,
+  "tris": 3122,
+  "textures": 14,
+  "heroScreenH": 183.10184180150532,
+  "heroPct": 16.953874240880122,
+  "consoleIssues": []
+ },
+ "game_768_pitch43": {
+  "sofaBox": {
+   "x": 610.1194012645865,
+   "y": 150.900005404345,
+   "w": 155.47861048109473,
+   "h": 119.11744322963881
+  },
+  "W": 1366,
+  "H": 768,
+  "pitch": 43,
+  "fov": 24,
+  "vh": 7.9,
+  "calls": 12,
+  "tris": 3122,
+  "textures": 14,
+  "heroScreenH": 132.99865021944498,
+  "heroPct": 17.3175325806569,
+  "consoleIssues": []
+ },
+ "three_front": {
+  "sofaBox": {
+   "x": 249.87798378593638,
+   "y": 263.5913202578895,
+   "w": 780.2440324281273,
+   "h": 446.43114732566073
+  },
+  "W": 1280,
+  "H": 960,
+  "pitch": 43,
+  "fov": 30,
+  "vh": 7.9,
+  "calls": 6,
+  "tris": 1360,
+  "textures": 14,
+  "consoleIssues": []
+ },
+ "three_side": {
+  "sofaBox": {
+   "x": 397.8339618548557,
+   "y": 256.6013258222396,
+   "w": 484.3320762902888,
+   "h": 507.41105824027534
+  },
+  "W": 1280,
+  "H": 960,
+  "pitch": 43,
+  "fov": 30,
+  "vh": 7.9,
+  "calls": 6,
+  "tris": 1360,
+  "textures": 14,
+  "consoleIssues": []
+ },
+ "three_threequarter": {
+  "sofaBox": {
+   "x": 199.73251262440797,
+   "y": 183.46475727935282,
+   "w": 852.0137225607762,
+   "h": 672.0157572644748
+  },
+  "W": 1280,
+  "H": 960,
+  "pitch": 43,
+  "fov": 30,
+  "vh": 7.9,
+  "calls": 6,
+  "tris": 1360,
+  "textures": 14,
+  "consoleIssues": []
+ }
+}
