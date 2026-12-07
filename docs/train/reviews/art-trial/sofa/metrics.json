@@ -1,0 +1,246 @@
+{
+ "file": "prop_sofa_1.glb",
+ "file_bytes": 1267904,
+ "nodes": [
+  "prop_sofa_1"
+ ],
+ "node_extras": {
+  "final": false,
+  "status": "art-trial candidate (not approved)"
+ },
+ "materials": [
+  {
+   "name": "mat_velvet",
+   "doubleSided": false,
+   "extensions": [
+    "KHR_materials_sheen",
+    "KHR_materials_specular"
+   ],
+   "occlusion_texCoord": 1
+  },
+  {
+   "name": "mat_mahogany",
+   "doubleSided": false,
+   "extensions": [],
+   "occlusion_texCoord": 1
+  },
+  {
+   "name": "mat_brass",
+   "doubleSided": false,
+   "extensions": [],
+   "occlusion_texCoord": 1
+  }
+ ],
+ "primitives": [
+  {
+   "material": "mat_velvet",
+   "tris": 944,
+   "verts": 678,
+   "attributes": [
+    "NORMAL",
+    "POSITION",
+    "TANGENT",
+    "TEXCOORD_0",
+    "TEXCOORD_1"
+   ],
+   "uv0_range": [
+    0.0078125,
+    0.9921875
+   ],
+   "uv1_range": [
+    0.0078125,
+    0.9921875
+   ]
+  },
+  {
+   "material": "mat_mahogany",
+   "tris": 288,
+   "verts": 275,
+   "attributes": [
+    "NORMAL",
+    "POSITION",
+    "TANGENT",
+    "TEXCOORD_0",
+    "TEXCOORD_1"
+   ],
+   "uv0_range": [
+    0.01171875,
+    0.98828125
+   ],
+   "uv1_range": [
+    0.0078125,
+    0.9770015478134155
+   ]
+  },
+  {
+   "material": "mat_brass",
+   "tris": 112,
+   "verts": 156,
+   "attributes": [
+    "NORMAL",
+    "POSITION",
+    "TANGENT",
+    "TEXCOORD_0",
+    "TEXCOORD_1"
+   ],
+   "uv0_range": [
+    0.015625,
+    0.984375
+   ],
+   "uv1_range": [
+    0.0078125,
+    0.9921875
+   ]
+  }
+ ],
+ "tris_total": 1344,
+ "bbox_min": [
+  -0.8,
+  0.0,
+  -0.45
+ ],
+ "bbox_max": [
+  0.8,
+  0.9,
+  0.45
+ ],
+ "size_xyz_m": [
+  1.6,
+  0.9,
+  0.9
+ ],
+ "spec_size_xyz_m": [
+  1.6,
+  0.9,
+  0.9
+ ],
+ "size_vs_spec_pct": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "images": [
+  {
+   "name": "sofa_velvet_normal",
+   "size": [
+    1024,
+    1024
+   ],
+   "png_bytes": 355111
+  },
+  {
+   "name": "sofa_ao_uv1",
+   "size": [
+    512,
+    512
+   ],
+   "png_bytes": 69471
+  },
+  {
+   "name": "sofa_velvet_basecolor",
+   "size": [
+    1024,
+    1024
+   ],
+   "png_bytes": 109361
+  },
+  {
+   "name": "sofa_velvet_orm",
+   "size": [
+    1024,
+    1024
+   ],
+   "png_bytes": 183800
+  },
+  {
+   "name": "sofa_mahogany_normal",
+   "size": [
+    512,
+    512
+   ],
+   "png_bytes": 247460
+  },
+  {
+   "name": "sofa_mahogany_basecolor",
+   "size": [
+    512,
+    512
+   ],
+   "png_bytes": 146191
+  },
+  {
+   "name": "sofa_mahogany_orm",
+   "size": [
+    256,
+    256
+   ],
+   "png_bytes": 32390
+  },
+  {
+   "name": "sofa_brass_normal",
+   "size": [
+    256,
+    256
+   ],
+   "png_bytes": 13554
+  },
+  {
+   "name": "sofa_brass_basecolor",
+   "size": [
+    256,
+    256
+   ],
+   "png_bytes": 22833
+  },
+  {
+   "name": "sofa_brass_orm",
+   "size": [
+    256,
+    256
+   ],
+   "png_bytes": 11384
+  }
+ ],
+ "gpu_texture_bytes_rgba8_mips": 22369618,
+ "uv0": {
+  "mat_velvet": {
+   "overlap_px": 0,
+   "covered_px": 2624119,
+   "coverage_pct": 62.6
+  },
+  "mat_mahogany": {
+   "overlap_px": 0,
+   "covered_px": 119209,
+   "coverage_pct": 2.8
+  },
+  "mat_brass": {
+   "overlap_px": 0,
+   "covered_px": 11300,
+   "coverage_pct": 0.3
+  }
+ },
+ "uv1": {
+  "overlap_px": 0,
+  "covered_px": 1565183,
+  "coverage_pct": 37.3,
+  "outside_0_1": false
+ },
+ "uv0_texel_density_px_per_m": {
+  "mat_velvet": {
+   "p5": 154,
+   "median": 261,
+   "p95": 370
+  },
+  "mat_mahogany": {
+   "p5": 103,
+   "median": 106,
+   "p95": 111
+  },
+  "mat_brass": {
+   "p5": 52,
+   "median": 52,
+   "p95": 53
+  }
+ },
+ "uv1_texel_density_px_per_m_at_512": null
+}
