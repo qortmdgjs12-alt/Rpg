@@ -143,3 +143,5 @@
 - 달그림자 숲은 마을 Round 1 승인 후 **두 번째 슬라이스**다(`ART_DIRECTION.md` §7). 다른 맵은 룩 파라미터부터 통일하고 에셋 교체는 맵별 승인을 받는다.
 - 구역 확장 좌표(경계·연결점·건물 배치)는 Antigravity 제안 → 사용자 승인 → 구현 순서를 지킨다. 신규 NPC 후보는 보류다.
 - 전달용 프롬프트는 `docs/briefs/village-slice/07-handoff-prompts.md`의 "v2 Round 1" 절이다.
+
+- Night Express: follow [docs/train/README.md](docs/train/README.md), [PROJECT_BIBLE.md](docs/train/PROJECT_BIBLE.md) and [AI_COLLABORATION.md](docs/train/AI_COLLABORATION.md) for Night Express work.

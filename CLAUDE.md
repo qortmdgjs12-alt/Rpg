@@ -63,3 +63,5 @@ The documented UI runner supports `HD2D_TEST_ORIGIN` and `CHROMIUM`. See `hd2d/s
 - Record meaningful gameplay/rendering changes, rationale, version and verified results in `DEVELOPMENT_LOG.md`; update related documentation/specs if changed. Preserve historical entries.
 - Work autonomously on reversible implementation details within scope. Ask only for essential missing assets, credentials, materially ambiguous design decisions or destructive/irreversible changes. Do not add unrelated features or silently change balance, monetization, save schemas or major architectural direction.
 - Final report in Korean: what changed (observable player impact), key files, branch/commit/PR, tests actually run and results, screenshots/metrics if relevant, remaining issues and decisions made. Be explicit if something could not be verified. Do not describe planned work as completed.
+
+- Night Express: follow [docs/train/README.md](docs/train/README.md), [PROJECT_BIBLE.md](docs/train/PROJECT_BIBLE.md) and [AI_COLLABORATION.md](docs/train/AI_COLLABORATION.md) for Night Express work.

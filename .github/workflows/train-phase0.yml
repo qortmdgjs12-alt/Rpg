@@ -1,0 +1,61 @@
+name: Night Express Phase 0
+
+on:
+  push:
+    branches: [train/integration]
+  pull_request:
+    branches: [train/integration]
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    name: Protected paths and Node regression
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Protect village and original 2D game
+        run: node .github/train/path-guard.mjs
+      - name: Run existing village regression suites
+        run: |
+          node hd2d/tests/v4.mjs
+          node hd2d/tests/berserker.mjs
+          node hd2d/tests/environment-v41.mjs
+          node hd2d/tests/combat-v447.mjs
+          node hd2d/tests/dynamic-camera.mjs
+          node hd2d/tests/village-slice-guard.mjs
+
+  browser:
+    name: Browser functional regression (SwiftShader)
+    needs: regression
+    if: github.event_name == 'push' && vars.TRAIN_BROWSER_CI == 'true'
+    runs-on: [self-hosted, Windows, X64, train-browser]
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [chrome, msedge]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: node .github/train/browser-check.cjs functional ${{ matrix.channel }}
+
+  rtx:
+    name: RTX 3060 Ti performance baseline
+    needs: regression
+    if: github.event_name == 'push' && vars.TRAIN_RTX_CI == 'true'
+    runs-on: [self-hosted, Windows, X64, train-rtx]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: node .github/train/browser-check.cjs rtx chrome

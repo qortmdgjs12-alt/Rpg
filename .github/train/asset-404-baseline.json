@@ -1,0 +1,22 @@
+{
+  "sourceCommit": "09236902c049ffe4f065575c810dc7192a587448",
+  "scenes": [
+    "/",
+    "/hd2d/?lab=1&job=arca&q=low&map=town"
+  ],
+  "paths": [
+    "/assets/external/fx_hit.png",
+    "/assets/external/fx_shockwave.png",
+    "/assets/external/hero_gauntlet_legend.png",
+    "/assets/external/map_cave_ground.png",
+    "/assets/external/map_cave_props.png",
+    "/assets/external/map_field_ground.png",
+    "/assets/external/map_field_props.png",
+    "/assets/external/map_town_ground.png",
+    "/assets/external/map_town_props.png",
+    "/assets/external/mon_wolf.png",
+    "/assets/external/prop_chest.png",
+    "/assets/external/prop_chest_open.png",
+    "/assets/external/prop_ore.png"
+  ]
+}
