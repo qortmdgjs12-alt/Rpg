@@ -26,15 +26,15 @@
 
     const params = new URLSearchParams(location.search);
     const mode = params.get('mode') || 'interior'; // interior | exterior
-    const frame = params.get('frame') || 'F1';     // F1 | F2
+    const frame = params.get('frame') || 'F1';     // F1 | F2 | F3 | F5
     const camId = params.get('cam') || 'C4';       // C1..C8 (기본 C4 = 43° 직교)
     const projOverride = params.get('proj');
     const pitchOverride = params.get('pitch');
     const fovOverride = params.get('fov');
     const vhOverride = params.get('vh');
-    const safeF2 = params.get('safeF2') === '1';
     const showNearwallUpper = params.get('cutaway') === '0';
     const showHero = params.get('hero') !== '0';
+    const showNpcRefs = params.get('npcs') === '1';
 
     const spec = await fetch('./lounge_blockout_spec.json').then(r => r.json());
 
@@ -51,12 +51,10 @@
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x162b3d);
 
-    // 사양서 §4 조명: 차가운 청록 환경 + 달빛 방향광 + 호박색 샹들리에 포인트(실시간 3개 이하)
     const hemi = new THREE.HemisphereLight(0x2b4a5c, 0x1a1410, 0.95);
     scene.add(hemi);
 
     const moon = new THREE.DirectionalLight(0x7fb2c8, 1.55);
-    // 고도 38°, 방위 -Z에서 +X로 15° 틀어 창 빛 무늬가 바닥 +Z 쪽으로 떨어짐
     moon.position.set(4.5, 11.5, -14.0);
     moon.castShadow = true;
     moon.shadow.mapSize.set(1024, 1024);
@@ -76,9 +74,9 @@
 
     const aspect = window.innerWidth / window.innerHeight;
     let camera;
-    let heroRef = null;
     let poseInfo = null;
     let heroScreenBox = null;
+    let carNodeCount = 0;
 
     if (mode === 'exterior') {
       const extRoot = buildExteriorComparisonScene(spec);
@@ -103,19 +101,12 @@
         `<strong>WI-P1-05 외형 X/Y 실루엣 비교 (BLOCKOUT, final:false)</strong><br>` +
         `뒤쪽(−Z): X안 26×5.4×5.2m (광폭·저중심) &nbsp;|&nbsp; 앞쪽(+Z): Y안 26×4.6×5.6m (슬림·고전형)`;
     } else {
-      // F1: (0.0, 0.3), F2: (-0.4, -0.6) [사양 원안 — 원탁 충돌] vs safeF2 (-1.05, -0.6)
-      let heroPos = [0.0, 0.0, 0.3];
-      let targetX = 0.0;
-      let targetZ = 0.0;
-      if (frame === 'F2') {
-        heroPos = safeF2 ? [-1.05, 0.0, -0.6] : [-0.4, 0.0, -0.6];
-        targetX = heroPos[0];
-        targetZ = heroPos[2];
-      }
-
-      const built = buildLoungeBlockoutScene(spec, { heroPos, showHero, showNearwallUpper });
+      const frameCfg = spec.captureFrames[frame] || spec.captureFrames.F1;
+      const heroPos = frameCfg.heroPos;
+      const built = buildLoungeBlockoutScene(spec, { heroPos, showHero, showNearwallUpper, showNpcRefs });
       scene.add(built.root);
-      heroRef = built.heroRef;
+      scene.add(built.backdrop);
+      carNodeCount = built.carNodeCount;
 
       const preset = CAMERA_MATRIX[camId] || CAMERA_MATRIX.C4;
       const pitchDeg = pitchOverride ? Number(pitchOverride) : preset.pitchDeg;
@@ -124,12 +115,9 @@
       const vh = vhOverride ? Number(vhOverride) : (pitchOverride ? normalizedVhForPitch(pitchDeg) : preset.vh);
 
       camera = createTrainCamera({ projection, pitchDeg, fov, vh }, aspect);
-      // F2 근접 구도는 캐릭터 중심, F1은 객차 중앙(x=0)
-      const camTargetY = 1.05;
-      poseInfo = applyTrainCameraPose(camera, targetX, camTargetY, targetZ, aspect, { disableClamp: frame === 'F2' });
+      poseInfo = applyTrainCameraPose(camera, frameCfg.cameraTargetX, 0.0, frameCfg.cameraTargetZ, aspect);
 
-      // 주인공 1.7m 바운딩 박스 화면 투영 측정
-      const box = new THREE.Box3().setFromObject(heroRef);
+      const box = new THREE.Box3().setFromObject(built.heroRef);
       const corners = [
         new THREE.Vector3(box.min.x, box.min.y, box.min.z),
         new THREE.Vector3(box.min.x, box.min.y, box.max.z),
@@ -152,25 +140,24 @@
         x: Math.round(minX), y: Math.round(minY),
         w: Math.round(maxX - minX), h: Math.round(maxY - minY),
         heightPct: Number((((maxY - minY) / window.innerHeight) * 100).toFixed(2)),
+        topPct: Number(((minY / window.innerHeight) * 100).toFixed(2)),
       };
 
-      const f2Note = frame === 'F2'
-        ? (safeF2 ? ' [충돌 회피 대안 (-1.05, -0.6)]' : ' [사양 원안 (-0.4, -0.6) — 원탁 충돌 확인용]')
-        : '';
       document.getElementById('hud').innerHTML =
-        `<strong>WI-P1-05 라운지 블록아웃 (final:false)</strong> — ${frame}${f2Note}<br>` +
+        `<strong>WI-P1-05 라운지 블록아웃 (final:false)</strong> — ${frame} (${frameCfg.label}, hero=${heroPos[0]}, ${heroPos[2]})<br>` +
         `카메라: ${camId} (${projection} ${pitchDeg}°${projection === 'persp' ? ` FOV ${fov}°` : ''}, vh=${vh}m) | ` +
-        `주인공 1.7m 화면비: <strong>${heroScreenBox.heightPct}%</strong> | ` +
-        `void 노출: ${poseInfo.voidExposed ? '있음' : '0'} | 절개: ${showNearwallUpper ? 'OFF' : 'ON'}`;
+        `주인공 1.7m: <strong>${heroScreenBox.heightPct}%</strong> (상단 ${heroScreenBox.topPct}%) | ` +
+        `노드: ${carNodeCount} | void: ${poseInfo.voidExposed ? '있음' : '0'}`;
     }
 
     renderer.render(scene, camera);
 
     window.__trainCapture = {
-      build: 'wi-p1-05-blockout',
+      build: 'wi-p1-05-blockout-r2',
       mode,
       frame,
       final: false,
+      carNodeCount,
       camera: {
         id: camId,
         proj: camera.isOrthographicCamera ? 'ortho' : 'persp',
