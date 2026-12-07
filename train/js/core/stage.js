@@ -39,37 +39,46 @@ export function createLounge(spec, seed, target) {
   return { scene, reflectors: [], marker };
 }
 
-export function createFixtureCamera(mode, pitch) {
-  // These are neutral test framings. A later CameraProfile may supply the production rig.
-  const span = { explore: 25, combat: 27, boss: 30 }[mode];
-  const camera = new THREE.OrthographicCamera();
+export function createFixtureCamera(options, car, shot) {
+  const { mode, pitch, projection, fov } = options;
+  const defaultVh = { 18: 8.94, 22: 8.88, 38: 8.24, 43: 7.9, 48: 7.5 }[pitch];
+  const vh = options.vh ?? { explore: defaultVh, combat: 10.8, boss: 13.8 }[mode];
+  const perspective = projection === 'persp';
+  const camera = perspective
+    ? new THREE.PerspectiveCamera(fov, 1, 0.1, 120)
+    : new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 120);
   const angle = THREE.MathUtils.degToRad(pitch);
-  const azimuth = 0.16;
-  const ground = 32 * Math.cos(angle);
-  camera.position.set(ground * Math.sin(azimuth), 32 * Math.sin(angle), ground * Math.cos(azimuth));
-  camera.lookAt(0, 0, 0);
-  const origin = camera.position.clone();
-  let portrait = false;
+  const tangent = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
+  const distance = perspective ? vh / (2 * tangent) : 32;
+  const back = new THREE.Vector3(0, Math.sin(angle), Math.cos(angle));
+  const up = new THREE.Vector3(0, Math.cos(angle), -Math.sin(angle));
+  const target = new THREE.Vector3();
+  const limit = car.interior.size.l / 2;
+  let aspect = 1;
   return {
     camera,
+    target,
+    vh,
     resize(w, h) {
-      const aspect = w / h;
-      portrait = aspect < 0.82;
-      const width = Math.max(portrait ? span * 0.48 : span, 8 * aspect);
-      camera.left = -width / 2;
-      camera.right = width / 2;
-      camera.top = width / aspect / 2;
-      camera.bottom = -camera.top;
-      camera.near = 0.1;
-      camera.far = 90;
+      aspect = w / h;
+      if (perspective) camera.aspect = aspect;
+      else {
+        camera.left = -vh * aspect / 2;
+        camera.right = -camera.left;
+        camera.top = vh / 2;
+        camera.bottom = -camera.top;
+      }
       camera.updateProjectionMatrix();
     },
     frame(player) {
-      camera.position.copy(origin);
-      if (portrait) {
-        camera.position.x += player.x;
-        camera.position.z += player.z;
-      }
+      const focus = shot?.focus ?? { x: player.x, y: 0, z: shot?.z ?? 0 };
+      const depthMargin = perspective ? car.interior.size.w * Math.cos(angle) * tangent : 0;
+      const horizontalLimit = Math.max(0, limit - (vh / 2 + depthMargin) * aspect);
+      const x = THREE.MathUtils.clamp(focus.x, -horizontalLimit, horizontalLimit);
+      target.set(x, focus.y, focus.z).addScaledVector(up, -vh * 0.08);
+      camera.position.copy(target).addScaledVector(back, distance);
+      camera.lookAt(target);
+      camera.updateMatrixWorld();
     },
   };
 }

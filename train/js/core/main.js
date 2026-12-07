@@ -4,7 +4,8 @@ import { bindIntent, EMPTY_INTENT } from '../input/intent.js';
 import { loadStandIn } from '../loader/ironblood.js';
 import { createClock, DT } from '../sim/clock.js';
 import { createLoungeSim, TARGET } from '../sim/lounge.js';
-import { createMetrics } from './metrics.js';
+import { captureFrame, carCoverage, screenBox } from './capture.js';
+import { createMetrics, measureIntervals } from './metrics.js';
 import { fixtureFor, parseOptions, QUALITY } from './options.js';
 import { createFixtureCamera, createLounge } from './stage.js';
 
@@ -12,15 +13,21 @@ const status = document.querySelector('#status');
 
 async function start() {
   const options = parseOptions(location.search);
+  const versionUrl = new URL('../../version.json', import.meta.url);
+  const versionResponse = await fetch(versionUrl);
+  if (!versionResponse.ok) throw new Error('Missing train version');
+  const { version: build } = await versionResponse.json();
   const car = fixtureFor(options.mode);
   const sim = createLoungeSim(car, options.seed);
   const cache = new WorldCache();
   const world = cache.get(car.id, () => createLounge(car, options.seed, TARGET));
   const { scene, marker } = world;
   const standIn = await loadStandIn();
+  standIn.root.visible = options.hero;
   scene.add(standIn.root);
   const input = bindIntent(document.querySelector('#touch-stick'), document.querySelector('#actions'));
-  const view = createFixtureCamera(options.mode, options.pitch);
+  const shot = captureFrame(options.capture, options.time);
+  const view = createFixtureCamera(options, car, shot);
   const viewport = document.querySelector('#viewport');
   const quality = document.querySelector('#quality');
   const overlay = document.querySelector('#metrics');
@@ -88,15 +95,45 @@ async function start() {
   }
 
   for (let i = 0; i < Math.round(options.time / DT); i++) clock.advance(DT);
+  if (shot) {
+    const { x, z, dir = 'r', moving = false } = shot;
+    Object.assign(sim.S.player, { x, z, dir, moving });
+  }
   overlay.hidden = !options.metrics;
   quality.addEventListener('change', () => setQuality(quality.value));
   new ResizeObserver(resize).observe(viewport);
   setQuality(preset);
   status.hidden = true;
+  Object.defineProperty(window, '__trainCapture', {
+    get() {
+      const w = viewport.clientWidth;
+      const h = viewport.clientHeight;
+      return {
+        build,
+        camera: { mode: options.mode, pitchDeg: options.pitch, proj: options.projection,
+          fov: view.camera.isPerspectiveCamera ? view.camera.fov : null, vh: view.vh,
+          pos: view.camera.position.toArray(), target: view.target.toArray() },
+        viewport: { w, h, dpr: devicePixelRatio },
+        heroScreenBox: screenBox(standIn.corners(), view.camera, w, h),
+        ...carCoverage(car, view.camera, w, h),
+        time: clock.tick * DT, seed: options.seed,
+      };
+    },
+  });
   window.NightExpress = Object.freeze({
     revision: THREE.REVISION,
     metrics: () => metrics.report(preset),
-    clearMetrics: () => metrics.clear(),
+    async measure() {
+      if (options.fixedTime) throw new Error('Measure the live scene without capture or t');
+      const startPreset = preset;
+      const startSize = metrics.report(preset).env.res.join('x');
+      const samples = await measureIntervals(3000, 10000);
+      const report = metrics.report(preset, samples);
+      if (startPreset !== preset || startSize !== report.env.res.join('x')) {
+        throw new Error('The viewport or preset changed during measurement');
+      }
+      return { ...report, warmupMs: 3000, sampleMs: 10000 };
+    },
     snapshot: () => ({
       ...options, preset, tick: clock.tick, tier: car.tier,
       simulation: { ...sim.S.player, targetHp: sim.S.targetHp, action: sim.S.action, ticks: sim.ticks },

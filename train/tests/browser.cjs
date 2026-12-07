@@ -43,13 +43,13 @@ async function checkPage(browser, origin, name, options) {
   });
   page.on('requestfailed', request => errors.push(request.failure().errorText + ' ' + request.url()));
   try {
-    const capture = '/train/?q=mid&metrics=1&capture=F-engine&t=1.25&cam=explore&pitch=43';
+    const capture = '/train/?q=mid&metrics=1&capture=F1&cam=explore&pitch=43';
     assert((await page.goto(origin + capture)).ok());
     await page.waitForFunction(() => window.NightExpress);
     const first = await page.evaluate(() => NightExpress.snapshot());
-    assert.equal(first.tick, 75);
+    assert.equal(first.tick, 720);
     assert.equal(first.tier, 'story');
-    assert.equal(first.simulation.ticks, 75);
+    assert.equal(first.simulation.ticks, 720);
     assert.equal(first.cacheWorlds, 1);
     assert(spriteLoaded);
     const initial = await page.evaluate(() => NightExpress.metrics());
@@ -70,13 +70,45 @@ async function checkPage(browser, origin, name, options) {
     assert(dimensions[0] < dimensions[1] && dimensions[1] < dimensions[2]);
     await quality.selectOption('mid');
     assert(await page.locator('#stage').evaluate(el => el.scrollWidth === el.clientWidth && el.scrollHeight === el.clientHeight));
+    const metadata = await page.evaluate(() => window.__trainCapture);
+    assert.equal(metadata.build, '0.1.0-alpha.3');
+    assert.deepEqual([metadata.camera.proj, metadata.camera.pitchDeg, metadata.camera.vh], ['ortho', 43, 7.9]);
+    assert.deepEqual([metadata.time, metadata.seed], [12, 1]);
+    assert(metadata.heroScreenBox.h > 0 && metadata.carFill > 0 && metadata.carFill <= 1);
+    assert.equal(metadata.voidExposed, false);
     await page.screenshot(output ? { path: output + '/night-express-' + name + '.png' } : {});
+    if (output) writeFileSync(output + '/night-express-' + name + '-capture.json', JSON.stringify(metadata, null, 2) + '\n');
     const digest = async () => createHash('sha256').update(await page.screenshot()).digest('hex');
     const before = await digest();
     await page.reload();
     await page.waitForFunction(() => window.NightExpress);
     assert.deepEqual(await page.evaluate(() => NightExpress.snapshot()), first);
+    assert.deepEqual(await page.evaluate(() => window.__trainCapture), metadata);
     assert.equal(await digest(), before, 'Deterministic screenshot');
+    await page.goto(origin + capture + '&hero=0');
+    await page.waitForFunction(() => window.NightExpress);
+    const hidden = await page.evaluate(() => window.__trainCapture);
+    assert.deepEqual(hidden, { ...metadata, heroScreenBox: { x: 0, y: 0, w: 0, h: 0 } });
+    assert.notEqual(await digest(), before);
+    if (name === 'pc') {
+      for (const [proj, pitch] of [['ortho', 18], ['ortho', 22], ['ortho', 38], ['ortho', 43],
+        ['ortho', 48], ['persp', 22], ['persp', 38], ['persp', 43]]) {
+        await page.goto(origin + '/train/?capture=F2&proj=' + proj + '&pitch=' + pitch + '&fov=28&vh=7.9');
+        await page.waitForFunction(() => window.NightExpress);
+        const m = await page.evaluate(() => window.__trainCapture);
+        assert.deepEqual([m.camera.proj, m.camera.pitchDeg, m.camera.fov, m.camera.vh],
+          [proj, pitch, proj === 'persp' ? 28 : null, 7.9]);
+        assert(m.heroScreenBox.h > 0 && m.camera.pos.every(Number.isFinite));
+      }
+      for (const time of [0, 1.2, 2.4, 3.6, 4.8, 5.9]) {
+        await page.goto(origin + '/train/?capture=F6&t=' + time);
+        await page.waitForFunction(() => window.NightExpress);
+        const result = await page.evaluate(() => ({ capture: window.__trainCapture, state: NightExpress.snapshot() }));
+        assert(Math.abs(result.capture.time - time) < 1e-8);
+        assert(Math.abs(result.state.simulation.x - Math.min(9.4, -8.8 + 3.09 * time)) < 1e-8);
+        assert.equal(result.capture.voidExposed, false);
+      }
+    }
     for (const [cam, tier, pitch] of [['combat', 'combat', 38], ['boss', 'boss', 48]]) {
       await page.goto(origin + '/train/?cam=' + cam + '&pitch=' + pitch + '&t=0.5');
       await page.waitForFunction(() => window.NightExpress);
@@ -134,15 +166,13 @@ async function checkPage(browser, origin, name, options) {
     assert.deepEqual(cacheReleases, [0, 1]);
     if (!software && name === 'pc') {
       await page.goto(origin + '/train/?q=mid&metrics=1');
-      await page.waitForFunction(() => window.NightExpress && NightExpress.metrics().sampleFrames >= 60);
-      await page.evaluate(() => NightExpress.clearMetrics());
-      await page.waitForFunction(() => NightExpress.metrics().sampleFrames >= 180);
-      const report = await page.evaluate(() => NightExpress.metrics());
+      await page.waitForFunction(() => window.NightExpress);
+      const report = await page.evaluate(() => NightExpress.measure());
       assert.match(report.env.gpu, /NVIDIA.*RTX 3060 Ti/i);
       assert(report.frameMsP95 > 0 && report.triangles > 0);
       const result = JSON.stringify({
         ...report, revision: '180', browser: browser.version(), channel, viewport: options.viewport,
-        scenario: 'Lounge fixture, idle, PC; 60 warm-up frames', frameTimeSource: 'requestAnimationFrame',
+        scenario: 'Lounge fixture, idle, PC', frameTimeSource: 'requestAnimationFrame',
       }, null, 2);
       if (output) writeFileSync(output + '/night-express-rtx-3060-ti.json', result + '\n');
       console.log(result);

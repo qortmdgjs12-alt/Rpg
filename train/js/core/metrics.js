@@ -17,9 +17,9 @@ export function createMetrics(renderer, scene) {
       if (intervals.length > 240) intervals.shift();
     },
     clear() { intervals.length = 0; },
-    report(preset) {
+    report(preset, samples = intervals) {
       const percentile = (values, p) => values.length ? values[Math.ceil(values.length * p) - 1] : null;
-      const ordered = [...intervals].sort((a, b) => a - b);
+      const ordered = [...samples].sort((a, b) => a - b);
       const fps = ordered.toReversed().map(ms => 1000 / ms);
       let lights = 0;
       scene.traverseVisible(object => { if (object.isLight) lights++; });
@@ -30,8 +30,23 @@ export function createMetrics(renderer, scene) {
         frameMsP95: percentile(ordered, 0.95), frameMsP99: percentile(ordered, 0.99),
         drawCalls: calls, triangles, textures, geometries, gpuMiB: null, lights,
         env: { ...identity, res: [renderer.domElement.width, renderer.domElement.height], preset },
-        sampleFrames: intervals.length,
+        sampleFrames: samples.length,
       };
     },
   };
+}
+
+export async function measureIntervals(warmupMs, sampleMs) {
+  const next = () => new Promise(resolve => requestAnimationFrame(resolve));
+  const ready = await next();
+  let previous = ready;
+  while (previous - ready < warmupMs) previous = await next();
+  const started = previous;
+  const samples = [];
+  while (previous - started < sampleMs) {
+    const now = await next();
+    if (now > previous) samples.push(now - previous);
+    previous = now;
+  }
+  return samples;
 }

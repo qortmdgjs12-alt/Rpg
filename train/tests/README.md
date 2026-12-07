@@ -7,7 +7,11 @@ Run from the repository root using `python -m http.server 3000 --bind 127.0.0.1`
 - `node train/tests/browser.cjs msedge software`
 - `node train/tests/browser.cjs chrome gpu` on RTX 3060 Ti
 
-The browser test uses an existing Playwright installation. Optional environment overrides are `TRAIN_PLAYWRIGHT` and `TRAIN_PYTHON`. Set `TRAIN_OUTPUT` to an existing directory to save captures and the RTX measurement. The static capture ID seeds the floor planks and simulation. A fixed frame uses `?capture=F-engine&t=1.25&metrics=1&cam=explore&pitch=43&q=mid`.
+The browser test uses an existing Playwright installation. Optional environment overrides are `TRAIN_PLAYWRIGHT` and `TRAIN_PYTHON`. Set `TRAIN_OUTPUT` to an existing directory to save captures, capture metadata and the RTX measurement. A fixed frame uses `?capture=F1&t=12&metrics=1&cam=explore&pitch=43&q=mid`. The F1–F8 fixtures use seed 1, and F6 uses `t` to select a position on its scripted path.
+
+Read `window.__trainCapture` immediately after the engine is ready for the build, measured sprite box, camera vectors, visible floor area fraction and longitudinal car-end visibility. The hero box projects the source frame's alpha bounds into CSS pixels. `hero=0` hides the sprite and returns a zero-area box with the same framing. The capture presets position only the available engine fixtures. F4 and F7 still lack their intended chandelier and monster content.
+
+On the live page, `await NightExpress.measure()` returns a JSON-ready PC metrics report after three seconds of warm-up and ten seconds of frame sampling. Mobile-device soak testing remains a separate validation.
 
 ## Reuse handoff
 
