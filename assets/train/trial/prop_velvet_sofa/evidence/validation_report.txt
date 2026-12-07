@@ -1,0 +1,70 @@
+=== 고급 벨벳 소파 시험 제작 검증 (prop_velvet_sofa_trial) ===
+{
+  "asset_id": "prop_velvet_sofa_trial",
+  "final": false,
+  "trial": true,
+  "bbox_m": {
+    "size_xyz": [
+      1.6,
+      0.9,
+      0.9
+    ],
+    "min_xyz": [
+      -0.8,
+      0.0,
+      -0.45
+    ],
+    "max_xyz": [
+      0.8,
+      0.9,
+      0.45
+    ],
+    "center_xz": [
+      0.0,
+      0.0
+    ]
+  },
+  "vertices": 643,
+  "faces": 577,
+  "triangles": 946,
+  "triangle_budget": 1400,
+  "budget_headroom": 454,
+  "triangles_by_material": {
+    "mat_velvet": 404,
+    "mat_mahogany": 332,
+    "mat_brass": 210
+  },
+  "triangles_by_part": {
+    "leg_fl": 40,
+    "leg_fr": 40,
+    "leg_bl": 40,
+    "leg_br": 40,
+    "mahogany_apron": 24,
+    "brass_apron_trim": 36,
+    "brass_escutcheon": 6,
+    "cushion_l": 76,
+    "cushion_r": 76,
+    "tufted_backrest": 116,
+    "backrest_rear_panel": 30,
+    "tuft_buttons": 54,
+    "mahogany_crown_rail": 106,
+    "mahogany_back_stiles": 20,
+    "brass_crown_ornaments": 14,
+    "arm_velvet_l": 68,
+    "mahogany_arm_fascia": 56,
+    "brass_arm_rosettes": 12,
+    "brass_nailheads": 24,
+    "arm_velvet_r": 68
+  },
+  "outward_winding_verified": true,
+  "uv0_present": true,
+  "uv1_lightmap": {
+    "scale": 0.2135,
+    "margin": 0.0035,
+    "patch_count": 577,
+    "atlas_fill_ratio": 0.5819,
+    "out_of_bounds_verts": 0,
+    "overlapping_tri_pairs": 0
+  }
+}
+결과: 치수·예산·UV0/UV1 비겹침 검증 통과 (Blender 미실행 — GLB 미생성)

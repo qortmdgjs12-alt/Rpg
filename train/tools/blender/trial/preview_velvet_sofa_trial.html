@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Night Express 시험 제작 — 고급 벨벳 소파 (prop_velvet_sofa_trial)</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #101d29; color: #ece0c8; font-family: system-ui, -apple-system, sans-serif; }
+    canvas { display: block; width: 100%; height: 100%; }
+    #hud {
+      position: fixed; left: 12px; top: 10px; z-index: 10;
+      padding: 8px 12px; border-radius: 6px;
+      background: rgba(10, 16, 24, 0.80); border: 1px solid rgba(184, 138, 62, 0.5);
+      font-size: 12px; line-height: 1.5; pointer-events: none;
+    }
+    #hud strong { color: #ffb15e; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../../../../hd2d/vendor/three/three.module.min.js",
+        "three/addons/": "../../../../hd2d/vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="hud">로딩 중…</div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    const params = new URLSearchParams(location.search);
+    const view = params.get('view') || 'hero34'; // hero34 | game43 | game22 | rear34 | closeup
+    const glbUrl = params.get('glb') || '../../../../assets/train/trial/prop_velvet_sofa/prop_velvet_sofa_trial.glb';
+    const jsonUrl = params.get('json') || '';
+    const texBase = params.get('tex') || '../../../../assets/train/trial/prop_velvet_sofa/tex/';
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.24;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x132230);
+
+    // 난색 실내(호박색 샹들리에 + 차가운 설원 창문) 절차적 PMREM 환경맵 (외부 addon 불필요)
+    const envScene = new THREE.Scene();
+    envScene.background = new THREE.Color(0x1b2b3a);
+    const warmCeilingPanel = new THREE.Mesh(
+      new THREE.PlaneGeometry(8, 8),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc97e).multiplyScalar(2.6), side: THREE.DoubleSide })
+    );
+    warmCeilingPanel.rotation.x = Math.PI * 0.5;
+    warmCeilingPanel.position.set(0, 4.5, 0.5);
+    envScene.add(warmCeilingPanel);
+    const coolWindowPanel = new THREE.Mesh(
+      new THREE.PlaneGeometry(10, 4),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(0x88c2e0).multiplyScalar(1.8), side: THREE.DoubleSide })
+    );
+    coolWindowPanel.position.set(0, 1.8, -5.0);
+    envScene.add(coolWindowPanel);
+    const warmWallBounce = new THREE.Mesh(
+      new THREE.PlaneGeometry(10, 4),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(0x8f4d28).multiplyScalar(1.2), side: THREE.DoubleSide })
+    );
+    warmWallBounce.position.set(0, 1.2, 5.0);
+    envScene.add(warmWallBounce);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+    scene.environmentIntensity = 0.75;
+    pmrem.dispose();
+
+    // 야행열차 라운지 조명 대비: 따뜻한 호박색 샹들리에 주광 + 차가운 설원 달빛 림광
+    scene.add(new THREE.HemisphereLight(0x4b748c, 0x24160e, 0.85));
+
+    const amberKey = new THREE.SpotLight(0xffb464, 18.0, 9.0, Math.PI * 0.36, 0.55, 1.4);
+    amberKey.position.set(1.25, 2.75, 1.65);
+    amberKey.target.position.set(0, 0.42, 0);
+    amberKey.castShadow = true;
+    amberKey.shadow.mapSize.set(1024, 1024);
+    amberKey.shadow.bias = -0.0005;
+    scene.add(amberKey);
+    scene.add(amberKey.target);
+
+    const moonRim = new THREE.DirectionalLight(0x88c0dc, 1.65);
+    moonRim.position.set(-2.2, 2.1, -2.5);
+    scene.add(moonRim);
+
+    const warmFill = new THREE.PointLight(0xffcf88, 3.2, 6.0, 1.8);
+    warmFill.position.set(-1.3, 1.1, 1.4);
+    scene.add(warmFill);
+
+    // 마호가니 마루 & 버건디 러너 스튜디오 바닥 (접지감 확인)
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.0, 6.0),
+      new THREE.MeshStandardMaterial({ color: 0x351e12, roughness: 0.48, metalness: 0.05 })
+    );
+    floor.rotation.x = -Math.PI * 0.5;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const texLoader = new THREE.TextureLoader();
+    function loadPixelTex(name, isSRGB) {
+      const t = texLoader.load(texBase + name);
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.RepeatWrapping;
+      t.magFilter = THREE.NearestFilter; // HD-2D 픽셀 질감 유지
+      t.minFilter = THREE.LinearMipmapLinearFilter;
+      t.anisotropy = 4;
+      if (isSRGB) t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }
+
+    const materialLib = {
+      mat_velvet: new THREE.MeshPhysicalMaterial({
+        name: 'mat_velvet',
+        map: loadPixelTex('velvet_burgundy_albedo.png', true),
+        roughnessMap: loadPixelTex('velvet_burgundy_roughness.png', false),
+        normalMap: loadPixelTex('velvet_burgundy_normal.png', false),
+        normalScale: new THREE.Vector2(0.75, 0.75),
+        roughness: 0.90,
+        metalness: 0.0,
+        sheen: 0.62,
+        sheenRoughness: 0.50,
+        sheenColor: new THREE.Color('#a8283e'),
+      }),
+      mat_mahogany: new THREE.MeshStandardMaterial({
+        name: 'mat_mahogany',
+        map: loadPixelTex('mahogany_wood_albedo.png', true),
+        roughnessMap: loadPixelTex('mahogany_wood_roughness.png', false),
+        normalMap: loadPixelTex('mahogany_wood_normal.png', false),
+        normalScale: new THREE.Vector2(0.6, 0.6),
+        roughness: 0.42,
+        metalness: 0.04,
+      }),
+      mat_brass: new THREE.MeshStandardMaterial({
+        name: 'mat_brass',
+        map: loadPixelTex('brass_antique_albedo.png', true),
+        roughnessMap: loadPixelTex('brass_antique_roughness.png', false),
+        metalnessMap: loadPixelTex('brass_antique_metalness.png', false),
+        roughness: 0.30,
+        metalness: 0.92,
+      }),
+    };
+
+    function buildFromPreviewJson(data) {
+      const root = new THREE.Group();
+      root.name = 'prop_sofa';
+      for (const [mname, grp] of Object.entries(data.groups)) {
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(grp.positions, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(grp.uv0, 2));
+        geo.setAttribute('uv1', new THREE.Float32BufferAttribute(grp.uv1, 2));
+        // 스무스 파트에 대해 동일 위치 정점 법선 평균 계산으로 부드러운 벨벳 곡면 음영 구현
+        geo.computeVertexNormals();
+        const pos = geo.attributes.position;
+        const nrm = geo.attributes.normal;
+        const smoothFlags = grp.smooth || [];
+        const accum = new Map();
+        for (let t = 0; t < smoothFlags.length; t++) {
+          if (!smoothFlags[t]) continue;
+          for (let k = 0; k < 3; k++) {
+            const vi = t * 3 + k;
+            const key = `${pos.getX(vi).toFixed(4)},${pos.getY(vi).toFixed(4)},${pos.getZ(vi).toFixed(4)}`;
+            const cur = accum.get(key) || [0, 0, 0];
+            cur[0] += nrm.getX(vi);
+            cur[1] += nrm.getY(vi);
+            cur[2] += nrm.getZ(vi);
+            accum.set(key, cur);
+          }
+        }
+        for (let t = 0; t < smoothFlags.length; t++) {
+          if (!smoothFlags[t]) continue;
+          for (let k = 0; k < 3; k++) {
+            const vi = t * 3 + k;
+            const key = `${pos.getX(vi).toFixed(4)},${pos.getY(vi).toFixed(4)},${pos.getZ(vi).toFixed(4)}`;
+            const cur = accum.get(key);
+            const len = Math.hypot(cur[0], cur[1], cur[2]) || 1;
+            nrm.setXYZ(vi, cur[0] / len, cur[1] / len, cur[2] / len);
+          }
+        }
+        nrm.needsUpdate = true;
+
+        const mesh = new THREE.Mesh(geo, materialLib[mname]);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        root.add(mesh);
+      }
+      return { root, meta: data.meta };
+    }
+
+    let source = 'glb';
+    let meta = null;
+    let sofaRoot;
+    try {
+      if (jsonUrl) throw new Error('force-json');
+      const gltf = await new GLTFLoader().loadAsync(glbUrl);
+      sofaRoot = gltf.scene;
+      sofaRoot.traverse(o => {
+        if (o.isMesh) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+          const m = o.material;
+          if (m && materialLib[m.name]) o.material = materialLib[m.name];
+        }
+      });
+    } catch {
+      source = 'ir-json';
+      const url = jsonUrl || './prop_velvet_sofa_preview.json';
+      const data = await fetch(url).then(r => r.json());
+      const built = buildFromPreviewJson(data);
+      sofaRoot = built.root;
+      meta = built.meta;
+    }
+    scene.add(sofaRoot);
+
+    const aspect = window.innerWidth / window.innerHeight;
+    const cam = new THREE.PerspectiveCamera(28, aspect, 0.05, 50);
+    const presets = {
+      hero34:  { pos: [1.55, 1.15, 2.35], target: [0.0, 0.44, 0.0], label: '3/4 히어로 뷰' },
+      game43:  { pos: [0.0, 2.45, 2.63],  target: [0.0, 0.42, 0.0], label: '인게임 43° 뷰' },
+      game22:  { pos: [0.0, 1.38, 2.75],  target: [0.0, 0.45, 0.0], label: '인게임 22° 뷰' },
+      closeup: { pos: [0.68, 0.88, 1.32], target: [0.18, 0.56, -0.05], label: '터프팅·팔걸이·황동 클로즈업' },
+      rear34:  { pos: [-1.55, 1.15, -2.15], target: [0.0, 0.46, 0.0], label: '후면 마호가니 프레임 3/4' },
+    };
+    const vp = presets[view] || presets.hero34;
+    cam.position.set(...vp.pos);
+    cam.lookAt(...vp.target);
+
+    // 텍스처 로드 완료 대기
+    await new Promise(r => setTimeout(r, 450));
+    renderer.render(scene, cam);
+
+    const box = new THREE.Box3().setFromObject(sofaRoot);
+    const sz = new THREE.Vector3();
+    box.getSize(sz);
+    document.getElementById('hud').innerHTML =
+      `<strong>Night Express 시험 제작 — 고급 벨벳 소파 (${source})</strong> — ${vp.label}<br>` +
+      `실측 크기: ${sz.x.toFixed(3)}×${sz.y.toFixed(3)}×${sz.z.toFixed(3)}m | ` +
+      `삼각형: <strong>${renderer.info.render.triangles} tris</strong> (예산 ≤1,400) | UV0+UV1 비겹침`;
+
+    window.__trialCapture = {
+      source,
+      view,
+      bbox: [Number(sz.x.toFixed(4)), Number(sz.y.toFixed(4)), Number(sz.z.toFixed(4))],
+      triangles: renderer.info.render.triangles,
+      drawCalls: renderer.info.render.calls,
+      meta,
+    };
+    window.__trialReady = true;
+  </script>
+</body>
+</html>
