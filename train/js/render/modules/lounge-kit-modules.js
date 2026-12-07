@@ -138,7 +138,7 @@ export function buildWallPanelModules(spec, mats, options = {}) {
       addBox(nearUpper, mats.mat_panel, bx, wainH + (wallH - wainH) * 0.5, zNear, 2.0, wallH - wainH, wt);
     }
   }
-  addBox(nearUpper, mats.mat_wood_floor, 0, wallH - 0.06, halfW - 0.06, L, 0.12, 0.12);
+  addBox(nearUpper, mats.mat_wood_floor, 0, wallH - 0.06, halfW + 0.055, L, 0.12, 0.12);
   nearUpper.visible = options.showNearwallUpper === true;
   nodes.push(nearUpper);
 

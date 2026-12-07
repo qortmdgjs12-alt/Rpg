@@ -57,7 +57,7 @@ export function createLoungeSim(car, seed) {
       if (intent.dodge) {
         dodgeLeft = T.IRON.DASH_SKILL;
         action('dodge');
-        emit('dodge', { x: player.x * PX_PER_METRE, y: player.z * PX_PER_METRE });
+        emit('dash', { skill: false });
       } else if (intent.attack || intent.skill) {
         if (!S.targetHp) S.targetHp = 100;
         attack = { power: intent.skill ? 1.5 : 1, landed: false };

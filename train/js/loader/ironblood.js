@@ -1,8 +1,11 @@
 import { SpriteActor } from '../../../hd2d/js/sprites.js';
 import { configureHD } from '../../../hd2d/js/sprite-hd.js';
+import { PX } from '../../../hd2d/js/maps.js';
 import { Vector3 } from 'three';
 
 const frame = 96;
+// The neutral side-facing idle frame has 67 opaque rows at the material alpha cutoff.
+const standingScale = 1.7 / (67 * PX);
 const rows = {
   idle: { d: 0, u: 1, s: 2, count: 4, fps: 4 },
   walk: { d: 3, u: 4, s: 5, count: 6, fps: 10 },
@@ -17,7 +20,7 @@ export async function loadStandIn() {
   const image = new Image();
   image.src = new URL('../../../assets/external/ironblood_sheet.png', import.meta.url).href;
   await image.decode();
-  const actor = new SpriteActor(image, { tilt: 0, blob: 0, shadow: false, scale: 1.1 });
+  const actor = new SpriteActor(image, { tilt: 0, blob: 0, shadow: false, scale: standingScale });
   const alphaBoxes = new Map();
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = frame;

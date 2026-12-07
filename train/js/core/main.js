@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { WORLD_BUDGETS, WorldCache } from '../../../hd2d/js/world-cache.js';
 import { bindIntent, EMPTY_INTENT } from '../input/intent.js';
 import { loadStandIn } from '../loader/ironblood.js';
+import { loadLounge } from '../loader/lounge.js';
 import { createClock, DT } from '../sim/clock.js';
 import { createLoungeSim, TARGET } from '../sim/lounge.js';
 import { captureFrame, carCoverage, screenBox } from './capture.js';
@@ -20,14 +21,14 @@ async function start() {
   const car = fixtureFor(options.mode);
   const sim = createLoungeSim(car, options.seed);
   const cache = new WorldCache();
-  const world = cache.get(car.id, () => createLounge(car, options.seed, TARGET));
+  const [lounge, standIn] = await Promise.all([loadLounge(), loadStandIn()]);
+  const world = cache.get(car.id, () => createLounge(lounge, TARGET));
   const { scene, marker } = world;
-  const standIn = await loadStandIn();
   standIn.root.visible = options.hero;
   scene.add(standIn.root);
   const input = bindIntent(document.querySelector('#touch-stick'), document.querySelector('#actions'));
   const shot = captureFrame(options.capture, options.time);
-  const view = createFixtureCamera(options, car, shot);
+  const view = createFixtureCamera(options, car, shot, lounge.upperWall);
   const viewport = document.querySelector('#viewport');
   const quality = document.querySelector('#quality');
   const overlay = document.querySelector('#metrics');
@@ -144,6 +145,6 @@ async function start() {
 }
 
 start().catch(error => {
-  status.textContent = '라운지를 시작할 수 없습니다. WebGL 2 환경을 확인하세요.';
+  status.textContent = '라운지를 시작할 수 없습니다. 객차 파일과 WebGL 2 환경을 확인하세요.';
   console.error(error);
 });

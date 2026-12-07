@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createMetrics } from '../js/core/metrics.js';
 import { fixtureFor, parseOptions } from '../js/core/options.js';
 import { EMPTY_INTENT } from '../js/input/intent.js';
 import { createClock, DT } from '../js/sim/clock.js';
@@ -28,6 +29,15 @@ assert(sim.S.player.z <= -sim.bounds.z + 0.06 && sim.S.player.z >= -sim.bounds.z
 for (let i = 0; i < 300; i++) sim.step(DT, { ...EMPTY_INTENT, move: { x: 1, y: 0 } });
 assert(sim.S.player.x >= sim.bounds.x - 0.06 && sim.S.player.x <= sim.bounds.x);
 sim.step(DT, { ...EMPTY_INTENT, dodge: true });
-assert(sim.S.ev.some(e => e.type === 'dodge'));
+assert.deepEqual(sim.S.ev.at(-1), { type: 'dash', skill: false });
 assert(sim.S.player.x <= sim.bounds.x);
+const metrics = createMetrics({
+  getContext: () => ({ getExtension: () => null }),
+  info: { render: {}, memory: {} }, domElement: { width: 1, height: 1 },
+}, { traverseVisible() {} });
+assert.equal(metrics.report('mid').fpsP95, null);
+const report = metrics.report('mid', [...Array(94).fill(16.7), ...Array(6).fill(100)]);
+assert.equal(report.frameMsP95, 100);
+assert.equal(report.fpsP95, 10);
+assert.equal(report.fpsP50, 1000 / 16.7);
 console.log('Fixed-step timing, seeded combat events, target and car collision passed.');

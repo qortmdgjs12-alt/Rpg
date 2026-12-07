@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 const frames = {
   F1: { x: 0, z: 0.3 },
-  F2: { x: -0.4, z: -0.6, dir: 'd' },
+  F2: { x: -1.05, z: -0.6, dir: 'd' },
   F3: { x: 1, z: -1.1 },
   F4: { x: 0, z: 0.3, focus: { x: 0, y: 1.8, z: 0 } },
   F5: { x: -6, z: -0.2 },

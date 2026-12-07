@@ -3,7 +3,7 @@
 
 사양 기준:
 - train/specs/LOUNGE_CAR_SPEC.md (b894ee9 / 9577538)
-- train/specs/CAPTURE_SPEC.md (F2 = (-2.2, -0.6), C1~C8 카메라 매트릭스)
+- train/specs/CAPTURE_SPEC.md (F2 = (-1.05, -0.6), C1~C8 카메라 매트릭스)
 - docs/train/ASSET_SPEC_TRAIN.md
 
 실행 방법 (Windows / Linux 공식 Blender CLI):
@@ -231,6 +231,7 @@ def check_pitch_occlusions(spec: dict) -> list[dict]:
     sill_y = inter["window"]["sillY"]
     win_top = sill_y + inter["window"]["height"]
     main_chand_bot = next(c["bottomY"] for c in spec["ceilingLights"] if c["id"] == "prop_chandelier_main")
+    f2_z = spec["captureFrames"]["F2"]["heroPos"][2]
     ottoman_top = 0.45
     ottoman_z_back = 1.9 - 0.25  # +1.65
 
@@ -246,7 +247,7 @@ def check_pitch_occlusions(spec: dict) -> list[dict]:
         # 4) 주인공 머리(z=0.3, y=1.7) 시선이 z=0(샹들리에) 뒤편에서 간섭되는지 (샹들리에는 주인공 뒤쪽 z=0이므로
         #    카메라(+Z)에서 주인공(z=+0.3)을 볼 때 샹들리에(z=0)는 주인공 뒤에 위치 -> 주인공을 가리지 않음.
         #    단 주인공이 z=-0.6(F2) 등 z<0에 있을 때 샹들리에가 앞쪽에 위치할 수 있음)
-        f2_head_at_chand = 1.7 + (0.0 - (-0.6)) * t
+        f2_head_at_chand = 1.7 - f2_z * t
         rows.append({
             "pitch_deg": pitch,
             "nearwall_upper_must_hide": True,
@@ -480,7 +481,7 @@ def _run_blender_build(spec: dict, out_dir: Path) -> None:
     for ix in range(segs_x):
         for iz in range(segs_z):
             bm_floor.faces.new((grid[ix][iz], grid[ix][iz + 1], grid[ix + 1][iz + 1], grid[ix + 1][iz]))
-    h["finalize_object"]("floor", bm_floor, ["mat_wood_floor"])
+    h["finalize_object"]("floor", bm_floor, ["mat_wood_floor"], recalc_normals=False)
 
     # 카펫 러너 (carpet_runner: 버건디 본체 + 황동 테두리 선 — Three.js 프리뷰와 1:1 동일)
     cr = inter["carpetRunner"]
@@ -515,9 +516,9 @@ def _run_blender_build(spec: dict, out_dir: Path) -> None:
             h["finalize_object"](p["id"], bm_p, [main_m, acc_m], pivot_game=(px, py, pz))
         elif kind == "barcounter":
             sx, sy, sz = p["size"]
-            h["add_box"](bm_p, px, py + sy * 0.5, pz, sx, sy, sz, mat_idx=0)
-            h["add_box"](bm_p, px, py + sy + 0.02, pz, sx + 0.04, 0.04, sz + 0.04, mat_idx=1)
-            h["add_box"](bm_p, px, py + 0.15, pz + sz * 0.5 + 0.05, sx - 0.2, 0.04, 0.04, mat_idx=1)
+            h["add_box"](bm_p, px, py + sy * 0.5, pz - 0.02, sx, sy, sz - 0.04, mat_idx=0)
+            h["add_box"](bm_p, px, py + sy + 0.02, pz, sx, 0.04, sz, mat_idx=1)
+            h["add_box"](bm_p, px, py + 0.15, pz + sz * 0.5 - 0.02, sx - 0.2, 0.04, 0.04, mat_idx=1)
             h["finalize_object"](p["id"], bm_p, [main_m, acc_m], pivot_game=(px, py, pz))
         elif kind == "round_table":
             r = p["diameter"] * 0.5

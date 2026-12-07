@@ -96,9 +96,9 @@ export function buildLoungeBlockoutScene(spec, options = {}) {
       addCyl(g, mainM, 0, p.height - 0.06, 0, p.diameter * 0.5, 0.12, 16);
     } else if (p.kind === 'barcounter') {
       const [sx, sy, sz] = p.size;
-      addBox(g, mainM, 0, sy * 0.5, 0, sx, sy, sz);
-      addBox(g, accM, 0, sy + 0.02, 0, sx + 0.04, 0.04, sz + 0.04);
-      addBox(g, accM, 0, 0.15, sz * 0.5 + 0.05, sx - 0.2, 0.04, 0.04);
+      addBox(g, mainM, 0, sy * 0.5, -0.02, sx, sy, sz - 0.04);
+      addBox(g, accM, 0, sy + 0.02, 0, sx, 0.04, sz);
+      addBox(g, accM, 0, 0.15, sz * 0.5 - 0.02, sx - 0.2, 0.04, 0.04);
     } else if (p.kind === 'round_table') {
       const r = p.diameter * 0.5;
       addCyl(g, mainM, 0, p.height - 0.04, 0, r, 0.08, 18);

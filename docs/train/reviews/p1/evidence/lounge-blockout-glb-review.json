@@ -1,0 +1,161 @@
+{
+  "glb": "assets/train/cars/lounge_blockout.glb",
+  "kind": "blockout",
+  "results": [
+    {
+      "id": "nodes.required",
+      "status": "pass",
+      "msg": "all 49 required nodes present",
+      "severity": "error"
+    },
+    {
+      "id": "nodes.unexpected",
+      "status": "pass",
+      "msg": "no unlisted nodes",
+      "severity": "warn"
+    },
+    {
+      "id": "counts",
+      "status": "pass",
+      "msg": "counts match (chandelier 1 + small 2 + pendant 3 = 6)",
+      "severity": "error"
+    },
+    {
+      "id": "dims.shell",
+      "status": "pass",
+      "msg": "shell bboxes within ±2% (min 0.03 m)",
+      "severity": "error"
+    },
+    {
+      "id": "axis.length",
+      "status": "pass",
+      "msg": "floor 20.00×4.90 m, length along +X",
+      "severity": "error"
+    },
+    {
+      "id": "origin.floorCenter",
+      "status": "pass",
+      "msg": "origin at interior floor centre, floor top at y=0",
+      "severity": "error"
+    },
+    {
+      "id": "axis.camera+Z",
+      "status": "pass",
+      "msg": "cutaway near wall on +Z (camera side)",
+      "severity": "error"
+    },
+    {
+      "id": "cutaway.structure",
+      "status": "pass",
+      "msg": "nearwall_low (≤0.35 m) and nearwall_upper are separate nodes",
+      "severity": "error"
+    },
+    {
+      "id": "windows.bays",
+      "status": "pass",
+      "msg": "6 window frame+glass pairs on bays -7,-5,-1,1,5,7",
+      "severity": "error"
+    },
+    {
+      "id": "furniture.position",
+      "status": "pass",
+      "msg": "22 props within ±0.1 m / size / height / base",
+      "severity": "error"
+    },
+    {
+      "id": "furniture.wallAttach",
+      "status": "pass",
+      "msg": "11 curtains/sconces/clock at spec positions",
+      "severity": "error"
+    },
+    {
+      "id": "lights.chandelierPendant",
+      "status": "pass",
+      "msg": "6 ceiling lights (chandelier 1 + small 2 + pendant 3) placed, diameters and drop heights ok",
+      "severity": "error"
+    },
+    {
+      "id": "ref.hero",
+      "status": "pass",
+      "msg": "ref hero height 1.700 m (expected 1.7 ±2%)",
+      "severity": "error"
+    },
+    {
+      "id": "final.flag",
+      "status": "pass",
+      "msg": "final:false on 63 nodes/scene",
+      "severity": "error"
+    },
+    {
+      "id": "collision.furniture",
+      "status": "pass",
+      "msg": "no furniture overlaps (XZ+Y)",
+      "severity": "error"
+    },
+    {
+      "id": "collision.envelope",
+      "status": "pass",
+      "msg": "all props inside the interior envelope",
+      "severity": "error"
+    },
+    {
+      "id": "collision.wallAttach",
+      "status": "pass",
+      "msg": "sconces/clock/curtains clear of furniture",
+      "severity": "error"
+    },
+    {
+      "id": "passage.reachable",
+      "status": "pass",
+      "msg": "hero (r=0.32) can walk spawn(-8.8,0) → exit x≥9.08",
+      "severity": "error"
+    },
+    {
+      "id": "passage.minAisle",
+      "status": "pass",
+      "msg": "narrowest clear Z span 2.60 m at x=-0.40 (target ≥ 2.35)",
+      "severity": "warn"
+    },
+    {
+      "id": "occlusion.nearSide",
+      "status": "pass",
+      "msg": "everything at z>1.35 is ≤0.55 m",
+      "severity": "error"
+    },
+    {
+      "id": "capture.heroPositions",
+      "status": "pass",
+      "msg": "all capture hero positions are on free floor",
+      "severity": "error"
+    },
+    {
+      "id": "budget.triangles",
+      "status": "pass",
+      "msg": "tris shell 2232 / props 3700 / total 6268 — within budget",
+      "severity": "warn",
+      "tris": {
+        "shell": 2232,
+        "props": 3700,
+        "total": 6268
+      }
+    },
+    {
+      "id": "lightmap.uv2",
+      "status": "skip",
+      "msg": "UV2 (lightmap) is only required for final assets",
+      "severity": "warn"
+    },
+    {
+      "id": "normals.floorUp",
+      "status": "pass",
+      "msg": "floor triangles face +Y",
+      "severity": "error"
+    },
+    {
+      "id": "normals.ceilingDown",
+      "status": "pass",
+      "msg": "ceiling inner faces point down",
+      "severity": "warn"
+    }
+  ]
+}

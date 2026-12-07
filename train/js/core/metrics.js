@@ -20,14 +20,15 @@ export function createMetrics(renderer, scene) {
     report(preset, samples = intervals) {
       const percentile = (values, p) => values.length ? values[Math.ceil(values.length * p) - 1] : null;
       const ordered = [...samples].sort((a, b) => a - b);
-      const fps = ordered.toReversed().map(ms => 1000 / ms);
+      const fps = [...ordered].reverse().map(ms => 1000 / ms);
+      const frameMsP95 = percentile(ordered, 0.95);
       let lights = 0;
       scene.traverseVisible(object => { if (object.isLight) lights++; });
       const { calls, triangles } = renderer.info.render;
       const { textures, geometries } = renderer.info.memory;
       return {
-        fpsP50: percentile(fps, 0.5), fpsP95: percentile(fps, 0.95),
-        frameMsP95: percentile(ordered, 0.95), frameMsP99: percentile(ordered, 0.99),
+        fpsP50: percentile(fps, 0.5), fpsP95: frameMsP95 === null ? null : 1000 / frameMsP95,
+        frameMsP95, frameMsP99: percentile(ordered, 0.99),
         drawCalls: calls, triangles, textures, geometries, gpuMiB: null, lights,
         env: { ...identity, res: [renderer.domElement.width, renderer.domElement.height], preset },
         sampleFrames: samples.length,

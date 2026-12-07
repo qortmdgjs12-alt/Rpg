@@ -111,6 +111,7 @@ export function applyTrainCameraPose(camera, targetX, targetY, targetZ, aspect, 
 
   return {
     clampedX,
+    target,
     visibleWidth,
     dist,
     voidExposed,

@@ -97,7 +97,7 @@ export function glbNodeTable({ json: doc, bin }, { windingNormals = [] } = {}) {
             const len = Math.hypot(nx, ny, nz) || 1;
             sum += ny / len;
           }
-          row.faceUp = sum;
+          row.faceUp = (row.faceUp ?? 0) + sum;
         }
       }
     }

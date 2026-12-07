@@ -30,6 +30,7 @@ async function checkPage(browser, origin, name, options) {
   const page = await browser.newPage(options);
   const errors = [];
   let spriteLoaded = false;
+  let loungeLoaded = false;
   await page.addInitScript(() => {
     for (const method of ['getItem', 'setItem', 'removeItem', 'clear']) {
       Storage.prototype[method] = () => { throw new Error('Save storage accessed'); };
@@ -39,7 +40,10 @@ async function checkPage(browser, origin, name, options) {
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   page.on('response', response => {
     if (response.status() >= 400) errors.push(response.status() + ' ' + response.url());
-    if (response.ok() && new URL(response.url()).pathname.endsWith('/ironblood_sheet.png')) spriteLoaded = true;
+    if (!response.ok()) return;
+    const path = new URL(response.url()).pathname;
+    if (path.endsWith('/ironblood_sheet.png')) spriteLoaded = true;
+    if (path.endsWith('/lounge_blockout.glb')) loungeLoaded = true;
   });
   page.on('requestfailed', request => errors.push(request.failure().errorText + ' ' + request.url()));
   try {
@@ -51,7 +55,7 @@ async function checkPage(browser, origin, name, options) {
     assert.equal(first.tier, 'story');
     assert.equal(first.simulation.ticks, 720);
     assert.equal(first.cacheWorlds, 1);
-    assert(spriteLoaded);
+    assert(spriteLoaded && loungeLoaded);
     const initial = await page.evaluate(() => NightExpress.metrics());
     assert.equal(await page.evaluate(() => NightExpress.revision), '180');
     assert.equal(initial.env.renderer, software ? 'software' : 'gpu');
@@ -76,9 +80,14 @@ async function checkPage(browser, origin, name, options) {
     assert.deepEqual([metadata.time, metadata.seed], [12, 1]);
     assert(metadata.heroScreenBox.h > 0 && metadata.carFill > 0 && metadata.carFill <= 1);
     assert.equal(metadata.voidExposed, false);
-    await page.screenshot(output ? { path: output + '/night-express-' + name + '.png' } : {});
+    const heroHeight = metadata.heroScreenBox.h * metadata.camera.vh
+      / (metadata.viewport.h * Math.cos(metadata.camera.pitchDeg * Math.PI / 180));
+    assert(Math.abs(heroHeight - 1.7) < 1e-6, 'Standing sprite alpha box is 1.7 m');
+    const canvas = page.locator('#viewport canvas');
+    const screenshot = path => canvas.screenshot({ path, style: '.hud, #touch-stick { visibility: hidden !important; }' });
+    if (output) await screenshot(output + '/night-express-' + name + '.png');
     if (output) writeFileSync(output + '/night-express-' + name + '-capture.json', JSON.stringify(metadata, null, 2) + '\n');
-    const digest = async () => createHash('sha256').update(await page.screenshot()).digest('hex');
+    const digest = async () => createHash('sha256').update(await screenshot()).digest('hex');
     const before = await digest();
     await page.reload();
     await page.waitForFunction(() => window.NightExpress);
@@ -91,15 +100,25 @@ async function checkPage(browser, origin, name, options) {
     assert.deepEqual(hidden, { ...metadata, heroScreenBox: { x: 0, y: 0, w: 0, h: 0 } });
     assert.notEqual(await digest(), before);
     if (name === 'pc') {
-      for (const [proj, pitch] of [['ortho', 18], ['ortho', 22], ['ortho', 38], ['ortho', 43],
-        ['ortho', 48], ['persp', 22], ['persp', 38], ['persp', 43]]) {
-        await page.goto(origin + '/train/?capture=F2&proj=' + proj + '&pitch=' + pitch + '&fov=28&vh=7.9');
+      const { CAMERA_MATRIX } = await import('../js/camera/train-camera.js');
+      const matrix = {};
+      for (const [id, { projection, pitchDeg, fov, vh }] of Object.entries(CAMERA_MATRIX)) {
+        const query = new URLSearchParams({ capture: 'F1', proj: projection, pitch: pitchDeg, vh });
+        if (fov !== null) query.set('fov', fov);
+        await page.goto(origin + '/train/?' + query);
         await page.waitForFunction(() => window.NightExpress);
         const m = await page.evaluate(() => window.__trainCapture);
-        assert.deepEqual([m.camera.proj, m.camera.pitchDeg, m.camera.fov, m.camera.vh],
-          [proj, pitch, proj === 'persp' ? 28 : null, 7.9]);
+        assert.deepEqual([m.camera.proj, m.camera.pitchDeg, m.camera.fov, m.camera.vh], [projection, pitchDeg, fov, vh]);
         assert(m.heroScreenBox.h > 0 && m.camera.pos.every(Number.isFinite));
+        matrix[id] = m;
+        if (output) await screenshot(output + '/night-express-' + id + '.png');
       }
+      if (output) writeFileSync(output + '/night-express-camera-matrix.json', JSON.stringify(matrix, null, 2) + '\n');
+      await page.goto(origin + '/train/?capture=F2&proj=persp&pitch=22&fov=28&vh=7.9');
+      await page.waitForFunction(() => window.NightExpress);
+      const f2 = await page.evaluate(() => ({ capture: window.__trainCapture, state: NightExpress.snapshot() }));
+      assert.deepEqual([f2.state.simulation.x, f2.state.simulation.z], [-1.05, -0.6]);
+      assert.deepEqual([f2.capture.camera.proj, f2.capture.camera.fov, f2.capture.camera.vh], ['persp', 28, 7.9]);
       for (const time of [0, 1.2, 2.4, 3.6, 4.8, 5.9]) {
         await page.goto(origin + '/train/?capture=F6&t=' + time);
         await page.waitForFunction(() => window.NightExpress);
@@ -172,7 +191,7 @@ async function checkPage(browser, origin, name, options) {
       assert(report.frameMsP95 > 0 && report.triangles > 0);
       const result = JSON.stringify({
         ...report, revision: '180', browser: browser.version(), channel, viewport: options.viewport,
-        scenario: 'Lounge fixture, idle, PC', frameTimeSource: 'requestAnimationFrame',
+        scenario: 'Lounge blockout GLB, idle, PC', frameTimeSource: 'requestAnimationFrame',
       }, null, 2);
       if (output) writeFileSync(output + '/night-express-rtx-3060-ti.json', result + '\n');
       console.log(result);
@@ -191,7 +210,11 @@ async function checkPage(browser, origin, name, options) {
     const port = await Promise.race([serverPort(), once(server, 'error').then(([error]) => { throw error; })]);
     const origin = 'http://127.0.0.1:' + port;
     const args = software ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [];
-    browser = await chromium.launch({ channel, args });
+    browser = await chromium.launch({
+      channel: channel === 'chromium' ? undefined : channel,
+      executablePath: process.env.TRAIN_CHROMIUM_EXECUTABLE,
+      args,
+    });
     for (const [name, options] of profiles) console.log(JSON.stringify(await checkPage(browser, origin, name, options)));
   } finally {
     try { await browser?.close(); }
