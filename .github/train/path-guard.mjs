@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 
 const baseline = '09236902c049ffe4f065575c810dc7192a587448';
-const allowedRoots = ['docs/train/', 'train/', 'assets/train/', '.github/train/'];
+const allowedRoots = ['docs/train/', 'train/', 'assets/train/', '.github/train/', '.claude/skills/'];
 const allowedFiles = new Set([
   'AGENTS.md',
   'CLAUDE.md',
