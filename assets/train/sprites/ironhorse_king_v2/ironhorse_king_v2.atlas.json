@@ -1,6 +1,6 @@
 {
   "id": "ironhorse_king_v2",
-  "note": "2차(픽셀풍) 시트. 현재 공격 시트(B)만 도착. 원본은 assets/train/sprites/ironhorse_king_v2/src/.",
+  "note": "2차(픽셀풍) 시트 A/B. 원본은 assets/train/sprites/ironhorse_king_v2/src/.",
   "cell": [
     500,
     320
@@ -10,6 +10,451 @@
     290
   ],
   "sheets": {
+    "a": {
+      "image": "ironhorse_king_v2_a.png",
+      "size": [
+        2000,
+        1280
+      ],
+      "cell": [
+        500,
+        320
+      ],
+      "frames": [
+        {
+          "name": "idle_0",
+          "rect": [
+            0,
+            0,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 52,
+          "bodyHeightPx": 238,
+          "bbox": [
+            103,
+            49,
+            397,
+            294
+          ],
+          "srcFeet": [
+            249.6,
+            270
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "idle_1",
+          "rect": [
+            500,
+            0,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 52,
+          "bodyHeightPx": 238,
+          "bbox": [
+            103,
+            49,
+            397,
+            294
+          ],
+          "srcFeet": [
+            249.6,
+            270
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "idle_2",
+          "rect": [
+            1000,
+            0,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 46,
+          "bodyHeightPx": 244,
+          "bbox": [
+            98,
+            43,
+            392,
+            293
+          ],
+          "srcFeet": [
+            256.0,
+            270
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "idle_3",
+          "rect": [
+            1500,
+            0,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 51,
+          "bodyHeightPx": 239,
+          "bbox": [
+            100,
+            49,
+            397,
+            294
+          ],
+          "srcFeet": [
+            249.6,
+            270
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "crouch",
+          "rect": [
+            0,
+            320,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 81,
+          "bodyHeightPx": 209,
+          "bbox": [
+            116,
+            77,
+            398,
+            294
+          ],
+          "srcFeet": [
+            242.6,
+            272
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "leap",
+          "rect": [
+            500,
+            320,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 46,
+          "bodyHeightPx": 244,
+          "bbox": [
+            98,
+            40,
+            435,
+            297
+          ],
+          "srcFeet": [
+            229.8,
+            258
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "land",
+          "rect": [
+            1000,
+            320,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 82,
+          "bodyHeightPx": 208,
+          "bbox": [
+            57,
+            80,
+            437,
+            293
+          ],
+          "srcFeet": [
+            247.6,
+            278
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "rise",
+          "rect": [
+            1500,
+            320,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 44,
+          "bodyHeightPx": 246,
+          "bbox": [
+            138,
+            41,
+            416,
+            294
+          ],
+          "srcFeet": [
+            224.8,
+            273
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "hit_0",
+          "rect": [
+            0,
+            640,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 45,
+          "bodyHeightPx": 245,
+          "bbox": [
+            97,
+            43,
+            410,
+            302
+          ],
+          "srcFeet": [
+            253.5,
+            270
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "hit_1",
+          "rect": [
+            500,
+            640,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 45,
+          "bodyHeightPx": 245,
+          "bbox": [
+            102,
+            43,
+            368,
+            295
+          ],
+          "srcFeet": [
+            253.0,
+            270
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "groggy_0",
+          "rect": [
+            1000,
+            640,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 78,
+          "bodyHeightPx": 212,
+          "bbox": [
+            111,
+            65,
+            380,
+            294
+          ],
+          "srcFeet": [
+            255.2,
+            271
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "groggy_1",
+          "rect": [
+            1500,
+            640,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 59,
+          "bodyHeightPx": 231,
+          "bbox": [
+            110,
+            56,
+            383,
+            294
+          ],
+          "srcFeet": [
+            256.0,
+            271
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "roar_0",
+          "rect": [
+            0,
+            960,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 53,
+          "bodyHeightPx": 237,
+          "bbox": [
+            76,
+            50,
+            426,
+            294
+          ],
+          "srcFeet": [
+            249.4,
+            269
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "roar_1",
+          "rect": [
+            500,
+            960,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 36,
+          "bodyHeightPx": 254,
+          "bbox": [
+            79,
+            33,
+            429,
+            294
+          ],
+          "srcFeet": [
+            245.6,
+            269
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "defeat_0",
+          "rect": [
+            1000,
+            960,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 53,
+          "bodyHeightPx": 237,
+          "bbox": [
+            116,
+            44,
+            378,
+            296
+          ],
+          "srcFeet": [
+            255.0,
+            268
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "defeat_1",
+          "rect": [
+            1500,
+            960,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 164,
+          "bodyHeightPx": 126,
+          "bbox": [
+            59,
+            162,
+            402,
+            297
+          ],
+          "srcFeet": [
+            274.7,
+            269
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        }
+      ]
+    },
     "b": {
       "image": "ironhorse_king_v2_b.png",
       "size": [
