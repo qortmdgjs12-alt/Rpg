@@ -31,6 +31,7 @@ async function checkPage(browser, origin, name, options) {
   const errors = [];
   let spriteLoaded = false;
   let loungeLoaded = false;
+  let manifestLoaded = false;
   await page.addInitScript(() => {
     for (const method of ['getItem', 'setItem', 'removeItem', 'clear']) {
       Storage.prototype[method] = () => { throw new Error('Save storage accessed'); };
@@ -44,6 +45,7 @@ async function checkPage(browser, origin, name, options) {
     const path = new URL(response.url()).pathname;
     if (path.endsWith('/ironblood_sheet.png')) spriteLoaded = true;
     if (path.endsWith('/lounge_blockout.glb')) loungeLoaded = true;
+    if (path.endsWith('/assets/train/manifest.json')) manifestLoaded = true;
   });
   page.on('requestfailed', request => errors.push(request.failure().errorText + ' ' + request.url()));
   try {
@@ -53,9 +55,15 @@ async function checkPage(browser, origin, name, options) {
     const first = await page.evaluate(() => NightExpress.snapshot());
     assert.equal(first.tick, 720);
     assert.equal(first.tier, 'story');
+    assert.equal(first.carId, 'lounge');
     assert.equal(first.simulation.ticks, 720);
     assert.equal(first.cacheWorlds, 1);
-    assert(spriteLoaded && loungeLoaded);
+    assert(spriteLoaded && loungeLoaded && manifestLoaded);
+    const touchActions = await page.evaluate(() => ({
+      stage: getComputedStyle(document.querySelector('#stage')).touchAction,
+      viewport: getComputedStyle(document.querySelector('#viewport')).touchAction,
+    }));
+    assert.deepEqual(touchActions, { stage: 'none', viewport: 'none' }, '#stage and #viewport enforce touch-action: none');
     const initial = await page.evaluate(() => NightExpress.metrics());
     assert.equal(await page.evaluate(() => NightExpress.revision), '180');
     assert.equal(initial.env.renderer, software ? 'software' : 'gpu');
@@ -148,15 +156,33 @@ async function checkPage(browser, origin, name, options) {
     await page.waitForFunction(() => NightExpress.snapshot().simulation.action === null);
     if (touch) {
       const stick = page.locator('#touch-stick');
+      const parryBtn = page.locator('[data-action="parry"]');
       const rect = await stick.boundingBox();
+      const btnRect = await parryBtn.boundingBox();
       assert(rect && rect.y + rect.height <= options.viewport.height);
+      assert(btnRect && btnRect.y + btnRect.height <= options.viewport.height);
       const cdp = await page.context().newCDPSession(page);
-      const x = rect.x + rect.width * .82;
-      const y = rect.y + rect.height / 2;
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      const sx = rect.x + rect.width * 0.82;
+      const sy = rect.y + rect.height / 2;
+      const bx = btnRect.x + btnRect.width / 2;
+      const by = btnRect.y + btnRect.height / 2;
+      // 동시 멀티터치 테스트: 손가락 0으로 조이스틱을 유지하면서 손가락 1로 패링 버튼을 누른다.
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ id: 0, x: sx, y: sy }],
+      });
+      await page.waitForFunction(() => NightExpress.snapshot().simulation.x > 0.25);
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ id: 0, x: sx, y: sy }, { id: 1, x: bx, y: by }],
+      });
+      await page.waitForFunction(() => NightExpress.snapshot().events.includes('parry'));
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: [{ id: 0, x: sx, y: sy }],
+      });
       await page.waitForFunction(() => NightExpress.snapshot().simulation.x > 0.55);
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      await page.locator('[data-action="parry"]').tap();
     } else {
       await page.keyboard.down('KeyD');
       await page.waitForFunction(() => NightExpress.snapshot().simulation.x > 0.55);
@@ -167,6 +193,27 @@ async function checkPage(browser, origin, name, options) {
     const stoppedAtTarget = await page.evaluate(() => NightExpress.snapshot().simulation);
     const targetDistance = Math.hypot(stoppedAtTarget.x - 1.26, stoppedAtTarget.z);
     assert(targetDistance >= 0.64 && targetDistance < 0.71, 'Target collision');
+    if (name === 'pc') {
+      // WebGL 컨텍스트 손실 및 자동 복구 테스트
+      const lost = await page.evaluate(() => {
+        const canvasEl = document.querySelector('#viewport canvas');
+        const gl = canvasEl.getContext('webgl2') || canvasEl.getContext('webgl');
+        const ext = gl?.getExtension('WEBGL_lose_context');
+        if (!ext) return false;
+        window.__loseCtxExt = ext;
+        ext.loseContext();
+        return true;
+      });
+      if (lost) {
+        await page.waitForFunction(() => NightExpress.snapshot().contextLost === true);
+        assert(await page.locator('#status').isVisible());
+        const tickAtLoss = await page.evaluate(() => NightExpress.snapshot().tick);
+        await page.evaluate(() => window.__loseCtxExt.restoreContext());
+        await page.waitForFunction(() => NightExpress.snapshot().contextLost === false && NightExpress.snapshot().contextRestoredCount === 1);
+        await page.waitForFunction(t => NightExpress.snapshot().tick > t, tickAtLoss);
+        assert(!(await page.locator('#status').isVisible()));
+      }
+    }
     const cacheReleases = await page.evaluate(async () => {
       const { WorldCache } = await import('../hd2d/js/world-cache.js');
       const { Scene, BoxGeometry, MeshBasicMaterial, Mesh } = await import('three');

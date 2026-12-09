@@ -12,7 +12,12 @@ export function createClock(step) {
     }
     carry = Math.max(carry, 0);
   }
-  return { advance, get tick() { return tick; } };
+  return {
+    advance,
+    get tick() { return tick; },
+    get carry() { return carry; },
+    get alpha() { return Math.min(1, Math.max(0, carry / DT)); },
+  };
 }
 
 export function seededRandom(seed) {

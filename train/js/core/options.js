@@ -7,6 +7,7 @@ export const QUALITY = Object.freeze({
 export const CAMERA_TIERS = Object.freeze({ explore: 'story', combat: 'combat', boss: 'boss' });
 
 const FIXTURE = { length: 20, width: 4.9, height: 3.8 };
+/** @deprecated 런타임은 assets/train/manifest.json + train/js/loader/manifest.js 를 사용한다. */
 export function fixtureFor(mode) {
   return {
     id: 'lounge-fixture-' + CAMERA_TIERS[mode],
@@ -21,6 +22,7 @@ export function parseOptions(search) {
   const query = new URLSearchParams(search);
   const q = query.get('q');
   const cam = query.get('cam');
+  const carId = query.get('car') || null;
   const pitch = Number(query.get('pitch'));
   const capture = query.get('capture') || null;
   const t = query.has('t') ? Number(query.get('t')) : capture ? 12 : 0;
@@ -31,6 +33,7 @@ export function parseOptions(search) {
   return {
     preset: Object.hasOwn(QUALITY, q) ? q : 'mid',
     mode: Object.hasOwn(CAMERA_TIERS, cam) ? cam : 'explore',
+    carId,
     pitch: [18, 22, 38, 43, 48].includes(pitch) ? pitch : 43,
     projection: query.get('proj') === 'persp' ? 'persp' : 'ortho',
     fov: fov >= 5 && fov <= 90 ? fov : 24,
