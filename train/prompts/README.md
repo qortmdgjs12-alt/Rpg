@@ -7,5 +7,5 @@
 | --- | --- | --- | --- |
 | `WP-3_camera_43deg.md` | 안티그래비티 | 3종 중 코딩 최강 / 높음 | D2 확정(완료) |
 | `WP-4_story_car_diorama.md` | 안티그래비티 | 3종 중 3D 렌더링 최강 / 높음 | D3·D5 확정(완료) |
-| (WP-2 보스·컷신 코어) | Claude Code 세션 | Opus급 / 높음 | 보스 B2 승인 |
-| (WP-6 보스 스프라이트 규격) | Claude Code 세션 | Sonnet급 / 중간 | 보스 B1·B2 승인 |
+| (WP-2 보스·컷신 코어) | Claude Code 세션 | Opus급 / 높음 | 보스 패턴 승인(완료) |
+| (WP-6 보스 스프라이트 규격) | Claude Code 세션 | Sonnet급 / 중간 | 이름·패턴 승인(완료) |

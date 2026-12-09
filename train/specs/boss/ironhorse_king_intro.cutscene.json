@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "id": "ironhorse_king_intro",
+  "durationMs": 10000,
+  "skippable": true,
+  "skipAfterMs": 800,
+  "inputLock": "full",
+  "shots": [
+    { "id": "s1_story_shake", "startMs": 0, "endMs": 1800, "method": "realtime", "fallback": "realtime" },
+    { "id": "s2_window_look", "startMs": 1800, "endMs": 4500, "method": "realtime", "fallback": "realtime" },
+    { "id": "s3_exterior_leap", "startMs": 4500, "endMs": 6800, "method": "hybrid", "videoRef": "ironhorse_king_intro_s3_video", "fallback": "realtime" },
+    { "id": "s4_blackout_swap", "startMs": 6800, "endMs": 7350, "method": "realtime", "fallback": "fade" },
+    { "id": "s5_standoff", "startMs": 7350, "endMs": 10000, "method": "realtime", "fallback": "realtime" }
+  ],
+  "tracks": {
+    "camera": [
+      { "tMs": 0, "rig": "behind_hero_story" },
+      { "tMs": 1800, "rig": "behind_hero_story" },
+      { "tMs": 3400, "rig": "window_close", "ease": "smooth" },
+      { "tMs": 4500, "rig": "window_far_roof", "ease": "smooth" },
+      { "tMs": 5450, "rig": "exterior_wide_side", "ease": "smooth" },
+      { "tMs": 6300, "rig": "exterior_impact_follow", "ease": "easeOut" },
+      { "tMs": 6800, "rig": "exterior_impact_follow" },
+      { "tMs": 7350, "rig": "arena_low_start", "ease": "cut" },
+      { "tMs": 10000, "rig": "boss_profile_43", "ease": "smooth" }
+    ],
+    "actors": [
+      { "tMs": 4500, "actor": "boss", "action": "show", "params": { "anchor": "roof_far", "pose": "crouch" } },
+      { "tMs": 5450, "actor": "boss", "action": "anim", "params": { "clip": "leap" } },
+      { "tMs": 5450, "actor": "boss", "action": "move", "params": { "from": "roof_far", "to": "roof_impact", "curve": "arc", "endMs": 6300 } },
+      { "tMs": 6300, "actor": "prop:roof_panel", "action": "anim", "params": { "clip": "break" } },
+      { "tMs": 7050, "actor": "car", "action": "teleport", "params": { "carId": "lounge-boss" } },
+      { "tMs": 7050, "actor": "hero", "action": "teleport", "params": { "x": 0, "z": 2.4 } },
+      { "tMs": 7050, "actor": "boss", "action": "teleport", "params": { "x": 0, "z": -4.4, "pose": "crouch" } },
+      { "tMs": 7350, "actor": "boss", "action": "anim", "params": { "clip": "rise", "endMs": 9000 } },
+      { "tMs": 9000, "actor": "boss", "action": "anim", "params": { "clip": "stand_idle" } }
+    ],
+    "fx": [
+      { "tMs": 700, "fxId": "car_shake", "params": { "amp": 0.05, "hz": 11, "durationMs": 1400 } },
+      { "tMs": 4500, "fxId": "chimney_steam", "anchor": "boss", "params": { "durationMs": 1000 } },
+      { "tMs": 6300, "fxId": "roof_debris", "anchor": "prop:roof_panel" },
+      { "tMs": 6300, "fxId": "impact_shake", "params": { "amp": 0.08, "hz": 14, "durationMs": 750 } },
+      { "tMs": 6300, "fxId": "dust_cloud", "anchor": "prop:roof_panel", "params": { "durationMs": 1200 } },
+      { "tMs": 7350, "fxId": "dust_settle", "anchor": "boss", "params": { "durationMs": 1650 } },
+      { "tMs": 9000, "fxId": "chimney_steam", "anchor": "boss", "params": { "durationMs": 1200, "burst": true } }
+    ],
+    "audio": [
+      { "tMs": 700, "cue": "train_rumble" },
+      { "tMs": 6300, "cue": "roof_impact" },
+      { "tMs": 9000, "cue": "boss_steam_vent" }
+    ],
+    "screen": [
+      { "tMs": 0, "op": "letterbox", "durationMs": 400 },
+      { "tMs": 6300, "op": "flash", "durationMs": 220 },
+      { "tMs": 6800, "op": "fadeToBlack", "durationMs": 250 },
+      { "tMs": 7350, "op": "fadeFromBlack", "durationMs": 350 },
+      { "tMs": 9600, "op": "letterbox", "durationMs": 400 }
+    ],
+    "text": [
+      { "tMs": 700, "key": "cs.ironhorse_king.train_shakes", "durationMs": 1100 },
+      { "tMs": 9250, "key": "cs.ironhorse_king.boss_name", "durationMs": 750 }
+    ]
+  },
+  "endState": { "carId": "lounge-boss", "heroPos": { "x": 0, "z": 2.4 }, "heroFacing": 270, "bossPhase": "p1", "invulnerableMs": 600, "camera": "boss" },
+  "reducedMotion": { "replaceTrack": "ironhorse_king_intro_reduced" }
+}

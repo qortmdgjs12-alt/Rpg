@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "id": "boss_01_candidate",
-  "displayName": "서리 화부 (가칭)",
+  "id": "ironhorse_king",
+  "displayName": "철마왕",
   "arena": { "size": { "l": 18, "w": 16 }, "obstacles": [], "spawns": [{ "id": "boss", "x": 0, "z": -4.4 }, { "id": "hero", "x": 0, "z": 2.4 }] },
   "body": {
     "hurtbox": { "shape": "circle", "radius": 1.3 },
@@ -18,10 +18,10 @@
     { "id": "p1",
       "attackPool": [{ "attackId": "knuckle_slam", "weight": 2 }, { "attackId": "steam_sweep", "weight": 2 }, { "attackId": "ice_charge", "weight": 1, "conditions": { "distMin": 3 } }],
       "pacing": { "idleMs": [900, 1500], "speedMult": 1, "cooldownMult": 1 } },
-    { "id": "p2", "enter": { "hpBelow": 0.6 }, "entry": { "invulnerableMs": 1500, "cutscene": "boss_01_p2_vent", "resetStagger": false },
+    { "id": "p2", "enter": { "hpBelow": 0.6 }, "entry": { "invulnerableMs": 1500, "cutscene": "ironhorse_king_p2_vent", "resetStagger": false },
       "attackPool": [{ "attackId": "knuckle_slam", "weight": 1 }, { "attackId": "steam_sweep", "weight": 2 }, { "attackId": "ice_charge", "weight": 2, "conditions": { "distMin": 3 } }, { "attackId": "shard_burst", "weight": 2, "conditions": { "notAfter": "shard_burst" } }],
       "pacing": { "idleMs": [700, 1200], "speedMult": 1.1, "cooldownMult": 0.9 } },
-    { "id": "p3", "enter": { "hpBelow": 0.25 }, "entry": { "invulnerableMs": 1500, "cutscene": "boss_01_p3_crystal", "resetStagger": false },
+    { "id": "p3", "enter": { "hpBelow": 0.25 }, "entry": { "invulnerableMs": 1500, "cutscene": "ironhorse_king_p3_crystal", "resetStagger": false },
       "attackPool": [{ "attackId": "steam_sweep", "weight": 2 }, { "attackId": "ice_charge", "weight": 2, "conditions": { "distMin": 3 } }, { "attackId": "shard_burst", "weight": 3, "conditions": { "notAfter": "shard_burst" } }, { "attackId": "knuckle_slam", "weight": 1 }],
       "pacing": { "idleMs": [500, 900], "speedMult": 1.25, "cooldownMult": 0.75 },
       "vulnerability": { "damageMult": 1.1 } }
@@ -49,7 +49,7 @@
       "hits": [{ "startMs": 1100, "endMs": 1350, "shape": { "type": "ring", "innerRadius": 2.4, "radius": 6.5 }, "offset": { "x": 0, "z": 0 }, "damage": 16, "knockback": 1.4, "parryable": false, "blockable": true, "dodgeable": true }],
       "opening": { "startMs": 1350, "durationMs": 900, "damageMult": 1.3, "staggerDamageMult": 1.0 }, "cooldownMs": 3000, "lockOn": "atStart" }
   ],
-  "cutscenes": { "intro": "boss_01_intro_candidate", "phaseChange": { "p2": "boss_01_p2_vent", "p3": "boss_01_p3_crystal" } },
+  "cutscenes": { "intro": "ironhorse_king_intro", "phaseChange": { "p2": "ironhorse_king_p2_vent", "p3": "ironhorse_king_p3_crystal" } },
   "rng": { "seed": 1 },
-  "tags": ["proposal", "unapproved", "test-values"]
+  "tags": ["patterns-approved", "test-values"]
 }
