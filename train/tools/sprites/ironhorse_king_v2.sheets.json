@@ -1,0 +1,63 @@
+{
+  "id": "ironhorse_king_v2",
+  "note": "2차(픽셀풍) 시트. 현재 공격 시트(B)만 도착. 원본은 assets/train/sprites/ironhorse_king_v2/src/.",
+  "root": ".",
+  "outDir": "assets/train/sprites/ironhorse_king_v2",
+  "metaOut": "ironhorse_king_v2.atlas.json",
+  "cell": [
+    500,
+    320
+  ],
+  "pivot": [
+    250,
+    290
+  ],
+  "sheets": {
+    "b": {
+      "src": "assets/train/sprites/ironhorse_king_v2/src/sheet_b_src.webp",
+      "out": "ironhorse_king_v2_b.png",
+      "grid": [
+        4,
+        4
+      ],
+      "frames": [
+        "knuckle_slam_0",
+        "knuckle_slam_1",
+        "knuckle_slam_2",
+        "knuckle_slam_3",
+        "steam_sweep_0",
+        "steam_sweep_1",
+        "steam_sweep_2",
+        "steam_sweep_3",
+        "ice_charge_0",
+        "ice_charge_1",
+        "ice_charge_2",
+        "ice_charge_3",
+        "shard_burst_0",
+        "shard_burst_1",
+        "shard_burst_2",
+        "shard_burst_3"
+      ],
+      "mask_rects": {
+        "steam_sweep_0": [
+          [
+            322,
+            0,
+            440,
+            75
+          ]
+        ]
+      },
+      "soft_rects": {
+        "shard_burst_3": [
+          [
+            300,
+            50,
+            352,
+            108
+          ]
+        ]
+      }
+    }
+  }
+}

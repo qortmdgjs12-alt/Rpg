@@ -35,6 +35,9 @@ def key_magenta(rgb):
     mag = np.array([255.0, 0.0, 255.0])
     out = (rgb - (1.0 - a) * mag) / a
     out = np.clip(out, 0, 255)
+    # 배경보다 살짝 밝은 분홍(생성기 반짝이 워터마크 등): 역산 후에도 분홍이 강한 반투명 픽셀은 배경으로 본다
+    resid = np.clip(np.minimum(out[..., 0], out[..., 2]) - out[..., 1], 0, 255)
+    alpha = np.where((alpha < 1.0) & (resid > 70), 0.0, alpha)
     # 남은 분홍기 억제: 반투명 가장자리에서 R,B가 G보다 과하면 낮춤
     edge = (alpha > 0) & (alpha < 1)
     spill = np.clip(np.minimum(out[..., 0], out[..., 2]) - out[..., 1], 0, 255)
@@ -136,6 +139,11 @@ def process_sheet(spec, root, out_dir, cell_w, cell_h, pivot):
         for rect in spec.get('mask_rects', {}).get(name, []):
             x0, y0, x1, y1 = rect
             alpha[y0:y1, x0:x1] = 0
+        for rect in spec.get('soft_rects', {}).get(name, []):
+            # 반투명(알파<0.6) 픽셀만 지움: 불투명 몸체와 겹친 워터마크 잔상 제거용
+            x0, y0, x1, y1 = rect
+            sub = alpha[y0:y1, x0:x1]
+            sub[sub < 0.6] = 0.0
         mask, removed = keep_main_blob(alpha)
         alpha = np.where(mask, alpha, 0.0)
         feet = measure_feet(alpha)
