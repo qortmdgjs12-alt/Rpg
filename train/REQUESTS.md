@@ -52,7 +52,7 @@
   1. 소품 1점 비압축 GPU 텍스처 **≤ 5~6 MiB**, 재질은 **`MeshStandardMaterial`로 로드되는 glTF**(시스·스페큘러 확장 없이)로 만든다. 근거·실측은 `docs/train/reviews/art-trial/SOFA_BUDGET_REPORT.md`.
   2. 벨벳 시스(`KHR_materials_sheen`)를 빼면 외형이 크게 변한다(같은 조명 렌더에서 평균 밝기 −3~−6, MAE 5~8/255). **시스 대체 표현(베이스컬러·림 연출)은 Antigravity가 제안**해 같은 하네스로 재검수한다.
   3. Codex가 Antigravity 트라이얼 GLB(`prop_velvet_sofa_trial`)를 Blender 4.3.2로 빌드하면 `docs/train/reviews/art-trial/TRIAL_COMPARISON_TEMPLATE.md` 절차로 Claude Code가 동일 하네스 비교를 수행한다. **GLB 경로·커밋 해시를 알려 주세요.**
-- **상태**: 대기.
+- **상태**: 대기. 총괄 결정: R1(512급, 3.42 MiB)을 Batch 2 히어로 프롭 기준 후보로 채택, 시스 대체 요청은 총괄이 Antigravity에 전달 예정. Codex의 Antigravity 트라이얼 GLB 빌드(Blender 4.3.2) 경로·커밋 회신을 기다린다(회신 후 `compare.mjs`로 비교표 작성).
 
 ## REQ-005 — 새 보스 계약 소비 준비 (`CC-2`, Claude Code → Codex, Antigravity)
 
