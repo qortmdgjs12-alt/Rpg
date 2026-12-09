@@ -1,7 +1,7 @@
 # WP-4 — 스토리 객차 옆 단면 디오라마 렌더 (안티그래비티)
 
-- **모델:** 네온 · 카본 · 하이드로젠 3종 중 **3D 렌더링·셰이더 성능이 가장 높은 것**을 사용자가 고른다.
-- **강도(추론):** 높음
+- **모델:** **네온 (Gemini 4 Neon)** — 여러 파일·제약이 많은 작업에서 카본보다 빠르고 비용이 낮으며 코딩 순위 1위. 3D·셰이더만 따로 비교한 자료는 없어 일반 코딩 순위로 선택
+- **강도(추론):** **엑스트라 하이 (`xhigh`)** — 네온·하이드로젠만 지원하는 최대 단계. 선택기에 보이지 않으면 `high`로 대체. 막혀서 진전이 없으면 **카본 `high`** 로 교체 (근거: `train/prompts/MODEL_GUIDE.md`)
 - **브랜치:** `origin/train/integration` 최신(PR #63 병합 이후)에서 `feature/train-story-diorama`를 만든다. 이 브랜치만 푸시한다. `main`·`train/integration` 직접 푸시/병합, 강제 푸시, 기존 브랜치 삭제 금지. WP-3(`feature/train-camera-43deg`)과 겹치는 `train-camera.js`는 건드리지 말고 `train/REQUESTS.md`에 요청으로 남긴다.
 - 읽을 문서: `train/specs/DIRECTION_RESET_2026-12-09.md`, `docs/train/PROJECT_BIBLE.md` §3(2026-12-09 개정), `train/specs/LOUNGE_CAR_SPEC.md`(내부 배치는 이미 확정 — **다시 설계하지 않는다**), `train/specs/COMBAT_CAR_SPEC.md` §5(텔레그래프 규약), `train/specs/BOSS_IRONHORSE_KING_INTRO_STORYBOARD.md` §3.
 

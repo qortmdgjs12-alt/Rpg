@@ -8,7 +8,7 @@
   "shots": [
     { "id": "s1_story_shake", "startMs": 0, "endMs": 1800, "method": "realtime", "fallback": "realtime" },
     { "id": "s2_window_look", "startMs": 1800, "endMs": 4500, "method": "realtime", "fallback": "realtime" },
-    { "id": "s3_exterior_leap", "startMs": 4500, "endMs": 6800, "method": "hybrid", "videoRef": "ironhorse_king_intro_s3_video", "fallback": "realtime" },
+    { "id": "s3_exterior_leap", "startMs": 4500, "endMs": 6800, "method": "realtime" },
     { "id": "s4_blackout_swap", "startMs": 6800, "endMs": 7350, "method": "realtime", "fallback": "fade" },
     { "id": "s5_standoff", "startMs": 7350, "endMs": 10000, "method": "realtime", "fallback": "realtime" }
   ],

@@ -35,25 +35,12 @@
 3. 철마왕 스프라이트 프레임: `crouch`, `leap`, `rise`, `stand_idle` (현재는 시안 R1 한 장뿐 — WP-6).
 4. **재생기** `train/js/sim/cutscene.js`와 카메라 rig 실좌표(객차 GLB 기준) — WP-2 / WP-4.
 
-## 4. 실사 영상 보조안 (사용자 AI 영상 툴용, 선택)
+## 4. 영상 사용 여부
 
-s3 샷은 `method: hybrid`로 두었다. 영상이 만들어지면 `videoRef`로 쓰고, 없으면 실시간 렌더로 대체된다. 아래는 외부 툴에 붙일 영어 프롬프트 초안이다(시안 R1 외형 기준, 귀왕 요소 없음).
-
-```
-10-second single cinematic shot, dark fantasy steampunk, pixel-art characters in a 3D night scene (HD-2D look).
-A night train rushes through a snowy pine forest under moonlight (teal-blue ambient, warm amber lamps inside the cars).
-0-2s: inside a wood-paneled carriage, behind the young swordsman in a red-trimmed brown coat; the carriage shudders, lamps swing, dust falls.
-2-4.5s: camera glides to a frosted window; far ahead on the roof of the train stands a colossal armored gorilla —
-ice crystals growing from its back and forearms, riveted dark-steel plate armor, brass pressure gauge on the chest,
-a smoking steam chimney on the shoulder, glowing icy-blue eyes.
-4.5-6.3s: outside wide side view; the beast leaps in a high arc and crashes onto the roof of the carriage, planks and snow exploding.
-6.3-7s: white flash, dust and steam fill the frame.
-7-10s: low angle inside the wrecked carriage, the gorilla rises slowly through dust and steam facing the swordsman.
-No text, no logos, no red mane, no golden eyes. Moody, grounded, readable silhouettes, subtle film grain.
-```
+**영상은 쓰지 않는다(사용자 결정, 2026-12-09).** 컷신 전체를 실시간 렌더로 만든다(s3 포함, `method: realtime`). 따라서 AI 영상 프롬프트는 만들지 않으며, 프레임 시트 프롬프트만 [`train/prompts/ART_PROMPTS_ironhorse_king.md`](../prompts/ART_PROMPTS_ironhorse_king.md)에 둔다. 이 콘티가 곧 카메라·연출 사양이다.
 
 ## 5. 결정 기록 (사용자 위임 — 총괄이 이상적인 쪽으로 확정, 2026-12-09)
 
 - **C1 확정: 0.5 s 이징 전환.** 큰 구도 차이(디오라마 → 3인칭)를 즉시 컷으로 하면 방향 감각을 잃기 쉽고, "영상처럼 구도가 바뀐다"는 요청에는 부드러운 전환이 맞다. 레터박스가 같은 시점에 열려 전환을 가린다.
 - **C2 확정: 10초 유지.** 옛 프로토타입과 같은 길이이고 s2·s5가 보스 인상을 만든다. 스킵은 800 ms 이후 가능하므로 반복 플레이 부담은 낮다.
-- **C3 확정: `hybrid` 유지.** 사용자 영상이 있으면 s3에 `videoRef`로 쓰고 없으면 실시간 렌더로 대체한다. 영상이 없어도 개발이 막히지 않는다.
+- **C3 변경(사용자, 2026-12-09): 영상 사용 안 함, 전 샷 실시간 렌더.** (이전 `hybrid` 결정 폐기)

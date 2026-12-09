@@ -1,0 +1,85 @@
+{
+  "id": "ironhorse_king",
+  "note": "나노바나나 시트 A/B(2000x1125, 4x4)에서 잘라낸 아틀라스. 배율 불변, 발 피벗 정렬. 원본은 assets/train/sprites/ironhorse_king/src/.",
+  "root": ".",
+  "outDir": "assets/train/sprites/ironhorse_king",
+  "metaOut": "ironhorse_king.atlas.json",
+  "cell": [
+    500,
+    320
+  ],
+  "pivot": [
+    250,
+    290
+  ],
+  "sheets": {
+    "a": {
+      "src": "assets/train/sprites/ironhorse_king/src/sheet_a_src.webp",
+      "out": "ironhorse_king_a.png",
+      "grid": [
+        4,
+        4
+      ],
+      "frames": [
+        "idle_0",
+        "idle_1",
+        "idle_2",
+        "idle_3",
+        "crouch",
+        "leap",
+        "land",
+        "rise",
+        "hit_0",
+        "hit_1",
+        "groggy_0",
+        "groggy_1",
+        "roar_0",
+        "roar_1",
+        "defeat_0",
+        "defeat_1"
+      ],
+      "mask_rects": {
+        "roar_0": [
+          [
+            100,
+            0,
+            200,
+            44
+          ],
+          [
+            200,
+            0,
+            260,
+            30
+          ]
+        ]
+      }
+    },
+    "b": {
+      "src": "assets/train/sprites/ironhorse_king/src/sheet_b_src.webp",
+      "out": "ironhorse_king_b.png",
+      "grid": [
+        4,
+        4
+      ],
+      "frames": [
+        "knuckle_slam_0",
+        "knuckle_slam_1",
+        "knuckle_slam_2",
+        "knuckle_slam_3",
+        "steam_sweep_0",
+        "steam_sweep_1",
+        "steam_sweep_2",
+        "steam_sweep_3",
+        "ice_charge_0",
+        "ice_charge_1",
+        "ice_charge_2",
+        "ice_charge_3",
+        "shard_burst_0",
+        "shard_burst_1",
+        "shard_burst_2",
+        "shard_burst_3"
+      ]
+    }
+  }
+}
