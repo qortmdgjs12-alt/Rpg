@@ -1,4 +1,4 @@
-# 철마왕 아트 프롬프트 (사용자 실행용 — 나노바나나·AI 영상 툴에 그대로 붙여 넣기)
+# 철마왕 아트 프롬프트 (사용자 실행용 — 나노바나나에 그대로 붙여 넣기)
 
 상태: 시험값. 기준 이미지는 **확정된 철마왕 시안(R1: 얼음 결정이 돋은 강철 갑옷 증기 고릴라)** 한 장. 아래 모든 이미지 프롬프트에 **그 시안 이미지를 참조로 첨부**한다.
 영어로 쓴 이유: 이미지·영상 모델은 영어 프롬프트가 더 안정적이다. 한국어 요약은 각 항목 위에 적었다.
@@ -71,45 +71,9 @@ shoulders heaving, shards fading.
 
 ---
 
-## B. 10초 컷신 영상 (AI 영상 툴)
+## B. 10초 컷신 영상 — 만들지 않음
 
-용도: ① **전체 10초본**은 분위기·움직임 참고용, ② **s3 단독본(약 2.3초)** 은 실제로 `videoRef`로 쓰는 구간(지붕 도약·파괴). 영상이 없어도 실시간 렌더로 대체되니 막히지 않는다.
-참조 이미지: 철마왕 시안(R1)과, 가능하면 열차 키 비주얼(객차 단면 디오라마 이미지)을 같이 첨부.
-
-### B-1. 전체 10초 (한 컷처럼 이어지는 시네마틱)
-```
-Cinematic 10-second sequence, dark fantasy steampunk, HD-2D look: pixel-art characters in a real 3D night scene with
-tilt-shift depth of field, falling snow, subtle film grain, moody teal moonlight outside and warm amber lamplight inside.
-Use the attached images for the boss design (an armored ice-crystal gorilla with a steam chimney and brass chest gauge)
-and the train carriage look. Letterbox (cinematic bars) fade in at the start.
-0.0-1.8s: Inside a wood-paneled night-train carriage, the camera glides from a high diorama-like side view to a
-third-person view just behind a young swordsman in a brown coat with a scarf. At 0.7s the whole carriage begins to shake,
-lamps swing, dust sifts down.
-1.8-4.5s: The camera slides toward a frosted arched window. Outside, a snowy pine forest in moonlight; far ahead on the roof of
-the train a huge armored ice gorilla crouches, steam rising from its shoulder chimney.
-4.5-6.3s: Cut to a wide side view outside the train: the gorilla leaps in a high arc across the night sky and crashes down
-onto the carriage roof.
-6.3-6.8s: Impact — a white flash, roof planks and snow explode, dust and steam fill the frame.
-6.8-7.35s: brief black.
-7.35-10.0s: Low angle inside the wrecked carriage, dust and steam drifting; the gorilla rises slowly from a crouch and
-stands facing the swordsman, chimney bursting steam at 9.0s, icy-blue eyes glowing. Hold the standoff.
-No text, no subtitles, no logos, no red mane, no golden eyes, no fists-only brawler design. Smooth continuous motion,
-readable silhouettes, grounded and heavy, no cartoon style.
-```
-
-### B-2. s3 단독 (실제 사용 구간, 약 2.3초, 외부 와이드만)
-```
-2.3-second cinematic shot, dark fantasy steampunk, HD-2D look (pixel-art character in a real 3D night scene, tilt-shift,
-falling snow). Exterior wide side view of a green-and-brass night train rushing through a snowy pine forest under teal moonlight.
-A huge armored ice-crystal gorilla (use the attached design: steel plate armor, brass chest gauge, steam chimney on the
-shoulder, glowing icy-blue eyes) leaps from the roof far ahead in a high arc and crashes onto the roof of the nearest
-carriage. At the end of the shot: a bright white flash, roof planks and snow exploding outward, dust and steam
-filling the frame. Camera: steady wide side shot that follows the leap and slightly pushes in at impact.
-Show ONLY the train exterior — no interior visible. No text, no logos, no red mane, no golden eyes. Heavy, grounded
-motion, readable silhouette.
-```
-- 영상 길이 옵션이 5초 이상이면 B-2는 "앞뒤 여유 포함 5초"로 만들고 가운데 2.3초만 쓴다.
-- 만들어지면 `train/` 아래에 두고 경로를 알려 주세요. 제가 `videoRef`로 연결합니다.
+사용자 결정(2026-12-09): 컷신은 **전부 실시간 렌더**로 만든다. AI 영상 프롬프트는 폐기했다. 컷신에 필요한 그림은 시트 A(웅크림·도약·일어남·대기)뿐이다.
 
 ---
 
