@@ -3,6 +3,7 @@
 Run from the repository root using `python -m http.server 3000 --bind 127.0.0.1` and open `http://127.0.0.1:3000/train/`. The test harness starts its own loopback server.
 
 - `node train/tests/sim.mjs`
+- `node train/tests/boss.mjs` (보스 상태머신·컷신 재생기·조우 인계; DOM 불필요)
 - `node train/tests/browser.cjs chrome software`
 - `node train/tests/browser.cjs msedge software`
 - `node train/tests/browser.cjs chrome gpu` on RTX 3060 Ti

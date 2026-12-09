@@ -35,6 +35,7 @@ jobs:
       - name: Run Night Express engine and GLB review self-tests
         run: |
           node train/tests/sim.mjs
+          node train/tests/boss.mjs
           node train/tools/review/selftest.mjs
 
   browser:

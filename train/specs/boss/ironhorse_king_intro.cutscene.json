@@ -62,6 +62,7 @@
       { "tMs": 9250, "key": "cs.ironhorse_king.boss_name", "durationMs": 750 }
     ]
   },
+  "rigProfiles": { "boss_profile_43": { "mode": "boss", "pitchDeg": 43 } },
   "endState": { "carId": "lounge-boss", "heroPos": { "x": 0, "z": 2.4 }, "heroFacing": 270, "bossPhase": "p1", "invulnerableMs": 600, "camera": "boss" },
   "reducedMotion": { "replaceTrack": "ironhorse_king_intro_reduced" }
 }

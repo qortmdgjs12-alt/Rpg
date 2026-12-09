@@ -42,13 +42,14 @@
       "timeline": { "windupMs": 1000, "activeMs": 500, "recoveryMs": 800 },
       "hits": [{ "startMs": 1000, "endMs": 1500, "shape": { "type": "capsule", "radius": 1.0 }, "offset": { "x": 0, "z": 0 }, "damage": 16, "knockback": 1.6, "parryable": true, "blockable": true, "dodgeable": true, "onParry": { "staggerDamage": 35, "openingMs": 1400 } }],
       "movement": [{ "startMs": 1000, "endMs": 1500, "curve": "easeOut", "dist": 7, "dir": "fixed", "trackTarget": "windupEnd" }],
-      "opening": { "startMs": 1500, "durationMs": 1200, "damageMult": 1.4, "staggerDamageMult": 1.0 }, "cooldownMs": 3200, "lockOn": "untilActive" },
+      "opening": { "startMs": 1500, "durationMs": 1200, "damageMult": 1.4, "staggerDamageMult": 1.0 }, "cooldownMs": 3200, "lockOn": "untilActive", "lockAtMs": 500 },
     { "id": "shard_burst", "kind": "aoe",
       "telegraph": { "shape": "ring", "params": { "innerRadius": 2.4, "radius": 6.5 }, "anchor": "boss", "durationMs": 1100, "progress": "ring" },
       "timeline": { "windupMs": 1100, "activeMs": 250, "recoveryMs": 700 },
       "hits": [{ "startMs": 1100, "endMs": 1350, "shape": { "type": "ring", "innerRadius": 2.4, "radius": 6.5 }, "offset": { "x": 0, "z": 0 }, "damage": 16, "knockback": 1.4, "parryable": false, "blockable": true, "dodgeable": true }],
       "opening": { "startMs": 1350, "durationMs": 900, "damageMult": 1.3, "staggerDamageMult": 1.0 }, "cooldownMs": 3000, "lockOn": "atStart" }
   ],
+  "ai": { "walkSpeed": 2.4, "preferredDist": 3.2 },
   "cutscenes": { "intro": "ironhorse_king_intro", "phaseChange": { "p2": "ironhorse_king_p2_vent", "p3": "ironhorse_king_p3_crystal" } },
   "rng": { "seed": 1 },
   "tags": ["patterns-approved", "test-values"]

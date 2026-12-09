@@ -14,8 +14,23 @@
 | 이벤트 | `snake_case` 통일: `boss_phase`, `boss_stagger`, `boss_groggy_start`, `boss_groggy_end`, `boss_defeated` |
 | `tele` | `train/` 전용 미터 직접 전달: `{ id, x, z, shape: 'circle'\|'rect'\|'cone'\|'ring', params, durMs, progress: 'fill'\|'wipe'\|'ring', unit: 'm' }` (§3.4의 px 변환 문장은 이 행으로 대체) |
 | 컷신 재생기 | `train/js/sim/cutscene.js`, DOM·Three.js 독립. 정상 종료 = 스킵 시 `endState` 1회 핸드오프 동치 |
-| 구현 상태 | **미구현.** 안티그래비티 세션 1(`feature/train-boss-cutscene-core`)은 원격에 결과물이 없어 재작업 대상 |
+| 구현 상태 | **WP-2 구현(2026-12-09)**: `train/js/sim/{boss-spec,boss,cutscene,boss-encounter}.js`, 테스트 `train/tests/boss.mjs`. 게임(`lounge.js`·렌더·HUD)에는 **아직 연결되지 않음**. 구현 중 추가된 사양은 아래 "WP-2 추가 사양" 참고 |
 | 보스 콘셉트 | **콘셉트 확정(2026-12-09, 사용자): 시안 R1 — 얼음 결정이 돋은 강철 갑옷 증기 고릴라.** 이름 **철마왕**(`ironhorse_king`), 패턴 4종·페이즈 3단 승인(수치는 시험값): `train/specs/boss/ironhorse_king.json`, 설계 `BOSS_IRONHORSE_KING_DESIGN.md`. 테스트 픽스처 `placeholder_boss`는 R3 규칙대로 유지한다. 귀왕·`ch1_boss_fist`는 폐기. 이 계약 본문에는 외형을 쓰지 않는다(보스별 데이터는 JSON에 둔다) |
+
+### WP-2 추가 사양 (구현 중 확정, 2026-12-09)
+
+| 항목 | 확정 |
+| --- | --- |
+| 시간 변환 | 길이(`durationMs`)는 `max(1, round(ms/16.667))`, **오프셋(`startMs`·`tMs`)은 0 허용** `max(0, round(...))` — 0 ms 이벤트가 첫 틱에 발사되어야 하므로 |
+| `lockAtMs` (공격, 선택) | `lockOn: "untilActive"`인 공격이 영웅 추적을 멈추는 시각. 기본값은 windup 끝. 돌진처럼 활성 첫 틱 속도가 큰 공격에서 **추적을 일찍 끊어 회피 시간을 준다**. `철마왕`의 `ice_charge`는 500 ms |
+| `ai` (보스, 선택) | `{ walkSpeed, preferredDist }` — idle 중 영웅에게 접근하는 속도(m/s)와 선호 거리(m). 기본 2.4 / 3.2 (시험값) |
+| `tele` 추가 필드 | `ang`(바라보는 방향, 라디안, `atan2(dz,dx)`), `follows`(true면 `tele_update {id, ang}`가 `lockAt`까지 매 틱 온다), `attackId`, `bossId` |
+| 추가 이벤트 | `boss_attack_start {bossId, attackId}`, `boss_attack_end {…, reason: complete\|parried\|groggy\|phase\|defeat}`, `boss_opening_start/end`, `boss_parried`, `boss_hit_hero {damage, knockback, dx, dz}`, `boss_damaged {amount, hp, maxHp, mult}`, `boss_blocked`(돌진이 벽에 막힘 — 남은 판정 취소), `cutscene_start/cue/end`, `encounter_handoff {endState}` |
+| 패링 | 패링 가능한 판정이 닿는 첫 틱에 영웅이 `parrying`이면 공격은 즉시 빈틈(`onParry.openingMs` 또는 기본 빈틈)으로 넘어가고 그로기 게이지 `onParry.staggerDamage`가 오른다. 영웅 무적(`invulnerable`)이면 판정은 건너뛰고 창이 끝날 때까지 계속 검사한다 |
+| 피해 배율 | 빈틈 `damageMult` × 그로기 `groggy.damageMult` × 페이즈 `vulnerability.damageMult` (겹치지 않음: 그로기 진입 시 공격·빈틈 취소) |
+| 페이즈 | 한 번에 한 단계씩 전환(큰 피해로 p1→p3 직행 금지: p2 진입 후 즉시 p3 판정). 전환·사망 중에는 피해·게이지 면역 |
+| 컷신 인계 | 컷신 중 보스는 `dormant`(행동·피해 없음). `cutscene_end`(스킵 포함)가 `endState`를 한 번만 넘기고 보스가 `endState.invulnerableMs`만큼 무적으로 활성화된다. 스킵과 정상 종료의 `endState`·`finalSample`·이후 보스 이벤트열은 동일 |
+| `rigProfiles` (컷신, 선택) | rig 이름 → 게임플레이 카메라 프로파일(`{mode, pitchDeg}`). 컷신 마지막 rig가 `endState.camera` 프로파일과 같은지 테스트로 검증 |
 
 ## 1. 원칙과 범위
 

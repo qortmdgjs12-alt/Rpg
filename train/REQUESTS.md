@@ -62,7 +62,7 @@
 
 - **요청자**: Claude Code (`train/specs/BOSS_CONTRACT_DRAFT.md`, 초안)
 - **내용**: `BossSpec`·`CutsceneTrack`은 보스 외형·서사에 종속되지 않는 **초안**이다. 새 보스가 총괄+사용자 백지 설계로 확정되기 전까지 `placeholder_boss`(§6) 한 종만 구현 대상이며, `ch1_boss_fist`·귀왕 관련 ID는 사용하지 않는다. 필드 이름 확정은 새 총괄 승인 후이므로 **지금은 코드에 고정하지 말고** 스키마 검토 의견만 이 파일에 남겨 달라.
-- **상태 (2026-12-09)**: 총괄이 스키마를 확정했다(`BOSS_CONTRACT_DRAFT.md` §0, `CONTRACTS.md` §6). **구현은 미착수** — 안티그래비티 세션 1 결과물이 원격에 없어 재작업이 필요하다. 새 보스 콘셉트는 사용자 승인 전이므로 `placeholder_boss`만 사용한다.
+- **상태 (2026-12-09)**: 총괄이 스키마를 확정했다(`BOSS_CONTRACT_DRAFT.md` §0, `CONTRACTS.md` §6). **WP-2 구현 완료(코어, 2026-12-09)** — `train/js/sim/{boss-spec,boss,cutscene,boss-encounter}.js`와 `train/tests/boss.mjs`. 보스는 철마왕(`ironhorse_king`)으로 확정되었고 테스트가 실제 JSON을 사용한다. **게임(`lounge.js`·렌더·HUD)에는 미연결**이며, 연결(스프라이트 재생기, 텔레그래프 `tele` 소비, 컷신 rig 해석)은 후속 작업이다.
 
 ---
 
