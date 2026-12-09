@@ -1,7 +1,21 @@
 # BOSS_CONTRACT_DRAFT — 교체 가능 보스 데이터 계약 (`BossSpec`, `CutsceneTrack`) 초안
 
-상태: **초안(미승인).** 기준 커밋 `503e1ee`. 대상: Codex(스키마·시뮬·로더), Antigravity(보스 시각·컷신 연출), ChatGPT·새 총괄(값·보스 기획), 검수 Claude Code.
+상태: **스키마 총괄 확정(§0), 본문 필드는 §0 기준으로 읽는다. 구현 미착수.** 기준 커밋 `503e1ee`. 대상: Codex(스키마·시뮬·로더), Antigravity(보스 시각·컷신 연출), ChatGPT·새 총괄(값·보스 기획), 검수 Claude Code.
 근거: [PROJECT_BIBLE](../../docs/train/PROJECT_BIBLE.md) §3·§4·§9, [CONTRACTS](../../docs/train/CONTRACTS.md) §1(`ArenaSpec`, `RenderEvents`)·§3.
+
+## 0. 총괄 확정 델타 (2026-12-09) — 아래가 본문과 다르면 이 절이 우선
+
+| 항목 | 확정 |
+| --- | --- |
+| 시간 | 외부 JSON 정수 `ms`. 시뮬 초기화 시 `Math.max(1, Math.round(ms / (DT * 1000)))` 틱 |
+| ID | 더미 보스 `placeholder_boss`, `schemaVersion: 1`. `body.{hurtbox, pushbox, visual, hp}`, `attacks[]`는 참조형, `phases[].attackPool[]`, `opening`, `stagger` |
+| 상태 머신 | `idle → windup → active → opening/recovery → groggy → phaseEntry → defeated` |
+| 동일 프레임 우선순위 | 사망 > 페이즈 전환 > 그로기 |
+| 이벤트 | `snake_case` 통일: `boss_phase`, `boss_stagger`, `boss_groggy_start`, `boss_groggy_end`, `boss_defeated` |
+| `tele` | `train/` 전용 미터 직접 전달: `{ id, x, z, shape: 'circle'\|'rect'\|'cone'\|'ring', params, durMs, progress: 'fill'\|'wipe'\|'ring', unit: 'm' }` (§3.4의 px 변환 문장은 이 행으로 대체) |
+| 컷신 재생기 | `train/js/sim/cutscene.js`, DOM·Three.js 독립. 정상 종료 = 스킵 시 `endState` 1회 핸드오프 동치 |
+| 구현 상태 | **미구현.** 안티그래비티 세션 1(`feature/train-boss-cutscene-core`)은 원격에 결과물이 없어 재작업 대상 |
+| 보스 콘셉트 | **콘셉트 확정(2026-12-09, 사용자): 시안 R1 — 얼음 결정이 돋은 강철 갑옷 증기 고릴라.** 이름 **철마왕**(`ironhorse_king`), 패턴 4종·페이즈 3단 승인(수치는 시험값): `train/specs/boss/ironhorse_king.json`, 설계 `BOSS_IRONHORSE_KING_DESIGN.md`. 테스트 픽스처 `placeholder_boss`는 R3 규칙대로 유지한다. 귀왕·`ch1_boss_fist`는 폐기. 이 계약 본문에는 외형을 쓰지 않는다(보스별 데이터는 JSON에 둔다) |
 
 ## 1. 원칙과 범위
 

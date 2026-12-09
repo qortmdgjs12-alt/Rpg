@@ -1,0 +1,186 @@
+[
+  {
+    "file": "train/screenshots/direction-reset/mob-pc-p43.jpg",
+    "pitch": 43,
+    "scene": "mob",
+    "viewport": [
+      1366,
+      768
+    ],
+    "heroPct": 0.1,
+    "heroFootY": 0.6,
+    "vh": 13.27,
+    "focusZ": -1.28,
+    "errors": []
+  },
+  {
+    "file": "train/screenshots/direction-reset/mob-pc-p48.jpg",
+    "pitch": 48,
+    "scene": "mob",
+    "viewport": [
+      1366,
+      768
+    ],
+    "heroPct": 0.1,
+    "heroFootY": 0.6,
+    "vh": 12.01,
+    "focusZ": -0.84,
+    "errors": []
+  },
+  {
+    "file": "train/screenshots/direction-reset/mob-pc-p52.jpg",
+    "pitch": 52,
+    "scene": "mob",
+    "viewport": [
+      1366,
+      768
+    ],
+    "heroPct": 0.1,
+    "heroFootY": 0.6,
+    "vh": 10.97,
+    "focusZ": -0.54,
+    "errors": []
+  },
+  {
+    "file": "train/screenshots/direction-reset/mob-pc-p58.jpg",
+    "pitch": 58,
+    "scene": "mob",
+    "viewport": [
+      1366,
+      768
+    ],
+    "heroPct": 0.1,
+    "heroFootY": 0.6,
+    "vh": 9.36,
+    "focusZ": -0.15,
+    "errors": []
+  },
+  {
+    "file": "train/screenshots/direction-reset/boss-pc-p43.jpg",
+    "pitch": 43,
+    "scene": "boss",
+    "viewport": [
+      1366,
+      768
+    ],
+    "heroPct": 0.0892,
+    "heroFootY": 0.74,
+    "vh": 14.78,
+    "focusZ": -2.99,
+    "bossPct": 0.282,
+    "bossTopY": 0.12,
+    "errors": []
+  },
+  {
+    "file": "train/screenshots/direction-reset/boss-pc-p48.jpg",
+    "pitch": 48,
+    "scene": "boss",
+    "viewport": [
+      1366,
+      768
+    ],
+    "heroPct": 0.0781,
+    "heroFootY": 0.74,
+    "vh": 14.9,
+    "focusZ": -2.67,
+    "bossPct": 0.2615,
+    "bossTopY": 0.12,
+    "errors": []
+  },
+  {
+    "file": "train/screenshots/direction-reset/boss-pc-p52.jpg",
+    "pitch": 52,
+    "scene": "boss",
+    "viewport": [
+      1366,
+      768
+    ],
+    "heroPct": 0.0695,
+    "heroFootY": 0.74,
+    "vh": 14.93,
+    "focusZ": -2.44,
+    "bossPct": 0.2454,
+    "bossTopY": 0.12,
+    "errors": []
+  },
+  {
+    "file": "train/screenshots/direction-reset/boss-pc-p58.jpg",
+    "pitch": 58,
+    "scene": "boss",
+    "viewport": [
+      1366,
+      768
+    ],
+    "heroPct": 0.057,
+    "heroFootY": 0.74,
+    "vh": 14.87,
+    "focusZ": -2.15,
+    "bossPct": 0.2211,
+    "bossTopY": 0.12,
+    "errors": []
+  },
+  {
+    "file": "train/screenshots/direction-reset/boss-mobile-land-p43.jpg",
+    "pitch": 43,
+    "scene": "boss",
+    "viewport": [
+      844,
+      390
+    ],
+    "heroPct": 0.0892,
+    "heroFootY": 0.74,
+    "vh": 14.78,
+    "focusZ": -2.99,
+    "bossPct": 0.282,
+    "bossTopY": 0.12,
+    "errors": []
+  },
+  {
+    "file": "train/screenshots/direction-reset/boss-mobile-land-p48.jpg",
+    "pitch": 48,
+    "scene": "boss",
+    "viewport": [
+      844,
+      390
+    ],
+    "heroPct": 0.0781,
+    "heroFootY": 0.74,
+    "vh": 14.9,
+    "focusZ": -2.67,
+    "bossPct": 0.2615,
+    "bossTopY": 0.12,
+    "errors": []
+  },
+  {
+    "file": "train/screenshots/direction-reset/boss-mobile-land-p52.jpg",
+    "pitch": 52,
+    "scene": "boss",
+    "viewport": [
+      844,
+      390
+    ],
+    "heroPct": 0.0695,
+    "heroFootY": 0.74,
+    "vh": 14.93,
+    "focusZ": -2.44,
+    "bossPct": 0.2454,
+    "bossTopY": 0.12,
+    "errors": []
+  },
+  {
+    "file": "train/screenshots/direction-reset/boss-mobile-land-p58.jpg",
+    "pitch": 58,
+    "scene": "boss",
+    "viewport": [
+      844,
+      390
+    ],
+    "heroPct": 0.057,
+    "heroFootY": 0.74,
+    "vh": 14.87,
+    "focusZ": -2.15,
+    "bossPct": 0.2211,
+    "bossTopY": 0.12,
+    "errors": []
+  }
+]

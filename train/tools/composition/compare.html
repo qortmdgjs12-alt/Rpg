@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Night Express — 구도 비교 목업 (DIRECTION_RESET D2)</title>
+  <!--
+    구도 비교 전용 목업(게임 아님). 같은 장면에서 카메라 피치만 바꾸고 주인공 화면 높이는 같은 값으로 맞춘다.
+    - 카메라: 실제 createTrainCameraController(원근 FOV 24°)
+    - 주인공: 실제 stand-in 스프라이트(1.7 m, 임시 ironblood 시트)
+    - 텔레그래프: PR #62 combat-fx / telegraph 셰이더
+    - 보스: 사용자 제공 시안 R1을 오려 낸 평면 빌보드(키 = 주인공 × 3.0, 그림 근사). 최종 아트·모델 아님
+    - 바닥·HUD·비네팅: 구도 판단용 임시 표현
+    URL: ?scene=mob|boss&pitch=43&hero=0.10&hud=1  (hero = 주인공 화면 높이 비율)
+  -->
+  <script type="importmap">{"imports":{"three":"../../../hd2d/vendor/three/three.module.min.js"}}</script>
+  <style>
+    html, body { margin: 0; height: 100%; background: #070b10; overflow: hidden; font-family: 'Noto Sans KR', system-ui, sans-serif; color: #f1e3c4; }
+    #view { position: fixed; inset: 0; }
+    #view canvas { width: 100%; height: 100%; display: block; }
+    #vignette { position: fixed; inset: 0; pointer-events: none; }
+    #hud { position: fixed; inset: 0; pointer-events: none; }
+    .bar { position: absolute; transform: translate(-50%, -100%); width: 54px; height: 6px; background: #1a0d0d; border: 1px solid #000; }
+    .bar > i { display: block; height: 100%; background: #d94a3a; }
+    .dmg { position: absolute; transform: translate(-50%, -100%); font-weight: 900; font-size: 20px; color: #ffd491; text-shadow: 0 0 4px #000, 0 0 10px #e08a2e; }
+    #boss { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: min(46vw, 560px); text-align: center; }
+    #boss b { display: block; font-size: 15px; letter-spacing: .08em; margin-bottom: 4px; text-shadow: 0 1px 3px #000; }
+    #boss div { height: 11px; background: #2a2210; border: 1px solid #d7b36a; }
+    #boss div i { display: block; width: 72%; height: 100%; background: linear-gradient(#f3d77a, #c79a2e); }
+    #hearts { position: absolute; top: 14px; left: 16px; letter-spacing: 3px; color: #d94a3a; font-size: 18px; text-shadow: 0 1px 3px #000; }
+    #label { position: absolute; left: 10px; bottom: 8px; font-size: 12px; opacity: .85; text-shadow: 0 1px 2px #000; }
+    #safe i { position: absolute; bottom: 0; width: 26%; height: 46%; border: 1px dashed rgba(255,255,255,.4); background: rgba(255,255,255,.05); font: 11px system-ui; font-style: normal; opacity: .8; padding: 3px; box-sizing: border-box; }
+  </style>
+</head>
+<body>
+  <div id="view"></div>
+  <div id="vignette"></div>
+  <div id="hud"></div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { createTrainCameraController } from '../../js/camera/train-camera.js';
+    import { loadStandIn } from '../../js/loader/ironblood.js';
+    import { createCombatFxLayer } from '../../js/fx/combat-fx.js';
+
+    const q = new URLSearchParams(location.search);
+    const scene = q.get('scene') === 'boss' ? 'boss' : 'mob';
+    const pitch = Number(q.get('pitch')) || 43;
+    const heroPct = Number(q.get('hero')) || (scene === 'boss' ? 0.10 : 0.10);
+    const showSafe = q.get('safe') === '1';
+    const HERO_H = 1.7;
+    const BOSS_H = HERO_H * 3.0; // R1 시안 비율(그림 근사)
+    const BOSS_Z = -4.4;
+
+    const view = document.querySelector('#view');
+    const hud = document.querySelector('#hud');
+    const W = innerWidth, H = innerHeight;
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(1);
+    renderer.setSize(W, H, false);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    view.append(renderer.domElement);
+
+    const root = new THREE.Scene();
+    root.background = new THREE.Color(0x070b10);
+    root.fog = new THREE.Fog(0x070b10, 28, 70);
+    root.add(new THREE.HemisphereLight(0x9ec3d6, 0x2a2420, 1.5));
+    const moon = new THREE.DirectionalLight(0xa8cfe6, 1.6); moon.position.set(-6, 12, 6); root.add(moon);
+    const amber = new THREE.PointLight(0xffb15e, 70, 14, 1.6); root.add(amber);
+
+    // 임시 바닥: 격자+팔각 문양 석재(R4 참고, 거리 감각 확인용)
+    function floorTexture() {
+      const c = document.createElement('canvas'); c.width = c.height = 512;
+      const g = c.getContext('2d');
+      g.fillStyle = '#2a2e38'; g.fillRect(0, 0, 512, 512);
+      g.strokeStyle = '#161a22'; g.lineWidth = 4; g.strokeRect(2, 2, 508, 508);
+      g.strokeStyle = '#3d4352'; g.lineWidth = 3;
+      for (const r of [190, 150, 110]) { g.beginPath(); for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4; g.lineTo(256 + Math.cos(a) * r, 256 + Math.sin(a) * r); } g.closePath(); g.stroke(); }
+      const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.repeat.set(5, 5);
+      return t;
+    }
+    const arena = 20; // m, 정사각 목업
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(arena, arena), new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.9, metalness: 0 }));
+    floor.rotation.x = -Math.PI / 2; root.add(floor);
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x1a1d25, roughness: 1 });
+    const back = new THREE.Mesh(new THREE.BoxGeometry(arena, 4, 0.4), wallMat); back.position.set(0, 2, -arena / 2); root.add(back);
+    for (const sx of [-1, 1]) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4, arena), wallMat); s.position.set(sx * arena / 2, 2, 0); root.add(s); }
+
+    const hero = await loadStandIn();
+    root.add(hero.root);
+    const heroPos = scene === 'boss' ? { x: 0, z: 2.4 } : { x: -0.6, z: 1.4 };
+    hero.draw({ player: { ...heroPos, dir: 'u', moving: false }, action: null, actionTime: 0 }, 0);
+    amber.position.set(heroPos.x, 3.2, heroPos.z);
+
+    const fx = createCombatFxLayer(root, { reducedMotion: true });
+    const world = []; // 화면 라벨용 월드 좌표
+
+    if (scene === 'boss') {
+      const tex = await new Promise((res, rej) => new THREE.TextureLoader().load('./ref_boss_r1_cutout.png', res, undefined, rej));
+      tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearMipmapLinearFilter;
+      const aspect = tex.image.width / tex.image.height;
+      const boss = new THREE.Mesh(new THREE.PlaneGeometry(BOSS_H * aspect, BOSS_H), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.4 }));
+      boss.position.set(0, BOSS_H / 2, BOSS_Z); root.add(boss);
+      fx.setStaticTelegraphs([
+        { id: 'slam', shape: 'circle', x: 0, z: -1.6, params: { radius: 3.6 }, progress: 0.62, progressMode: 'ring' },
+        { id: 'charge', shape: 'rect', x: heroPos.x, z: 0.6, yaw: 0, params: { length: 6, width: 1.8 }, progress: 0.4, progressMode: 'wipe' },
+      ]);
+    } else {
+      const enemies = [{ x: 1.8, z: -1.2, hp: 0.8 }, { x: -3.2, z: -2.4, hp: 0.5 }, { x: 3.6, z: 0.9, hp: 1 }];
+      for (const e of enemies) {
+        const a = await loadStandIn(); root.add(a.root);
+        a.draw({ player: { x: e.x, z: e.z, dir: 'd', moving: false }, action: null, actionTime: 0 }, 0.1 * enemies.indexOf(e));
+        world.push({ x: e.x, y: HERO_H + 0.25, z: e.z, kind: 'bar', hp: e.hp });
+      }
+      world.push({ x: 1.8, y: HERO_H + 0.9, z: -1.2, kind: 'dmg', text: 'Critical 128' });
+      fx.setStaticTelegraphs([{ id: 'cone', shape: 'circle', x: 1.8, z: -1.2, params: { radius: 2.2 }, progress: 0.55, progressMode: 'fill' }]);
+      amber.intensity = 90;
+    }
+
+    // 카메라: 실제 컨트롤러. (1) 주인공 화면 높이 = heroPct, (2) 주인공 발의 화면 y = footY 가 되도록
+    // vh와 focusZ를 이분법으로 찾는다 → 피치 외 조건이 같은 프레이밍 비교.
+    const footY = Number(q.get('foot')) || (scene === 'boss' ? 0.74 : 0.60);
+    const bottomInset = scene === 'boss' ? 0.18 : 0.22; // R3/R4처럼 하단을 덜 비우는 시험값(기존 0.40과 다름)
+    const make = (vh, focusZ) => {
+      const shot = { focus: { x: 0, y: 0, z: focusZ } };
+      const v = createTrainCameraController({ projection: 'persp', fov: 24, pitch, vh, mode: scene === 'boss' ? 'boss' : 'combat', safeInsets: { b: bottomInset }, shake: { reduced: true } }, { interior: { size: { l: 80, w: 20, h: 4 } } }, shot);
+      v.resize(W, H); v.frame({ x: 0, z: focusZ }, 0, { disableClamp: true }); return v;
+    };
+    const heroTop = v => new THREE.Vector3(heroPos.x, HERO_H, heroPos.z).project(v.camera);
+    const heroFoot = v => new THREE.Vector3(heroPos.x, 0, heroPos.z).project(v.camera);
+    const footFrac = v => (-heroFoot(v).y * 0.5 + 0.5);
+    const heightFrac = v => Math.abs(heroTop(v).y - heroFoot(v).y) * 0.5;
+    function solveFocus(vh) { // focusZ가 작을수록(보스 쪽) 주인공 발이 화면 아래로 내려간다
+      let a = heroPos.z - 14, b = heroPos.z + 14;
+      for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (footFrac(make(vh, m)) > footY) a = m; else b = m; }
+      return (a + b) / 2;
+    }
+    // boss 장면은 'fit' 기준: 보스 머리 화면 y = bossTop(HUD 바 아래)이 되도록 맞추고 주인공 화면 높이는 결과로 얻는다.
+    const fitBoss = scene === 'boss' && q.get('fit') !== '0';
+    const bossTop = Number(q.get('bosstop')) || 0.12;
+    const bossTopFrac = v => (-new THREE.Vector3(0, BOSS_H, BOSS_Z).project(v.camera).y * 0.5 + 0.5);
+    let lo = 3, hi = 40, fz = 0;
+    for (let i = 0; i < 24; i++) {
+      const mid = (lo + hi) / 2; fz = solveFocus(mid); const v = make(mid, fz);
+      const tooBig = fitBoss ? bossTopFrac(v) < bossTop : heightFrac(v) > heroPct; // 너무 크게 찍힘 → vh 증가
+      if (tooBig) lo = mid; else hi = mid;
+    }
+    fz = solveFocus((lo + hi) / 2);
+    const cam = make((lo + hi) / 2, fz);
+
+    const toScreen = (x, y, z) => { const p = new THREE.Vector3(x, y, z).project(cam.camera); return { x: (p.x * 0.5 + 0.5) * W, y: (-p.y * 0.5 + 0.5) * H }; };
+    function px(v) { const t = new THREE.Vector3(...v).project(cam.camera); return { x: (t.x * .5 + .5) * W, y: (-t.y * .5 + .5) * H }; }
+    fx.root.visible = true;
+    renderer.render(root, cam.camera);
+
+    // 측정(실제 렌더 기준)
+    const hb = px([heroPos.x, HERO_H, heroPos.z]), hf = px([heroPos.x, 0, heroPos.z]);
+    const measured = { pitch, scene, viewport: [W, H], heroPct: +((hf.y - hb.y) / H).toFixed(4), heroFootY: +(hf.y / H).toFixed(3), vh: +cam.vh.toFixed(2), focusZ: +fz.toFixed(2) };
+    if (scene === 'boss') {
+      const bt = px([0, BOSS_H, BOSS_Z]), bf = px([0, 0, BOSS_Z]);
+      measured.bossPct = +((bf.y - bt.y) / H).toFixed(4); measured.bossTopY = +(bt.y / H).toFixed(3);
+    }
+
+    // HUD 목업
+    let html = '';
+    if (scene === 'boss') html += '<div id="boss"><b>★★★ 보스 (가칭 · 시안 R1)</b><div><i></i></div></div>';
+    html += '<div id="hearts">♥♥♥♥♥♥♥♡♡</div>';
+    for (const w of world) {
+      const s = toScreen(w.x, w.y, w.z);
+      html += w.kind === 'bar'
+        ? `<div class="bar" style="left:${s.x}px;top:${s.y}px"><i style="width:${w.hp * 100}%"></i></div>`
+        : `<div class="dmg" style="left:${s.x}px;top:${s.y}px">${w.text}</div>`;
+    }
+    if (showSafe) html += '<div id="safe"><i style="left:0">조이스틱 구역</i><i style="right:0">버튼 구역</i></div>';
+    html += `<div id="label">${scene === 'boss' ? '보스전' : '잡몹 전투'} · 피치 ${pitch}° · 주인공 ${(measured.heroPct * 100).toFixed(1)}%` +
+      `${measured.bossPct ? ' · 보스 ' + (measured.bossPct * 100).toFixed(1) + '%' : ''} · ${W}×${H} · 목업(소프트웨어 렌더)</div>`;
+    hud.innerHTML = html;
+    document.querySelector('#vignette').style.background = scene === 'mob'
+      ? 'radial-gradient(ellipse at 50% 55%, rgba(0,0,0,0) 38%, rgba(0,0,0,.62) 100%)'
+      : 'radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,.45) 100%)';
+    window.__composition = measured;
+    document.title += ' ready';
+  </script>
+</body>
+</html>

@@ -54,7 +54,7 @@
 - **Antigravity 회신 및 구현 (기준 `447a187`, `feature/train-render-lounge-look`)**:
   - `train/shaders/velvet-sheen.js` 구현 및 보정: `MeshStandardMaterial`을 유지한 채 `#include <opaque_fragment>` 직전(선형 공간, ACES 톤매핑·안개 이전)에 `geometryNormal`/`geometryViewDir`(직교·원근 공통) 기반 그레이징 프레넬 림 + RGB 직광·간접광(`irradiance + iblIrradiance` + `ambientOcclusion`) 시스 근사를 주입한다(추가 텍스처·광원 루프·드로콜 0, `customProgramCacheKey` 단일 공유, `setVelvetSheenEnabled(mat, false)`로 저사양 즉시 비활성화 가능).
   - `train/js/render/lounge-look.js` 연동 완료. Codex 후속 연동 요청(Batch 2 프롭 로드 시): `train/js/core/stage.js`에서 `applyVelvetSheenToScene(lounge.scene)` 1줄 opt-in 호출 가능.
-  - 상태: **1차 구현·보정 완료(소프트웨어 렌더 검증, 실기기 GPU 성능 미검증 — Claude Code 하네스 재검수 대기)**.
+  - 상태: **1차 구현·병합 완료(소프트웨어 렌더, 실기기 GPU 성능 미검증).** `?look=1`로 `main.js`에 옵트인 배선했다(기본 꺼짐). Claude Code 하네스 정량 재검수는 **보류**: 비교 대상 `prop_sofa_1.glb`가 저장소 어느 브랜치에도 없고(이전 세션 Blender 산출물), 히어로 프롭 아트 방향이 재정의 중이다.
 
 ---
 
@@ -62,7 +62,7 @@
 
 - **요청자**: Claude Code (`train/specs/BOSS_CONTRACT_DRAFT.md`, 초안)
 - **내용**: `BossSpec`·`CutsceneTrack`은 보스 외형·서사에 종속되지 않는 **초안**이다. 새 보스가 총괄+사용자 백지 설계로 확정되기 전까지 `placeholder_boss`(§6) 한 종만 구현 대상이며, `ch1_boss_fist`·귀왕 관련 ID는 사용하지 않는다. 필드 이름 확정은 새 총괄 승인 후이므로 **지금은 코드에 고정하지 말고** 스키마 검토 의견만 이 파일에 남겨 달라.
-- **상태**: 초안 공유, 검토 대기.
+- **상태 (2026-12-09)**: 총괄이 스키마를 확정했다(`BOSS_CONTRACT_DRAFT.md` §0, `CONTRACTS.md` §6). **구현은 미착수** — 안티그래비티 세션 1 결과물이 원격에 없어 재작업이 필요하다. 새 보스 콘셉트는 사용자 승인 전이므로 `placeholder_boss`만 사용한다.
 
 ---
 
@@ -75,4 +75,4 @@
   - 구현 인터페이스: `applyZoomRateLimit`, `setMode` / `transitionMode(nextMode, { blackout, inBlackout, snap, car, vh, focus })`.
   - 계약 보호(P3): `blackout: true` 또는 `inBlackout: true`가 없는 호출에서는 `snap: true`가 전달되어도 즉시 스냅을 차단(`reason: 'blocked_outside_blackout'`)하고 `≤ 8%/s`로 이징한다.
 - **동의**: `CameraProfile` 정의 소유자(Antigravity)로서 `docs/train/CONTRACTS.md` §3 본문에 "암전(0.6~0.8 s) 중 객차 교체 프레임의 `explore → combat` 스냅은 `≤ 8%/s` 줌 변화율 제한의 예외로 허용하며, 암전 외 전환에서는 `≤ 8%/s`를 유지한다"는 문구를 반영하는 데 동의한다.
-- **상태**: Antigravity 구현 완료·갱신 동의, Claude Code `docs/train/CONTRACTS.md` §3 반영 대기.
+- **상태 (2026-12-09)**: **종결** — `CONTRACTS.md` §3에 예외 조항을 반영했고, `train/tests/sim.mjs`에 허용·차단·≤ 8%/s 회귀 테스트를 추가했다(암전 밖 스냅 허용으로 변이시키면 실패함을 확인).
