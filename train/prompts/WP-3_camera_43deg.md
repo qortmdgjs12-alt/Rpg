@@ -2,7 +2,7 @@
 
 - **모델:** 네온 · 카본 · 하이드로젠 3종 중 **코딩 성능이 가장 높은 것** (사용자가 선택)
 - **강도(추론):** 높음
-- **브랜치:** `origin/claude/gifted-ritchie-eji81l` 최신에서 `feature/train-camera-43deg`를 만든다. 완료 시 이 브랜치만 푸시하고 PR 설명에 결과를 적는다. `main`·`train/integration` 직접 푸시/병합, 강제 푸시, 기존 브랜치 삭제 금지.
+- **브랜치:** `origin/train/integration` 최신(PR #63 병합 이후)에서 `feature/train-camera-43deg`를 만든다. 완료 시 이 브랜치만 푸시하고 PR 설명에 결과를 적는다. `main`·`train/integration` 직접 푸시/병합, 강제 푸시, 기존 브랜치 삭제 금지.
 
 ## 배경 (사용자 확정, 2026-12-09)
 - 전투·보스 카메라는 **피치 43°, 순수 내부 시점**(단면 디오라마는 스토리 객차 전용). 근거와 캡처: `train/specs/DIRECTION_RESET_2026-12-09.md` §6, `train/screenshots/direction-reset/`, 재현 도구 `train/tools/composition/`.
