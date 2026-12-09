@@ -86,3 +86,68 @@ shoulders heaving, shards fading.
 | s3 | 4.5–6.8초 | 객차 밖 측면 와이드 | 5.45초 도약, **6.3초 지붕 파괴**·섬광·진동·먼지 |
 | s4 | 6.8–7.35초 | 암전 | 객차 교체(보스 객차 로드) |
 | s5 | 7.35–10초 | 보스 객차 내부 낮은 시점 | 먼지 속에서 일어나 대치, 9.0초 증기 폭발, 9.25초 이름·체력바 |
+
+---
+
+## D. 재생성판 (2차) — 거친 픽셀 도트 + `crouch`·`leap` 보강
+
+1차 시트(고해상도 일러스트풍)를 주인공 픽셀 질감에 맞추고, 아쉬웠던 두 프레임(웅크림=네발, 도약=공중에서 다리 접힘)을 고친 버전이다.
+- 참조 이미지 **두 장**을 첨부: ① 철마왕 시안(R1) ② 1차 시트(자세 구성 참고용). "같은 캐릭터·같은 자세 구성을 거친 픽셀로 다시 그려라"가 요지.
+- 목표 픽셀 밀도: 몸 높이 약 150 도트(셀 1칸 약 256×192 도트 기준). 생성기는 도트 정확도가 떨어지므로, 받은 뒤 제가 최근접 축소·팔레트 정리를 한다.
+- 시트 A가 틀리면 행 단위로 나눠 뽑고 D-0을 매번 앞에 붙인다.
+
+### D-0. 픽셀 스타일 고정 문단 (A-0의 캐릭터 설명 뒤에 붙임)
+```
+STYLE LOCK: authentic low-resolution pixel art, like a 16-bit/32-bit era game sprite. Draw on a coarse pixel grid:
+the full character is about 150 pixels tall, every pixel is a clearly visible square block. Hard pixel edges only —
+NO anti-aliasing, NO smooth gradients, NO soft glow, NO blur, NO painterly shading, NO high-resolution illustration detail.
+Use a limited palette of about 24-32 colors total (steel grays, ice blues, brass/copper, dark outline), flat color areas with
+2-3 tone shading, a clean 1-pixel dark outline, selective dithering only for ice. Simplify small details (rivets as single
+pixels, fur as chunky shapes). Steam, ice shards and dust are also drawn as solid opaque chunky pixel shapes.
+Keep the character reference's design, proportions and colors, only the rendering becomes true pixel art.
+```
+
+### D-1. 시트 A 재생성 (프레임 16개)
+```
+[paste A-0 first, then D-0]
+Create a sprite sheet: exactly 4 columns x 4 rows of equal cells, on a perfectly flat solid magenta (#FF00FF) background,
+no grid lines, no text, no labels, no borders, no shadows, no watermark. Character faces the viewer, slightly elevated front view.
+The feet touch the same baseline in every cell, character centered horizontally, same scale in every cell, margin around.
+Row 1 (idle loop, 4 frames): standing menacingly, subtle breathing; frame 2 a small puff of steam from the shoulder chimney;
+frame 3 the chest gauge needle swings slightly; frame 4 back to frame 1.
+Row 2 (arrival, 4 frames) — IMPORTANT, make these poses clearly different from the idle stance:
+ 1) CROUCH: the gorilla drops fully down onto all fours like a real gorilla about to pounce — both fists planted on the ground
+    in front, knees deeply bent, back low and rounded, shoulders higher than the head, head lowered, eyes glaring forward,
+    body compressed like a spring. Clearly a four-legged coiled pose, NOT standing, NOT a simple squat.
+ 2) LEAP: fully airborne at the top of a jump — both feet well OFF the ground (clear empty space under the feet), knees tucked up
+    toward the chest, both arms thrust upward and forward, mouth open in a roar, ice shards trailing behind. The body is
+    stretched diagonally like launching through the air.
+ 3) LAND: crash-landing impact, deep crouch, arms spread wide, fists near the ground, chunky broken planks and ice chips bursting
+    around the feet.
+ 4) RISE: rising halfway from a crouch, one fist still on the ground, other arm pushing up, steam leaking from the chimney.
+Row 3 (reactions, 4 frames): 1) hit reaction, body jerked back, head turned; 2) hit recoil returning; 3) staggered, kneeling on one
+knee, head low, chest gauge needle in the red, steam venting; 4) kneeling, steam bursting out of the chest gauge.
+Row 4 (phase change and defeat, 4 frames): 1) roaring, arms spread wide, chimney blasting a big steam plume (keep the plume fully
+inside the cell); 2) roaring with ice crystals on the back bursting outward; 3) defeated, collapsing forward onto one knee, armor
+cracked, steam fading; 4) fully collapsed on the ground, armor cracked, ice dull.
+```
+
+### D-2. 시트 B 재생성 (공격 4종)
+```
+[paste A-0 first, then D-0]
+Create a sprite sheet: exactly 4 columns x 4 rows of equal cells, on a perfectly flat solid magenta (#FF00FF) background, no grid
+lines, no text, no labels, no shadows, no watermark. Same camera, scale, baseline and centering as the idle sheet. Each row is one
+attack, 4 frames left to right, keep all steam and shards fully inside the cell:
+Row 1 "Knuckle Slam": 1) both fists raised high overhead, body arched back; 2) peak hold, arms trembling, steam from forearm pistons;
+3) both fists slammed into the ground, ice shards and steam bursting outward; 4) recovering, lifting fists, hunched.
+Row 2 "Steam Sweep": 1) pulling the right arm far back, chimney venting; 2) wide horizontal sweeping swing, steam trail as a solid
+chunky arc; 3) end of the sweep, arm fully extended to the side, body twisted; 4) recovering, arm lowering, panting steam.
+Row 3 "Ice Charge": 1) leaning low and forward, shoulders lowered, ice crystals pointing ahead, steam puffing; 2) charging toward the
+viewer, running pose, ice shards trailing; 3) charging, other leg forward, body low; 4) skidding to a stop, arms out, snow kicked up.
+Row 4 "Shard Burst": 1) crouching, gathering energy, back crystals glowing (as solid light-blue pixels, no soft glow); 2) peak charge,
+body shaking, crystals fully extended; 3) bursting, arms thrown wide, ice shards exploding outward in a circle; 4) recovering,
+shoulders heaving, shards fading.
+```
+
+### 받은 뒤 (제가 함)
+- 최근접 축소와 팔레트 정리로 도트를 정돈하고, 같은 도구로 마젠타 제거·발 정렬을 한다. 1차 시트(고해상도판)는 비교용으로 그대로 보관한다.
