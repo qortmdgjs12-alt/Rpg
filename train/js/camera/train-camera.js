@@ -11,6 +11,8 @@
  */
 import * as THREE from '../../../hd2d/vendor/three/three.module.min.js';
 
+const HERO_REF_HEIGHT_M = 1.7;
+
 export const CAMERA_MATRIX = Object.fromEntries([
   ['C1', 'ortho', 18], ['C2', 'ortho', 22], ['C3', 'ortho', 38], ['C4', 'ortho', 43],
   ['C5', 'ortho', 48], ['C6', 'persp', 22], ['C7', 'persp', 38], ['C8', 'persp', 43],
@@ -31,17 +33,21 @@ export const MODE_CAMERA_DEFAULTS = Object.freeze({
     shake: Object.freeze({ amp: 0.01, hz: 2.5 }),
   }),
   combat: Object.freeze({
-    targetHeightPct: 0.145,
-    minHeightPct: 0.12,
-    maxHeightPct: 0.17,
+    pitchDeg: 43,
+    targetHeightPct: 0.10,
+    minHeightPct: 0.085,
+    maxHeightPct: 0.12,
     deadzone: Object.freeze({ x: 0.18, y: 0.18 }),
     lookAhead: 0.4,
     shake: Object.freeze({ amp: 0.03, hz: 6.0 }),
   }),
   boss: Object.freeze({
-    targetHeightPct: 0.125,
-    minHeightPct: 0.11,
-    maxHeightPct: 0.15,
+    pitchDeg: 43,
+    targetHeightPct: 0.089,
+    minHeightPct: 0.075,
+    maxHeightPct: 0.11,
+    bossTopY: 0.12,
+    heroFootY: 0.74,
     deadzone: Object.freeze({ x: 0.16, y: 0.16 }),
     lookAhead: 0.35,
     shake: Object.freeze({ amp: 0.03, hz: 6.0 }),
@@ -65,9 +71,9 @@ export const DEFAULT_EXPLORE_PROFILE = {
 /** View height for a 1.7 m upright sprite targeting targetHeightPct (default 19%). */
 export function normalizedVhForPitch(pitchDeg, projection = 'ortho', fov = 24, bottomInset = 0.4, targetHeightPct = 0.19) {
   const angle = THREE.MathUtils.degToRad(pitchDeg);
-  const height = 1.7 * Math.cos(angle);
+  const height = HERO_REF_HEIGHT_M * Math.cos(angle);
   const depth = projection === 'persp'
-    ? 2 * Math.tan(THREE.MathUtils.degToRad(fov / 2)) * 1.7 * Math.sin(angle)
+    ? 2 * Math.tan(THREE.MathUtils.degToRad(fov / 2)) * HERO_REF_HEIGHT_M * Math.sin(angle)
     : 0;
   // Perspective magnifies the head relative to the feet. Include the vertical framing offset.
   return Number(((height + depth * 0.2 * bottomInset) / targetHeightPct + depth).toFixed(2));
@@ -95,6 +101,19 @@ export function shouldHideNearwallUpper(pitchDeg, cameraZ = 20, nearWallZ = 2.45
 }
 
 /**
+ * 하단 UI 안전 영역의 중앙 열 실효 하단 오프셋 비율.
+ * - 기본값은 전폭 40% 비움(`safeInsets.b`).
+ * - 옵션으로 `safeInsets.bottomLayout === 'corners'` 또는 `safeInsets.corners`가 지정된 경우에만
+ *   좌우 하단 조작 구역만 비우고 중앙 하단(`centerBottom`, 기본 0)을 개방한다.
+ */
+export function effectiveBottomInset(safeInsets) {
+  if (safeInsets?.bottomLayout === 'corners' || safeInsets?.corners) {
+    return Number.isFinite(safeInsets.centerBottom) ? safeInsets.centerBottom : 0;
+  }
+  return Number.isFinite(safeInsets?.b) ? safeInsets.b : DEFAULT_EXPLORE_PROFILE.safeInsets.b;
+}
+
+/**
  * safeInsets.b(하단 UI 안전 영역)에 따른 수직 타깃 오프셋 비율.
  * 하단 40% UI 회피 -> 주인공 상단 42% 배치(= 중심 대비 -0.08 * vh).
  */
@@ -104,17 +123,94 @@ function followDeadzone(current, target, halfWidth, blend) {
 }
 
 function verticalOffsetRatio(safeInsets) {
-  const bottom = safeInsets?.b ?? 0.40;
-  return -0.2 * bottom;
+  return -0.2 * effectiveBottomInset(safeInsets);
 }
 
 function defaultVhForMode(mode, pitchDeg, projection, fov, bottomInset, car = null) {
   const carProfileVh = car?.cameraProfiles?.[mode]?.vh;
   if (Number.isFinite(carProfileVh) && carProfileVh > 0) return carProfileVh;
-  if (mode === 'explore') return normalizedVhForPitch(pitchDeg, projection, fov, bottomInset, 0.19);
-  if (mode === 'combat') return normalizedVhForPitch(pitchDeg, projection, fov, bottomInset, 0.145);
-  if (mode === 'boss') return normalizedVhForPitch(pitchDeg, projection, fov, bottomInset, 0.125);
-  return normalizedVhForPitch(pitchDeg, projection, fov, bottomInset, 0.19);
+  const spec = MODE_CAMERA_DEFAULTS[mode] || MODE_CAMERA_DEFAULTS.explore;
+  return normalizedVhForPitch(pitchDeg, projection, fov, bottomInset, spec.targetHeightPct);
+}
+
+/**
+ * 보스 가시성 우선 프레이밍 해(닫힌 형태, 원근/직교 공통).
+ * - 적 머리(y = enemy.height, z = enemy.z)를 화면 상단 topY(기본 0.12) 아래에,
+ *   주인공 발(y = 0, z = heroZ)을 화면 y = footY(기본 0.74) 부근에 배치하는 (vh, focusZ)를 계산한다.
+ * - 주인공 화면 높이는 [minHeightPct, maxHeightPct](기본 7.5~11%) 범위로 제한하고,
+ *   제한에 걸릴 때도 보스 머리가 topY 위로 잘리지 않도록 보스 가시성을 우선한다.
+ */
+function solveBossFraming({
+  heroZ,
+  focusY,
+  heightedEnemies,
+  angle,
+  tau,
+  vRatio,
+  minHeightPct,
+  maxHeightPct,
+  topY,
+  footY,
+  vhForX,
+}) {
+  const sin = Math.sin(angle);
+  const cos = Math.cos(angle);
+  const uFoot = 1 - 2 * footY;
+  const uTop = 1 - 2 * topY;
+  const aFoot = uFoot * 0.5 + vRatio;
+  const bFoot = sin - uFoot * tau * cos;
+  const aTop = uTop * 0.5 + vRatio;
+  const bTop = sin - uTop * tau * cos;
+  const denom = (bTop > 1e-6 && bFoot > 1e-6) ? (aTop / bTop - aFoot / bFoot) : 0;
+  if (!(denom > 1e-6)) return null;
+
+  const yFoot = -focusY;
+  const exactVhForHeroPct = pct => {
+    const uHead = uFoot + 2 * pct;
+    const aHead = uHead * 0.5 + vRatio;
+    const bHead = sin - uHead * tau * cos;
+    const heroDenom = (bHead > 1e-6) ? (aHead / bHead - aFoot / bFoot) : 0;
+    if (!(heroDenom > 1e-6)) return null;
+    const yHead = HERO_REF_HEIGHT_M - focusY;
+    return ((yHead * (cos + uHead * tau * sin)) / bHead - (yFoot * (cos + uFoot * tau * sin)) / bFoot) / heroDenom;
+  };
+
+  const minVh = exactVhForHeroPct(maxHeightPct);
+  const maxVh = exactVhForHeroPct(minHeightPct);
+  if (!(minVh > 0) || !(maxVh > 0)) return null;
+
+  let vhBoss = 0;
+  for (const e of heightedEnemies) {
+    const yHead = e.height - focusY;
+    const req = (
+      (yHead * (cos + uTop * tau * sin)) / bTop
+      - (yFoot * (cos + uFoot * tau * sin)) / bFoot
+      - (e.z - heroZ)
+    ) / denom;
+    if (Number.isFinite(req)) vhBoss = Math.max(vhBoss, req);
+  }
+
+  const desiredVh = THREE.MathUtils.clamp(Math.max(vhBoss, vhForX), minVh, maxVh);
+  const fzFromFoot = heroZ + (aFoot * desiredVh - yFoot * (cos + uFoot * tau * sin)) / bFoot;
+
+  // 보스 머리 상단(topY)을 넘지 않는 최대 focusZ를 구해 보스 가시성을 우선한다.
+  let fzMaxForBoss = Infinity;
+  for (const e of heightedEnemies) {
+    const yHead = e.height - focusY;
+    const fzBoss = e.z + (aTop * desiredVh - yHead * (cos + uTop * tau * sin)) / bTop;
+    if (Number.isFinite(fzBoss)) fzMaxForBoss = Math.min(fzMaxForBoss, fzBoss);
+  }
+
+  // 주인공 발이 화면 하단(0.88) 밖으로 밀리지 않도록 하한을 둔다.
+  const uMaxFoot = 1 - 2 * Math.max(footY, 0.88);
+  const aMaxFoot = uMaxFoot * 0.5 + vRatio;
+  const bMaxFoot = sin - uMaxFoot * tau * cos;
+  const fzMinSafe = bMaxFoot > 1e-6
+    ? heroZ + (aMaxFoot * desiredVh - yFoot * (cos + uMaxFoot * tau * sin)) / bMaxFoot
+    : -Infinity;
+
+  const desiredZ = Math.max(fzMinSafe, Math.min(fzFromFoot, fzMaxForBoss));
+  return { desiredVh, desiredZ };
 }
 
 /**
@@ -124,13 +220,17 @@ function defaultVhForMode(mode, pitchDeg, projection, fov, bottomInset, car = nu
  *   `explore → combat` 즉시 스냅을 허용한다. 암전 플래그 없는 `snap: true`는 차단하고 ≤ 8%/s로 이징한다.
  */
 export function createTrainCameraController(options = {}, car = null, shot = null) {
-  const pitchDeg = options.pitch ?? options.pitchDeg ?? DEFAULT_EXPLORE_PROFILE.pitchDeg;
-  const projection = options.projection ?? options.proj ?? DEFAULT_EXPLORE_PROFILE.projection;
   const initialMode = Object.hasOwn(MODE_CAMERA_DEFAULTS, options.mode) ? options.mode : DEFAULT_EXPLORE_PROFILE.mode;
-  const fov = options.fov ?? DEFAULT_EXPLORE_PROFILE.fov;
   const modeCfg = MODE_CAMERA_DEFAULTS[initialMode];
-  const initialBottomInset = options.safeInsets?.b ?? DEFAULT_EXPLORE_PROFILE.safeInsets.b;
-  const initialVh = options.vh ?? defaultVhForMode(initialMode, pitchDeg, projection, fov, initialBottomInset, car);
+  const pitchDeg = options.pitch ?? options.pitchDeg ?? modeCfg.pitchDeg ?? DEFAULT_EXPLORE_PROFILE.pitchDeg;
+  const projection = options.projection ?? options.proj ?? DEFAULT_EXPLORE_PROFILE.projection;
+  const fov = options.fov ?? DEFAULT_EXPLORE_PROFILE.fov;
+  const initialSafeInsets = { ...DEFAULT_EXPLORE_PROFILE.safeInsets, ...(options.safeInsets || {}) };
+  const initialBottomInset = effectiveBottomInset(initialSafeInsets);
+  let hasExplicitVh = Number.isFinite(options.vh) && options.vh > 0;
+  const initialVh = hasExplicitVh
+    ? options.vh
+    : defaultVhForMode(initialMode, pitchDeg, projection, fov, initialBottomInset, car);
 
   let carL = car?.interior?.size?.l ?? 20.0;
   let carW = car?.interior?.size?.w ?? options.carWidth ?? 4.9;
@@ -146,7 +246,7 @@ export function createTrainCameraController(options = {}, car = null, shot = nul
     clampRect: options.clampRect ?? { xMin: -carL * 0.5, xMax: carL * 0.5 },
     deadzone: { ...modeCfg.deadzone, ...(options.deadzone || {}) },
     lookAhead: options.lookAhead ?? modeCfg.lookAhead,
-    safeInsets: { ...DEFAULT_EXPLORE_PROFILE.safeInsets, ...(options.safeInsets || {}) },
+    safeInsets: initialSafeInsets,
     shake: { ...modeCfg.shake, reduced: false, ...(options.shake || {}) },
   };
 
@@ -172,6 +272,7 @@ export function createTrainCameraController(options = {}, car = null, shot = nul
   let followZ = null;
   let clockSec = 0;
   let snappedPending = false;
+  let pendingModeTransition = false;
 
   function syncProjection() {
     distance = perspective ? currentVh / (2 * tangent) : 32.0;
@@ -206,6 +307,9 @@ export function createTrainCameraController(options = {}, car = null, shot = nul
     profile.mode = resolvedMode;
     profile.deadzone = { ...nextDefaults.deadzone, ...(opts.deadzone || {}) };
     profile.lookAhead = opts.lookAhead ?? nextDefaults.lookAhead;
+    if (opts.safeInsets) {
+      profile.safeInsets = { ...profile.safeInsets, ...opts.safeInsets };
+    }
     profile.shake = {
       ...nextDefaults.shake,
       reduced: Boolean(profile.shake?.reduced),
@@ -221,7 +325,10 @@ export function createTrainCameraController(options = {}, car = null, shot = nul
       profile.clampRect = { ...opts.clampRect };
     }
 
-    targetVh = opts.vh ?? defaultVhForMode(resolvedMode, pitchDeg, projection, fov, profile.safeInsets.b, opts.car ?? null);
+    hasExplicitVh = Number.isFinite(opts.vh) && opts.vh > 0;
+    targetVh = hasExplicitVh
+      ? opts.vh
+      : defaultVhForMode(resolvedMode, pitchDeg, projection, fov, effectiveBottomInset(profile.safeInsets), opts.car ?? null);
 
     const inBlackout = Boolean(opts.inBlackout || opts.blackout);
     const allowSnap = inBlackout && opts.snap !== false;
@@ -234,18 +341,23 @@ export function createTrainCameraController(options = {}, car = null, shot = nul
       followX = opts.focus?.x ?? null;
       followZ = opts.focus?.z ?? null;
       snappedPending = true;
+      pendingModeTransition = false;
       syncProjection();
+    } else if (Math.abs(targetVh - currentVh) > 1e-6) {
+      pendingModeTransition = true;
     }
     return { mode: resolvedMode, currentVh, targetVh, snapped: allowSnap, reason };
   }
 
   /**
    * player: { x, z, dir?, moving? }, dt?: number (캡처 고정 시 0 또는 생략)
-   * opts?: { disableClamp?, enemies?: [{x, z}], blackout?, inBlackout?, snap? }
+   * opts?: { disableClamp?, enemies?: [{x, z, height?}], blackout?, inBlackout?, snap?, bossTopY?, heroFootY? }
    */
   function frame(player, dt = 0, opts = {}) {
     const focus = shot?.focus ?? { x: player.x, y: 0, z: shot?.z ?? player.z ?? 0 };
     const modeSpec = MODE_CAMERA_DEFAULTS[profile.mode] || MODE_CAMERA_DEFAULTS.explore;
+    const bottomInset = effectiveBottomInset(profile.safeInsets);
+    const vRatio = verticalOffsetRatio(profile.safeInsets);
 
     // 1) 전투/보스 모드 멀티 타깃(주인공 + 활성 적 전원) 프레이밍 및 자동 줌 목표 산출
     let desiredX = focus.x;
@@ -258,24 +370,51 @@ export function createTrainCameraController(options = {}, car = null, shot = nul
       let maxX = focus.x;
       let minZ = desiredZ;
       let maxZ = desiredZ;
+      const heightedEnemies = [];
       for (const e of enemies) {
         if (!Number.isFinite(e?.x) || !Number.isFinite(e?.z)) continue;
         minX = Math.min(minX, e.x);
         maxX = Math.max(maxX, e.x);
         minZ = Math.min(minZ, e.z);
         maxZ = Math.max(maxZ, e.z);
+        if (Number.isFinite(e?.height) && e.height > 0) {
+          heightedEnemies.push(e);
+        }
       }
       desiredX = (minX + maxX) * 0.5;
-      desiredZ = (minZ + maxZ) * 0.5;
-
-      // 안전 사각형(좌우 8% 여백 = 가시폭 84%, 상 10% + 하 40% UI = 가시높이 50%)
       const spanX = (maxX - minX) + 2.2;
-      const spanZ = (maxZ - minZ) * Math.sin(angle) + 2.2;
       const vhForX = spanX / Math.max(0.5, 0.84 * aspect);
-      const vhForZ = spanZ / 0.50;
-      const minVh = normalizedVhForPitch(pitchDeg, projection, fov, profile.safeInsets.b, modeSpec.maxHeightPct);
-      const maxVh = normalizedVhForPitch(pitchDeg, projection, fov, profile.safeInsets.b, modeSpec.minHeightPct);
-      desiredVh = THREE.MathUtils.clamp(Math.max(targetVh, vhForX, vhForZ), minVh, maxVh);
+
+      const bossSolved = (profile.mode === 'boss' && heightedEnemies.length > 0)
+        ? solveBossFraming({
+          heroZ: focus.z ?? 0,
+          focusY: focus.y ?? 0,
+          heightedEnemies,
+          angle,
+          tau: perspective ? tangent : 0,
+          vRatio,
+          minHeightPct: modeSpec.minHeightPct,
+          maxHeightPct: modeSpec.maxHeightPct,
+          topY: Number.isFinite(opts.bossTopY) ? opts.bossTopY : (modeSpec.bossTopY ?? 0.12),
+          footY: Number.isFinite(opts.heroFootY) ? opts.heroFootY : (modeSpec.heroFootY ?? 0.74),
+          vhForX,
+        })
+        : null;
+
+      if (bossSolved) {
+        desiredZ = bossSolved.desiredZ;
+        desiredVh = bossSolved.desiredVh;
+      } else {
+        desiredZ = (minZ + maxZ) * 0.5;
+
+        // 안전 사각형(좌우 8% 여백 = 가시폭 84%, 상 10% + 실효 하단 UI 제외 가시높이)
+        const spanZ = (maxZ - minZ) * Math.sin(angle) + 2.2;
+        const usableHeight = Math.max(0.2, 1 - Math.max(0.10, profile.safeInsets.t ?? 0) - bottomInset);
+        const vhForZ = spanZ / usableHeight;
+        const minVh = normalizedVhForPitch(pitchDeg, projection, fov, bottomInset, modeSpec.maxHeightPct);
+        const maxVh = normalizedVhForPitch(pitchDeg, projection, fov, bottomInset, modeSpec.minHeightPct);
+        desiredVh = THREE.MathUtils.clamp(Math.max(targetVh, vhForX, vhForZ), minVh, maxVh);
+      }
     }
 
     // 2) 줌 이징(≤ 8%/s) 또는 암전 스냅 예외 적용(P3: 암전 밖 스냅 금지)
@@ -283,14 +422,20 @@ export function createTrainCameraController(options = {}, car = null, shot = nul
     const inBlackout = Boolean(opts.inBlackout || opts.blackout);
     const snapNow = inBlackout && opts.snap !== false;
     const snapped = snapNow || snappedPending;
+    const applyBlackoutSnap = snapNow || snappedPending;
     snappedPending = false;
 
-    if (snapNow) {
+    if (applyBlackoutSnap) {
       currentVh = desiredVh;
       followX = null;
       followZ = null;
+      pendingModeTransition = false;
+    } else if (dt === 0 && !pendingModeTransition && !hasExplicitVh && Math.abs(desiredVh - currentVh) > 1e-4) {
+      // 정적 초기 프레이밍/캡처(dt=0): 진행 중인 모드 전환 이징이 없을 때만 자동 프레이밍 목표 vh를 반영한다.
+      currentVh = desiredVh;
     } else if (dt > 0 && Math.abs(desiredVh - currentVh) > 1e-4) {
       currentVh = applyZoomRateLimit(currentVh, desiredVh, dt, MAX_ZOOM_RATE_PER_SEC);
+      if (Math.abs(currentVh - targetVh) <= 1e-4) pendingModeTransition = false;
     }
     if (Math.abs(currentVh - prevVh) > 1e-6) {
       syncProjection();
@@ -328,8 +473,8 @@ export function createTrainCameraController(options = {}, car = null, shot = nul
       : (minX > maxX ? (minX + maxX) / 2 : THREE.MathUtils.clamp(followX, minX, maxX));
     followX = clampedX;
 
-    // 5) safeInsets 기반 42% 수직 오프셋 + 열차 미세 흔들림(저감 옵션 존중)
-    const vOffset = currentVh * verticalOffsetRatio(profile.safeInsets);
+    // 5) safeInsets 기반 수직 오프셋 + 열차 미세 흔들림(저감 옵션 존중)
+    const vOffset = currentVh * vRatio;
     target.set(clampedX, focus.y ?? 0, followZ).addScaledVector(up, vOffset);
     camera.position.copy(target).addScaledVector(back, distance);
 
