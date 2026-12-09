@@ -28,14 +28,18 @@ export function parseOptions(search) {
   const t = query.has('t') ? Number(query.get('t')) : capture ? 12 : 0;
   const fov = Number(query.get('fov'));
   const vh = Number(query.get('vh'));
+  const diorama = query.get('diorama') === '1';
+  const defaultPitch = diorama ? 38 : 43;
+  const defaultProj = diorama ? 'persp' : 'ortho';
+  const projParam = query.get('proj');
   let seed = 2166136261;
   for (const ch of capture ?? 'live') seed = Math.imul(seed ^ ch.codePointAt(0), 16777619);
   return {
     preset: Object.hasOwn(QUALITY, q) ? q : 'mid',
     mode: Object.hasOwn(CAMERA_TIERS, cam) ? cam : 'explore',
     carId,
-    pitch: [18, 22, 38, 43, 48].includes(pitch) ? pitch : 43,
-    projection: query.get('proj') === 'persp' ? 'persp' : 'ortho',
+    pitch: [18, 22, 38, 40, 43, 48].includes(pitch) ? pitch : defaultPitch,
+    projection: projParam === 'persp' ? 'persp' : (projParam === 'ortho' ? 'ortho' : defaultProj),
     fov: fov >= 5 && fov <= 90 ? fov : 24,
     vh: vh >= 1 && vh <= 30 ? vh : null,
     hero: query.get('hero') !== '0',
@@ -45,5 +49,7 @@ export function parseOptions(search) {
     metrics: query.get('metrics') === '1',
     // ?look=1: PR #62 라운지 룩(조명·PMREM·설원·벨벳 시스)과 전투 FX 레이어를 켠다. 시각 승인 전까지 기본 꺼짐.
     look: query.get('look') === '1',
+    // ?look=1&diorama=1: WP-4 스토리 객차 옆 단면 디오라마 렌더를 켠다. 기본 꺼짐.
+    diorama,
   };
 }

@@ -76,3 +76,23 @@
   - 계약 보호(P3): `blackout: true` 또는 `inBlackout: true`가 없는 호출에서는 `snap: true`가 전달되어도 즉시 스냅을 차단(`reason: 'blocked_outside_blackout'`)하고 `≤ 8%/s`로 이징한다.
 - **동의**: `CameraProfile` 정의 소유자(Antigravity)로서 `docs/train/CONTRACTS.md` §3 본문에 "암전(0.6~0.8 s) 중 객차 교체 프레임의 `explore → combat` 스냅은 `≤ 8%/s` 줌 변화율 제한의 예외로 허용하며, 암전 외 전환에서는 `≤ 8%/s`를 유지한다"는 문구를 반영하는 데 동의한다.
 - **상태 (2026-12-09)**: **종결** — `CONTRACTS.md` §3에 예외 조항을 반영했고, `train/tests/sim.mjs`에 허용·차단·≤ 8%/s 회귀 테스트를 추가했다(암전 밖 스냅 허용으로 변이시키면 실패함을 확인).
+
+---
+
+## REQ-007 — WP-4 스토리 객차 디오라마 카메라 통합(`train-camera.js`) 및 배선 확인 요청 (`AG-11`, Antigravity → Codex/Claude, WP-3/WP-2)
+
+- **요청자**: Antigravity (`feature/train-story-diorama`, WP-4)
+- **대상 소유자**: Antigravity(WP-3 `train/js/camera/train-camera.js` 병합 후 통합), Codex/Claude(`train/js/core/main.js`, WP-2 `train/js/sim/cutscene.js`)
+- **내용**:
+  1. **카메라(`train/js/camera/train-camera.js` 미수정 유지)**: WP-3(`feature/train-camera-43deg`)과 충돌을 피하기 위해 `train-camera.js`를 수정하지 않고, 스토리 디오라마 카메라 컨트롤러(`createDioramaCameraController`)를 `train/js/render/story-diorama.js`에 독립 구현했다. WP-3 병합 후 아래 인터페이스를 `train-camera.js`에 통합 요청한다:
+     - 스토리 디오라마 프로파일: 원근 FOV 24°, 피치 38° 기본(38°·40°·43° 후보 지원), 주인공 화면 높이 13%(허용 12~15%, 1.7 m 기준 `solveDioramaVh` → 38° `vh=10.224`, 40° `vh=9.922`, 43° `vh=9.444`), 수평 클램프 `x ∈ [-9.5, +9.5]`(외부 연결부·이웃 객차 노출 허용).
+     - `getPose()` 표준 메서드: `{ projection, position, target, quaternion, fov, pitchDeg, vh, distance, aspect, near, far }` 반환(컷신 s1 디오라마 → 3인칭 뒤 0.5 s 이징 전환 시작 포즈).
+  2. **옵트인 배선 확인(`train/js/core/options.js`, `train/js/core/main.js`)**:
+     - `options.js`: `?diorama=1` 파싱(기본 `false`) 및 후보 피치 `40` 허용 추가.
+     - `main.js`: `options.look && options.diorama && car.tier === 'story'` 분기 한정으로 `applyStoryDiorama` 렌더·리사이즈·품질·캡처(`__trainCapture.dioramaPose`, `__trainCapture.p1`, `NightExpress.diorama`) 배선을 최소 추가했다. 게임 시뮬레이션·충돌·입력·세이브·기본 화면·기존 `?look=1`·전투/보스 객차 동작은 무변경이다. 통합 시 소유자 검토 및 확인을 요청한다.
+  3. **컷신 s3 `roof_panel` 연동 계약(WP-2)**:
+     - `assets/train/cars/car_exterior_X_BLOCKOUT.glb` / `Y` 및 `train/tools/blender/build_lounge_blockout.py`에 중앙 파괴 패널 별도 노드 `roof_panel`(x ∈ [-3, +3], `extras.final: false`)을 분리 반영했다(외형 전체 바운딩 박스 26.00×5.20×5.48 m 불변).
+     - 디오라마 런타임은 `window.NightExpress.diorama.setRoofPanelVisible(bool)` / `isRoofPanelVisible()`로 가시성 on/off를 제공한다(파괴 연출·파편은 컷신 WP 소유).
+  4. **Blender CLI 재출력 안내**: 본 작업 환경에 Blender 바이너리가 없어 `build_lounge_blockout.py`의 `roof_panel` 분리를 `fake_bpy.py` 에뮬레이션으로 검증하고 `car_exterior_X/Y_BLOCKOUT.glb`에 동일 지오메트리·피벗으로 직접 반영했다(`glb_audit.py`·`GLTFLoader` 통과). 향후 Blender CLI 일괄 재생성 시 `build_lounge_blockout.py` 명령으로 1:1 재현 가능하다.
+- **상태 (2026-12-09)**: **대기** — WP-3 병합 및 WP-2 컷신 연동 시 확인 예정.
+

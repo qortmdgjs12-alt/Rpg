@@ -11,6 +11,7 @@ import { parseOptions, QUALITY } from './options.js';
 import { createTrainCameraController } from '../camera/train-camera.js';
 import { createLounge } from './stage.js';
 import { applyLoungeLook } from '../render/lounge-look.js';
+import { applyStoryDiorama } from '../render/story-diorama.js';
 import { createCombatFxLayer } from '../fx/combat-fx.js';
 
 const status = document.querySelector('#status');
@@ -47,12 +48,19 @@ async function start() {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   viewport.append(renderer.domElement);
   const metrics = createMetrics(renderer, scene);
-  // ?look=1 옵트인: 임시 스테이지 조명을 걷어내고(합계 라이트 ≤ 3 유지) 라운지 룩 + 전투 FX를 붙인다.
+  // ?look=1 옵트인: 임시 스테이지 조명을 걷어내고(합계 라이트 ≤ 3 유지) 라운지 룩(또는 ?diorama=1 스토리 디오라마) + 전투 FX를 붙인다.
   let look = null;
+  let diorama = null;
   let fx = null;
   if (options.look) {
     for (const light of scene.children.filter(child => child.isLight)) scene.remove(light);
-    look = applyLoungeLook(scene, renderer, lounge.scene, { preset: options.preset, reducedMotion: reducedMotion.matches });
+    if (options.diorama && car.tier === 'story') {
+      diorama = await applyStoryDiorama(scene, renderer, lounge, {
+        car, options, preset: options.preset, reducedMotion: reducedMotion.matches, shot,
+      });
+    } else {
+      look = applyLoungeLook(scene, renderer, lounge.scene, { preset: options.preset, reducedMotion: reducedMotion.matches });
+    }
     fx = createCombatFxLayer(scene, { reducedMotion: reducedMotion.matches });
   }
   const clock = createClock(dt => sim.step(dt, options.fixedTime ? EMPTY_INTENT : input.consume()));
@@ -79,11 +87,16 @@ async function start() {
     const renderPlayer = options.fixedTime ? sim.S.player : interpolatePlayer(sim.S, alpha);
     const renderTime = options.fixedTime ? clock.tick * DT : Math.max(0, (clock.tick - 1 + alpha) * DT);
     standIn.draw({ ...sim.S, player: renderPlayer }, renderTime);
-    const { hideNearwallUpper } = view.frame(renderPlayer, dt);
-    for (const node of lounge.upperWall) node.visible = !hideNearwallUpper;
     marker.material.color.setHex(hitFlashUntil > clock.tick ? 0xffd491 : 0xb3a278);
     marker.scale.setScalar(0.96 + 0.08 * Math.sin(renderTime * 2));
-    renderer.render(scene, view.camera);
+    if (diorama) {
+      diorama.update(dt, renderPlayer, { reducedMotion: reducedMotion.matches, fixedTime: options.fixedTime });
+      diorama.render();
+    } else {
+      const { hideNearwallUpper } = view.frame(renderPlayer, dt);
+      for (const node of lounge.upperWall) node.visible = !hideNearwallUpper;
+      renderer.render(scene, view.camera);
+    }
   }
 
   function resize() {
@@ -93,6 +106,7 @@ async function start() {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2) * QUALITY[preset].resScale);
     renderer.setSize(w, h, false);
     view.resize(w, h);
+    diorama?.resize(w, h, renderer.getPixelRatio());
     render();
   }
 
@@ -100,6 +114,7 @@ async function start() {
     if (!Object.hasOwn(QUALITY, name)) return;
     preset = quality.value = name;
     look?.setQuality(name);
+    diorama?.setQuality(name);
     cache.prune(world, WORLD_BUDGETS[name]);
     metrics.clear();
     resize();
@@ -180,21 +195,38 @@ async function start() {
     get() {
       const w = viewport.clientWidth;
       const h = viewport.clientHeight;
-      return {
+      const activeCam = diorama ? diorama.camera : view.camera;
+      const activeTarget = diorama ? diorama.target : view.target;
+      const activeVh = diorama ? diorama.vh : view.vh;
+      const activePitch = diorama ? diorama.pitchDeg : options.pitch;
+      const base = {
         build,
-        camera: { mode: options.mode, pitchDeg: options.pitch, proj: options.projection,
-          fov: view.camera.isPerspectiveCamera ? view.camera.fov : null, vh: view.vh,
-          pos: view.camera.position.toArray(), target: view.target.toArray() },
+        camera: { mode: options.mode, pitchDeg: activePitch, proj: diorama ? 'persp' : options.projection,
+          fov: activeCam.isPerspectiveCamera ? activeCam.fov : null, vh: activeVh,
+          pos: activeCam.position.toArray(), target: activeTarget.toArray() },
         viewport: { w, h, dpr: devicePixelRatio },
-        heroScreenBox: screenBox(standIn.corners(), view.camera, w, h),
-        ...carCoverage(car, view.camera, w, h),
+        heroScreenBox: screenBox(standIn.corners(), activeCam, w, h),
+        ...carCoverage(car, activeCam, w, h),
         time: clock.tick * DT, seed: options.seed,
       };
+      if (diorama) {
+        base.dioramaPose = diorama.getPose();
+        base.p1 = diorama.measureP1(w, h);
+      }
+      return base;
     },
   });
   window.NightExpress = Object.freeze({
     revision: THREE.REVISION,
     metrics: () => metrics.report(preset),
+    diorama: diorama ? Object.freeze({
+      getPose: diorama.getPose,
+      setRoofPanelVisible: diorama.setRoofPanelVisible,
+      isRoofPanelVisible: diorama.isRoofPanelVisible,
+      measureP1: diorama.measureP1,
+      stats: diorama.stats,
+      npcAnchors: diorama.npcAnchors,
+    }) : null,
     async measure() {
       if (options.fixedTime) throw new Error('Measure the live scene without capture or t');
       const startPreset = preset;
@@ -216,8 +248,8 @@ async function start() {
         cooldowns: { ...sim.S.cooldowns },
         ticks: sim.ticks,
       },
-      look: Boolean(look), velvetPatchedCount: look?.velvetPatchedCount ?? 0,
-      realtimeLights: look ? look.lighting.realtimeLightCount : null,
+      look: Boolean(look || diorama), velvetPatchedCount: diorama ? diorama.stats().velvetPatchedCount : (look?.velvetPatchedCount ?? 0),
+      realtimeLights: diorama ? diorama.stats().realtimeLightCount : (look ? look.lighting.realtimeLightCount : null),
       fx: fx ? fx.stats() : null,
       cacheWorlds: cache.stats().worlds, events: [...events],
     }),

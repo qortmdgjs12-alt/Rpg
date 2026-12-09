@@ -617,19 +617,29 @@ def _run_blender_build(spec: dict, out_dir: Path) -> None:
         h["finalize_object"](f"exterior_{variant}_body", bm_body, ["mat_panel", "mat_prop_atlas"])
 
         bm_roof = bmesh.new()
+        bm_roof_panel = bmesh.new()
         main_roof_len = bl + ext["bulkheadEach"] * 2.0
+        half_main_roof = main_roof_len * 0.5
+        panel_half_x = 3.0  # 중앙 파괴 가능 지붕 패널 구간 x ∈ [-3.0, +3.0] (WP-4 §1-3, 컷신 s3)
+        flank_len = half_main_roof - panel_half_x
+        flank_cx = panel_half_x + flank_len * 0.5
         r_segs = 12
         for i in range(r_segs):
             z0 = -ew * 0.5 + ew * (i + 0.5) / r_segs
             yh = arch_y(z0, ew, body_wall_top, eh) - body_wall_top
             if yh > 0.01:
-                h["add_box"](bm_roof, 0.0, body_wall_top + yh * 0.5, z0, main_roof_len, yh, ew / r_segs + 0.02, mat_idx=0)
+                # 좌·우 고정 지붕 구간
+                for s in (-1.0, 1.0):
+                    h["add_box"](bm_roof, s * flank_cx, body_wall_top + yh * 0.5, z0, flank_len, yh, ew / r_segs + 0.02, mat_idx=0)
+                # 중앙 파괴 가능 패널 별도 노드 `roof_panel`
+                h["add_box"](bm_roof_panel, 0.0, body_wall_top + yh * 0.5, z0, panel_half_x * 2.0, yh, ew / r_segs + 0.02, mat_idx=0)
         # 양 끝 연결부 상단 지붕은 연결부 폭(ew * 0.78)에 맞춤 (AG-8)
         vest_roof_w = ew * 0.78
         vest_roof_h = max(0.18, rise * 0.65)
         for s in (-1.0, 1.0):
             h["add_box"](bm_roof, s * vest_x, body_wall_top - 0.15 + vest_roof_h * 0.5, 0.0, vest_l, vest_roof_h, vest_roof_w, mat_idx=0)
         h["finalize_object"](f"exterior_{variant}_roof", bm_roof, ["mat_prop_atlas"])
+        h["finalize_object"]("roof_panel", bm_roof_panel, ["mat_prop_atlas"], pivot_game=(0.0, body_wall_top, 0.0))
 
         bm_win = bmesh.new()
         for bx in ext["windowBaysX"]:

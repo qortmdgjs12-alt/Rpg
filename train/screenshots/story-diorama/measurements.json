@@ -1,0 +1,3452 @@
+{
+  "note": "소프트웨어 렌더(SwiftShader) — 구도·시각·라이트·드로콜·P1 확인용. FPS/성능은 미검증(소프트웨어 렌더).",
+  "beforeAfter": [
+    {
+      "preset": "low",
+      "before": {
+        "url": "http://127.0.0.1:3014/train/?look=1&q=low&capture=F1&proj=persp&pitch=38",
+        "viewport": [
+          1366,
+          768
+        ],
+        "file": null,
+        "errors": [],
+        "webglWarnings": [],
+        "extra": null,
+        "metrics": {
+          "fpsP50": null,
+          "fpsP95": null,
+          "frameMsP95": null,
+          "frameMsP99": null,
+          "drawCalls": 90,
+          "triangles": 5214,
+          "textures": 2,
+          "geometries": 83,
+          "gpuMiB": null,
+          "lights": 3,
+          "env": {
+            "renderer": "software",
+            "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "res": [
+              887,
+              499
+            ],
+            "preset": "low"
+          },
+          "sampleFrames": 0
+        },
+        "snapshot": {
+          "look": true,
+          "diorama": false,
+          "preset": "low",
+          "pitch": 38,
+          "projection": "persp",
+          "carId": "lounge",
+          "tier": "story",
+          "realtimeLights": 2,
+          "velvetPatchedCount": 1
+        },
+        "capture": {
+          "camera": {
+            "mode": "explore",
+            "pitchDeg": 38,
+            "proj": "persp",
+            "fov": 24,
+            "vh": 7.68,
+            "pos": [
+              0,
+              10.638250726986021,
+              14.91429102360229
+            ],
+            "target": [
+              0,
+              -0.48415380701597,
+              0.6782624104400845
+            ]
+          },
+          "viewport": {
+            "w": 1366,
+            "h": 768,
+            "dpr": 1
+          },
+          "heroScreenBox": {
+            "x": 607.5599217382921,
+            "y": 175.7037759451531,
+            "w": 121.242982920602,
+            "h": 146.0772043215568
+          },
+          "heroPct": 0.1902,
+          "dioramaPose": null,
+          "p1": null
+        },
+        "dioramaStats": null
+      },
+      "after": {
+        "url": "http://127.0.0.1:3014/train/?look=1&diorama=1&q=low&capture=F1&pitch=38",
+        "viewport": [
+          1366,
+          768
+        ],
+        "file": "after-diorama-pc-1366x768-p38-low.png",
+        "errors": [],
+        "webglWarnings": [],
+        "extra": null,
+        "metrics": {
+          "fpsP50": null,
+          "fpsP95": null,
+          "frameMsP95": null,
+          "frameMsP99": null,
+          "drawCalls": 46,
+          "triangles": 39170,
+          "textures": 3,
+          "geometries": 46,
+          "gpuMiB": null,
+          "lights": 2,
+          "env": {
+            "renderer": "software",
+            "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "res": [
+              887,
+              499
+            ],
+            "preset": "low"
+          },
+          "sampleFrames": 0
+        },
+        "snapshot": {
+          "look": true,
+          "diorama": true,
+          "preset": "low",
+          "pitch": 38,
+          "projection": "persp",
+          "carId": "lounge",
+          "tier": "story",
+          "realtimeLights": 2,
+          "velvetPatchedCount": 1
+        },
+        "capture": {
+          "camera": {
+            "mode": "explore",
+            "pitchDeg": 38,
+            "proj": "persp",
+            "fov": 24,
+            "vh": 10.224,
+            "pos": [
+              0,
+              15.92670103589015,
+              18.95171309127219
+            ],
+            "target": [
+              0,
+              1.12,
+              0
+            ]
+          },
+          "viewport": {
+            "w": 1366,
+            "h": 768,
+            "dpr": 1
+          },
+          "heroScreenBox": {
+            "x": 628.2689381370702,
+            "y": 362.4346173032812,
+            "w": 87.96063513685147,
+            "h": 99.7129369746612
+          },
+          "heroPct": 0.1298,
+          "dioramaPose": {
+            "projection": "persp",
+            "position": [
+              0,
+              15.92670103589015,
+              18.95171309127219
+            ],
+            "target": [
+              0,
+              1.12,
+              0
+            ],
+            "quaternion": [
+              -0.32556815445715664,
+              0,
+              0,
+              0.9455185755993168
+            ],
+            "fov": 24,
+            "pitchDeg": 38,
+            "vh": 10.224,
+            "distance": 24.05,
+            "aspect": 1.7786,
+            "near": 0.25,
+            "far": 220
+          },
+          "p1": {
+            "interiorWidthM": 4.9,
+            "exteriorWidthM": 5.4,
+            "interiorWorldZ": [
+              -2.7,
+              2.46
+            ],
+            "exteriorWorldZ": [
+              -2.7,
+              2.7
+            ],
+            "zOverflowM": 0,
+            "xOverflowM": 0,
+            "interiorScreenAreaPx": 639166,
+            "screenExcessAreaPx": 0,
+            "pass": true
+          }
+        },
+        "dioramaStats": {
+          "active": true,
+          "preset": "low",
+          "pitchDeg": 38,
+          "fov": 24,
+          "vh": 10.224,
+          "realtimeLightCount": 2,
+          "snowflakeCount": 0,
+          "steamEnabled": false,
+          "tiltShiftEnabled": false,
+          "roofPanelVisible": true,
+          "exteriorGlbHasRoofPanel": true,
+          "velvetPatchedCount": 1,
+          "activeTrees": 79,
+          "npcAnchors": {
+            "npc_bartender": {
+              "x": -6,
+              "y": 0,
+              "z": -2.05,
+              "height": 1.7,
+              "pose": "stand"
+            },
+            "npc_passenger": {
+              "x": 1,
+              "y": 0.45,
+              "z": -1.9,
+              "height": 1.7,
+              "pose": "sit"
+            }
+          }
+        }
+      }
+    },
+    {
+      "preset": "mid",
+      "before": {
+        "url": "http://127.0.0.1:3014/train/?look=1&q=mid&capture=F1&proj=persp&pitch=38",
+        "viewport": [
+          1366,
+          768
+        ],
+        "file": "before-look-pc-mid.png",
+        "errors": [],
+        "webglWarnings": [],
+        "extra": null,
+        "metrics": {
+          "fpsP50": null,
+          "fpsP95": null,
+          "frameMsP95": null,
+          "frameMsP99": null,
+          "drawCalls": 90,
+          "triangles": 5418,
+          "textures": 2,
+          "geometries": 83,
+          "gpuMiB": null,
+          "lights": 4,
+          "env": {
+            "renderer": "software",
+            "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "res": [
+              1161,
+              652
+            ],
+            "preset": "mid"
+          },
+          "sampleFrames": 0
+        },
+        "snapshot": {
+          "look": true,
+          "diorama": false,
+          "preset": "mid",
+          "pitch": 38,
+          "projection": "persp",
+          "carId": "lounge",
+          "tier": "story",
+          "realtimeLights": 3,
+          "velvetPatchedCount": 1
+        },
+        "capture": {
+          "camera": {
+            "mode": "explore",
+            "pitchDeg": 38,
+            "proj": "persp",
+            "fov": 24,
+            "vh": 7.68,
+            "pos": [
+              0,
+              10.638250726986021,
+              14.91429102360229
+            ],
+            "target": [
+              0,
+              -0.48415380701597,
+              0.6782624104400845
+            ]
+          },
+          "viewport": {
+            "w": 1366,
+            "h": 768,
+            "dpr": 1
+          },
+          "heroScreenBox": {
+            "x": 607.5599217382921,
+            "y": 175.7037759451531,
+            "w": 121.242982920602,
+            "h": 146.0772043215568
+          },
+          "heroPct": 0.1902,
+          "dioramaPose": null,
+          "p1": null
+        },
+        "dioramaStats": null
+      },
+      "after": {
+        "url": "http://127.0.0.1:3014/train/?look=1&diorama=1&q=mid&capture=F1&pitch=38",
+        "viewport": [
+          1366,
+          768
+        ],
+        "file": "after-diorama-pc-1366x768-p38-mid.png",
+        "errors": [],
+        "webglWarnings": [],
+        "extra": null,
+        "metrics": {
+          "fpsP50": null,
+          "fpsP95": null,
+          "frameMsP95": null,
+          "frameMsP99": null,
+          "drawCalls": 49,
+          "triangles": 50012,
+          "textures": 4,
+          "geometries": 49,
+          "gpuMiB": null,
+          "lights": 3,
+          "env": {
+            "renderer": "software",
+            "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "res": [
+              1161,
+              652
+            ],
+            "preset": "mid"
+          },
+          "sampleFrames": 0
+        },
+        "snapshot": {
+          "look": true,
+          "diorama": true,
+          "preset": "mid",
+          "pitch": 38,
+          "projection": "persp",
+          "carId": "lounge",
+          "tier": "story",
+          "realtimeLights": 3,
+          "velvetPatchedCount": 1
+        },
+        "capture": {
+          "camera": {
+            "mode": "explore",
+            "pitchDeg": 38,
+            "proj": "persp",
+            "fov": 24,
+            "vh": 10.224,
+            "pos": [
+              0,
+              15.92670103589015,
+              18.95171309127219
+            ],
+            "target": [
+              0,
+              1.12,
+              0
+            ]
+          },
+          "viewport": {
+            "w": 1366,
+            "h": 768,
+            "dpr": 1
+          },
+          "heroScreenBox": {
+            "x": 628.2689381370702,
+            "y": 362.4346173032812,
+            "w": 87.96063513685147,
+            "h": 99.7129369746612
+          },
+          "heroPct": 0.1298,
+          "dioramaPose": {
+            "projection": "persp",
+            "position": [
+              0,
+              15.92670103589015,
+              18.95171309127219
+            ],
+            "target": [
+              0,
+              1.12,
+              0
+            ],
+            "quaternion": [
+              -0.32556815445715664,
+              0,
+              0,
+              0.9455185755993168
+            ],
+            "fov": 24,
+            "pitchDeg": 38,
+            "vh": 10.224,
+            "distance": 24.05,
+            "aspect": 1.7786,
+            "near": 0.25,
+            "far": 220
+          },
+          "p1": {
+            "interiorWidthM": 4.9,
+            "exteriorWidthM": 5.4,
+            "interiorWorldZ": [
+              -2.7,
+              2.46
+            ],
+            "exteriorWorldZ": [
+              -2.7,
+              2.7
+            ],
+            "zOverflowM": 0,
+            "xOverflowM": 0,
+            "interiorScreenAreaPx": 639166,
+            "screenExcessAreaPx": 0,
+            "pass": true
+          }
+        },
+        "dioramaStats": {
+          "active": true,
+          "preset": "mid",
+          "pitchDeg": 38,
+          "fov": 24,
+          "vh": 10.224,
+          "realtimeLightCount": 3,
+          "snowflakeCount": 200,
+          "steamEnabled": true,
+          "tiltShiftEnabled": true,
+          "roofPanelVisible": true,
+          "exteriorGlbHasRoofPanel": true,
+          "velvetPatchedCount": 1,
+          "activeTrees": 137,
+          "npcAnchors": {
+            "npc_bartender": {
+              "x": -6,
+              "y": 0,
+              "z": -2.05,
+              "height": 1.7,
+              "pose": "stand"
+            },
+            "npc_passenger": {
+              "x": 1,
+              "y": 0.45,
+              "z": -1.9,
+              "height": 1.7,
+              "pose": "sit"
+            }
+          }
+        }
+      }
+    },
+    {
+      "preset": "high",
+      "before": {
+        "url": "http://127.0.0.1:3014/train/?look=1&q=high&capture=F1&proj=persp&pitch=38",
+        "viewport": [
+          1366,
+          768
+        ],
+        "file": null,
+        "errors": [],
+        "webglWarnings": [],
+        "extra": null,
+        "metrics": {
+          "fpsP50": null,
+          "fpsP95": null,
+          "frameMsP95": null,
+          "frameMsP99": null,
+          "drawCalls": 90,
+          "triangles": 5418,
+          "textures": 3,
+          "geometries": 83,
+          "gpuMiB": null,
+          "lights": 4,
+          "env": {
+            "renderer": "software",
+            "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "res": [
+              1366,
+              768
+            ],
+            "preset": "high"
+          },
+          "sampleFrames": 0
+        },
+        "snapshot": {
+          "look": true,
+          "diorama": false,
+          "preset": "high",
+          "pitch": 38,
+          "projection": "persp",
+          "carId": "lounge",
+          "tier": "story",
+          "realtimeLights": 3,
+          "velvetPatchedCount": 1
+        },
+        "capture": {
+          "camera": {
+            "mode": "explore",
+            "pitchDeg": 38,
+            "proj": "persp",
+            "fov": 24,
+            "vh": 7.68,
+            "pos": [
+              0,
+              10.638250726986021,
+              14.91429102360229
+            ],
+            "target": [
+              0,
+              -0.48415380701597,
+              0.6782624104400845
+            ]
+          },
+          "viewport": {
+            "w": 1366,
+            "h": 768,
+            "dpr": 1
+          },
+          "heroScreenBox": {
+            "x": 607.5599217382921,
+            "y": 175.7037759451531,
+            "w": 121.242982920602,
+            "h": 146.0772043215568
+          },
+          "heroPct": 0.1902,
+          "dioramaPose": null,
+          "p1": null
+        },
+        "dioramaStats": null
+      },
+      "after": {
+        "url": "http://127.0.0.1:3014/train/?look=1&diorama=1&q=high&capture=F1&pitch=38",
+        "viewport": [
+          1366,
+          768
+        ],
+        "file": "after-diorama-pc-1366x768-p38-high.png",
+        "errors": [],
+        "webglWarnings": [],
+        "extra": null,
+        "metrics": {
+          "fpsP50": null,
+          "fpsP95": null,
+          "frameMsP95": null,
+          "frameMsP99": null,
+          "drawCalls": 60,
+          "triangles": 63842,
+          "textures": 5,
+          "geometries": 49,
+          "gpuMiB": null,
+          "lights": 3,
+          "env": {
+            "renderer": "software",
+            "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "res": [
+              1366,
+              768
+            ],
+            "preset": "high"
+          },
+          "sampleFrames": 0
+        },
+        "snapshot": {
+          "look": true,
+          "diorama": true,
+          "preset": "high",
+          "pitch": 38,
+          "projection": "persp",
+          "carId": "lounge",
+          "tier": "story",
+          "realtimeLights": 3,
+          "velvetPatchedCount": 1
+        },
+        "capture": {
+          "camera": {
+            "mode": "explore",
+            "pitchDeg": 38,
+            "proj": "persp",
+            "fov": 24,
+            "vh": 10.224,
+            "pos": [
+              0,
+              15.92670103589015,
+              18.95171309127219
+            ],
+            "target": [
+              0,
+              1.12,
+              0
+            ]
+          },
+          "viewport": {
+            "w": 1366,
+            "h": 768,
+            "dpr": 1
+          },
+          "heroScreenBox": {
+            "x": 628.2689381370702,
+            "y": 362.4346173032812,
+            "w": 87.96063513685147,
+            "h": 99.7129369746612
+          },
+          "heroPct": 0.1298,
+          "dioramaPose": {
+            "projection": "persp",
+            "position": [
+              0,
+              15.92670103589015,
+              18.95171309127219
+            ],
+            "target": [
+              0,
+              1.12,
+              0
+            ],
+            "quaternion": [
+              -0.32556815445715664,
+              0,
+              0,
+              0.9455185755993168
+            ],
+            "fov": 24,
+            "pitchDeg": 38,
+            "vh": 10.224,
+            "distance": 24.05,
+            "aspect": 1.7786,
+            "near": 0.25,
+            "far": 220
+          },
+          "p1": {
+            "interiorWidthM": 4.9,
+            "exteriorWidthM": 5.4,
+            "interiorWorldZ": [
+              -2.7,
+              2.46
+            ],
+            "exteriorWorldZ": [
+              -2.7,
+              2.7
+            ],
+            "zOverflowM": 0,
+            "xOverflowM": 0,
+            "interiorScreenAreaPx": 639166,
+            "screenExcessAreaPx": 0,
+            "pass": true
+          }
+        },
+        "dioramaStats": {
+          "active": true,
+          "preset": "high",
+          "pitchDeg": 38,
+          "fov": 24,
+          "vh": 10.224,
+          "realtimeLightCount": 3,
+          "snowflakeCount": 400,
+          "steamEnabled": true,
+          "tiltShiftEnabled": true,
+          "roofPanelVisible": true,
+          "exteriorGlbHasRoofPanel": true,
+          "velvetPatchedCount": 1,
+          "activeTrees": 176,
+          "npcAnchors": {
+            "npc_bartender": {
+              "x": -6,
+              "y": 0,
+              "z": -2.05,
+              "height": 1.7,
+              "pose": "stand"
+            },
+            "npc_passenger": {
+              "x": 1,
+              "y": 0.45,
+              "z": -1.9,
+              "height": 1.7,
+              "pose": "sit"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "pitchCandidates": [
+    {
+      "url": "http://127.0.0.1:3014/train/?look=1&diorama=1&q=mid&capture=F1&pitch=38",
+      "viewport": [
+        1366,
+        768
+      ],
+      "file": "pitch-p38-pc-1366x768-mid.png",
+      "errors": [],
+      "webglWarnings": [],
+      "extra": null,
+      "metrics": {
+        "fpsP50": null,
+        "fpsP95": null,
+        "frameMsP95": null,
+        "frameMsP99": null,
+        "drawCalls": 49,
+        "triangles": 50012,
+        "textures": 4,
+        "geometries": 49,
+        "gpuMiB": null,
+        "lights": 3,
+        "env": {
+          "renderer": "software",
+          "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "res": [
+            1161,
+            652
+          ],
+          "preset": "mid"
+        },
+        "sampleFrames": 0
+      },
+      "snapshot": {
+        "look": true,
+        "diorama": true,
+        "preset": "mid",
+        "pitch": 38,
+        "projection": "persp",
+        "carId": "lounge",
+        "tier": "story",
+        "realtimeLights": 3,
+        "velvetPatchedCount": 1
+      },
+      "capture": {
+        "camera": {
+          "mode": "explore",
+          "pitchDeg": 38,
+          "proj": "persp",
+          "fov": 24,
+          "vh": 10.224,
+          "pos": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ]
+        },
+        "viewport": {
+          "w": 1366,
+          "h": 768,
+          "dpr": 1
+        },
+        "heroScreenBox": {
+          "x": 628.2689381370702,
+          "y": 362.4346173032812,
+          "w": 87.96063513685147,
+          "h": 99.7129369746612
+        },
+        "heroPct": 0.1298,
+        "dioramaPose": {
+          "projection": "persp",
+          "position": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ],
+          "quaternion": [
+            -0.32556815445715664,
+            0,
+            0,
+            0.9455185755993168
+          ],
+          "fov": 24,
+          "pitchDeg": 38,
+          "vh": 10.224,
+          "distance": 24.05,
+          "aspect": 1.7786,
+          "near": 0.25,
+          "far": 220
+        },
+        "p1": {
+          "interiorWidthM": 4.9,
+          "exteriorWidthM": 5.4,
+          "interiorWorldZ": [
+            -2.7,
+            2.46
+          ],
+          "exteriorWorldZ": [
+            -2.7,
+            2.7
+          ],
+          "zOverflowM": 0,
+          "xOverflowM": 0,
+          "interiorScreenAreaPx": 639166,
+          "screenExcessAreaPx": 0,
+          "pass": true
+        }
+      },
+      "dioramaStats": {
+        "active": true,
+        "preset": "mid",
+        "pitchDeg": 38,
+        "fov": 24,
+        "vh": 10.224,
+        "realtimeLightCount": 3,
+        "snowflakeCount": 200,
+        "steamEnabled": true,
+        "tiltShiftEnabled": true,
+        "roofPanelVisible": true,
+        "exteriorGlbHasRoofPanel": true,
+        "velvetPatchedCount": 1,
+        "activeTrees": 137,
+        "npcAnchors": {
+          "npc_bartender": {
+            "x": -6,
+            "y": 0,
+            "z": -2.05,
+            "height": 1.7,
+            "pose": "stand"
+          },
+          "npc_passenger": {
+            "x": 1,
+            "y": 0.45,
+            "z": -1.9,
+            "height": 1.7,
+            "pose": "sit"
+          }
+        }
+      }
+    },
+    {
+      "url": "http://127.0.0.1:3014/train/?look=1&diorama=1&q=mid&capture=F1&pitch=40",
+      "viewport": [
+        1366,
+        768
+      ],
+      "file": "pitch-p40-pc-1366x768-mid.png",
+      "errors": [],
+      "webglWarnings": [],
+      "extra": null,
+      "metrics": {
+        "fpsP50": null,
+        "fpsP95": null,
+        "frameMsP95": null,
+        "frameMsP99": null,
+        "drawCalls": 49,
+        "triangles": 50012,
+        "textures": 4,
+        "geometries": 49,
+        "gpuMiB": null,
+        "lights": 3,
+        "env": {
+          "renderer": "software",
+          "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "res": [
+            1161,
+            652
+          ],
+          "preset": "mid"
+        },
+        "sampleFrames": 0
+      },
+      "snapshot": {
+        "look": true,
+        "diorama": true,
+        "preset": "mid",
+        "pitch": 40,
+        "projection": "persp",
+        "carId": "lounge",
+        "tier": "story",
+        "realtimeLights": 3,
+        "velvetPatchedCount": 1
+      },
+      "capture": {
+        "camera": {
+          "mode": "explore",
+          "pitchDeg": 40,
+          "proj": "persp",
+          "fov": 24,
+          "vh": 9.922,
+          "pos": [
+            0,
+            16.12245067289618,
+            17.879224487141446
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ]
+        },
+        "viewport": {
+          "w": 1366,
+          "h": 768,
+          "dpr": 1
+        },
+        "heroScreenBox": {
+          "x": 626.5358041115792,
+          "y": 363.42786954245037,
+          "w": 90.74602910639055,
+          "h": 99.69707378156977
+        },
+        "heroPct": 0.1298,
+        "dioramaPose": {
+          "projection": "persp",
+          "position": [
+            0,
+            16.12245067289618,
+            17.879224487141446
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ],
+          "quaternion": [
+            -0.3420201433256687,
+            0,
+            0,
+            0.9396926207859083
+          ],
+          "fov": 24,
+          "pitchDeg": 40,
+          "vh": 9.922,
+          "distance": 23.34,
+          "aspect": 1.7786,
+          "near": 0.25,
+          "far": 220
+        },
+        "p1": {
+          "interiorWidthM": 4.9,
+          "exteriorWidthM": 5.4,
+          "interiorWorldZ": [
+            -2.7,
+            2.46
+          ],
+          "exteriorWorldZ": [
+            -2.7,
+            2.7
+          ],
+          "zOverflowM": 0,
+          "xOverflowM": 0,
+          "interiorScreenAreaPx": 666180.8,
+          "screenExcessAreaPx": 0,
+          "pass": true
+        }
+      },
+      "dioramaStats": {
+        "active": true,
+        "preset": "mid",
+        "pitchDeg": 40,
+        "fov": 24,
+        "vh": 9.922,
+        "realtimeLightCount": 3,
+        "snowflakeCount": 200,
+        "steamEnabled": true,
+        "tiltShiftEnabled": true,
+        "roofPanelVisible": true,
+        "exteriorGlbHasRoofPanel": true,
+        "velvetPatchedCount": 1,
+        "activeTrees": 137,
+        "npcAnchors": {
+          "npc_bartender": {
+            "x": -6,
+            "y": 0,
+            "z": -2.05,
+            "height": 1.7,
+            "pose": "stand"
+          },
+          "npc_passenger": {
+            "x": 1,
+            "y": 0.45,
+            "z": -1.9,
+            "height": 1.7,
+            "pose": "sit"
+          }
+        }
+      }
+    },
+    {
+      "url": "http://127.0.0.1:3014/train/?look=1&diorama=1&q=mid&capture=F1&pitch=43",
+      "viewport": [
+        1366,
+        768
+      ],
+      "file": "pitch-p43-pc-1366x768-mid.png",
+      "errors": [],
+      "webglWarnings": [],
+      "extra": null,
+      "metrics": {
+        "fpsP50": null,
+        "fpsP95": null,
+        "frameMsP95": null,
+        "frameMsP99": null,
+        "drawCalls": 49,
+        "triangles": 50012,
+        "textures": 4,
+        "geometries": 49,
+        "gpuMiB": null,
+        "lights": 3,
+        "env": {
+          "renderer": "software",
+          "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "res": [
+            1161,
+            652
+          ],
+          "preset": "mid"
+        },
+        "sampleFrames": 0
+      },
+      "snapshot": {
+        "look": true,
+        "diorama": true,
+        "preset": "mid",
+        "pitch": 43,
+        "projection": "persp",
+        "carId": "lounge",
+        "tier": "story",
+        "realtimeLights": 3,
+        "velvetPatchedCount": 1
+      },
+      "capture": {
+        "camera": {
+          "mode": "explore",
+          "pitchDeg": 43,
+          "proj": "persp",
+          "fov": 24,
+          "vh": 9.444,
+          "pos": [
+            0,
+            16.270773191441336,
+            16.247215103182487
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ]
+        },
+        "viewport": {
+          "w": 1366,
+          "h": 768,
+          "dpr": 1
+        },
+        "heroScreenBox": {
+          "x": 623.5624175435994,
+          "y": 365.0399594391678,
+          "w": 95.52468609064374,
+          "h": 99.68311794867498
+        },
+        "heroPct": 0.1298,
+        "dioramaPose": {
+          "projection": "persp",
+          "position": [
+            0,
+            16.270773191441336,
+            16.247215103182487
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ],
+          "quaternion": [
+            -0.3665012267242972,
+            0,
+            0,
+            0.9304175679820247
+          ],
+          "fov": 24,
+          "pitchDeg": 43,
+          "vh": 9.444,
+          "distance": 22.215,
+          "aspect": 1.7786,
+          "near": 0.25,
+          "far": 220
+        },
+        "p1": {
+          "interiorWidthM": 4.9,
+          "exteriorWidthM": 5.4,
+          "interiorWorldZ": [
+            -2.7,
+            2.46
+          ],
+          "exteriorWorldZ": [
+            -2.7,
+            2.7
+          ],
+          "zOverflowM": 0,
+          "xOverflowM": 0,
+          "interiorScreenAreaPx": 710426.2,
+          "screenExcessAreaPx": 0,
+          "pass": true
+        }
+      },
+      "dioramaStats": {
+        "active": true,
+        "preset": "mid",
+        "pitchDeg": 43,
+        "fov": 24,
+        "vh": 9.444,
+        "realtimeLightCount": 3,
+        "snowflakeCount": 200,
+        "steamEnabled": true,
+        "tiltShiftEnabled": true,
+        "roofPanelVisible": true,
+        "exteriorGlbHasRoofPanel": true,
+        "velvetPatchedCount": 1,
+        "activeTrees": 137,
+        "npcAnchors": {
+          "npc_bartender": {
+            "x": -6,
+            "y": 0,
+            "z": -2.05,
+            "height": 1.7,
+            "pose": "stand"
+          },
+          "npc_passenger": {
+            "x": 1,
+            "y": 0.45,
+            "z": -1.9,
+            "height": 1.7,
+            "pose": "sit"
+          }
+        }
+      }
+    }
+  ],
+  "matrix": [
+    {
+      "tag": "pc-1366x768",
+      "preset": "low",
+      "url": "http://127.0.0.1:3014/train/?look=1&diorama=1&q=low&capture=F1&pitch=38",
+      "viewport": [
+        1366,
+        768
+      ],
+      "file": null,
+      "errors": [],
+      "webglWarnings": [],
+      "extra": null,
+      "metrics": {
+        "fpsP50": null,
+        "fpsP95": null,
+        "frameMsP95": null,
+        "frameMsP99": null,
+        "drawCalls": 46,
+        "triangles": 39170,
+        "textures": 3,
+        "geometries": 46,
+        "gpuMiB": null,
+        "lights": 2,
+        "env": {
+          "renderer": "software",
+          "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "res": [
+            887,
+            499
+          ],
+          "preset": "low"
+        },
+        "sampleFrames": 0
+      },
+      "snapshot": {
+        "look": true,
+        "diorama": true,
+        "preset": "low",
+        "pitch": 38,
+        "projection": "persp",
+        "carId": "lounge",
+        "tier": "story",
+        "realtimeLights": 2,
+        "velvetPatchedCount": 1
+      },
+      "capture": {
+        "camera": {
+          "mode": "explore",
+          "pitchDeg": 38,
+          "proj": "persp",
+          "fov": 24,
+          "vh": 10.224,
+          "pos": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ]
+        },
+        "viewport": {
+          "w": 1366,
+          "h": 768,
+          "dpr": 1
+        },
+        "heroScreenBox": {
+          "x": 628.2689381370702,
+          "y": 362.4346173032812,
+          "w": 87.96063513685147,
+          "h": 99.7129369746612
+        },
+        "heroPct": 0.1298,
+        "dioramaPose": {
+          "projection": "persp",
+          "position": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ],
+          "quaternion": [
+            -0.32556815445715664,
+            0,
+            0,
+            0.9455185755993168
+          ],
+          "fov": 24,
+          "pitchDeg": 38,
+          "vh": 10.224,
+          "distance": 24.05,
+          "aspect": 1.7786,
+          "near": 0.25,
+          "far": 220
+        },
+        "p1": {
+          "interiorWidthM": 4.9,
+          "exteriorWidthM": 5.4,
+          "interiorWorldZ": [
+            -2.7,
+            2.46
+          ],
+          "exteriorWorldZ": [
+            -2.7,
+            2.7
+          ],
+          "zOverflowM": 0,
+          "xOverflowM": 0,
+          "interiorScreenAreaPx": 639166,
+          "screenExcessAreaPx": 0,
+          "pass": true
+        }
+      },
+      "dioramaStats": {
+        "active": true,
+        "preset": "low",
+        "pitchDeg": 38,
+        "fov": 24,
+        "vh": 10.224,
+        "realtimeLightCount": 2,
+        "snowflakeCount": 0,
+        "steamEnabled": false,
+        "tiltShiftEnabled": false,
+        "roofPanelVisible": true,
+        "exteriorGlbHasRoofPanel": true,
+        "velvetPatchedCount": 1,
+        "activeTrees": 79,
+        "npcAnchors": {
+          "npc_bartender": {
+            "x": -6,
+            "y": 0,
+            "z": -2.05,
+            "height": 1.7,
+            "pose": "stand"
+          },
+          "npc_passenger": {
+            "x": 1,
+            "y": 0.45,
+            "z": -1.9,
+            "height": 1.7,
+            "pose": "sit"
+          }
+        }
+      }
+    },
+    {
+      "tag": "pc-1366x768",
+      "preset": "mid",
+      "url": "http://127.0.0.1:3014/train/?look=1&diorama=1&q=mid&capture=F1&pitch=38",
+      "viewport": [
+        1366,
+        768
+      ],
+      "file": "matrix-pc-1366x768-mid.png",
+      "errors": [],
+      "webglWarnings": [],
+      "extra": null,
+      "metrics": {
+        "fpsP50": null,
+        "fpsP95": null,
+        "frameMsP95": null,
+        "frameMsP99": null,
+        "drawCalls": 49,
+        "triangles": 50012,
+        "textures": 4,
+        "geometries": 49,
+        "gpuMiB": null,
+        "lights": 3,
+        "env": {
+          "renderer": "software",
+          "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "res": [
+            1161,
+            652
+          ],
+          "preset": "mid"
+        },
+        "sampleFrames": 0
+      },
+      "snapshot": {
+        "look": true,
+        "diorama": true,
+        "preset": "mid",
+        "pitch": 38,
+        "projection": "persp",
+        "carId": "lounge",
+        "tier": "story",
+        "realtimeLights": 3,
+        "velvetPatchedCount": 1
+      },
+      "capture": {
+        "camera": {
+          "mode": "explore",
+          "pitchDeg": 38,
+          "proj": "persp",
+          "fov": 24,
+          "vh": 10.224,
+          "pos": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ]
+        },
+        "viewport": {
+          "w": 1366,
+          "h": 768,
+          "dpr": 1
+        },
+        "heroScreenBox": {
+          "x": 628.2689381370702,
+          "y": 362.4346173032812,
+          "w": 87.96063513685147,
+          "h": 99.7129369746612
+        },
+        "heroPct": 0.1298,
+        "dioramaPose": {
+          "projection": "persp",
+          "position": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ],
+          "quaternion": [
+            -0.32556815445715664,
+            0,
+            0,
+            0.9455185755993168
+          ],
+          "fov": 24,
+          "pitchDeg": 38,
+          "vh": 10.224,
+          "distance": 24.05,
+          "aspect": 1.7786,
+          "near": 0.25,
+          "far": 220
+        },
+        "p1": {
+          "interiorWidthM": 4.9,
+          "exteriorWidthM": 5.4,
+          "interiorWorldZ": [
+            -2.7,
+            2.46
+          ],
+          "exteriorWorldZ": [
+            -2.7,
+            2.7
+          ],
+          "zOverflowM": 0,
+          "xOverflowM": 0,
+          "interiorScreenAreaPx": 639166,
+          "screenExcessAreaPx": 0,
+          "pass": true
+        }
+      },
+      "dioramaStats": {
+        "active": true,
+        "preset": "mid",
+        "pitchDeg": 38,
+        "fov": 24,
+        "vh": 10.224,
+        "realtimeLightCount": 3,
+        "snowflakeCount": 200,
+        "steamEnabled": true,
+        "tiltShiftEnabled": true,
+        "roofPanelVisible": true,
+        "exteriorGlbHasRoofPanel": true,
+        "velvetPatchedCount": 1,
+        "activeTrees": 137,
+        "npcAnchors": {
+          "npc_bartender": {
+            "x": -6,
+            "y": 0,
+            "z": -2.05,
+            "height": 1.7,
+            "pose": "stand"
+          },
+          "npc_passenger": {
+            "x": 1,
+            "y": 0.45,
+            "z": -1.9,
+            "height": 1.7,
+            "pose": "sit"
+          }
+        }
+      }
+    },
+    {
+      "tag": "pc-1366x768",
+      "preset": "high",
+      "url": "http://127.0.0.1:3014/train/?look=1&diorama=1&q=high&capture=F1&pitch=38",
+      "viewport": [
+        1366,
+        768
+      ],
+      "file": null,
+      "errors": [],
+      "webglWarnings": [],
+      "extra": null,
+      "metrics": {
+        "fpsP50": null,
+        "fpsP95": null,
+        "frameMsP95": null,
+        "frameMsP99": null,
+        "drawCalls": 60,
+        "triangles": 63842,
+        "textures": 5,
+        "geometries": 49,
+        "gpuMiB": null,
+        "lights": 3,
+        "env": {
+          "renderer": "software",
+          "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "res": [
+            1366,
+            768
+          ],
+          "preset": "high"
+        },
+        "sampleFrames": 0
+      },
+      "snapshot": {
+        "look": true,
+        "diorama": true,
+        "preset": "high",
+        "pitch": 38,
+        "projection": "persp",
+        "carId": "lounge",
+        "tier": "story",
+        "realtimeLights": 3,
+        "velvetPatchedCount": 1
+      },
+      "capture": {
+        "camera": {
+          "mode": "explore",
+          "pitchDeg": 38,
+          "proj": "persp",
+          "fov": 24,
+          "vh": 10.224,
+          "pos": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ]
+        },
+        "viewport": {
+          "w": 1366,
+          "h": 768,
+          "dpr": 1
+        },
+        "heroScreenBox": {
+          "x": 628.2689381370702,
+          "y": 362.4346173032812,
+          "w": 87.96063513685147,
+          "h": 99.7129369746612
+        },
+        "heroPct": 0.1298,
+        "dioramaPose": {
+          "projection": "persp",
+          "position": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ],
+          "quaternion": [
+            -0.32556815445715664,
+            0,
+            0,
+            0.9455185755993168
+          ],
+          "fov": 24,
+          "pitchDeg": 38,
+          "vh": 10.224,
+          "distance": 24.05,
+          "aspect": 1.7786,
+          "near": 0.25,
+          "far": 220
+        },
+        "p1": {
+          "interiorWidthM": 4.9,
+          "exteriorWidthM": 5.4,
+          "interiorWorldZ": [
+            -2.7,
+            2.46
+          ],
+          "exteriorWorldZ": [
+            -2.7,
+            2.7
+          ],
+          "zOverflowM": 0,
+          "xOverflowM": 0,
+          "interiorScreenAreaPx": 639166,
+          "screenExcessAreaPx": 0,
+          "pass": true
+        }
+      },
+      "dioramaStats": {
+        "active": true,
+        "preset": "high",
+        "pitchDeg": 38,
+        "fov": 24,
+        "vh": 10.224,
+        "realtimeLightCount": 3,
+        "snowflakeCount": 400,
+        "steamEnabled": true,
+        "tiltShiftEnabled": true,
+        "roofPanelVisible": true,
+        "exteriorGlbHasRoofPanel": true,
+        "velvetPatchedCount": 1,
+        "activeTrees": 176,
+        "npcAnchors": {
+          "npc_bartender": {
+            "x": -6,
+            "y": 0,
+            "z": -2.05,
+            "height": 1.7,
+            "pose": "stand"
+          },
+          "npc_passenger": {
+            "x": 1,
+            "y": 0.45,
+            "z": -1.9,
+            "height": 1.7,
+            "pose": "sit"
+          }
+        }
+      }
+    },
+    {
+      "tag": "fhd-1920x1080",
+      "preset": "low",
+      "url": "http://127.0.0.1:3014/train/?look=1&diorama=1&q=low&capture=F1&pitch=38",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "file": "matrix-fhd-1920x1080-low.png",
+      "errors": [],
+      "webglWarnings": [],
+      "extra": null,
+      "metrics": {
+        "fpsP50": null,
+        "fpsP95": null,
+        "frameMsP95": null,
+        "frameMsP99": null,
+        "drawCalls": 46,
+        "triangles": 39170,
+        "textures": 3,
+        "geometries": 46,
+        "gpuMiB": null,
+        "lights": 2,
+        "env": {
+          "renderer": "software",
+          "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "res": [
+            1248,
+            702
+          ],
+          "preset": "low"
+        },
+        "sampleFrames": 0
+      },
+      "snapshot": {
+        "look": true,
+        "diorama": true,
+        "preset": "low",
+        "pitch": 38,
+        "projection": "persp",
+        "carId": "lounge",
+        "tier": "story",
+        "realtimeLights": 2,
+        "velvetPatchedCount": 1
+      },
+      "capture": {
+        "camera": {
+          "mode": "explore",
+          "pitchDeg": 38,
+          "proj": "persp",
+          "fov": 24,
+          "vh": 10.224,
+          "pos": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ]
+        },
+        "viewport": {
+          "w": 1920,
+          "h": 1080,
+          "dpr": 1
+        },
+        "heroScreenBox": {
+          "x": 883.0344442552548,
+          "y": 509.67368058273917,
+          "w": 123.69464316119752,
+          "h": 140.22131762061736
+        },
+        "heroPct": 0.1298,
+        "dioramaPose": {
+          "projection": "persp",
+          "position": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ],
+          "quaternion": [
+            -0.32556815445715664,
+            0,
+            0,
+            0.9455185755993168
+          ],
+          "fov": 24,
+          "pitchDeg": 38,
+          "vh": 10.224,
+          "distance": 24.05,
+          "aspect": 1.7778,
+          "near": 0.25,
+          "far": 220
+        },
+        "p1": {
+          "interiorWidthM": 4.9,
+          "exteriorWidthM": 5.4,
+          "interiorWorldZ": [
+            -2.7,
+            2.46
+          ],
+          "exteriorWorldZ": [
+            -2.7,
+            2.7
+          ],
+          "zOverflowM": 0,
+          "xOverflowM": 0,
+          "interiorScreenAreaPx": 1263358.8,
+          "screenExcessAreaPx": 0,
+          "pass": true
+        }
+      },
+      "dioramaStats": {
+        "active": true,
+        "preset": "low",
+        "pitchDeg": 38,
+        "fov": 24,
+        "vh": 10.224,
+        "realtimeLightCount": 2,
+        "snowflakeCount": 0,
+        "steamEnabled": false,
+        "tiltShiftEnabled": false,
+        "roofPanelVisible": true,
+        "exteriorGlbHasRoofPanel": true,
+        "velvetPatchedCount": 1,
+        "activeTrees": 79,
+        "npcAnchors": {
+          "npc_bartender": {
+            "x": -6,
+            "y": 0,
+            "z": -2.05,
+            "height": 1.7,
+            "pose": "stand"
+          },
+          "npc_passenger": {
+            "x": 1,
+            "y": 0.45,
+            "z": -1.9,
+            "height": 1.7,
+            "pose": "sit"
+          }
+        }
+      }
+    },
+    {
+      "tag": "fhd-1920x1080",
+      "preset": "mid",
+      "url": "http://127.0.0.1:3014/train/?look=1&diorama=1&q=mid&capture=F1&pitch=38",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "file": "matrix-fhd-1920x1080-mid.png",
+      "errors": [],
+      "webglWarnings": [],
+      "extra": null,
+      "metrics": {
+        "fpsP50": null,
+        "fpsP95": null,
+        "frameMsP95": null,
+        "frameMsP99": null,
+        "drawCalls": 49,
+        "triangles": 50012,
+        "textures": 4,
+        "geometries": 49,
+        "gpuMiB": null,
+        "lights": 3,
+        "env": {
+          "renderer": "software",
+          "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "res": [
+            1632,
+            918
+          ],
+          "preset": "mid"
+        },
+        "sampleFrames": 0
+      },
+      "snapshot": {
+        "look": true,
+        "diorama": true,
+        "preset": "mid",
+        "pitch": 38,
+        "projection": "persp",
+        "carId": "lounge",
+        "tier": "story",
+        "realtimeLights": 3,
+        "velvetPatchedCount": 1
+      },
+      "capture": {
+        "camera": {
+          "mode": "explore",
+          "pitchDeg": 38,
+          "proj": "persp",
+          "fov": 24,
+          "vh": 10.224,
+          "pos": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ]
+        },
+        "viewport": {
+          "w": 1920,
+          "h": 1080,
+          "dpr": 1
+        },
+        "heroScreenBox": {
+          "x": 883.0344442552548,
+          "y": 509.67368058273917,
+          "w": 123.69464316119752,
+          "h": 140.22131762061736
+        },
+        "heroPct": 0.1298,
+        "dioramaPose": {
+          "projection": "persp",
+          "position": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ],
+          "quaternion": [
+            -0.32556815445715664,
+            0,
+            0,
+            0.9455185755993168
+          ],
+          "fov": 24,
+          "pitchDeg": 38,
+          "vh": 10.224,
+          "distance": 24.05,
+          "aspect": 1.7778,
+          "near": 0.25,
+          "far": 220
+        },
+        "p1": {
+          "interiorWidthM": 4.9,
+          "exteriorWidthM": 5.4,
+          "interiorWorldZ": [
+            -2.7,
+            2.46
+          ],
+          "exteriorWorldZ": [
+            -2.7,
+            2.7
+          ],
+          "zOverflowM": 0,
+          "xOverflowM": 0,
+          "interiorScreenAreaPx": 1263358.8,
+          "screenExcessAreaPx": 0,
+          "pass": true
+        }
+      },
+      "dioramaStats": {
+        "active": true,
+        "preset": "mid",
+        "pitchDeg": 38,
+        "fov": 24,
+        "vh": 10.224,
+        "realtimeLightCount": 3,
+        "snowflakeCount": 200,
+        "steamEnabled": true,
+        "tiltShiftEnabled": true,
+        "roofPanelVisible": true,
+        "exteriorGlbHasRoofPanel": true,
+        "velvetPatchedCount": 1,
+        "activeTrees": 137,
+        "npcAnchors": {
+          "npc_bartender": {
+            "x": -6,
+            "y": 0,
+            "z": -2.05,
+            "height": 1.7,
+            "pose": "stand"
+          },
+          "npc_passenger": {
+            "x": 1,
+            "y": 0.45,
+            "z": -1.9,
+            "height": 1.7,
+            "pose": "sit"
+          }
+        }
+      }
+    },
+    {
+      "tag": "fhd-1920x1080",
+      "preset": "high",
+      "url": "http://127.0.0.1:3014/train/?look=1&diorama=1&q=high&capture=F1&pitch=38",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "file": "matrix-fhd-1920x1080-high.png",
+      "errors": [],
+      "webglWarnings": [],
+      "extra": null,
+      "metrics": {
+        "fpsP50": null,
+        "fpsP95": null,
+        "frameMsP95": null,
+        "frameMsP99": null,
+        "drawCalls": 60,
+        "triangles": 63842,
+        "textures": 5,
+        "geometries": 49,
+        "gpuMiB": null,
+        "lights": 3,
+        "env": {
+          "renderer": "software",
+          "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "res": [
+            1920,
+            1080
+          ],
+          "preset": "high"
+        },
+        "sampleFrames": 0
+      },
+      "snapshot": {
+        "look": true,
+        "diorama": true,
+        "preset": "high",
+        "pitch": 38,
+        "projection": "persp",
+        "carId": "lounge",
+        "tier": "story",
+        "realtimeLights": 3,
+        "velvetPatchedCount": 1
+      },
+      "capture": {
+        "camera": {
+          "mode": "explore",
+          "pitchDeg": 38,
+          "proj": "persp",
+          "fov": 24,
+          "vh": 10.224,
+          "pos": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ]
+        },
+        "viewport": {
+          "w": 1920,
+          "h": 1080,
+          "dpr": 1
+        },
+        "heroScreenBox": {
+          "x": 883.0344442552548,
+          "y": 509.67368058273917,
+          "w": 123.69464316119752,
+          "h": 140.22131762061736
+        },
+        "heroPct": 0.1298,
+        "dioramaPose": {
+          "projection": "persp",
+          "position": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ],
+          "quaternion": [
+            -0.32556815445715664,
+            0,
+            0,
+            0.9455185755993168
+          ],
+          "fov": 24,
+          "pitchDeg": 38,
+          "vh": 10.224,
+          "distance": 24.05,
+          "aspect": 1.7778,
+          "near": 0.25,
+          "far": 220
+        },
+        "p1": {
+          "interiorWidthM": 4.9,
+          "exteriorWidthM": 5.4,
+          "interiorWorldZ": [
+            -2.7,
+            2.46
+          ],
+          "exteriorWorldZ": [
+            -2.7,
+            2.7
+          ],
+          "zOverflowM": 0,
+          "xOverflowM": 0,
+          "interiorScreenAreaPx": 1263358.8,
+          "screenExcessAreaPx": 0,
+          "pass": true
+        }
+      },
+      "dioramaStats": {
+        "active": true,
+        "preset": "high",
+        "pitchDeg": 38,
+        "fov": 24,
+        "vh": 10.224,
+        "realtimeLightCount": 3,
+        "snowflakeCount": 400,
+        "steamEnabled": true,
+        "tiltShiftEnabled": true,
+        "roofPanelVisible": true,
+        "exteriorGlbHasRoofPanel": true,
+        "velvetPatchedCount": 1,
+        "activeTrees": 176,
+        "npcAnchors": {
+          "npc_bartender": {
+            "x": -6,
+            "y": 0,
+            "z": -2.05,
+            "height": 1.7,
+            "pose": "stand"
+          },
+          "npc_passenger": {
+            "x": 1,
+            "y": 0.45,
+            "z": -1.9,
+            "height": 1.7,
+            "pose": "sit"
+          }
+        }
+      }
+    },
+    {
+      "tag": "mobile-portrait-390x844",
+      "preset": "low",
+      "url": "http://127.0.0.1:3014/train/?look=1&diorama=1&q=low&capture=F1&pitch=38",
+      "viewport": [
+        390,
+        844
+      ],
+      "file": null,
+      "errors": [],
+      "webglWarnings": [],
+      "extra": null,
+      "metrics": {
+        "fpsP50": null,
+        "fpsP95": null,
+        "frameMsP95": null,
+        "frameMsP99": null,
+        "drawCalls": 46,
+        "triangles": 39170,
+        "textures": 3,
+        "geometries": 46,
+        "gpuMiB": null,
+        "lights": 2,
+        "env": {
+          "renderer": "software",
+          "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "res": [
+            253,
+            548
+          ],
+          "preset": "low"
+        },
+        "sampleFrames": 0
+      },
+      "snapshot": {
+        "look": true,
+        "diorama": true,
+        "preset": "low",
+        "pitch": 38,
+        "projection": "persp",
+        "carId": "lounge",
+        "tier": "story",
+        "realtimeLights": 2,
+        "velvetPatchedCount": 1
+      },
+      "capture": {
+        "camera": {
+          "mode": "explore",
+          "pitchDeg": 38,
+          "proj": "persp",
+          "fov": 24,
+          "vh": 10.224,
+          "pos": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ]
+        },
+        "viewport": {
+          "w": 390,
+          "h": 844,
+          "dpr": 1
+        },
+        "heroScreenBox": {
+          "x": 134.85284347355105,
+          "y": 398.30054297391837,
+          "w": 96.6650729889358,
+          "h": 109.58036302944538
+        },
+        "heroPct": 0.1298,
+        "dioramaPose": {
+          "projection": "persp",
+          "position": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ],
+          "quaternion": [
+            -0.32556815445715664,
+            0,
+            0,
+            0.9455185755993168
+          ],
+          "fov": 24,
+          "pitchDeg": 38,
+          "vh": 10.224,
+          "distance": 24.05,
+          "aspect": 0.4621,
+          "near": 0.25,
+          "far": 220
+        },
+        "p1": {
+          "interiorWidthM": 4.9,
+          "exteriorWidthM": 5.4,
+          "interiorWorldZ": [
+            -2.7,
+            2.46
+          ],
+          "exteriorWorldZ": [
+            -2.7,
+            2.7
+          ],
+          "zOverflowM": 0,
+          "xOverflowM": 0,
+          "interiorScreenAreaPx": 200543.6,
+          "screenExcessAreaPx": 0,
+          "pass": true
+        }
+      },
+      "dioramaStats": {
+        "active": true,
+        "preset": "low",
+        "pitchDeg": 38,
+        "fov": 24,
+        "vh": 10.224,
+        "realtimeLightCount": 2,
+        "snowflakeCount": 0,
+        "steamEnabled": false,
+        "tiltShiftEnabled": false,
+        "roofPanelVisible": true,
+        "exteriorGlbHasRoofPanel": true,
+        "velvetPatchedCount": 1,
+        "activeTrees": 79,
+        "npcAnchors": {
+          "npc_bartender": {
+            "x": -6,
+            "y": 0,
+            "z": -2.05,
+            "height": 1.7,
+            "pose": "stand"
+          },
+          "npc_passenger": {
+            "x": 1,
+            "y": 0.45,
+            "z": -1.9,
+            "height": 1.7,
+            "pose": "sit"
+          }
+        }
+      }
+    },
+    {
+      "tag": "mobile-portrait-390x844",
+      "preset": "mid",
+      "url": "http://127.0.0.1:3014/train/?look=1&diorama=1&q=mid&capture=F1&pitch=38",
+      "viewport": [
+        390,
+        844
+      ],
+      "file": "matrix-mobile-portrait-390x844-mid.png",
+      "errors": [],
+      "webglWarnings": [],
+      "extra": null,
+      "metrics": {
+        "fpsP50": null,
+        "fpsP95": null,
+        "frameMsP95": null,
+        "frameMsP99": null,
+        "drawCalls": 49,
+        "triangles": 50012,
+        "textures": 4,
+        "geometries": 49,
+        "gpuMiB": null,
+        "lights": 3,
+        "env": {
+          "renderer": "software",
+          "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "res": [
+            331,
+            717
+          ],
+          "preset": "mid"
+        },
+        "sampleFrames": 0
+      },
+      "snapshot": {
+        "look": true,
+        "diorama": true,
+        "preset": "mid",
+        "pitch": 38,
+        "projection": "persp",
+        "carId": "lounge",
+        "tier": "story",
+        "realtimeLights": 3,
+        "velvetPatchedCount": 1
+      },
+      "capture": {
+        "camera": {
+          "mode": "explore",
+          "pitchDeg": 38,
+          "proj": "persp",
+          "fov": 24,
+          "vh": 10.224,
+          "pos": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ]
+        },
+        "viewport": {
+          "w": 390,
+          "h": 844,
+          "dpr": 1
+        },
+        "heroScreenBox": {
+          "x": 134.85284347355105,
+          "y": 398.30054297391837,
+          "w": 96.6650729889358,
+          "h": 109.58036302944538
+        },
+        "heroPct": 0.1298,
+        "dioramaPose": {
+          "projection": "persp",
+          "position": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ],
+          "quaternion": [
+            -0.32556815445715664,
+            0,
+            0,
+            0.9455185755993168
+          ],
+          "fov": 24,
+          "pitchDeg": 38,
+          "vh": 10.224,
+          "distance": 24.05,
+          "aspect": 0.4621,
+          "near": 0.25,
+          "far": 220
+        },
+        "p1": {
+          "interiorWidthM": 4.9,
+          "exteriorWidthM": 5.4,
+          "interiorWorldZ": [
+            -2.7,
+            2.46
+          ],
+          "exteriorWorldZ": [
+            -2.7,
+            2.7
+          ],
+          "zOverflowM": 0,
+          "xOverflowM": 0,
+          "interiorScreenAreaPx": 200543.6,
+          "screenExcessAreaPx": 0,
+          "pass": true
+        }
+      },
+      "dioramaStats": {
+        "active": true,
+        "preset": "mid",
+        "pitchDeg": 38,
+        "fov": 24,
+        "vh": 10.224,
+        "realtimeLightCount": 3,
+        "snowflakeCount": 200,
+        "steamEnabled": true,
+        "tiltShiftEnabled": true,
+        "roofPanelVisible": true,
+        "exteriorGlbHasRoofPanel": true,
+        "velvetPatchedCount": 1,
+        "activeTrees": 137,
+        "npcAnchors": {
+          "npc_bartender": {
+            "x": -6,
+            "y": 0,
+            "z": -2.05,
+            "height": 1.7,
+            "pose": "stand"
+          },
+          "npc_passenger": {
+            "x": 1,
+            "y": 0.45,
+            "z": -1.9,
+            "height": 1.7,
+            "pose": "sit"
+          }
+        }
+      }
+    },
+    {
+      "tag": "mobile-portrait-390x844",
+      "preset": "high",
+      "url": "http://127.0.0.1:3014/train/?look=1&diorama=1&q=high&capture=F1&pitch=38",
+      "viewport": [
+        390,
+        844
+      ],
+      "file": null,
+      "errors": [],
+      "webglWarnings": [],
+      "extra": null,
+      "metrics": {
+        "fpsP50": null,
+        "fpsP95": null,
+        "frameMsP95": null,
+        "frameMsP99": null,
+        "drawCalls": 60,
+        "triangles": 63842,
+        "textures": 5,
+        "geometries": 49,
+        "gpuMiB": null,
+        "lights": 3,
+        "env": {
+          "renderer": "software",
+          "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "res": [
+            390,
+            844
+          ],
+          "preset": "high"
+        },
+        "sampleFrames": 0
+      },
+      "snapshot": {
+        "look": true,
+        "diorama": true,
+        "preset": "high",
+        "pitch": 38,
+        "projection": "persp",
+        "carId": "lounge",
+        "tier": "story",
+        "realtimeLights": 3,
+        "velvetPatchedCount": 1
+      },
+      "capture": {
+        "camera": {
+          "mode": "explore",
+          "pitchDeg": 38,
+          "proj": "persp",
+          "fov": 24,
+          "vh": 10.224,
+          "pos": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ]
+        },
+        "viewport": {
+          "w": 390,
+          "h": 844,
+          "dpr": 1
+        },
+        "heroScreenBox": {
+          "x": 134.85284347355105,
+          "y": 398.30054297391837,
+          "w": 96.6650729889358,
+          "h": 109.58036302944538
+        },
+        "heroPct": 0.1298,
+        "dioramaPose": {
+          "projection": "persp",
+          "position": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ],
+          "quaternion": [
+            -0.32556815445715664,
+            0,
+            0,
+            0.9455185755993168
+          ],
+          "fov": 24,
+          "pitchDeg": 38,
+          "vh": 10.224,
+          "distance": 24.05,
+          "aspect": 0.4621,
+          "near": 0.25,
+          "far": 220
+        },
+        "p1": {
+          "interiorWidthM": 4.9,
+          "exteriorWidthM": 5.4,
+          "interiorWorldZ": [
+            -2.7,
+            2.46
+          ],
+          "exteriorWorldZ": [
+            -2.7,
+            2.7
+          ],
+          "zOverflowM": 0,
+          "xOverflowM": 0,
+          "interiorScreenAreaPx": 200543.6,
+          "screenExcessAreaPx": 0,
+          "pass": true
+        }
+      },
+      "dioramaStats": {
+        "active": true,
+        "preset": "high",
+        "pitchDeg": 38,
+        "fov": 24,
+        "vh": 10.224,
+        "realtimeLightCount": 3,
+        "snowflakeCount": 400,
+        "steamEnabled": true,
+        "tiltShiftEnabled": true,
+        "roofPanelVisible": true,
+        "exteriorGlbHasRoofPanel": true,
+        "velvetPatchedCount": 1,
+        "activeTrees": 176,
+        "npcAnchors": {
+          "npc_bartender": {
+            "x": -6,
+            "y": 0,
+            "z": -2.05,
+            "height": 1.7,
+            "pose": "stand"
+          },
+          "npc_passenger": {
+            "x": 1,
+            "y": 0.45,
+            "z": -1.9,
+            "height": 1.7,
+            "pose": "sit"
+          }
+        }
+      }
+    },
+    {
+      "tag": "mobile-land-844x390",
+      "preset": "low",
+      "url": "http://127.0.0.1:3014/train/?look=1&diorama=1&q=low&capture=F1&pitch=38",
+      "viewport": [
+        844,
+        390
+      ],
+      "file": "matrix-mobile-land-844x390-low.png",
+      "errors": [],
+      "webglWarnings": [],
+      "extra": null,
+      "metrics": {
+        "fpsP50": null,
+        "fpsP95": null,
+        "frameMsP95": null,
+        "frameMsP99": null,
+        "drawCalls": 46,
+        "triangles": 39170,
+        "textures": 3,
+        "geometries": 46,
+        "gpuMiB": null,
+        "lights": 2,
+        "env": {
+          "renderer": "software",
+          "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "res": [
+            548,
+            253
+          ],
+          "preset": "low"
+        },
+        "sampleFrames": 0
+      },
+      "snapshot": {
+        "look": true,
+        "diorama": true,
+        "preset": "low",
+        "pitch": 38,
+        "projection": "persp",
+        "carId": "lounge",
+        "tier": "story",
+        "realtimeLights": 2,
+        "velvetPatchedCount": 1
+      },
+      "capture": {
+        "camera": {
+          "mode": "explore",
+          "pitchDeg": 38,
+          "proj": "persp",
+          "fov": 24,
+          "vh": 10.224,
+          "pos": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ]
+        },
+        "viewport": {
+          "w": 844,
+          "h": 390,
+          "dpr": 1
+        },
+        "heroScreenBox": {
+          "x": 394.20688264773094,
+          "y": 184.0488290993225,
+          "w": 44.66751003043248,
+          "h": 50.63547580744512
+        },
+        "heroPct": 0.1298,
+        "dioramaPose": {
+          "projection": "persp",
+          "position": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ],
+          "quaternion": [
+            -0.32556815445715664,
+            0,
+            0,
+            0.9455185755993168
+          ],
+          "fov": 24,
+          "pitchDeg": 38,
+          "vh": 10.224,
+          "distance": 24.05,
+          "aspect": 2.1641,
+          "near": 0.25,
+          "far": 220
+        },
+        "p1": {
+          "interiorWidthM": 4.9,
+          "exteriorWidthM": 5.4,
+          "interiorWorldZ": [
+            -2.7,
+            2.46
+          ],
+          "exteriorWorldZ": [
+            -2.7,
+            2.7
+          ],
+          "zOverflowM": 0,
+          "xOverflowM": 0,
+          "interiorScreenAreaPx": 198063.6,
+          "screenExcessAreaPx": 0,
+          "pass": true
+        }
+      },
+      "dioramaStats": {
+        "active": true,
+        "preset": "low",
+        "pitchDeg": 38,
+        "fov": 24,
+        "vh": 10.224,
+        "realtimeLightCount": 2,
+        "snowflakeCount": 0,
+        "steamEnabled": false,
+        "tiltShiftEnabled": false,
+        "roofPanelVisible": true,
+        "exteriorGlbHasRoofPanel": true,
+        "velvetPatchedCount": 1,
+        "activeTrees": 79,
+        "npcAnchors": {
+          "npc_bartender": {
+            "x": -6,
+            "y": 0,
+            "z": -2.05,
+            "height": 1.7,
+            "pose": "stand"
+          },
+          "npc_passenger": {
+            "x": 1,
+            "y": 0.45,
+            "z": -1.9,
+            "height": 1.7,
+            "pose": "sit"
+          }
+        }
+      }
+    },
+    {
+      "tag": "mobile-land-844x390",
+      "preset": "mid",
+      "url": "http://127.0.0.1:3014/train/?look=1&diorama=1&q=mid&capture=F1&pitch=38",
+      "viewport": [
+        844,
+        390
+      ],
+      "file": "matrix-mobile-land-844x390-mid.png",
+      "errors": [],
+      "webglWarnings": [],
+      "extra": null,
+      "metrics": {
+        "fpsP50": null,
+        "fpsP95": null,
+        "frameMsP95": null,
+        "frameMsP99": null,
+        "drawCalls": 49,
+        "triangles": 50012,
+        "textures": 4,
+        "geometries": 49,
+        "gpuMiB": null,
+        "lights": 3,
+        "env": {
+          "renderer": "software",
+          "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "res": [
+            717,
+            331
+          ],
+          "preset": "mid"
+        },
+        "sampleFrames": 0
+      },
+      "snapshot": {
+        "look": true,
+        "diorama": true,
+        "preset": "mid",
+        "pitch": 38,
+        "projection": "persp",
+        "carId": "lounge",
+        "tier": "story",
+        "realtimeLights": 3,
+        "velvetPatchedCount": 1
+      },
+      "capture": {
+        "camera": {
+          "mode": "explore",
+          "pitchDeg": 38,
+          "proj": "persp",
+          "fov": 24,
+          "vh": 10.224,
+          "pos": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ]
+        },
+        "viewport": {
+          "w": 844,
+          "h": 390,
+          "dpr": 1
+        },
+        "heroScreenBox": {
+          "x": 394.20688264773094,
+          "y": 184.0488290993225,
+          "w": 44.66751003043248,
+          "h": 50.63547580744512
+        },
+        "heroPct": 0.1298,
+        "dioramaPose": {
+          "projection": "persp",
+          "position": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ],
+          "quaternion": [
+            -0.32556815445715664,
+            0,
+            0,
+            0.9455185755993168
+          ],
+          "fov": 24,
+          "pitchDeg": 38,
+          "vh": 10.224,
+          "distance": 24.05,
+          "aspect": 2.1641,
+          "near": 0.25,
+          "far": 220
+        },
+        "p1": {
+          "interiorWidthM": 4.9,
+          "exteriorWidthM": 5.4,
+          "interiorWorldZ": [
+            -2.7,
+            2.46
+          ],
+          "exteriorWorldZ": [
+            -2.7,
+            2.7
+          ],
+          "zOverflowM": 0,
+          "xOverflowM": 0,
+          "interiorScreenAreaPx": 198063.6,
+          "screenExcessAreaPx": 0,
+          "pass": true
+        }
+      },
+      "dioramaStats": {
+        "active": true,
+        "preset": "mid",
+        "pitchDeg": 38,
+        "fov": 24,
+        "vh": 10.224,
+        "realtimeLightCount": 3,
+        "snowflakeCount": 200,
+        "steamEnabled": true,
+        "tiltShiftEnabled": true,
+        "roofPanelVisible": true,
+        "exteriorGlbHasRoofPanel": true,
+        "velvetPatchedCount": 1,
+        "activeTrees": 137,
+        "npcAnchors": {
+          "npc_bartender": {
+            "x": -6,
+            "y": 0,
+            "z": -2.05,
+            "height": 1.7,
+            "pose": "stand"
+          },
+          "npc_passenger": {
+            "x": 1,
+            "y": 0.45,
+            "z": -1.9,
+            "height": 1.7,
+            "pose": "sit"
+          }
+        }
+      }
+    },
+    {
+      "tag": "mobile-land-844x390",
+      "preset": "high",
+      "url": "http://127.0.0.1:3014/train/?look=1&diorama=1&q=high&capture=F1&pitch=38",
+      "viewport": [
+        844,
+        390
+      ],
+      "file": "matrix-mobile-land-844x390-high.png",
+      "errors": [],
+      "webglWarnings": [],
+      "extra": null,
+      "metrics": {
+        "fpsP50": null,
+        "fpsP95": null,
+        "frameMsP95": null,
+        "frameMsP99": null,
+        "drawCalls": 60,
+        "triangles": 63842,
+        "textures": 5,
+        "geometries": 49,
+        "gpuMiB": null,
+        "lights": 3,
+        "env": {
+          "renderer": "software",
+          "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "res": [
+            844,
+            390
+          ],
+          "preset": "high"
+        },
+        "sampleFrames": 0
+      },
+      "snapshot": {
+        "look": true,
+        "diorama": true,
+        "preset": "high",
+        "pitch": 38,
+        "projection": "persp",
+        "carId": "lounge",
+        "tier": "story",
+        "realtimeLights": 3,
+        "velvetPatchedCount": 1
+      },
+      "capture": {
+        "camera": {
+          "mode": "explore",
+          "pitchDeg": 38,
+          "proj": "persp",
+          "fov": 24,
+          "vh": 10.224,
+          "pos": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ]
+        },
+        "viewport": {
+          "w": 844,
+          "h": 390,
+          "dpr": 1
+        },
+        "heroScreenBox": {
+          "x": 394.20688264773094,
+          "y": 184.0488290993225,
+          "w": 44.66751003043248,
+          "h": 50.63547580744512
+        },
+        "heroPct": 0.1298,
+        "dioramaPose": {
+          "projection": "persp",
+          "position": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ],
+          "quaternion": [
+            -0.32556815445715664,
+            0,
+            0,
+            0.9455185755993168
+          ],
+          "fov": 24,
+          "pitchDeg": 38,
+          "vh": 10.224,
+          "distance": 24.05,
+          "aspect": 2.1641,
+          "near": 0.25,
+          "far": 220
+        },
+        "p1": {
+          "interiorWidthM": 4.9,
+          "exteriorWidthM": 5.4,
+          "interiorWorldZ": [
+            -2.7,
+            2.46
+          ],
+          "exteriorWorldZ": [
+            -2.7,
+            2.7
+          ],
+          "zOverflowM": 0,
+          "xOverflowM": 0,
+          "interiorScreenAreaPx": 198063.6,
+          "screenExcessAreaPx": 0,
+          "pass": true
+        }
+      },
+      "dioramaStats": {
+        "active": true,
+        "preset": "high",
+        "pitchDeg": 38,
+        "fov": 24,
+        "vh": 10.224,
+        "realtimeLightCount": 3,
+        "snowflakeCount": 400,
+        "steamEnabled": true,
+        "tiltShiftEnabled": true,
+        "roofPanelVisible": true,
+        "exteriorGlbHasRoofPanel": true,
+        "velvetPatchedCount": 1,
+        "activeTrees": 176,
+        "npcAnchors": {
+          "npc_bartender": {
+            "x": -6,
+            "y": 0,
+            "z": -2.05,
+            "height": 1.7,
+            "pose": "stand"
+          },
+          "npc_passenger": {
+            "x": 1,
+            "y": 0.45,
+            "z": -1.9,
+            "height": 1.7,
+            "pose": "sit"
+          }
+        }
+      }
+    }
+  ],
+  "featureChecks": {
+    "westNeighborF5": {
+      "url": "http://127.0.0.1:3014/train/?look=1&diorama=1&q=mid&capture=F5&pitch=38",
+      "viewport": [
+        1366,
+        768
+      ],
+      "file": "diorama-west-neighbor-F5-p38-mid.png",
+      "errors": [],
+      "webglWarnings": [],
+      "extra": null,
+      "metrics": {
+        "fpsP50": null,
+        "fpsP95": null,
+        "frameMsP95": null,
+        "frameMsP99": null,
+        "drawCalls": 50,
+        "triangles": 50168,
+        "textures": 4,
+        "geometries": 50,
+        "gpuMiB": null,
+        "lights": 3,
+        "env": {
+          "renderer": "software",
+          "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "res": [
+            1161,
+            652
+          ],
+          "preset": "mid"
+        },
+        "sampleFrames": 0
+      },
+      "snapshot": {
+        "look": true,
+        "diorama": true,
+        "preset": "mid",
+        "pitch": 38,
+        "projection": "persp",
+        "carId": "lounge",
+        "tier": "story",
+        "realtimeLights": 3,
+        "velvetPatchedCount": 1
+      },
+      "capture": {
+        "camera": {
+          "mode": "explore",
+          "pitchDeg": 38,
+          "proj": "persp",
+          "fov": 24,
+          "vh": 10.224,
+          "pos": [
+            -6,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            -6,
+            1.12,
+            0
+          ]
+        },
+        "viewport": {
+          "w": 1366,
+          "h": 768,
+          "dpr": 1
+        },
+        "heroScreenBox": {
+          "x": 629.1733054879597,
+          "y": 339.46832911427725,
+          "w": 86.50718760863629,
+          "h": 99.10025855790445
+        },
+        "heroPct": 0.129,
+        "dioramaPose": {
+          "projection": "persp",
+          "position": [
+            -6,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            -6,
+            1.12,
+            0
+          ],
+          "quaternion": [
+            -0.32556815445715664,
+            0,
+            0,
+            0.9455185755993168
+          ],
+          "fov": 24,
+          "pitchDeg": 38,
+          "vh": 10.224,
+          "distance": 24.05,
+          "aspect": 1.7786,
+          "near": 0.25,
+          "far": 220
+        },
+        "p1": {
+          "interiorWidthM": 4.9,
+          "exteriorWidthM": 5.4,
+          "interiorWorldZ": [
+            -2.7,
+            2.46
+          ],
+          "exteriorWorldZ": [
+            -2.7,
+            2.7
+          ],
+          "zOverflowM": 0,
+          "xOverflowM": 0,
+          "interiorScreenAreaPx": 483483.4,
+          "screenExcessAreaPx": 0,
+          "pass": true
+        }
+      },
+      "dioramaStats": {
+        "active": true,
+        "preset": "mid",
+        "pitchDeg": 38,
+        "fov": 24,
+        "vh": 10.224,
+        "realtimeLightCount": 3,
+        "snowflakeCount": 200,
+        "steamEnabled": true,
+        "tiltShiftEnabled": true,
+        "roofPanelVisible": true,
+        "exteriorGlbHasRoofPanel": true,
+        "velvetPatchedCount": 1,
+        "activeTrees": 137,
+        "npcAnchors": {
+          "npc_bartender": {
+            "x": -6,
+            "y": 0,
+            "z": -2.05,
+            "height": 1.7,
+            "pose": "stand"
+          },
+          "npc_passenger": {
+            "x": 1,
+            "y": 0.45,
+            "z": -1.9,
+            "height": 1.7,
+            "pose": "sit"
+          }
+        }
+      }
+    },
+    "eastNeighborF6": {
+      "url": "http://127.0.0.1:3014/train/?look=1&diorama=1&q=mid&capture=F6&t=5.5&pitch=38",
+      "viewport": [
+        1366,
+        768
+      ],
+      "file": "diorama-east-neighbor-F6-p38-mid.png",
+      "errors": [],
+      "webglWarnings": [],
+      "extra": null,
+      "metrics": {
+        "fpsP50": null,
+        "fpsP95": null,
+        "frameMsP95": null,
+        "frameMsP99": null,
+        "drawCalls": 50,
+        "triangles": 50168,
+        "textures": 4,
+        "geometries": 50,
+        "gpuMiB": null,
+        "lights": 3,
+        "env": {
+          "renderer": "software",
+          "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "res": [
+            1161,
+            652
+          ],
+          "preset": "mid"
+        },
+        "sampleFrames": 0
+      },
+      "snapshot": {
+        "look": true,
+        "diorama": true,
+        "preset": "mid",
+        "pitch": 38,
+        "projection": "persp",
+        "carId": "lounge",
+        "tier": "story",
+        "realtimeLights": 3,
+        "velvetPatchedCount": 1
+      },
+      "capture": {
+        "camera": {
+          "mode": "explore",
+          "pitchDeg": 38,
+          "proj": "persp",
+          "fov": 24,
+          "vh": 10.224,
+          "pos": [
+            8.194999999999997,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            8.194999999999997,
+            1.12,
+            0
+          ]
+        },
+        "viewport": {
+          "w": 1366,
+          "h": 768,
+          "dpr": 1
+        },
+        "heroScreenBox": {
+          "x": 632.6855139595604,
+          "y": 348.56316049249443,
+          "w": 85.14759176074381,
+          "h": 99.34686721899885
+        },
+        "heroPct": 0.1294,
+        "dioramaPose": {
+          "projection": "persp",
+          "position": [
+            8.194999999999997,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            8.194999999999997,
+            1.12,
+            0
+          ],
+          "quaternion": [
+            -0.32556815445715664,
+            0,
+            0,
+            0.9455185755993168
+          ],
+          "fov": 24,
+          "pitchDeg": 38,
+          "vh": 10.224,
+          "distance": 24.05,
+          "aspect": 1.7786,
+          "near": 0.25,
+          "far": 220
+        },
+        "p1": {
+          "interiorWidthM": 4.9,
+          "exteriorWidthM": 5.4,
+          "interiorWorldZ": [
+            -2.7,
+            2.46
+          ],
+          "exteriorWorldZ": [
+            -2.7,
+            2.7
+          ],
+          "zOverflowM": 0,
+          "xOverflowM": 0,
+          "interiorScreenAreaPx": 398833.7,
+          "screenExcessAreaPx": 0,
+          "pass": true
+        }
+      },
+      "dioramaStats": {
+        "active": true,
+        "preset": "mid",
+        "pitchDeg": 38,
+        "fov": 24,
+        "vh": 10.224,
+        "realtimeLightCount": 3,
+        "snowflakeCount": 200,
+        "steamEnabled": true,
+        "tiltShiftEnabled": true,
+        "roofPanelVisible": true,
+        "exteriorGlbHasRoofPanel": true,
+        "velvetPatchedCount": 1,
+        "activeTrees": 137,
+        "npcAnchors": {
+          "npc_bartender": {
+            "x": -6,
+            "y": 0,
+            "z": -2.05,
+            "height": 1.7,
+            "pose": "stand"
+          },
+          "npc_passenger": {
+            "x": 1,
+            "y": 0.45,
+            "z": -1.9,
+            "height": 1.7,
+            "pose": "sit"
+          }
+        }
+      }
+    },
+    "roofPanelOff": {
+      "url": "http://127.0.0.1:3014/train/?look=1&diorama=1&q=mid&capture=F1&pitch=38",
+      "viewport": [
+        1366,
+        768
+      ],
+      "file": "diorama-roof-panel-off-p38-mid.png",
+      "errors": [],
+      "webglWarnings": [],
+      "extra": {
+        "beforeVis": true,
+        "afterVis": false,
+        "pose": {
+          "projection": "persp",
+          "position": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ],
+          "quaternion": [
+            -0.32556815445715664,
+            0,
+            0,
+            0.9455185755993168
+          ],
+          "fov": 24,
+          "pitchDeg": 38,
+          "vh": 10.224,
+          "distance": 24.05,
+          "aspect": 1.7786,
+          "near": 0.25,
+          "far": 220
+        }
+      },
+      "metrics": {
+        "fpsP50": null,
+        "fpsP95": null,
+        "frameMsP95": null,
+        "frameMsP99": null,
+        "drawCalls": 45,
+        "triangles": 49804,
+        "textures": 4,
+        "geometries": 49,
+        "gpuMiB": null,
+        "lights": 3,
+        "env": {
+          "renderer": "software",
+          "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "res": [
+            1161,
+            652
+          ],
+          "preset": "mid"
+        },
+        "sampleFrames": 0
+      },
+      "snapshot": {
+        "look": true,
+        "diorama": true,
+        "preset": "mid",
+        "pitch": 38,
+        "projection": "persp",
+        "carId": "lounge",
+        "tier": "story",
+        "realtimeLights": 3,
+        "velvetPatchedCount": 1
+      },
+      "capture": {
+        "camera": {
+          "mode": "explore",
+          "pitchDeg": 38,
+          "proj": "persp",
+          "fov": 24,
+          "vh": 10.224,
+          "pos": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ]
+        },
+        "viewport": {
+          "w": 1366,
+          "h": 768,
+          "dpr": 1
+        },
+        "heroScreenBox": {
+          "x": 628.2689381370702,
+          "y": 362.4346173032812,
+          "w": 87.96063513685147,
+          "h": 99.7129369746612
+        },
+        "heroPct": 0.1298,
+        "dioramaPose": {
+          "projection": "persp",
+          "position": [
+            0,
+            15.92670103589015,
+            18.95171309127219
+          ],
+          "target": [
+            0,
+            1.12,
+            0
+          ],
+          "quaternion": [
+            -0.32556815445715664,
+            0,
+            0,
+            0.9455185755993168
+          ],
+          "fov": 24,
+          "pitchDeg": 38,
+          "vh": 10.224,
+          "distance": 24.05,
+          "aspect": 1.7786,
+          "near": 0.25,
+          "far": 220
+        },
+        "p1": {
+          "interiorWidthM": 4.9,
+          "exteriorWidthM": 5.4,
+          "interiorWorldZ": [
+            -2.7,
+            2.46
+          ],
+          "exteriorWorldZ": [
+            -2.7,
+            2.7
+          ],
+          "zOverflowM": 0,
+          "xOverflowM": 0,
+          "interiorScreenAreaPx": 639166,
+          "screenExcessAreaPx": 0,
+          "pass": true
+        }
+      },
+      "dioramaStats": {
+        "active": true,
+        "preset": "mid",
+        "pitchDeg": 38,
+        "fov": 24,
+        "vh": 10.224,
+        "realtimeLightCount": 3,
+        "snowflakeCount": 200,
+        "steamEnabled": true,
+        "tiltShiftEnabled": true,
+        "roofPanelVisible": false,
+        "exteriorGlbHasRoofPanel": true,
+        "velvetPatchedCount": 1,
+        "activeTrees": 137,
+        "npcAnchors": {
+          "npc_bartender": {
+            "x": -6,
+            "y": 0,
+            "z": -2.05,
+            "height": 1.7,
+            "pose": "stand"
+          },
+          "npc_passenger": {
+            "x": 1,
+            "y": 0.45,
+            "z": -1.9,
+            "height": 1.7,
+            "pose": "sit"
+          }
+        }
+      }
+    },
+    "combatCarExcludesDiorama": {
+      "carId": "lounge-combat",
+      "tier": "combat",
+      "dioramaActive": false,
+      "errors": []
+    },
+    "defaultUnchanged": {
+      "diorama": false,
+      "look": false,
+      "proj": "ortho",
+      "pitchDeg": 43,
+      "vh": 6.54,
+      "errors": []
+    }
+  },
+  "errors": [],
+  "webglWarnings": []
+}
