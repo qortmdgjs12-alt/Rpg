@@ -1,0 +1,904 @@
+{
+  "id": "ironhorse_king",
+  "note": "나노바나나 시트 A/B(2000x1125, 4x4)에서 잘라낸 아틀라스. 배율 불변, 발 피벗 정렬. 원본은 assets/train/sprites/ironhorse_king/src/.",
+  "cell": [
+    500,
+    320
+  ],
+  "pivot": [
+    250,
+    290
+  ],
+  "sheets": {
+    "a": {
+      "image": "ironhorse_king_a.png",
+      "size": [
+        2000,
+        1280
+      ],
+      "cell": [
+        500,
+        320
+      ],
+      "frames": [
+        {
+          "name": "idle_0",
+          "rect": [
+            0,
+            0,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 40,
+          "bodyHeightPx": 250,
+          "bbox": [
+            109,
+            37,
+            392,
+            295
+          ],
+          "srcFeet": [
+            249.8,
+            274
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "idle_1",
+          "rect": [
+            500,
+            0,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 21,
+          "bodyHeightPx": 269,
+          "bbox": [
+            109,
+            18,
+            392,
+            296
+          ],
+          "srcFeet": [
+            250.1,
+            274
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "idle_2",
+          "rect": [
+            1000,
+            0,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 21,
+          "bodyHeightPx": 269,
+          "bbox": [
+            108,
+            19,
+            392,
+            295
+          ],
+          "srcFeet": [
+            250.1,
+            274
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "idle_3",
+          "rect": [
+            1500,
+            0,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 40,
+          "bodyHeightPx": 250,
+          "bbox": [
+            110,
+            37,
+            393,
+            295
+          ],
+          "srcFeet": [
+            249.0,
+            274
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "crouch",
+          "rect": [
+            0,
+            320,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 69,
+          "bodyHeightPx": 221,
+          "bbox": [
+            112,
+            66,
+            391,
+            294
+          ],
+          "srcFeet": [
+            249.3,
+            271
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "leap",
+          "rect": [
+            500,
+            320,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 43,
+          "bodyHeightPx": 247,
+          "bbox": [
+            115,
+            39,
+            379,
+            301
+          ],
+          "srcFeet": [
+            253.2,
+            260
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "land",
+          "rect": [
+            1000,
+            320,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 75,
+          "bodyHeightPx": 215,
+          "bbox": [
+            68,
+            73,
+            429,
+            296
+          ],
+          "srcFeet": [
+            251.7,
+            273
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "rise",
+          "rect": [
+            1500,
+            320,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 47,
+          "bodyHeightPx": 243,
+          "bbox": [
+            135,
+            45,
+            421,
+            294
+          ],
+          "srcFeet": [
+            231.7,
+            271
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "hit_0",
+          "rect": [
+            0,
+            640,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 33,
+          "bodyHeightPx": 257,
+          "bbox": [
+            92,
+            30,
+            402,
+            302
+          ],
+          "srcFeet": [
+            253.8,
+            270
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "hit_1",
+          "rect": [
+            500,
+            640,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 41,
+          "bodyHeightPx": 249,
+          "bbox": [
+            101,
+            38,
+            393,
+            295
+          ],
+          "srcFeet": [
+            249.8,
+            271
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "groggy_0",
+          "rect": [
+            1000,
+            640,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 46,
+          "bodyHeightPx": 244,
+          "bbox": [
+            139,
+            44,
+            411,
+            295
+          ],
+          "srcFeet": [
+            230.5,
+            272
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "groggy_1",
+          "rect": [
+            1500,
+            640,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 66,
+          "bodyHeightPx": 224,
+          "bbox": [
+            118,
+            64,
+            369,
+            294
+          ],
+          "srcFeet": [
+            256.8,
+            273
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "roar_0",
+          "rect": [
+            0,
+            960,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 57,
+          "bodyHeightPx": 233,
+          "bbox": [
+            77,
+            54,
+            424,
+            296
+          ],
+          "srcFeet": [
+            248.8,
+            270
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "roar_1",
+          "rect": [
+            500,
+            960,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 38,
+          "bodyHeightPx": 252,
+          "bbox": [
+            75,
+            36,
+            423,
+            296
+          ],
+          "srcFeet": [
+            250.6,
+            270
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "defeat_0",
+          "rect": [
+            1000,
+            960,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 55,
+          "bodyHeightPx": 235,
+          "bbox": [
+            123,
+            51,
+            371,
+            296
+          ],
+          "srcFeet": [
+            255.3,
+            269
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "defeat_1",
+          "rect": [
+            1500,
+            960,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 122,
+          "bodyHeightPx": 168,
+          "bbox": [
+            95,
+            114,
+            456,
+            298
+          ],
+          "srcFeet": [
+            217.1,
+            266
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        }
+      ]
+    },
+    "b": {
+      "image": "ironhorse_king_b.png",
+      "size": [
+        2000,
+        1280
+      ],
+      "cell": [
+        500,
+        320
+      ],
+      "frames": [
+        {
+          "name": "knuckle_slam_0",
+          "rect": [
+            0,
+            0,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 28,
+          "bodyHeightPx": 262,
+          "bbox": [
+            113,
+            25,
+            387,
+            295
+          ],
+          "srcFeet": [
+            249.6,
+            270
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "knuckle_slam_1",
+          "rect": [
+            500,
+            0,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 34,
+          "bodyHeightPx": 256,
+          "bbox": [
+            81,
+            31,
+            417,
+            296
+          ],
+          "srcFeet": [
+            250.2,
+            270
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "knuckle_slam_2",
+          "rect": [
+            1000,
+            0,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 70,
+          "bodyHeightPx": 220,
+          "bbox": [
+            44,
+            67,
+            451,
+            295
+          ],
+          "srcFeet": [
+            250.7,
+            275
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "knuckle_slam_3",
+          "rect": [
+            1500,
+            0,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 71,
+          "bodyHeightPx": 219,
+          "bbox": [
+            129,
+            68,
+            372,
+            293
+          ],
+          "srcFeet": [
+            250.2,
+            271
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "steam_sweep_0",
+          "rect": [
+            0,
+            320,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 26,
+          "bodyHeightPx": 264,
+          "bbox": [
+            67,
+            23,
+            384,
+            296
+          ],
+          "srcFeet": [
+            254.9,
+            271
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "steam_sweep_1",
+          "rect": [
+            500,
+            320,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 39,
+          "bodyHeightPx": 251,
+          "bbox": [
+            104,
+            36,
+            434,
+            297
+          ],
+          "srcFeet": [
+            224.8,
+            271
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "steam_sweep_2",
+          "rect": [
+            1000,
+            320,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 36,
+          "bodyHeightPx": 254,
+          "bbox": [
+            156,
+            33,
+            467,
+            296
+          ],
+          "srcFeet": [
+            213.0,
+            270
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "steam_sweep_3",
+          "rect": [
+            1500,
+            320,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 61,
+          "bodyHeightPx": 229,
+          "bbox": [
+            119,
+            59,
+            382,
+            295
+          ],
+          "srcFeet": [
+            249.8,
+            271
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "ice_charge_0",
+          "rect": [
+            0,
+            640,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 52,
+          "bodyHeightPx": 238,
+          "bbox": [
+            121,
+            49,
+            375,
+            294
+          ],
+          "srcFeet": [
+            245.7,
+            273
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "ice_charge_1",
+          "rect": [
+            500,
+            640,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 26,
+          "bodyHeightPx": 264,
+          "bbox": [
+            127,
+            23,
+            408,
+            295
+          ],
+          "srcFeet": [
+            224.9,
+            274
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "ice_charge_2",
+          "rect": [
+            1000,
+            640,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 42,
+          "bodyHeightPx": 248,
+          "bbox": [
+            92,
+            39,
+            393,
+            295
+          ],
+          "srcFeet": [
+            265.4,
+            274
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "ice_charge_3",
+          "rect": [
+            1500,
+            640,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 48,
+          "bodyHeightPx": 242,
+          "bbox": [
+            103,
+            46,
+            480,
+            295
+          ],
+          "srcFeet": [
+            195.2,
+            272
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "shard_burst_0",
+          "rect": [
+            0,
+            960,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 54,
+          "bodyHeightPx": 236,
+          "bbox": [
+            144,
+            51,
+            357,
+            297
+          ],
+          "srcFeet": [
+            249.6,
+            274
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "shard_burst_1",
+          "rect": [
+            500,
+            960,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 30,
+          "bodyHeightPx": 260,
+          "bbox": [
+            112,
+            27,
+            390,
+            297
+          ],
+          "srcFeet": [
+            249.0,
+            269
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "shard_burst_2",
+          "rect": [
+            1000,
+            960,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 35,
+          "bodyHeightPx": 255,
+          "bbox": [
+            73,
+            27,
+            429,
+            297
+          ],
+          "srcFeet": [
+            249.6,
+            269
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        },
+        {
+          "name": "shard_burst_3",
+          "rect": [
+            1500,
+            960,
+            500,
+            320
+          ],
+          "pivot": [
+            250,
+            290
+          ],
+          "bodyTopPx": 50,
+          "bodyHeightPx": 240,
+          "bbox": [
+            86,
+            47,
+            416,
+            297
+          ],
+          "srcFeet": [
+            247.9,
+            274
+          ],
+          "droppedSpecks": 0,
+          "touchesEdge": false
+        }
+      ]
+    }
+  }
+}
