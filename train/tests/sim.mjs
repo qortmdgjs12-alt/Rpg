@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createTrainCameraController } from '../js/camera/train-camera.js';
+import * as THREE from '../../hd2d/vendor/three/three.module.min.js';
+import {
+  createTrainCameraController,
+  DEFAULT_EXPLORE_PROFILE,
+  effectiveBottomInset,
+  MODE_CAMERA_DEFAULTS,
+} from '../js/camera/train-camera.js';
 import { createMetrics } from '../js/core/metrics.js';
 import { fixtureFor, parseOptions } from '../js/core/options.js';
 import { EMPTY_INTENT } from '../js/input/intent.js';
@@ -236,6 +242,107 @@ assert(inside.frame(stand).depthMargin > 0, 'Perspective includes a depth margin
   const kept = noSnap.vh;
   assert.equal(noSnap.setMode('combat', { car: combatCar, blackout: true, snap: false }).snapped, false);
   assert.equal(noSnap.vh, kept);
+}
+
+// WP-3: 전투·보스 43° 프로파일 개정, 보스 height 가시성 우선 프레이밍, safeInsets 옵션 검증
+{
+  const screenY = (camera, x, y, z) => {
+    const p = new THREE.Vector3(x, y, z).project(camera);
+    return -p.y * 0.5 + 0.5;
+  };
+  const arenaCar = { interior: { size: { l: 80, w: 20, h: 4 } } };
+
+  // explore 기본값과 safeInsets 기본값은 무수정 유지
+  assert.equal(MODE_CAMERA_DEFAULTS.explore.targetHeightPct, 0.19);
+  assert.equal(MODE_CAMERA_DEFAULTS.explore.minHeightPct, 0.16);
+  assert.equal(MODE_CAMERA_DEFAULTS.explore.maxHeightPct, 0.22);
+  assert.deepEqual(DEFAULT_EXPLORE_PROFILE.safeInsets, { l: 0, r: 0, t: 0, b: 0.4 });
+  assert.equal(effectiveBottomInset(DEFAULT_EXPLORE_PROFILE.safeInsets), 0.4);
+
+  // combat: 피치 43°, 목표 10%(허용 8.5~12%)
+  assert.equal(MODE_CAMERA_DEFAULTS.combat.pitchDeg, 43);
+  assert.equal(MODE_CAMERA_DEFAULTS.combat.targetHeightPct, 0.10);
+  assert.equal(MODE_CAMERA_DEFAULTS.combat.minHeightPct, 0.085);
+  assert.equal(MODE_CAMERA_DEFAULTS.combat.maxHeightPct, 0.12);
+
+  const combatCam = createTrainCameraController({ mode: 'combat', projection: 'persp', shake: { reduced: true } }, arenaCar);
+  combatCam.resize(1366, 768);
+  assert.equal(combatCam.profile.pitchDeg, 43);
+  const mobHero = { x: -0.6, z: 1.4 };
+  const mobEnemies = [{ x: 1.8, z: -1.2 }, { x: -3.2, z: -2.4 }, { x: 3.6, z: 0.9 }];
+  combatCam.frame(mobHero, 0, { enemies: mobEnemies, disableClamp: true });
+  const mobHeroPct = screenY(combatCam.camera, mobHero.x, 0, mobHero.z) - screenY(combatCam.camera, mobHero.x, 1.7, mobHero.z);
+  assert(Math.abs(mobHeroPct - 0.10) <= 0.005, 'Combat default frames hero near 10% (got ' + mobHeroPct + ')');
+  assert(mobHeroPct >= 0.085 && mobHeroPct <= 0.12);
+
+  // boss: 피치 43°, 허용 7.5~11%, height 입력 시 보스 머리 y=0.12 & 주인공 발 y=0.74
+  assert.equal(MODE_CAMERA_DEFAULTS.boss.pitchDeg, 43);
+  assert.equal(MODE_CAMERA_DEFAULTS.boss.minHeightPct, 0.075);
+  assert.equal(MODE_CAMERA_DEFAULTS.boss.maxHeightPct, 0.11);
+  assert.equal(MODE_CAMERA_DEFAULTS.boss.bossTopY, 0.12);
+  assert.equal(MODE_CAMERA_DEFAULTS.boss.heroFootY, 0.74);
+
+  const bossCam = createTrainCameraController({ mode: 'boss', projection: 'persp', shake: { reduced: true } }, arenaCar);
+  bossCam.resize(1366, 768);
+  assert.equal(bossCam.profile.pitchDeg, 43);
+  const bossHero = { x: 0, z: 2.4 };
+  const bossEnemy = { x: 0, z: -4.4, height: 5.1 };
+  bossCam.frame(bossHero, 0, { enemies: [bossEnemy], disableClamp: true });
+  const bossHeroFootY = screenY(bossCam.camera, bossHero.x, 0, bossHero.z);
+  const bossHeroPct = bossHeroFootY - screenY(bossCam.camera, bossHero.x, 1.7, bossHero.z);
+  const bossTopY = screenY(bossCam.camera, bossEnemy.x, bossEnemy.height, bossEnemy.z);
+  const bossPct = screenY(bossCam.camera, bossEnemy.x, 0, bossEnemy.z) - bossTopY;
+  assert(Math.abs(bossTopY - 0.12) <= 0.005, 'Boss head lands near y=0.12 (got ' + bossTopY + ')');
+  assert(Math.abs(bossHeroFootY - 0.74) <= 0.005, 'Hero foot lands near y=0.74 (got ' + bossHeroFootY + ')');
+  assert(Math.abs(bossHeroPct - 0.089) <= 0.005, 'Boss mode hero height matches 8.9% target (got ' + bossHeroPct + ')');
+  assert(Math.abs(bossPct - 0.282) <= 0.005, 'Boss height matches 28.2% target (got ' + bossPct + ')');
+  assert(bossHeroPct >= 0.075 && bossHeroPct <= 0.11);
+
+  // boss 클램프 경계(가까운/낮은 보스: 주인공 ≤ 11%, 보스 머리 ≥ 0.12; 먼/큰 보스: 보스 머리 0.12 우선)
+  const closeBossCam = createTrainCameraController({ mode: 'boss', projection: 'persp', shake: { reduced: true } }, arenaCar);
+  closeBossCam.resize(1366, 768);
+  closeBossCam.frame({ x: 0, z: 1.0 }, 0, { enemies: [{ x: 0, z: -1.0, height: 2.5 }], disableClamp: true });
+  const closeHeroFoot = screenY(closeBossCam.camera, 0, 0, 1.0);
+  const closeHeroPct = closeHeroFoot - screenY(closeBossCam.camera, 0, 1.7, 1.0);
+  const closeBossTop = screenY(closeBossCam.camera, 0, 2.5, -1.0);
+  assert(closeHeroPct <= 0.11 + 1e-3, 'Close boss clamps hero height to <= 11% (got ' + closeHeroPct + ')');
+  assert(closeBossTop >= 0.12 - 1e-3, 'Close boss head stays below HUD top (got ' + closeBossTop + ')');
+
+  const farBossCam = createTrainCameraController({ mode: 'boss', projection: 'persp', shake: { reduced: true } }, arenaCar);
+  farBossCam.resize(1366, 768);
+  farBossCam.frame({ x: 0, z: 4.0 }, 0, { enemies: [{ x: 0, z: -7.0, height: 5.1 }], disableClamp: true });
+  const farBossTop = screenY(farBossCam.camera, 0, 5.1, -7.0);
+  const farHeroFoot = screenY(farBossCam.camera, 0, 0, 4.0);
+  const farHeroPct = farHeroFoot - screenY(farBossCam.camera, 0, 1.7, 4.0);
+  assert(Math.abs(farBossTop - 0.12) <= 0.005, 'Far boss prioritizes boss head visibility at y=0.12 (got ' + farBossTop + ')');
+  assert(farHeroFoot <= 0.88 + 1e-3, 'Far boss keeps hero foot inside bottom safety bound (got ' + farHeroFoot + ')');
+  assert(farHeroPct >= 0.074, 'Far boss preserves minimum hero readability (got ' + farHeroPct + ')');
+
+  // boss: height 미전달 시 기존 중점 프레이밍 동작 유지
+  const noHeightCam = createTrainCameraController({ mode: 'boss', projection: 'persp', shake: { reduced: true } }, arenaCar);
+  noHeightCam.resize(1366, 768);
+  noHeightCam.frame(bossHero, 0, { enemies: [{ x: 0, z: -4.4 }], disableClamp: true });
+  const expectedMidZ = (2.4 + -4.4) * 0.5;
+  const vOffsetZ = -noHeightCam.vh * (-0.2 * 0.4) * Math.sin(THREE.MathUtils.degToRad(43));
+  assert(Math.abs(noHeightCam.target.z - (expectedMidZ + vOffsetZ)) < 1e-4, 'Without enemy height, boss mode uses existing midpoint framing');
+
+  // boss 실시간 이동(dt > 0) 중 줌 변화율 ≤ 8%/s 계약 유지
+  const movingBoss = bossCam.frame(bossHero, DT, { enemies: [{ x: 0, z: -6.5, height: 5.1 }], disableClamp: true });
+  assert(movingBoss.zoomRateRatio <= 0.08 + 1e-6, 'Boss live zoom respects <= 8%/s limit (got ' + movingBoss.zoomRateRatio + ')');
+
+  // safeInsets 좌우 하단 조작 구역 옵션(기본값 무변경, 옵트인 시에만 중앙 하단 개방)
+  const cornerInsets = { bottomLayout: 'corners', corners: { l: 0.26, r: 0.26, h: 0.46 } };
+  assert.equal(effectiveBottomInset(cornerInsets), 0);
+  const defaultInsetCam = createTrainCameraController({ mode: 'explore', projection: 'ortho', shake: { reduced: true } }, car);
+  const cornerInsetCam = createTrainCameraController({ mode: 'explore', projection: 'ortho', safeInsets: cornerInsets, shake: { reduced: true } }, car);
+  defaultInsetCam.resize(1366, 768);
+  cornerInsetCam.resize(1366, 768);
+  defaultInsetCam.frame({ x: 0, z: 0 }, 0);
+  cornerInsetCam.frame({ x: 0, z: 0 }, 0);
+  const defaultFootY = screenY(defaultInsetCam.camera, 0, 0, 0);
+  const cornerFootY = screenY(cornerInsetCam.camera, 0, 0, 0);
+  assert(Math.abs(defaultFootY - 0.42) < 1e-3, 'Default safeInsets keeps hero foot at top 42%');
+  assert(Math.abs(cornerFootY - 0.50) < 1e-3, 'Opt-in corner safeInsets opens bottom center (foot at 50%)');
 }
 
 const metrics = createMetrics({

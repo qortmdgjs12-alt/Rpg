@@ -44,7 +44,9 @@
 
     const q = new URLSearchParams(location.search);
     const scene = q.get('scene') === 'boss' ? 'boss' : 'mob';
-    const pitch = Number(q.get('pitch')) || 43;
+    const engineMode = q.get('engine') === '1';
+    const hasPitchParam = q.has('pitch') && Number.isFinite(Number(q.get('pitch'))) && Number(q.get('pitch')) > 0;
+    const pitch = hasPitchParam ? Number(q.get('pitch')) : 43;
     const heroPct = Number(q.get('hero')) || (scene === 'boss' ? 0.10 : 0.10);
     const showSafe = q.get('safe') === '1';
     const HERO_H = 1.7;
@@ -93,6 +95,7 @@
 
     const fx = createCombatFxLayer(root, { reducedMotion: true });
     const world = []; // 화면 라벨용 월드 좌표
+    const engineEnemies = [];
 
     if (scene === 'boss') {
       const tex = await new Promise((res, rej) => new THREE.TextureLoader().load('./ref_boss_r1_cutout.png', res, undefined, rej));
@@ -100,6 +103,7 @@
       const aspect = tex.image.width / tex.image.height;
       const boss = new THREE.Mesh(new THREE.PlaneGeometry(BOSS_H * aspect, BOSS_H), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.4 }));
       boss.position.set(0, BOSS_H / 2, BOSS_Z); root.add(boss);
+      engineEnemies.push({ x: 0, z: BOSS_Z, height: BOSS_H });
       fx.setStaticTelegraphs([
         { id: 'slam', shape: 'circle', x: 0, z: -1.6, params: { radius: 3.6 }, progress: 0.62, progressMode: 'ring' },
         { id: 'charge', shape: 'rect', x: heroPos.x, z: 0.6, yaw: 0, params: { length: 6, width: 1.8 }, progress: 0.4, progressMode: 'wipe' },
@@ -110,42 +114,61 @@
         const a = await loadStandIn(); root.add(a.root);
         a.draw({ player: { x: e.x, z: e.z, dir: 'd', moving: false }, action: null, actionTime: 0 }, 0.1 * enemies.indexOf(e));
         world.push({ x: e.x, y: HERO_H + 0.25, z: e.z, kind: 'bar', hp: e.hp });
+        engineEnemies.push({ x: e.x, z: e.z });
       }
       world.push({ x: 1.8, y: HERO_H + 0.9, z: -1.2, kind: 'dmg', text: 'Critical 128' });
       fx.setStaticTelegraphs([{ id: 'cone', shape: 'circle', x: 1.8, z: -1.2, params: { radius: 2.2 }, progress: 0.55, progressMode: 'fill' }]);
       amber.intensity = 90;
     }
 
-    // 카메라: 실제 컨트롤러. (1) 주인공 화면 높이 = heroPct, (2) 주인공 발의 화면 y = footY 가 되도록
-    // vh와 focusZ를 이분법으로 찾는다 → 피치 외 조건이 같은 프레이밍 비교.
-    const footY = Number(q.get('foot')) || (scene === 'boss' ? 0.74 : 0.60);
-    const bottomInset = scene === 'boss' ? 0.18 : 0.22; // R3/R4처럼 하단을 덜 비우는 시험값(기존 0.40과 다름)
-    const make = (vh, focusZ) => {
-      const shot = { focus: { x: 0, y: 0, z: focusZ } };
-      const v = createTrainCameraController({ projection: 'persp', fov: 24, pitch, vh, mode: scene === 'boss' ? 'boss' : 'combat', safeInsets: { b: bottomInset }, shake: { reduced: true } }, { interior: { size: { l: 80, w: 20, h: 4 } } }, shot);
-      v.resize(W, H); v.frame({ x: 0, z: focusZ }, 0, { disableClamp: true }); return v;
-    };
-    const heroTop = v => new THREE.Vector3(heroPos.x, HERO_H, heroPos.z).project(v.camera);
-    const heroFoot = v => new THREE.Vector3(heroPos.x, 0, heroPos.z).project(v.camera);
-    const footFrac = v => (-heroFoot(v).y * 0.5 + 0.5);
-    const heightFrac = v => Math.abs(heroTop(v).y - heroFoot(v).y) * 0.5;
-    function solveFocus(vh) { // focusZ가 작을수록(보스 쪽) 주인공 발이 화면 아래로 내려간다
-      let a = heroPos.z - 14, b = heroPos.z + 14;
-      for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (footFrac(make(vh, m)) > footY) a = m; else b = m; }
-      return (a + b) / 2;
+    let cam;
+    let fz = 0;
+    let measuredPitch = pitch;
+    if (engineMode) {
+      // ?engine=1: 이분법 풀이 없이 컨트롤러의 combat/boss 기본 프로파일과 frame()만으로 프레이밍한다.
+      const camOpts = {
+        projection: 'persp',
+        mode: scene === 'boss' ? 'boss' : 'combat',
+        shake: { reduced: true },
+      };
+      if (hasPitchParam) camOpts.pitch = pitch;
+      cam = createTrainCameraController(camOpts, { interior: { size: { l: 80, w: 20, h: 4 } } });
+      cam.resize(W, H);
+      cam.frame(heroPos, 0, { enemies: engineEnemies, disableClamp: true });
+      fz = cam.target.z;
+      measuredPitch = cam.profile.pitchDeg;
+    } else {
+      // 카메라: 실제 컨트롤러. (1) 주인공 화면 높이 = heroPct, (2) 주인공 발의 화면 y = footY 가 되도록
+      // vh와 focusZ를 이분법으로 찾는다 → 피치 외 조건이 같은 프레이밍 비교.
+      const footY = Number(q.get('foot')) || (scene === 'boss' ? 0.74 : 0.60);
+      const bottomInset = scene === 'boss' ? 0.18 : 0.22; // R3/R4처럼 하단을 덜 비우는 시험값(기존 0.40과 다름)
+      const make = (vh, focusZ) => {
+        const shot = { focus: { x: 0, y: 0, z: focusZ } };
+        const v = createTrainCameraController({ projection: 'persp', fov: 24, pitch, vh, mode: scene === 'boss' ? 'boss' : 'combat', safeInsets: { b: bottomInset }, shake: { reduced: true } }, { interior: { size: { l: 80, w: 20, h: 4 } } }, shot);
+        v.resize(W, H); v.frame({ x: 0, z: focusZ }, 0, { disableClamp: true }); return v;
+      };
+      const heroTop = v => new THREE.Vector3(heroPos.x, HERO_H, heroPos.z).project(v.camera);
+      const heroFoot = v => new THREE.Vector3(heroPos.x, 0, heroPos.z).project(v.camera);
+      const footFrac = v => (-heroFoot(v).y * 0.5 + 0.5);
+      const heightFrac = v => Math.abs(heroTop(v).y - heroFoot(v).y) * 0.5;
+      function solveFocus(vh) { // focusZ가 작을수록(보스 쪽) 주인공 발이 화면 아래로 내려간다
+        let a = heroPos.z - 14, b = heroPos.z + 14;
+        for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (footFrac(make(vh, m)) > footY) a = m; else b = m; }
+        return (a + b) / 2;
+      }
+      // boss 장면은 'fit' 기준: 보스 머리 화면 y = bossTop(HUD 바 아래)이 되도록 맞추고 주인공 화면 높이는 결과로 얻는다.
+      const fitBoss = scene === 'boss' && q.get('fit') !== '0';
+      const bossTop = Number(q.get('bosstop')) || 0.12;
+      const bossTopFrac = v => (-new THREE.Vector3(0, BOSS_H, BOSS_Z).project(v.camera).y * 0.5 + 0.5);
+      let lo = 3, hi = 40;
+      for (let i = 0; i < 24; i++) {
+        const mid = (lo + hi) / 2; fz = solveFocus(mid); const v = make(mid, fz);
+        const tooBig = fitBoss ? bossTopFrac(v) < bossTop : heightFrac(v) > heroPct; // 너무 크게 찍힘 → vh 증가
+        if (tooBig) lo = mid; else hi = mid;
+      }
+      fz = solveFocus((lo + hi) / 2);
+      cam = make((lo + hi) / 2, fz);
     }
-    // boss 장면은 'fit' 기준: 보스 머리 화면 y = bossTop(HUD 바 아래)이 되도록 맞추고 주인공 화면 높이는 결과로 얻는다.
-    const fitBoss = scene === 'boss' && q.get('fit') !== '0';
-    const bossTop = Number(q.get('bosstop')) || 0.12;
-    const bossTopFrac = v => (-new THREE.Vector3(0, BOSS_H, BOSS_Z).project(v.camera).y * 0.5 + 0.5);
-    let lo = 3, hi = 40, fz = 0;
-    for (let i = 0; i < 24; i++) {
-      const mid = (lo + hi) / 2; fz = solveFocus(mid); const v = make(mid, fz);
-      const tooBig = fitBoss ? bossTopFrac(v) < bossTop : heightFrac(v) > heroPct; // 너무 크게 찍힘 → vh 증가
-      if (tooBig) lo = mid; else hi = mid;
-    }
-    fz = solveFocus((lo + hi) / 2);
-    const cam = make((lo + hi) / 2, fz);
 
     const toScreen = (x, y, z) => { const p = new THREE.Vector3(x, y, z).project(cam.camera); return { x: (p.x * 0.5 + 0.5) * W, y: (-p.y * 0.5 + 0.5) * H }; };
     function px(v) { const t = new THREE.Vector3(...v).project(cam.camera); return { x: (t.x * .5 + .5) * W, y: (-t.y * .5 + .5) * H }; }
@@ -154,7 +177,15 @@
 
     // 측정(실제 렌더 기준)
     const hb = px([heroPos.x, HERO_H, heroPos.z]), hf = px([heroPos.x, 0, heroPos.z]);
-    const measured = { pitch, scene, viewport: [W, H], heroPct: +((hf.y - hb.y) / H).toFixed(4), heroFootY: +(hf.y / H).toFixed(3), vh: +cam.vh.toFixed(2), focusZ: +fz.toFixed(2) };
+    const measured = {
+      pitch: measuredPitch, scene, viewport: [W, H],
+      heroPct: +((hf.y - hb.y) / H).toFixed(4), heroFootY: +(hf.y / H).toFixed(3),
+      vh: +cam.vh.toFixed(2), focusZ: +fz.toFixed(2),
+    };
+    if (engineMode) {
+      measured.engine = true;
+      measured.mode = cam.getMode();
+    }
     if (scene === 'boss') {
       const bt = px([0, BOSS_H, BOSS_Z]), bf = px([0, 0, BOSS_Z]);
       measured.bossPct = +((bf.y - bt.y) / H).toFixed(4); measured.bossTopY = +(bt.y / H).toFixed(3);
@@ -171,8 +202,8 @@
         : `<div class="dmg" style="left:${s.x}px;top:${s.y}px">${w.text}</div>`;
     }
     if (showSafe) html += '<div id="safe"><i style="left:0">조이스틱 구역</i><i style="right:0">버튼 구역</i></div>';
-    html += `<div id="label">${scene === 'boss' ? '보스전' : '잡몹 전투'} · 피치 ${pitch}° · 주인공 ${(measured.heroPct * 100).toFixed(1)}%` +
-      `${measured.bossPct ? ' · 보스 ' + (measured.bossPct * 100).toFixed(1) + '%' : ''} · ${W}×${H} · 목업(소프트웨어 렌더)</div>`;
+    html += `<div id="label">${scene === 'boss' ? '보스전' : '잡몹 전투'} · 피치 ${measuredPitch}° · 주인공 ${(measured.heroPct * 100).toFixed(1)}%` +
+      `${measured.bossPct ? ' · 보스 ' + (measured.bossPct * 100).toFixed(1) + '%' : ''} · ${W}×${H} · ${engineMode ? '엔진 기본값(소프트웨어 렌더)' : '목업(소프트웨어 렌더)'}</div>`;
     hud.innerHTML = html;
     document.querySelector('#vignette').style.background = scene === 'mob'
       ? 'radial-gradient(ellipse at 50% 55%, rgba(0,0,0,0) 38%, rgba(0,0,0,.62) 100%)'
