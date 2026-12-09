@@ -1,0 +1,223 @@
+{
+  "version": "0.2.0",
+  "defaultCar": "lounge",
+  "modeCarMap": {
+    "explore": "lounge",
+    "combat": "lounge-combat",
+    "boss": "lounge-boss"
+  },
+  "cars": {
+    "lounge": {
+      "id": "lounge",
+      "tier": "story",
+      "interior": {
+        "size": { "l": 20.0, "w": 4.9, "h": 3.8 },
+        "zones": [
+          { "id": "A_entrance", "xMin": -10.0, "xMax": -8.0 },
+          { "id": "B_bar", "xMin": -8.0, "xMax": -2.0 },
+          { "id": "C_lounge", "xMin": -2.0, "xMax": 2.0 },
+          { "id": "D_study", "xMin": 2.0, "xMax": 8.0 },
+          { "id": "E_rear", "xMin": 8.0, "xMax": 10.0 }
+        ]
+      },
+      "spawns": [
+        { "id": "default", "x": 0.0, "z": 0.3, "dir": "r" },
+        { "id": "entrance", "x": -8.8, "z": 0.0, "dir": "r" }
+      ],
+      "doors": [
+        { "id": "door_W", "x": -10.0, "z": 0.0, "width": 1.1, "height": 2.2, "targetCar": null },
+        { "id": "door_E", "x": 10.0, "z": 0.0, "width": 1.1, "height": 2.2, "targetCar": null }
+      ],
+      "navGrid": { "step": 0.5, "heroRadius": 0.32, "minAisle": 2.35 },
+      "cameraProfiles": {
+        "explore": { "pitchDeg": 43, "projection": "ortho", "fov": 24 },
+        "combat": { "pitchDeg": 38, "projection": "ortho", "fov": 24 },
+        "boss": { "pitchDeg": 48, "projection": "ortho", "fov": 24 }
+      },
+      "lightingProfile": {
+        "sky": "#2b4a5c",
+        "ground": "#1a1410",
+        "moonlight": "#7fb2c8",
+        "amberPoint": "#ffb15e"
+      },
+      "outsidePlate": {
+        "layers": ["snow_near", "pines_mid", "ridge_far", "night_sky"],
+        "scrollMultipliers": [1.0, 0.5, 0.2, 0.05]
+      },
+      "kitModules": [
+        "kit_window_frame",
+        "kit_wall_panel",
+        "kit_ceiling_molding",
+        "prop_velvet_sofa",
+        "prop_brass_chandelier"
+      ],
+      "assets": {
+        "glb": "./cars/lounge_blockout.glb",
+        "collisionSpec": "../../train/tools/blender/lounge_blockout_spec.json",
+        "expectedFinal": false
+      },
+      "encounter": {
+        "enemies": [
+          {
+            "id": "dummy_enemy_01",
+            "kind": "enemy",
+            "name": "Dummy Target",
+            "pos": { "x": 1.26, "z": 0.0 },
+            "radius": 0.32,
+            "maxHp": 100,
+            "def": 0,
+            "speed": 0,
+            "aggroRange": 4.0,
+            "patterns": [
+              { "id": "dummy_slash", "range": 1.4, "windup": 0.45, "cooldown": 2.0, "power": 1.0 }
+            ]
+          }
+        ],
+        "boss": null
+      }
+    },
+    "lounge-combat": {
+      "id": "lounge-combat",
+      "tier": "combat",
+      "interior": {
+        "size": { "l": 20.0, "w": 4.9, "h": 3.8 },
+        "zones": [
+          { "id": "A_entrance", "xMin": -10.0, "xMax": -8.0 },
+          { "id": "B_bar", "xMin": -8.0, "xMax": -2.0 },
+          { "id": "C_lounge", "xMin": -2.0, "xMax": 2.0 },
+          { "id": "D_study", "xMin": 2.0, "xMax": 8.0 },
+          { "id": "E_rear", "xMin": 8.0, "xMax": 10.0 }
+        ]
+      },
+      "spawns": [
+        { "id": "default", "x": 0.0, "z": 0.3, "dir": "r" }
+      ],
+      "doors": [
+        { "id": "door_W", "x": -10.0, "z": 0.0, "width": 1.1, "height": 2.2, "targetCar": "lounge" },
+        { "id": "door_E", "x": 10.0, "z": 0.0, "width": 1.1, "height": 2.2, "targetCar": "lounge-boss" }
+      ],
+      "navGrid": { "step": 0.5, "heroRadius": 0.32, "minAisle": 2.35 },
+      "cameraProfiles": {
+        "combat": { "pitchDeg": 38, "projection": "ortho", "fov": 24 }
+      },
+      "lightingProfile": {
+        "sky": "#2b4a5c",
+        "ground": "#1a1410",
+        "moonlight": "#7fb2c8",
+        "amberPoint": "#ffb15e"
+      },
+      "outsidePlate": {
+        "layers": ["snow_near", "pines_mid", "ridge_far", "night_sky"],
+        "scrollMultipliers": [1.0, 0.5, 0.2, 0.05]
+      },
+      "kitModules": [
+        "kit_window_frame",
+        "kit_wall_panel",
+        "kit_ceiling_molding",
+        "prop_velvet_sofa",
+        "prop_brass_chandelier"
+      ],
+      "assets": {
+        "glb": "./cars/lounge_blockout.glb",
+        "collisionSpec": "../../train/tools/blender/lounge_blockout_spec.json",
+        "expectedFinal": false
+      },
+      "encounter": {
+        "enemies": [
+          {
+            "id": "dummy_enemy_01",
+            "kind": "enemy",
+            "name": "Dummy Enemy A",
+            "pos": { "x": 1.26, "z": 0.0 },
+            "radius": 0.32,
+            "maxHp": 100,
+            "def": 0,
+            "speed": 0,
+            "aggroRange": 5.0,
+            "patterns": [
+              { "id": "dummy_lunge", "range": 1.8, "windup": 0.5, "cooldown": 2.2, "power": 1.1 }
+            ]
+          }
+        ],
+        "boss": null
+      }
+    },
+    "lounge-boss": {
+      "id": "lounge-boss",
+      "tier": "boss",
+      "interior": {
+        "size": { "l": 20.0, "w": 4.9, "h": 3.8 },
+        "zones": [
+          { "id": "A_entrance", "xMin": -10.0, "xMax": -8.0 },
+          { "id": "B_bar", "xMin": -8.0, "xMax": -2.0 },
+          { "id": "C_lounge", "xMin": -2.0, "xMax": 2.0 },
+          { "id": "D_study", "xMin": 2.0, "xMax": 8.0 },
+          { "id": "E_rear", "xMin": 8.0, "xMax": 10.0 }
+        ]
+      },
+      "spawns": [
+        { "id": "default", "x": 0.0, "z": 0.3, "dir": "r" }
+      ],
+      "doors": [
+        { "id": "door_W", "x": -10.0, "z": 0.0, "width": 1.1, "height": 2.2, "targetCar": "lounge-combat" }
+      ],
+      "navGrid": { "step": 0.5, "heroRadius": 0.32, "minAisle": 2.35 },
+      "cameraProfiles": {
+        "boss": { "pitchDeg": 48, "projection": "ortho", "fov": 24 }
+      },
+      "lightingProfile": {
+        "sky": "#2b4a5c",
+        "ground": "#1a1410",
+        "moonlight": "#7fb2c8",
+        "amberPoint": "#ffb15e"
+      },
+      "outsidePlate": {
+        "layers": ["snow_near", "pines_mid", "ridge_far", "night_sky"],
+        "scrollMultipliers": [1.0, 0.5, 0.2, 0.05]
+      },
+      "kitModules": [
+        "kit_window_frame",
+        "kit_wall_panel",
+        "kit_ceiling_molding",
+        "prop_velvet_sofa",
+        "prop_brass_chandelier"
+      ],
+      "assets": {
+        "glb": "./cars/lounge_blockout.glb",
+        "collisionSpec": "../../train/tools/blender/lounge_blockout_spec.json",
+        "expectedFinal": false
+      },
+      "encounter": {
+        "enemies": [],
+        "boss": {
+          "id": "dummy_boss_01",
+          "kind": "boss",
+          "name": "Dummy Boss Placeholder",
+          "pos": { "x": 1.26, "z": 0.0 },
+          "radius": 0.32,
+          "maxHp": 300,
+          "def": 2,
+          "speed": 0,
+          "aggroRange": 8.0,
+          "introCutsceneId": "dummy_boss_intro_01",
+          "phases": [
+            {
+              "id": "phase_1",
+              "hpRatio": 1.0,
+              "patterns": [
+                { "id": "dummy_sweep", "range": 2.4, "windup": 0.65, "cooldown": 2.6, "power": 1.2 }
+              ]
+            },
+            {
+              "id": "phase_2",
+              "hpRatio": 0.5,
+              "patterns": [
+                { "id": "dummy_charge", "range": 4.2, "windup": 0.55, "cooldown": 2.0, "power": 1.5 }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

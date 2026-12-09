@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import { WORLD_BUDGETS, WorldCache } from '../../../hd2d/js/world-cache.js';
 import { bindIntent, EMPTY_INTENT } from '../input/intent.js';
 import { loadStandIn } from '../loader/ironblood.js';
-import { loadLounge } from '../loader/lounge.js';
+import { loadCarFromManifest } from '../loader/lounge.js';
 import { createClock, DT } from '../sim/clock.js';
-import { createLoungeSim, TARGET } from '../sim/lounge.js';
+import { createLoungeSim, interpolatePlayer, TARGET } from '../sim/lounge.js';
 import { captureFrame, carCoverage, screenBox } from './capture.js';
 import { createMetrics, measureIntervals } from './metrics.js';
-import { fixtureFor, parseOptions, QUALITY } from './options.js';
+import { parseOptions, QUALITY } from './options.js';
 import { createTrainCameraController } from '../camera/train-camera.js';
 import { createLounge } from './stage.js';
 
@@ -19,19 +19,26 @@ async function start() {
   const versionResponse = await fetch(versionUrl);
   if (!versionResponse.ok) throw new Error('Missing train version');
   const { version: build } = await versionResponse.json();
-  const car = fixtureFor(options.mode);
+
   const cache = new WorldCache();
-  const [lounge, standIn] = await Promise.all([loadLounge(), loadStandIn()]);
+  const [{ car, assets: lounge }, standIn] = await Promise.all([
+    loadCarFromManifest({ carId: options.carId, mode: options.mode }),
+    loadStandIn(),
+  ]);
   const sim = createLoungeSim(car, options.seed, lounge.footprints);
-  const world = cache.get(car.id, () => createLounge(lounge, TARGET));
+  const primaryTarget = sim.S.boss ?? sim.S.enemies[0] ?? TARGET;
+  const world = cache.get(car.id, () => createLounge(lounge, primaryTarget));
   const { scene, marker } = world;
   standIn.root.visible = options.hero;
   scene.add(standIn.root);
-  const input = bindIntent(document.querySelector('#touch-stick'), document.querySelector('#actions'));
+
+  const stage = document.querySelector('#stage');
+  const input = bindIntent(document.querySelector('#touch-stick'), document.querySelector('#actions'), stage);
   const shot = captureFrame(options.capture, options.time);
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const view = createTrainCameraController({ ...options, shake: { reduced: reducedMotion.matches } }, car, shot);
   reducedMotion.addEventListener('change', event => { view.profile.shake.reduced = event.matches; });
+
   const viewport = document.querySelector('#viewport');
   const quality = document.querySelector('#quality');
   const overlay = document.querySelector('#metrics');
@@ -44,22 +51,30 @@ async function start() {
   let preset = options.preset;
   let previous;
   let lastOverlay = -Infinity;
+  let rafId = null;
+  let contextLost = false;
+  let contextRestoredCount = 0;
 
   function render(dt = 0) {
+    if (contextLost) return;
     for (const event of sim.S.ev.splice(0)) {
       events.push(event.type);
       if (events.length > 32) events.shift();
       if (event.type === 'hit') hitFlashUntil = clock.tick + 9;
     }
-    standIn.draw(sim.S, clock.tick * DT);
-    const { hideNearwallUpper } = view.frame(sim.S.player, dt);
+    const alpha = options.fixedTime ? 1 : clock.alpha;
+    const renderPlayer = options.fixedTime ? sim.S.player : interpolatePlayer(sim.S, alpha);
+    const renderTime = options.fixedTime ? clock.tick * DT : Math.max(0, (clock.tick - 1 + alpha) * DT);
+    standIn.draw({ ...sim.S, player: renderPlayer }, renderTime);
+    const { hideNearwallUpper } = view.frame(renderPlayer, dt);
     for (const node of lounge.upperWall) node.visible = !hideNearwallUpper;
     marker.material.color.setHex(hitFlashUntil > clock.tick ? 0xffd491 : 0xb3a278);
-    marker.scale.setScalar(0.96 + 0.08 * Math.sin(clock.tick * DT * 2));
+    marker.scale.setScalar(0.96 + 0.08 * Math.sin(renderTime * 2));
     renderer.render(scene, view.camera);
   }
 
   function resize() {
+    if (contextLost) return;
     const w = Math.max(1, viewport.clientWidth);
     const h = Math.max(1, viewport.clientHeight);
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2) * QUALITY[preset].resScale);
@@ -78,14 +93,21 @@ async function start() {
   }
 
   function showMetrics() {
-    if (!options.metrics) return;
+    if (!options.metrics || contextLost) return;
     const m = metrics.report(preset);
     const fps = m.fpsP50 === null ? '— FPS' : m.fpsP50.toFixed(1) + ' FPS';
     overlay.textContent = preset.toUpperCase() + ' · ' + m.env.renderer + '\n' +
       (options.fixedTime ? '고정 캡처' : fps) + ' · ' + m.drawCalls + ' draws\n' + m.env.res.join(' × ');
   }
 
+  function scheduleFrame() {
+    if (options.fixedTime || contextLost || rafId !== null) return;
+    rafId = requestAnimationFrame(frame);
+  }
+
   function frame(now) {
+    rafId = null;
+    if (contextLost) return;
     const dt = previous === undefined ? 0 : Math.min((now - previous) / 1000, 0.25);
     if (previous !== undefined) {
       clock.advance((now - previous) / 1000);
@@ -97,13 +119,43 @@ async function start() {
       showMetrics();
       lastOverlay = now;
     }
-    requestAnimationFrame(frame);
+    scheduleFrame();
   }
+
+  renderer.domElement.addEventListener('webglcontextlost', event => {
+    event.preventDefault();
+    contextLost = true;
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    previous = undefined;
+    metrics.clear();
+    status.textContent = 'WebGL 컨텍스트가 손실되었습니다. 복구하는 중입니다…';
+    status.hidden = false;
+  });
+
+  renderer.domElement.addEventListener('webglcontextrestored', () => {
+    contextLost = false;
+    contextRestoredCount += 1;
+    previous = undefined;
+    scene.traverse(obj => {
+      if (!obj.isMesh || !obj.material) return;
+      for (const mat of Array.isArray(obj.material) ? obj.material : [obj.material]) {
+        mat.needsUpdate = true;
+      }
+    });
+    status.hidden = true;
+    resize();
+    showMetrics();
+    scheduleFrame();
+  });
 
   for (let i = 0; i < Math.round(options.time / DT); i++) clock.advance(DT);
   if (shot) {
     const { x, z, dir = 'r', moving = false } = shot;
     Object.assign(sim.S.player, { x, z, dir, moving });
+    Object.assign(sim.S.prevPlayer, { x, z });
   }
   overlay.hidden = !options.metrics;
   quality.addEventListener('change', () => setQuality(quality.value));
@@ -141,12 +193,19 @@ async function start() {
       return { ...report, warmupMs: 3000, sampleMs: 10000 };
     },
     snapshot: () => ({
-      ...options, preset, tick: clock.tick, tier: car.tier,
-      simulation: { ...sim.S.player, targetHp: sim.S.targetHp, action: sim.S.action, ticks: sim.ticks },
+      ...options, preset, tick: clock.tick, alpha: options.fixedTime ? 1 : clock.alpha,
+      carId: car.id, tier: car.tier, contextLost, contextRestoredCount,
+      simulation: {
+        ...sim.S.player,
+        targetHp: sim.S.targetHp,
+        action: sim.S.action,
+        cooldowns: { ...sim.S.cooldowns },
+        ticks: sim.ticks,
+      },
       cacheWorlds: cache.stats().worlds, events: [...events],
     }),
   });
-  if (!options.fixedTime) requestAnimationFrame(frame);
+  scheduleFrame();
 }
 
 start().catch(error => {

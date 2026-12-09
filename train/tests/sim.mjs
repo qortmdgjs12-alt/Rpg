@@ -1,18 +1,71 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createTrainCameraController } from '../js/camera/train-camera.js';
 import { createMetrics } from '../js/core/metrics.js';
 import { fixtureFor, parseOptions } from '../js/core/options.js';
 import { EMPTY_INTENT } from '../js/input/intent.js';
+import {
+  inspectGlbNodes,
+  MANIFEST_URL,
+  normalizeNodeName,
+  parseIndexedPropName,
+  resolveCarSpec,
+  validateCarSpec,
+} from '../js/loader/manifest.js';
 import { createClock, DT } from '../js/sim/clock.js';
-import { createLoungeSim, TARGET } from '../js/sim/lounge.js';
+import { createDummyBossSpec, createDummyEnemySpec } from '../js/sim/combat-specs.js';
+import { createLoungeSim, interpolatePlayer, TARGET } from '../js/sim/lounge.js';
 
 const cases = [['explore', 'story'], ['combat', 'combat'], ['boss', 'boss']];
 for (const [mode, tier] of cases) assert.equal(fixtureFor(mode).tier, tier);
 assert.equal(parseOptions('?q=stale&pitch=999&cam=stale&t=-1').preset, 'mid');
 assert.equal(parseOptions('?t=Infinity').time, 0);
+assert.equal(parseOptions('?car=lounge-boss').carId, 'lounge-boss');
 
+// WI-P1-10: 정식 assets/train/manifest.json + CarSpec 검증
+const manifest = JSON.parse(readFileSync(MANIFEST_URL, 'utf8'));
+for (const [mode, tier] of cases) {
+  const spec = resolveCarSpec(manifest, { mode });
+  assert.equal(spec.tier, tier);
+  assert.equal(validateCarSpec(spec), spec);
+  assert(spec.kitModules.length >= 5);
+}
+assert.equal(normalizeNodeName('prop_sofa_1.001'), 'prop_sofa_1');
+assert.deepEqual(parseIndexedPropName('prop_stool_3.002'), { name: 'prop_stool_3', base: 'prop_stool', index: 3 });
+
+// GLB 노드 규약(nearwall_upper, prop_*_N, .001 무시) 및 extras.final 검사
+function mockScene(children) {
+  const root = { name: 'root', parent: null, userData: {}, children: [], traverse(fn) {
+    fn(this);
+    for (const c of this.children) c.traverse(fn);
+  } };
+  for (const c of children) {
+    c.parent = root;
+    c.traverse = function (fn) { fn(this); };
+    root.children.push(c);
+  }
+  return root;
+}
+const blockoutScene = mockScene([
+  { name: 'floor', userData: { name: 'floor', final: false } },
+  { name: 'nearwall_upper.001', userData: { name: 'nearwall_upper.001', final: false } },
+  { name: 'prop_sofa_1.002', userData: { name: 'prop_sofa_1.002', final: false } },
+  { name: 'prop_sofa_2', userData: { name: 'prop_sofa_2', final: false } },
+]);
+const inspected = inspectGlbNodes(blockoutScene, { expectedFinal: false });
+assert.equal(inspected.upperWall.length, 1);
+assert.equal(inspected.propsByBase.get('prop_sofa').length, 2);
+assert.throws(() => inspectGlbNodes(blockoutScene, { expectedFinal: true }), /extras\.final/);
+const finalScene = mockScene([
+  { name: 'floor', userData: { name: 'floor' } },
+  { name: 'nearwall_upper', userData: { name: 'nearwall_upper' } },
+]);
+assert.equal(inspectGlbNodes(finalScene, { expectedFinal: true }).finalCheck.violations.length, 0);
+assert.throws(() => inspectGlbNodes(finalScene, { expectedFinal: false }), /extras\.final/);
+
+// 60 Hz 고정 스텝 결정성 + alpha 보간 검증
 function simulate(deltas) {
-  const sim = createLoungeSim(fixtureFor('explore'), 123);
+  const sim = createLoungeSim(resolveCarSpec(manifest, { mode: 'explore' }), 123);
   const clock = createClock((dt, tick) => sim.step(dt, { ...EMPTY_INTENT, attack: tick === 1 }));
   for (const delta of deltas) clock.advance(delta);
   assert.equal(clock.tick, 60);
@@ -22,7 +75,60 @@ function simulate(deltas) {
 }
 assert.deepEqual(simulate(Array(120).fill(DT / 2)), simulate(Array(30).fill(DT * 2)));
 
-const sim = createLoungeSim(fixtureFor('explore'), 123);
+const interpSim = createLoungeSim(resolveCarSpec(manifest, { mode: 'explore' }), 123);
+const interpClock = createClock(dt => interpSim.step(dt, { ...EMPTY_INTENT, move: { x: 1, y: 0 } }));
+interpClock.advance(DT * 1.5);
+assert.equal(interpClock.tick, 1);
+assert(Math.abs(interpClock.alpha - 0.5) < 1e-6, 'Clock exposes alpha = carry / DT');
+const mid = interpolatePlayer(interpSim.S, interpClock.alpha);
+assert(mid.x > interpSim.S.prevPlayer.x && mid.x < interpSim.S.player.x, 'Interpolated position sits between prev and cur');
+
+// heal 이벤트 v(회복량), 기력(stamina), 쿨다운 검증
+const combatSim = createLoungeSim(resolveCarSpec(manifest, { mode: 'explore' }), 123);
+combatSim.step(DT, { ...EMPTY_INTENT, heal: true });
+assert.equal(combatSim.S.player.hp, 100);
+const healEv = combatSim.S.ev.find(e => e.type === 'heal');
+assert(healEv && healEv.v === 20, 'heal event includes restored amount v');
+combatSim.S.player.hp = 92;
+combatSim.S.cooldowns.heal = 0;
+combatSim.step(DT, { ...EMPTY_INTENT, heal: true });
+assert.equal(combatSim.S.ev.at(-1).v, 8, 'heal event v clamps to actual HP restored');
+
+const staminaBefore = combatSim.S.player.stamina;
+combatSim.step(DT, { ...EMPTY_INTENT, skill: true });
+assert(combatSim.S.player.stamina < staminaBefore, 'skill consumes stamina');
+assert(combatSim.S.cooldowns.skill > 0, 'skill starts cooldown');
+// 쿨다운 중 재사용 차단 확인
+for (let i = 0; i < 30; i++) combatSim.step(DT, EMPTY_INTENT);
+const evCountBefore = combatSim.S.ev.length;
+combatSim.step(DT, { ...EMPTY_INTENT, skill: true });
+assert.equal(combatSim.S.ev.length, evCountBefore, 'cooldown gates repeated skill use');
+// 기력 부족 시 회피 차단 + 대기 후 기력 회복 확인
+combatSim.S.player.stamina = 5;
+combatSim.S.cooldowns.dodge = 0;
+combatSim.step(DT, { ...EMPTY_INTENT, dodge: true });
+assert.equal(combatSim.S.ev.length, evCountBefore, 'insufficient stamina gates dodge');
+for (let i = 0; i < 90; i++) combatSim.step(DT, EMPTY_INTENT);
+assert(combatSim.S.player.stamina > 25, 'stamina regenerates after delay');
+
+// 교체 가능한 더미 EnemySpec / BossSpec 인터페이스 검증 (코드 수정 없이 교체)
+const bossSim = createLoungeSim(resolveCarSpec(manifest, { mode: 'boss' }), 123);
+assert.equal(bossSim.S.boss.id, 'dummy_boss_01');
+assert.equal(bossSim.S.boss.phaseId, 'phase_1');
+bossSim.setEncounter({
+  boss: createDummyBossSpec({ id: 'dummy_boss_alt', maxHp: 60, def: 0 }),
+  enemies: [createDummyEnemySpec({ id: 'dummy_minion_01', pos: { x: 4.0, z: 0 } })],
+});
+assert.equal(bossSim.S.boss.id, 'dummy_boss_alt');
+assert.equal(bossSim.S.enemies[0].id, 'dummy_minion_01');
+bossSim.S.boss.hp = 35;
+bossSim.S.player.x = 0.2;
+bossSim.S.player.z = 0;
+for (let i = 0; i < 30; i++) bossSim.step(DT, { ...EMPTY_INTENT, attack: i === 0 });
+assert(bossSim.S.boss.hp <= 30 && bossSim.S.boss.phaseId === 'phase_2', 'Boss transitions phase from spec data');
+assert(bossSim.S.ev.some(e => e.type === 'bossPhase' && e.bossId === 'dummy_boss_alt' && e.phaseId === 'phase_2'));
+
+const sim = createLoungeSim(resolveCarSpec(manifest, { mode: 'explore' }), 123);
 sim.S.player.z = TARGET.z;
 for (let i = 0; i < 120; i++) sim.step(DT, { ...EMPTY_INTENT, move: { x: 1, y: 0 } });
 assert(sim.S.player.x > 0 && sim.S.player.x <= TARGET.x - 0.64);
@@ -33,10 +139,11 @@ assert(sim.S.player.x >= sim.bounds.x - 0.06 && sim.S.player.x <= sim.bounds.x);
 sim.step(DT, { ...EMPTY_INTENT, dodge: true });
 assert.deepEqual(sim.S.ev.at(-1), { type: 'dash', skill: false });
 assert(sim.S.player.x <= sim.bounds.x);
+
 // The runtime supplies these shapes from GLB world bounds. Exercise the solver at fixed ticks.
-const car = fixtureFor('explore');
-const move = (sim, x, y, ticks) => {
-  for (let tick = 0; tick < ticks; tick++) sim.step(DT, { ...EMPTY_INTENT, move: { x, y } });
+const car = resolveCarSpec(manifest, { mode: 'explore' });
+const move = (targetSim, x, y, ticks) => {
+  for (let tick = 0; tick < ticks; tick++) targetSim.step(DT, { ...EMPTY_INTENT, move: { x, y } });
 };
 const table = { x: 0, z: -0.6, radius: 0.45 };
 const bar = { minX: -7.8, maxX: -4.2, minZ: -1.7, maxZ: -1 };
@@ -94,4 +201,4 @@ const report = metrics.report('mid', [...Array(94).fill(16.7), ...Array(6).fill(
 assert.equal(report.frameMsP95, 100);
 assert.equal(report.fpsP95, 10);
 assert.equal(report.fpsP50, 1000 / 16.7);
-console.log('Fixed-step timing, seeded combat events, target and car collision passed.');
+console.log('Manifest CarSpec, GLB node/final checks, interpolation, stamina/cooldowns, heal.v, replaceable enemy/boss specs, and collision passed.');
