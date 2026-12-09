@@ -74,6 +74,18 @@ export function normalizedVhForPitch(pitchDeg, projection = 'ortho', fov = 24, b
 }
 
 /**
+ * CONTRACTS.md §3 줌 변화율 제한(≤ 8%/s) 적용.
+ * 암전(0.6s) 중 객차 교체 프레임의 명시적 스냅 예외를 제외한 모든 줌 변화는 이 제한을 따른다.
+ */
+export function applyZoomRateLimit(currentVh, targetVh, dt, maxRatePerSec = MAX_ZOOM_RATE_PER_SEC) {
+  if (!(dt > 0) || !(currentVh > 0) || !(targetVh > 0) || Math.abs(targetVh - currentVh) < 1e-6) {
+    return currentVh;
+  }
+  const maxFactor = Math.pow(1 + Math.max(0, maxRatePerSec), dt);
+  return THREE.MathUtils.clamp(targetVh, currentVh / maxFactor, currentVh * maxFactor);
+}
+
+/**
  * 가까운 벽 상부(nearwall_upper) 절개 여부 판단.
  * - 카메라가 객차 외부(+Z)에서 내부를 바라보므로 정면 투영(pitchDeg >= 10°)에서
  *   nearwall_upper가 내부를 가릴 때만 숨긴다(항상 true 하드코딩 제거, AG-4).
@@ -96,7 +108,9 @@ function verticalOffsetRatio(safeInsets) {
   return -0.2 * bottom;
 }
 
-function defaultVhForMode(mode, pitchDeg, projection, fov, bottomInset) {
+function defaultVhForMode(mode, pitchDeg, projection, fov, bottomInset, car = null) {
+  const carProfileVh = car?.cameraProfiles?.[mode]?.vh;
+  if (Number.isFinite(carProfileVh) && carProfileVh > 0) return carProfileVh;
   if (mode === 'explore') return normalizedVhForPitch(pitchDeg, projection, fov, bottomInset, 0.19);
   if (mode === 'combat') return normalizedVhForPitch(pitchDeg, projection, fov, bottomInset, 0.145);
   if (mode === 'boss') return normalizedVhForPitch(pitchDeg, projection, fov, bottomInset, 0.125);
@@ -106,7 +120,8 @@ function defaultVhForMode(mode, pitchDeg, projection, fov, bottomInset) {
 /**
  * Codex `createFixtureCamera(options, car, shot)`와 호환되는 단일 카메라 컨트롤러 (AG-5).
  * - CONTRACTS.md §3: 암전 없는 모드 전환/자동 줌 변화율 ≤ 8%/s 이징
- * - COMBAT_CAR_SPEC.md §3.1: 암전(0.6s) 객차 교체 프레임에 한해 `snap`/`blackout` 즉시 전환 허용
+ * - COMBAT_CAR_SPEC.md §3.1·§3.2 P3: 암전(0.6s) 객차 교체 프레임(`blackout: true` 또는 `inBlackout: true`)에 한해
+ *   `explore → combat` 즉시 스냅을 허용한다. 암전 플래그 없는 `snap: true`는 차단하고 ≤ 8%/s로 이징한다.
  */
 export function createTrainCameraController(options = {}, car = null, shot = null) {
   const pitchDeg = options.pitch ?? options.pitchDeg ?? DEFAULT_EXPLORE_PROFILE.pitchDeg;
@@ -115,7 +130,7 @@ export function createTrainCameraController(options = {}, car = null, shot = nul
   const fov = options.fov ?? DEFAULT_EXPLORE_PROFILE.fov;
   const modeCfg = MODE_CAMERA_DEFAULTS[initialMode];
   const initialBottomInset = options.safeInsets?.b ?? DEFAULT_EXPLORE_PROFILE.safeInsets.b;
-  const initialVh = options.vh ?? defaultVhForMode(initialMode, pitchDeg, projection, fov, initialBottomInset);
+  const initialVh = options.vh ?? defaultVhForMode(initialMode, pitchDeg, projection, fov, initialBottomInset, car);
 
   let carL = car?.interior?.size?.l ?? 20.0;
   let carW = car?.interior?.size?.w ?? options.carWidth ?? 4.9;
@@ -156,7 +171,7 @@ export function createTrainCameraController(options = {}, car = null, shot = nul
   let followX = null;
   let followZ = null;
   let clockSec = 0;
-  let lastSnapped = false;
+  let snappedPending = false;
 
   function syncProjection() {
     distance = perspective ? currentVh / (2 * tangent) : 32.0;
@@ -182,8 +197,8 @@ export function createTrainCameraController(options = {}, car = null, shot = nul
 
   /**
    * 카메라 모드 전환 (explore | combat | boss).
-   * - blackout: true 또는 snap: true (COMBAT_CAR_SPEC §3.1 암전 교체 프레임) → 즉시 스냅 허용.
-   * - 일반 전환 → 목표 targetVh만 갱신하고 frame()에서 초당 ≤ 8% 이징 적용.
+   * - 암전 교체 프레임(`blackout: true` 또는 `inBlackout: true`, `snap !== false`) → 즉시 스냅 허용(COMBAT_CAR_SPEC §3.1).
+   * - 암전 밖에서는 `snap: true`가 들어와도 스냅을 차단(P3)하고 frame()에서 초당 ≤ 8% 이징 적용.
    */
   function setMode(nextMode, opts = {}) {
     const resolvedMode = Object.hasOwn(MODE_CAMERA_DEFAULTS, nextMode) ? nextMode : 'explore';
@@ -206,22 +221,27 @@ export function createTrainCameraController(options = {}, car = null, shot = nul
       profile.clampRect = { ...opts.clampRect };
     }
 
-    targetVh = opts.vh ?? defaultVhForMode(resolvedMode, pitchDeg, projection, fov, profile.safeInsets.b);
+    targetVh = opts.vh ?? defaultVhForMode(resolvedMode, pitchDeg, projection, fov, profile.safeInsets.b, opts.car ?? null);
 
-    const allowSnap = Boolean(opts.blackout || opts.snap);
-    lastSnapped = allowSnap;
+    const inBlackout = Boolean(opts.inBlackout || opts.blackout);
+    const allowSnap = inBlackout && opts.snap !== false;
+    const reason = allowSnap
+      ? 'blackout_car_swap'
+      : (opts.snap ? 'blocked_outside_blackout' : 'eased');
+
     if (allowSnap) {
       currentVh = targetVh;
-      followX = null;
-      followZ = null;
+      followX = opts.focus?.x ?? null;
+      followZ = opts.focus?.z ?? null;
+      snappedPending = true;
       syncProjection();
     }
-    return { mode: resolvedMode, currentVh, targetVh, snapped: allowSnap };
+    return { mode: resolvedMode, currentVh, targetVh, snapped: allowSnap, reason };
   }
 
   /**
    * player: { x, z, dir?, moving? }, dt?: number (캡처 고정 시 0 또는 생략)
-   * opts?: { disableClamp?, enemies?: [{x, z}], blackout?, snap? }
+   * opts?: { disableClamp?, enemies?: [{x, z}], blackout?, inBlackout?, snap? }
    */
   function frame(player, dt = 0, opts = {}) {
     const focus = shot?.focus ?? { x: player.x, y: 0, z: shot?.z ?? player.z ?? 0 };
@@ -258,22 +278,19 @@ export function createTrainCameraController(options = {}, car = null, shot = nul
       desiredVh = THREE.MathUtils.clamp(Math.max(targetVh, vhForX, vhForZ), minVh, maxVh);
     }
 
-    // 2) 줌 이징(≤ 8%/s) 또는 암전 스냅 예외 적용
+    // 2) 줌 이징(≤ 8%/s) 또는 암전 스냅 예외 적용(P3: 암전 밖 스냅 금지)
     const prevVh = currentVh;
-    const snapNow = Boolean(opts.blackout || opts.snap);
+    const inBlackout = Boolean(opts.inBlackout || opts.blackout);
+    const snapNow = inBlackout && opts.snap !== false;
+    const snapped = snapNow || snappedPending;
+    snappedPending = false;
+
     if (snapNow) {
       currentVh = desiredVh;
       followX = null;
       followZ = null;
-      lastSnapped = true;
     } else if (dt > 0 && Math.abs(desiredVh - currentVh) > 1e-4) {
-      const maxFactor = Math.pow(1 + MAX_ZOOM_RATE_PER_SEC, dt);
-      const minNext = currentVh / maxFactor;
-      const maxNext = currentVh * maxFactor;
-      currentVh = THREE.MathUtils.clamp(desiredVh, minNext, maxNext);
-      lastSnapped = false;
-    } else {
-      lastSnapped = false;
+      currentVh = applyZoomRateLimit(currentVh, desiredVh, dt, MAX_ZOOM_RATE_PER_SEC);
     }
     if (Math.abs(currentVh - prevVh) > 1e-6) {
       syncProjection();
@@ -289,7 +306,7 @@ export function createTrainCameraController(options = {}, car = null, shot = nul
     const maxX = profile.clampRect.xMax - halfVis;
 
     // 3) 데드존 추적 + lookAhead
-    const tracking = dt > 0 && !shot?.focus && !snapNow;
+    const tracking = dt > 0 && !shot?.focus && !snapped;
     const facing = player.dir === 'l' ? -1 : player.dir === 'r' ? 1 : 0;
     const ahead = tracking && player.moving ? facing * profile.lookAhead : 0;
     const wantedX = desiredX + ahead;
@@ -340,7 +357,7 @@ export function createTrainCameraController(options = {}, car = null, shot = nul
       currentVh,
       targetVh: desiredVh,
       zoomRateRatio,
-      snapped: lastSnapped,
+      snapped,
       voidExposed,
       hideNearwallUpper: shouldHideNearwallUpper(pitchDeg, camera.position.z, carW * 0.5),
     };
@@ -350,9 +367,11 @@ export function createTrainCameraController(options = {}, car = null, shot = nul
     camera,
     target,
     get vh() { return currentVh; },
+    get targetVh() { return targetVh; },
     profile,
     resize,
     setMode,
+    transitionMode: setMode,
     getMode: () => profile.mode,
     frame,
     shouldHideNearwallUpper: () => shouldHideNearwallUpper(pitchDeg, camera.position.z, carW * 0.5),
