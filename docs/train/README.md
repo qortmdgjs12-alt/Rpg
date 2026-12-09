@@ -19,4 +19,6 @@ Night Express(열차 중심 스토리 HD-2D 실시간 액션 RPG) 프로젝트�
 | 3 | [plan/02_PLAN_v0.2_CHANGES.md](plan/02_PLAN_v0.2_CHANGES.md) | v0.1 변경 문서(아레나·컷신 비교 계획, Phase 1 Work Item 포함) |
 | 4 | [plan/01_PLAN_v0.1.md](plan/01_PLAN_v0.1.md) | 종합 개발계획서 원본 |
 
+**주의:** `plan/**` 원문의 '귀왕/철권 보스/`ch1_boss_fist`/황금 눈' 서술은 공식 폐기된 구 보스 전제다(이력 보존, 신규 작업 근거 아님). 현행 기준은 `PROJECT_BIBLE.md` §3·§9.
+
 충돌 시 위 순서로 우선한다. 계획서 원문은 수정하지 않고 이력으로 보존한다. PDF 사본은 저장소에 두지 않는다.

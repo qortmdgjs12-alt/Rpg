@@ -25,6 +25,28 @@ node train/tools/review/parity-geometry.mjs --preview-root <dir> --emulated-glb 
 
 종료코드: 0 통과 · 1 실패 있음 · 2 사용법/실행 오류 · 3 대상 GLB 없음(미실행).
 
+## 소품 예산·트라이얼 비교 도구 (2026-12, 기준 `503e1ee`)
+
+```bash
+# 임의 GLB의 삼각형·프리미티브·재질 등급(Standard/Physical)·텍스처 크기·비압축 GPU 메모리 (예산 초과 시 종료코드 1)
+node train/tools/review/glb-budget.mjs <a.glb> [b.glb ...] [--md] [--json out] [--gpu-mb 6] [--tris 1400] [--draws 3]
+# 텍스처 축소·확장 제거·슬롯 삭제로 변형 GLB 생성 (Pillow·numpy 필요, 원본 불변, 지오메트리 바이트 보존)
+python3 -I train/tools/review/glb-variant.py in.glb out.glb --strip-ext KHR_materials_sheen --resize <이미지>=512x512 --drop-slot '*.occlusionTexture' --report
+# 같은 하네스·조명·카메라로 여러 GLB를 렌더(소프트웨어 GL) → 픽셀 차이·비교 보드
+node train/tools/review/prop-compare/capture.cjs --out <dir> a.glb b.glb
+python3 -I train/tools/review/prop-compare/image-diff.py <dir> <기준태그> <태그2> ... --json out.json --board out.png
+# 단일 소품 계약 검수 (위치·크기·UV2·final 표기·tris, 노드 별칭 허용)
+node train/tools/review/prop-compare/prop-review.mjs <glb> [--id prop_sofa_1] [--alias prop_sofa]
+# 위 전부를 한 번에: 예산 + 계약 + 렌더 + 차이 → compare.md 자동 채움 (GLB 없으면 NOT RUN, 종료코드 3)
+node train/tools/review/prop-compare/compare.mjs --out <dir> --glb 라벨=경로 --glb 라벨=경로 [--alias 라벨=노드명]
+# 텔레그래프 색 대비(WCAG) + 적/녹색약 시뮬레이션
+node train/tools/review/telegraph-contrast.mjs [--floor #5a1620,...] [--tele "amber=#ffb15e,..."]
+```
+
+- `prop-compare/prop-preview.html`은 Claude Code 트라이얼 하네스(`feature/train-art-claude-trial` `53ec673`의 `sofa_preview.html`)에서 파생했다(마을 코드 포크 아님, `hd2d/vendor/three` 읽기 전용 참조). 트라이얼 두 점을 같은 하네스에서만 비교하기 위해 `?glb=`와 재질 타입 노출을 추가했다.
+- 이 도구들은 소프트웨어 GL 외형 비교와 정적 측정만 한다. FPS·실제 GPU 메모리·모바일은 측정하지 않는다(미검증). 결과 해석은 `docs/train/reviews/art-trial/SOFA_BUDGET_REPORT.md`, 빈 비교 틀은 `TRIAL_COMPARISON_TEMPLATE.md`.
+- `selftest.mjs`는 위 신규 도구를 아직 포함하지 않는다(별도 회귀 테스트 없음 — 한계).
+
 ## 검사 항목 (`checks.mjs`)
 
 | id | 내용 | 심각도 |
@@ -51,5 +73,5 @@ node train/tools/review/parity-geometry.mjs --preview-root <dir> --emulated-glb 
 ## 한계 (정직하게)
 
 - `emulated-blender.mjs`는 **Blender가 아니다**. 스크립트의 좌표·치수 논리만 확인한다. glTF 익스포터, 열린 면 `recalc_face_normals` 휴리스틱, 머티리얼 변환은 재현하지 않는다. 실제 GLB 검수는 별도로 "미실행"이다.
-- 텍스처 크기·KTX2·머티리얼 수는 GLB 파서가 아직 확인하지 않는다(최종 에셋 단계에서 `hd2d/tools/glb_audit.py`와 함께 사용).
+- `lounge-review.mjs`는 텍스처 크기·KTX2·머티리얼 수를 확인하지 않는다. 소품 단위는 위 `glb-budget.mjs`를 쓰고, 객차 쉘은 `hd2d/tools/glb_audit.py`를 병용한다.
 - 성능(FPS·draw call)은 이 도구의 범위가 아니다(RTX 3060 Ti 실측은 Codex 담당).

@@ -1,0 +1,4664 @@
+{
+ "V0_baseline": {
+  "game_1080_pitch43": {
+   "sofaBox": {
+    "x": 857.5116580283246,
+    "y": 212.20313259986014,
+    "w": 218.64179598903968,
+    "h": 167.50890454167958
+   },
+   "W": 1920,
+   "H": 1080,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshPhysicalMaterial",
+     "maps": {
+      "map": [
+       1024,
+       1024,
+       0
+      ],
+      "normalMap": [
+       1024,
+       1024,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       128,
+       0
+      ],
+      "normalMap": [
+       1024,
+       128,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       64,
+       0
+      ],
+      "normalMap": [
+       1024,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "game_1080_pitch22": {
+   "sofaBox": {
+    "x": 870.7114218650828,
+    "y": 287.8944044218247,
+    "w": 190.48229983192948,
+    "h": 131.5286320698524
+   },
+   "W": 1920,
+   "H": 1080,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshPhysicalMaterial",
+     "maps": {
+      "map": [
+       1024,
+       1024,
+       0
+      ],
+      "normalMap": [
+       1024,
+       1024,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       128,
+       0
+      ],
+      "normalMap": [
+       1024,
+       128,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       64,
+       0
+      ],
+      "normalMap": [
+       1024,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "game_768_pitch43": {
+   "sofaBox": {
+    "x": 610.1194012645865,
+    "y": 150.900005404345,
+    "w": 155.47861048109473,
+    "h": 119.11744322963881
+   },
+   "W": 1366,
+   "H": 768,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshPhysicalMaterial",
+     "maps": {
+      "map": [
+       1024,
+       1024,
+       0
+      ],
+      "normalMap": [
+       1024,
+       1024,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       128,
+       0
+      ],
+      "normalMap": [
+       1024,
+       128,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       64,
+       0
+      ],
+      "normalMap": [
+       1024,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "game_844x390_pitch43": {
+   "sofaBox": {
+    "x": 384.99032095467277,
+    "y": 76.62890899439394,
+    "w": 78.95398188493101,
+    "h": 60.489326640050976
+   },
+   "W": 844,
+   "H": 390,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshPhysicalMaterial",
+     "maps": {
+      "map": [
+       1024,
+       1024,
+       0
+      ],
+      "normalMap": [
+       1024,
+       1024,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       128,
+       0
+      ],
+      "normalMap": [
+       1024,
+       128,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       64,
+       0
+      ],
+      "normalMap": [
+       1024,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "orbit_front": {
+   "sofaBox": {
+    "x": 249.87798378593638,
+    "y": 263.5913202578895,
+    "w": 780.2440324281273,
+    "h": 446.43114732566073
+   },
+   "W": 1280,
+   "H": 960,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshPhysicalMaterial",
+     "maps": {
+      "map": [
+       1024,
+       1024,
+       0
+      ],
+      "normalMap": [
+       1024,
+       1024,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       128,
+       0
+      ],
+      "normalMap": [
+       1024,
+       128,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       64,
+       0
+      ],
+      "normalMap": [
+       1024,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 6,
+   "consoleErrors": []
+  },
+  "orbit_threequarter": {
+   "sofaBox": {
+    "x": 199.73251262440797,
+    "y": 183.46475727935282,
+    "w": 852.0137225607762,
+    "h": 672.0157572644748
+   },
+   "W": 1280,
+   "H": 960,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshPhysicalMaterial",
+     "maps": {
+      "map": [
+       1024,
+       1024,
+       0
+      ],
+      "normalMap": [
+       1024,
+       1024,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       128,
+       0
+      ],
+      "normalMap": [
+       1024,
+       128,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       64,
+       0
+      ],
+      "normalMap": [
+       1024,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 6,
+   "consoleErrors": []
+  },
+  "closeup_arm": {
+   "sofaBox": {
+    "x": -2218.1175696164696,
+    "y": 8.190716962998934,
+    "w": 3362.5815178868415,
+    "h": 2174.1917127761735
+   },
+   "W": 1280,
+   "H": 960,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshPhysicalMaterial",
+     "maps": {
+      "map": [
+       1024,
+       1024,
+       0
+      ],
+      "normalMap": [
+       1024,
+       1024,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       128,
+       0
+      ],
+      "normalMap": [
+       1024,
+       128,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       64,
+       0
+      ],
+      "normalMap": [
+       1024,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 6,
+   "consoleErrors": []
+  }
+ },
+ "V1_standard": {
+  "game_1080_pitch43": {
+   "sofaBox": {
+    "x": 857.5116580283246,
+    "y": 212.20313259986014,
+    "w": 218.64179598903968,
+    "h": 167.50890454167958
+   },
+   "W": 1920,
+   "H": 1080,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       1024,
+       0
+      ],
+      "normalMap": [
+       1024,
+       1024,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       128,
+       0
+      ],
+      "normalMap": [
+       1024,
+       128,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       64,
+       0
+      ],
+      "normalMap": [
+       1024,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "game_1080_pitch22": {
+   "sofaBox": {
+    "x": 870.7114218650828,
+    "y": 287.8944044218247,
+    "w": 190.48229983192948,
+    "h": 131.5286320698524
+   },
+   "W": 1920,
+   "H": 1080,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       1024,
+       0
+      ],
+      "normalMap": [
+       1024,
+       1024,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       128,
+       0
+      ],
+      "normalMap": [
+       1024,
+       128,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       64,
+       0
+      ],
+      "normalMap": [
+       1024,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "game_768_pitch43": {
+   "sofaBox": {
+    "x": 610.1194012645865,
+    "y": 150.900005404345,
+    "w": 155.47861048109473,
+    "h": 119.11744322963881
+   },
+   "W": 1366,
+   "H": 768,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       1024,
+       0
+      ],
+      "normalMap": [
+       1024,
+       1024,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       128,
+       0
+      ],
+      "normalMap": [
+       1024,
+       128,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       64,
+       0
+      ],
+      "normalMap": [
+       1024,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "game_844x390_pitch43": {
+   "sofaBox": {
+    "x": 384.99032095467277,
+    "y": 76.62890899439394,
+    "w": 78.95398188493101,
+    "h": 60.489326640050976
+   },
+   "W": 844,
+   "H": 390,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       1024,
+       0
+      ],
+      "normalMap": [
+       1024,
+       1024,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       128,
+       0
+      ],
+      "normalMap": [
+       1024,
+       128,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       64,
+       0
+      ],
+      "normalMap": [
+       1024,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "orbit_front": {
+   "sofaBox": {
+    "x": 249.87798378593638,
+    "y": 263.5913202578895,
+    "w": 780.2440324281273,
+    "h": 446.43114732566073
+   },
+   "W": 1280,
+   "H": 960,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       1024,
+       0
+      ],
+      "normalMap": [
+       1024,
+       1024,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       128,
+       0
+      ],
+      "normalMap": [
+       1024,
+       128,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       64,
+       0
+      ],
+      "normalMap": [
+       1024,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 6,
+   "consoleErrors": []
+  },
+  "orbit_threequarter": {
+   "sofaBox": {
+    "x": 199.73251262440797,
+    "y": 183.46475727935282,
+    "w": 852.0137225607762,
+    "h": 672.0157572644748
+   },
+   "W": 1280,
+   "H": 960,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       1024,
+       0
+      ],
+      "normalMap": [
+       1024,
+       1024,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       128,
+       0
+      ],
+      "normalMap": [
+       1024,
+       128,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       64,
+       0
+      ],
+      "normalMap": [
+       1024,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 6,
+   "consoleErrors": []
+  },
+  "closeup_arm": {
+   "sofaBox": {
+    "x": -2218.1175696164696,
+    "y": 8.190716962998934,
+    "w": 3362.5815178868415,
+    "h": 2174.1917127761735
+   },
+   "W": 1280,
+   "H": 960,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       1024,
+       0
+      ],
+      "normalMap": [
+       1024,
+       1024,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       1024,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       128,
+       0
+      ],
+      "normalMap": [
+       1024,
+       128,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       128,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       64,
+       0
+      ],
+      "normalMap": [
+       1024,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       1024,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 6,
+   "consoleErrors": []
+  }
+ },
+ "V2_512full": {
+  "game_1080_pitch43": {
+   "sofaBox": {
+    "x": 857.5116580283246,
+    "y": 212.20313259986014,
+    "w": 218.64179598903968,
+    "h": 167.50890454167958
+   },
+   "W": 1920,
+   "H": 1080,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       512,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       512,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "game_1080_pitch22": {
+   "sofaBox": {
+    "x": 870.7114218650828,
+    "y": 287.8944044218247,
+    "w": 190.48229983192948,
+    "h": 131.5286320698524
+   },
+   "W": 1920,
+   "H": 1080,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       512,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       512,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "game_768_pitch43": {
+   "sofaBox": {
+    "x": 610.1194012645865,
+    "y": 150.900005404345,
+    "w": 155.47861048109473,
+    "h": 119.11744322963881
+   },
+   "W": 1366,
+   "H": 768,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       512,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       512,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "game_844x390_pitch43": {
+   "sofaBox": {
+    "x": 384.99032095467277,
+    "y": 76.62890899439394,
+    "w": 78.95398188493101,
+    "h": 60.489326640050976
+   },
+   "W": 844,
+   "H": 390,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       512,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       512,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "orbit_front": {
+   "sofaBox": {
+    "x": 249.87798378593638,
+    "y": 263.5913202578895,
+    "w": 780.2440324281273,
+    "h": 446.43114732566073
+   },
+   "W": 1280,
+   "H": 960,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       512,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       512,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ]
+     }
+    }
+   ],
+   "calls": 6,
+   "consoleErrors": []
+  },
+  "orbit_threequarter": {
+   "sofaBox": {
+    "x": 199.73251262440797,
+    "y": 183.46475727935282,
+    "w": 852.0137225607762,
+    "h": 672.0157572644748
+   },
+   "W": 1280,
+   "H": 960,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       512,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       512,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ]
+     }
+    }
+   ],
+   "calls": 6,
+   "consoleErrors": []
+  },
+  "closeup_arm": {
+   "sofaBox": {
+    "x": -2218.1175696164696,
+    "y": 8.190716962998934,
+    "w": 3362.5815178868415,
+    "h": 2174.1917127761735
+   },
+   "W": 1280,
+   "H": 960,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       512,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       512,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ]
+     }
+    }
+   ],
+   "calls": 6,
+   "consoleErrors": []
+  }
+ },
+ "V3_512_noORM_ao": {
+  "game_1080_pitch43": {
+   "sofaBox": {
+    "x": 857.5116580283246,
+    "y": 212.20313259986014,
+    "w": 218.64179598903968,
+    "h": 167.50890454167958
+   },
+   "W": 1920,
+   "H": 1080,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "game_1080_pitch22": {
+   "sofaBox": {
+    "x": 870.7114218650828,
+    "y": 287.8944044218247,
+    "w": 190.48229983192948,
+    "h": 131.5286320698524
+   },
+   "W": 1920,
+   "H": 1080,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "game_768_pitch43": {
+   "sofaBox": {
+    "x": 610.1194012645865,
+    "y": 150.900005404345,
+    "w": 155.47861048109473,
+    "h": 119.11744322963881
+   },
+   "W": 1366,
+   "H": 768,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "game_844x390_pitch43": {
+   "sofaBox": {
+    "x": 384.99032095467277,
+    "y": 76.62890899439394,
+    "w": 78.95398188493101,
+    "h": 60.489326640050976
+   },
+   "W": 844,
+   "H": 390,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "orbit_front": {
+   "sofaBox": {
+    "x": 249.87798378593638,
+    "y": 263.5913202578895,
+    "w": 780.2440324281273,
+    "h": 446.43114732566073
+   },
+   "W": 1280,
+   "H": 960,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 6,
+   "consoleErrors": []
+  },
+  "orbit_threequarter": {
+   "sofaBox": {
+    "x": 199.73251262440797,
+    "y": 183.46475727935282,
+    "w": 852.0137225607762,
+    "h": 672.0157572644748
+   },
+   "W": 1280,
+   "H": 960,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 6,
+   "consoleErrors": []
+  },
+  "closeup_arm": {
+   "sofaBox": {
+    "x": -2218.1175696164696,
+    "y": 8.190716962998934,
+    "w": 3362.5815178868415,
+    "h": 2174.1917127761735
+   },
+   "W": 1280,
+   "H": 960,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 6,
+   "consoleErrors": []
+  }
+ },
+ "V4_vel1024bc": {
+  "game_1080_pitch43": {
+   "sofaBox": {
+    "x": 857.5116580283246,
+    "y": 212.20313259986014,
+    "w": 218.64179598903968,
+    "h": 167.50890454167958
+   },
+   "W": 1920,
+   "H": 1080,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       1024,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "game_1080_pitch22": {
+   "sofaBox": {
+    "x": 870.7114218650828,
+    "y": 287.8944044218247,
+    "w": 190.48229983192948,
+    "h": 131.5286320698524
+   },
+   "W": 1920,
+   "H": 1080,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       1024,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "game_768_pitch43": {
+   "sofaBox": {
+    "x": 610.1194012645865,
+    "y": 150.900005404345,
+    "w": 155.47861048109473,
+    "h": 119.11744322963881
+   },
+   "W": 1366,
+   "H": 768,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       1024,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "game_844x390_pitch43": {
+   "sofaBox": {
+    "x": 384.99032095467277,
+    "y": 76.62890899439394,
+    "w": 78.95398188493101,
+    "h": 60.489326640050976
+   },
+   "W": 844,
+   "H": 390,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       1024,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "orbit_front": {
+   "sofaBox": {
+    "x": 249.87798378593638,
+    "y": 263.5913202578895,
+    "w": 780.2440324281273,
+    "h": 446.43114732566073
+   },
+   "W": 1280,
+   "H": 960,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       1024,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ]
+     }
+    }
+   ],
+   "calls": 6,
+   "consoleErrors": []
+  },
+  "orbit_threequarter": {
+   "sofaBox": {
+    "x": 199.73251262440797,
+    "y": 183.46475727935282,
+    "w": 852.0137225607762,
+    "h": 672.0157572644748
+   },
+   "W": 1280,
+   "H": 960,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       1024,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ]
+     }
+    }
+   ],
+   "calls": 6,
+   "consoleErrors": []
+  },
+  "closeup_arm": {
+   "sofaBox": {
+    "x": -2218.1175696164696,
+    "y": 8.190716962998934,
+    "w": 3362.5815178868415,
+    "h": 2174.1917127761735
+   },
+   "W": 1280,
+   "H": 960,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       1024,
+       1024,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ]
+     }
+    }
+   ],
+   "calls": 6,
+   "consoleErrors": []
+  }
+ },
+ "V5_512_rough65": {
+  "game_1080_pitch43": {
+   "sofaBox": {
+    "x": 857.5116580283246,
+    "y": 212.20313259986014,
+    "w": 218.64179598903968,
+    "h": 167.50890454167958
+   },
+   "W": 1920,
+   "H": 1080,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "game_1080_pitch22": {
+   "sofaBox": {
+    "x": 870.7114218650828,
+    "y": 287.8944044218247,
+    "w": 190.48229983192948,
+    "h": 131.5286320698524
+   },
+   "W": 1920,
+   "H": 1080,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "game_768_pitch43": {
+   "sofaBox": {
+    "x": 610.1194012645865,
+    "y": 150.900005404345,
+    "w": 155.47861048109473,
+    "h": 119.11744322963881
+   },
+   "W": 1366,
+   "H": 768,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "game_844x390_pitch43": {
+   "sofaBox": {
+    "x": 384.99032095467277,
+    "y": 76.62890899439394,
+    "w": 78.95398188493101,
+    "h": 60.489326640050976
+   },
+   "W": 844,
+   "H": 390,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "orbit_front": {
+   "sofaBox": {
+    "x": 249.87798378593638,
+    "y": 263.5913202578895,
+    "w": 780.2440324281273,
+    "h": 446.43114732566073
+   },
+   "W": 1280,
+   "H": 960,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 6,
+   "consoleErrors": []
+  },
+  "orbit_threequarter": {
+   "sofaBox": {
+    "x": 199.73251262440797,
+    "y": 183.46475727935282,
+    "w": 852.0137225607762,
+    "h": 672.0157572644748
+   },
+   "W": 1280,
+   "H": 960,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 6,
+   "consoleErrors": []
+  },
+  "closeup_arm": {
+   "sofaBox": {
+    "x": -2218.1175696164696,
+    "y": 8.190716962998934,
+    "w": 3362.5815178868415,
+    "h": 2174.1917127761735
+   },
+   "W": 1280,
+   "H": 960,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ],
+      "aoMap": [
+       512,
+       512,
+       1
+      ]
+     }
+    }
+   ],
+   "calls": 6,
+   "consoleErrors": []
+  }
+ },
+ "V6_512_min": {
+  "game_1080_pitch43": {
+   "sofaBox": {
+    "x": 857.5116580283246,
+    "y": 212.20313259986014,
+    "w": 218.64179598903968,
+    "h": 167.50890454167958
+   },
+   "W": 1920,
+   "H": 1080,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "game_1080_pitch22": {
+   "sofaBox": {
+    "x": 870.7114218650828,
+    "y": 287.8944044218247,
+    "w": 190.48229983192948,
+    "h": 131.5286320698524
+   },
+   "W": 1920,
+   "H": 1080,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "game_768_pitch43": {
+   "sofaBox": {
+    "x": 610.1194012645865,
+    "y": 150.900005404345,
+    "w": 155.47861048109473,
+    "h": 119.11744322963881
+   },
+   "W": 1366,
+   "H": 768,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "game_844x390_pitch43": {
+   "sofaBox": {
+    "x": 384.99032095467277,
+    "y": 76.62890899439394,
+    "w": 78.95398188493101,
+    "h": 60.489326640050976
+   },
+   "W": 844,
+   "H": 390,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ]
+     }
+    }
+   ],
+   "calls": 12,
+   "consoleErrors": []
+  },
+  "orbit_front": {
+   "sofaBox": {
+    "x": 249.87798378593638,
+    "y": 263.5913202578895,
+    "w": 780.2440324281273,
+    "h": 446.43114732566073
+   },
+   "W": 1280,
+   "H": 960,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ]
+     }
+    }
+   ],
+   "calls": 6,
+   "consoleErrors": []
+  },
+  "orbit_threequarter": {
+   "sofaBox": {
+    "x": 199.73251262440797,
+    "y": 183.46475727935282,
+    "w": 852.0137225607762,
+    "h": 672.0157572644748
+   },
+   "W": 1280,
+   "H": 960,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ]
+     }
+    }
+   ],
+   "calls": 6,
+   "consoleErrors": []
+  },
+  "closeup_arm": {
+   "sofaBox": {
+    "x": -2218.1175696164696,
+    "y": 8.190716962998934,
+    "w": 3362.5815178868415,
+    "h": 2174.1917127761735
+   },
+   "W": 1280,
+   "H": 960,
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       512,
+       0
+      ],
+      "normalMap": [
+       512,
+       512,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       64,
+       0
+      ],
+      "normalMap": [
+       512,
+       64,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       64,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       64,
+       0
+      ]
+     }
+    },
+    {
+     "name": "mat_brass",
+     "type": "MeshStandardMaterial",
+     "maps": {
+      "map": [
+       512,
+       32,
+       0
+      ],
+      "normalMap": [
+       512,
+       32,
+       0
+      ],
+      "roughnessMap": [
+       512,
+       32,
+       0
+      ],
+      "metalnessMap": [
+       512,
+       32,
+       0
+      ]
+     }
+    }
+   ],
+   "calls": 6,
+   "consoleErrors": []
+  }
+ }
+}
