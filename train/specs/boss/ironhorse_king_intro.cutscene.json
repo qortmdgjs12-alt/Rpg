@@ -14,7 +14,8 @@
   ],
   "tracks": {
     "camera": [
-      { "tMs": 0, "rig": "behind_hero_story" },
+      { "tMs": 0, "rig": "gameplay_current" },
+      { "tMs": 500, "rig": "behind_hero_story", "ease": "smooth" },
       { "tMs": 1800, "rig": "behind_hero_story" },
       { "tMs": 3400, "rig": "window_close", "ease": "smooth" },
       { "tMs": 4500, "rig": "window_far_roof", "ease": "smooth" },
