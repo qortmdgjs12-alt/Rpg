@@ -15,7 +15,7 @@
 | `tele` | `train/` 전용 미터 직접 전달: `{ id, x, z, shape: 'circle'\|'rect'\|'cone'\|'ring', params, durMs, progress: 'fill'\|'wipe'\|'ring', unit: 'm' }` (§3.4의 px 변환 문장은 이 행으로 대체) |
 | 컷신 재생기 | `train/js/sim/cutscene.js`, DOM·Three.js 독립. 정상 종료 = 스킵 시 `endState` 1회 핸드오프 동치 |
 | 구현 상태 | **미구현.** 안티그래비티 세션 1(`feature/train-boss-cutscene-core`)은 원격에 결과물이 없어 재작업 대상 |
-| 보스 콘셉트 | **미확정**(사용자 승인 대기). 귀왕·`ch1_boss_fist`는 폐기. 외형·이름·서사를 이 계약에 쓰지 않는다 |
+| 보스 콘셉트 | **콘셉트 확정(2026-12-09, 사용자): 시안 R1 — 얼음 결정이 돋은 강철 갑옷 증기 고릴라.** 이름·서사·패턴·수치는 **미정**이며 코드 ID는 BossSpec 작성 전까지 `placeholder_boss`를 유지한다. 귀왕·`ch1_boss_fist`는 폐기. 이 계약 본문에는 외형을 쓰지 않는다(보스별 데이터는 JSON에 둔다) |
 
 ## 1. 원칙과 범위
 
