@@ -10,6 +10,8 @@ import { createMetrics, measureIntervals } from './metrics.js';
 import { parseOptions, QUALITY } from './options.js';
 import { createTrainCameraController } from '../camera/train-camera.js';
 import { createLounge } from './stage.js';
+import { applyLoungeLook } from '../render/lounge-look.js';
+import { createCombatFxLayer } from '../fx/combat-fx.js';
 
 const status = document.querySelector('#status');
 
@@ -45,6 +47,14 @@ async function start() {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   viewport.append(renderer.domElement);
   const metrics = createMetrics(renderer, scene);
+  // ?look=1 옵트인: 임시 스테이지 조명을 걷어내고(합계 라이트 ≤ 3 유지) 라운지 룩 + 전투 FX를 붙인다.
+  let look = null;
+  let fx = null;
+  if (options.look) {
+    for (const light of scene.children.filter(child => child.isLight)) scene.remove(light);
+    look = applyLoungeLook(scene, renderer, lounge.scene, { preset: options.preset, reducedMotion: reducedMotion.matches });
+    fx = createCombatFxLayer(scene, { reducedMotion: reducedMotion.matches });
+  }
   const clock = createClock(dt => sim.step(dt, options.fixedTime ? EMPTY_INTENT : input.consume()));
   const events = [];
   let hitFlashUntil = 0;
@@ -57,7 +67,10 @@ async function start() {
 
   function render(dt = 0) {
     if (contextLost) return;
-    for (const event of sim.S.ev.splice(0)) {
+    const batch = sim.S.ev.splice(0);
+    fx?.consume(batch, dt, { reducedMotion: reducedMotion.matches });
+    look?.update(dt);
+    for (const event of batch) {
       events.push(event.type);
       if (events.length > 32) events.shift();
       if (event.type === 'hit') hitFlashUntil = clock.tick + 9;
@@ -86,6 +99,7 @@ async function start() {
   function setQuality(name) {
     if (!Object.hasOwn(QUALITY, name)) return;
     preset = quality.value = name;
+    look?.setQuality(name);
     cache.prune(world, WORLD_BUDGETS[name]);
     metrics.clear();
     resize();
@@ -202,6 +216,9 @@ async function start() {
         cooldowns: { ...sim.S.cooldowns },
         ticks: sim.ticks,
       },
+      look: Boolean(look), velvetPatchedCount: look?.velvetPatchedCount ?? 0,
+      realtimeLights: look ? look.lighting.realtimeLightCount : null,
+      fx: fx ? fx.stats() : null,
       cacheWorlds: cache.stats().worlds, events: [...events],
     }),
   });

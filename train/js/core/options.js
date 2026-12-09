@@ -43,5 +43,7 @@ export function parseOptions(search) {
     time: Number.isFinite(t) ? Math.max(0, Math.min(60, t)) : 0,
     fixedTime: Boolean(capture || query.has('t')),
     metrics: query.get('metrics') === '1',
+    // ?look=1: PR #62 라운지 룩(조명·PMREM·설원·벨벳 시스)과 전투 FX 레이어를 켠다. 시각 승인 전까지 기본 꺼짐.
+    look: query.get('look') === '1',
   };
 }

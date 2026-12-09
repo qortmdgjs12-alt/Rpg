@@ -192,6 +192,52 @@ const inside = createTrainCameraController({ projection: 'persp', pitch: 43, vh:
 assert.equal(inside.frame(stand).hideNearwallUpper, false, 'The upper wall remains visible from inside');
 assert(inside.frame(stand).depthMargin > 0, 'Perspective includes a depth margin');
 
+// COMBAT_CAR_SPEC §3.1/P3: 암전 교체 프레임에서만 explore→combat 스냅을 허용하고, 그 밖에서는 ≤ 8%/s로 이징한다.
+{
+  const combatCar = resolveCarSpec(manifest, { mode: 'combat' });
+  const makeView = () => {
+    const v = createTrainCameraController({ projection: 'persp', pitch: 43, vh: 8 }, car);
+    v.resize(1920, 1080);
+    return v;
+  };
+  const hero = { x: 0, z: 0, moving: false };
+  const RATE_EPS = 0.08 + 1e-6;
+
+  // 1) 암전 밖 snap:true는 차단되고 vh가 즉시 바뀌지 않는다.
+  const eased = makeView();
+  const before = eased.vh;
+  const blocked = eased.setMode('combat', { car: combatCar, snap: true });
+  assert.equal(blocked.snapped, false);
+  assert.equal(blocked.reason, 'blocked_outside_blackout');
+  assert.equal(eased.vh, before, 'Outside blackout the zoom must not jump');
+  assert.notEqual(blocked.targetVh, before, 'Combat target zoom differs from explore so the test is meaningful');
+  let maxRate = 0;
+  for (let i = 0; i < 90; i++) {
+    const f = eased.frame(hero, DT);
+    assert.equal(f.snapped, false);
+    maxRate = Math.max(maxRate, f.zoomRateRatio);
+  }
+  assert(maxRate > 0, 'Zoom eases toward the combat target');
+  assert(maxRate <= RATE_EPS, 'Zoom change rate stays within 8%/s outside blackout (got ' + maxRate + ')');
+
+  // 2) 암전 중 교체 프레임은 즉시 스냅하고, 스냅 플래그는 정확히 1프레임만 켜진다.
+  for (const flag of ['blackout', 'inBlackout']) {
+    const swap = makeView();
+    const r = swap.setMode('combat', { car: combatCar, [flag]: true, snap: true, focus: { x: 1, z: 0 } });
+    assert.equal(r.snapped, true);
+    assert.equal(r.reason, 'blackout_car_swap');
+    assert.equal(swap.vh, r.targetVh, 'Blackout swap lands on the combat zoom immediately');
+    assert.equal(swap.frame(hero, DT).snapped, true);
+    assert.equal(swap.frame(hero, DT).snapped, false);
+  }
+
+  // 3) snap:false는 암전 중이어도 스냅하지 않는다.
+  const noSnap = makeView();
+  const kept = noSnap.vh;
+  assert.equal(noSnap.setMode('combat', { car: combatCar, blackout: true, snap: false }).snapped, false);
+  assert.equal(noSnap.vh, kept);
+}
+
 const metrics = createMetrics({
   getContext: () => ({ getExtension: () => null }),
   info: { render: {}, memory: {} }, domElement: { width: 1, height: 1 },

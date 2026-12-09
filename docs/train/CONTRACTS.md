@@ -1,6 +1,6 @@
 # CONTRACTS — 공통 인터페이스 8종과 카메라 프로파일
 
-상태: **Batch 1 확정(필드), 수치는 시험값.** 정의 소유자만 변경한다. 소비자는 `train/REQUESTS.md`로 변경을 요청한다. 단위 m, +Y 위, 시뮬 좌표 변환 `1 px = 1/34 m`. 이름·필드 변경은 소유자 PR + 소비자 확인.
+상태: **Batch 1 확정(필드), 수치는 시험값.** 2026-12-09 갱신: §3 암전 스냅 예외, §6 보스·컷신 확정 델타 반영. 정의 소유자만 변경한다. 소비자는 `train/REQUESTS.md`로 변경을 요청한다. 단위 m, +Y 위, 시뮬 좌표 변환 `1 px = 1/34 m`. 이름·필드 변경은 소유자 PR + 소비자 확인.
 
 ## 1. 인터페이스
 
@@ -30,6 +30,7 @@
 | `boss` | 별도 설정, 가설: 근접 ≥13%, 최악 ≥11% | 보스·주인공·텔레그래프가 화면 안 | Phase 5 캡처 |
 
 - 탐험 값을 전투·보스에 강제하지 않는다. 모드 전환은 줌 변화율 ≤ 8%/s로 이징.
+- **암전 스냅 예외 (총괄 승인·Antigravity 동의, REQ-006 종결, 2026-12-09):** 암전(0.6~0.8 s) 중 객차 교체 프레임의 `explore → combat` 스냅은 ≤ 8%/s 제한의 예외로 허용한다. 암전 밖의 전환·자동 줌은 ≤ 8%/s를 유지한다. 구현: `setMode(mode, { blackout: true, snap: true })`(`train/js/camera/train-camera.js`), 암전 밖 `snap: true`는 `blocked_outside_blackout`으로 차단. 회귀: `train/tests/sim.mjs`(스냅 허용·차단·≤ 8%/s·`snap:false`).
 - 모든 프로파일은 같은 프레이밍 캡처 비교로 검증. 피치는 18°/22°/38°/43°/48° 후보(18°·22°는 Antigravity 제안), 투영은 직교 vs 좁은 FOV 후보를 비교한다.
 - 스프라이트 환산계수(가정 0.88)와 카메라 수치는 Phase 1 첫 캡처의 알파 마스크 실측으로 보정한다.
 - 모바일 하단 UI 영역: 화면 하단 약 40%에는 중요 정보를 두지 않고, 주인공이 UI 아래로 숨지 않도록 카메라를 오프셋한다.
@@ -52,3 +53,14 @@
 - 전역 `assets/manifest.json` 대신 `assets/train/manifest.json`을 쓴다.
 
 `MetricsReport.frameMs*`는 프레임 간격(rAF)이며 vsync 상한이 있어 GPU 시간이 아니다. `gpuMiB`는 측정하지 못하면 `null`이다.
+
+## 6. 보스·컷신 계약 확정 델타 (REQ-005, 총괄 확정 2026-12-09)
+
+상세 필드는 `train/specs/BOSS_CONTRACT_DRAFT.md` §0. **구현은 미착수**(안티그래비티 세션 1 결과물 없음 — 재작업 필요). 새 보스 콘셉트는 사용자 승인 전이며 `placeholder_boss`만 사용한다.
+
+- 외부 JSON 시간 = 정수 `ms`, 시뮬 초기화 시 60 Hz 틱 정규화 `Math.max(1, Math.round(ms / (DT * 1000)))`.
+- 보스 이벤트는 `snake_case`: `boss_phase`, `boss_stagger`, `boss_groggy_start`, `boss_groggy_end`, `boss_defeated`.
+- `tele` 이벤트는 `train/` 전용으로 **미터 직접 전달**(`unit: 'm'`). 마을 `hd2d` 이벤트(px)와 섞이면 뷰가 `unit`으로 구분한다.
+- 같은 프레임 우선순위: 사망 > 페이즈 전환 > 그로기.
+- `CutsceneTrack` 재생기는 DOM·Three.js 독립 순수 모듈(`train/js/sim/cutscene.js`, 미구현). 정상 종료와 스킵은 `endState`를 1회 핸드오프하는 동치 결과여야 한다.
+
