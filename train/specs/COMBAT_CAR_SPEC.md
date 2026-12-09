@@ -1,5 +1,7 @@
 # COMBAT_CAR_SPEC — 일반 전투 객차 사양 (Phase 2 선행 초안, WI-P2-01 후보)
 
+> **2026-12-09 갱신:** 사용자 확정에 따라 전투·보스 카메라는 **피치 43°·순수 내부 시점**이다(단면 디오라마는 스토리 객차 전용, `DIRECTION_RESET_2026-12-09.md` D2·D5). 이 문서의 §1 크기 3안·§4 카메라 가설·붉은 바닥 전제는 **재검토 대상**이며, §3 문 전환(암전 스냅 예외)·§5 텔레그래프 가독성 규약은 유효하다.
+
 상태: **초안(문서 전체 미승인). 단 §3.1의 암전 중 카메라 스냅 예외는 총괄 승인(Antigravity 확인 대기).** 대상: Antigravity(객차·카메라·텔레그래프 시각), Codex(`CarSpec` 로더·문 전환·내비·충돌), ChatGPT(전투 수치·패턴), 검수 Claude Code. 기준 커밋 `503e1ee`.
 근거: [PROJECT_BIBLE](../../docs/train/PROJECT_BIBLE.md) §3·§4, [CONTRACTS](../../docs/train/CONTRACTS.md) §1·§3·§4, [LOUNGE_CAR_SPEC](LOUNGE_CAR_SPEC.md), [CAPTURE_SPEC](CAPTURE_SPEC.md).
 **이 문서의 모든 수치는 시험값이다.** 같은 프레이밍 플레이 화면 비교로 결정하고 사용자가 승인한다(BIBLE §4). **문서 계산으로 표시한 값은 캡처로 아직 확인하지 않았다(미검증).** 전투 수치(피해량·적 수·패턴 타이밍)는 ChatGPT 소유이므로 이 문서는 **공간·카메라·가독성 규칙만** 정한다. 보스 객차는 범위 밖(`BOSS_CONTRACT_DRAFT.md`).
