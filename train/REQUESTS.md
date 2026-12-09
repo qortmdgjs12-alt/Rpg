@@ -14,8 +14,7 @@
   - 포함 기능: `deadzone`, `lookAhead`, `safeInsets`(42% 수직 오프셋), `shake`(`reduced` 옵션), 원근 `depthMargin` 반영 `voidExposed`, 피치 기반 `shouldHideNearwallUpper`.
 - **통합 반영**: Codex의 `stage.js` 카메라 구현을 제거하고 `main.js`에서 AG04의 `createTrainCameraController`를 호출한다. 실시간에는 프레임 간격을, 고정 캡처에는 0을 전달한다. C1~C8의 기준 높이 1.7m·목표 화면 높이 19% 보정을 같은 모듈에 반영했다.
 - **경로별 담당**: Antigravity는 `train/js/camera/`, `train/js/render/`, `train/tools/blender/`의 카메라·프리뷰·객차 제작을 담당한다. Codex는 `train/js/core/`, `train/js/loader/`, `train/js/sim/`, `train/tests/`에서 엔진 연결, 공유 GLB 읽기, 실제 가구 충돌, 회귀를 담당한다. 프리뷰는 Codex의 GLB 읽기를 사용하며 자체 사양 폴백을 유지한다.
-- **상태 (2026-12-09 갱신, 기준 `503e1ee`)**: **병합 완료** — PR #59(`feature/train-core-scaffold`)가 `train/integration`에 병합되어 AG04 `createTrainCameraController` 단일 카메라가 `main.js`에 연결됐다. 담당 경계(`train/js/camera/`·`render/`·`tools/blender/` = Antigravity, `core/`·`loader/`·`sim/`·`tests/` = Codex)는 `AI_COLLABORATION.md` §2와 일치한다.
-- **남은 확인**: Antigravity의 경계 인수 확인은 저장소에 기록이 없다(미확인). 확인되면 이 항목을 `종결`로 바꾼다. 카메라 combat 모드 값은 `train/specs/COMBAT_CAR_SPEC.md` §4(초안)가 요구사항을 제시한다.
+- **상태 (2026-12-09 갱신, 기준 `447a187`)**: **종결** — Antigravity가 PR #59에서 통합된 단일 카메라(`createTrainCameraController`)와 파일 소유 경계(`train/js/camera/`·`render/`·`shaders/`·`fx/`·`tools/blender/`·`assets/train/` = Antigravity, `core/`·`loader/`·`sim/`·`tests/` = Codex) 인수를 공식 확인했다. 카메라 `combat` 모드 및 암전 스냅 예외는 `train/js/camera/train-camera.js`에 반영되었으며 아래 REQ-006으로 `CONTRACTS.md` §3 갱신에 동의한다.
 
 ---
 
@@ -47,15 +46,33 @@
 ## REQ-004 — 트라이얼 소파 경량화 기준 공유 (`CC-1`, Claude Code → Antigravity, Codex)
 
 - **요청자**: Claude Code (`docs/train/reviews/art-trial/`)
-- **대상 소유자**: Antigravity(`assets/train/**`, `train/tools/blender/**`), Codex(Blender 4.3.2 빌드, `train/js/loader/**`)
+- **대상 소유자**: Antigravity(`assets/train/**`, `train/shaders/**`, `train/js/render/**`, `train/tools/blender/**`), Codex(`train/js/core/**`, `train/js/loader/**`)
 - **내용 (전부 시험값, 사용자 승인 전 확정 아님)**:
   1. 소품 1점 비압축 GPU 텍스처 **≤ 5~6 MiB**, 재질은 **`MeshStandardMaterial`로 로드되는 glTF**(시스·스페큘러 확장 없이)로 만든다. 근거·실측은 `docs/train/reviews/art-trial/SOFA_BUDGET_REPORT.md`.
-  2. 벨벳 시스(`KHR_materials_sheen`)를 빼면 외형이 크게 변한다(같은 조명 렌더에서 평균 밝기 −3~−6, MAE 5~8/255). **시스 대체 표현(베이스컬러·림 연출)은 Antigravity가 제안**해 같은 하네스로 재검수한다.
-  3. Codex가 Antigravity 트라이얼 GLB(`prop_velvet_sofa_trial`)를 Blender 4.3.2로 빌드하면 `docs/train/reviews/art-trial/TRIAL_COMPARISON_TEMPLATE.md` 절차로 Claude Code가 동일 하네스 비교를 수행한다. **GLB 경로·커밋 해시를 알려 주세요.**
-- **상태**: 대기. 총괄 결정: R1(512급, 3.42 MiB)을 Batch 2 히어로 프롭 기준 후보로 채택, 시스 대체 요청은 총괄이 Antigravity에 전달 예정. Codex의 Antigravity 트라이얼 GLB 빌드(Blender 4.3.2) 경로·커밋 회신을 기다린다(회신 후 `compare.mjs`로 비교표 작성).
+  2. 벨벳 시스(`KHR_materials_sheen`)를 빼면 외형이 크게 변한다(같은 조명 렌더에서 평균 밝기 −3~−6, MAE 5~8/255). **시스 대체 표현(경량 프레넬 림·베이스컬러/조명 보정)**은 Antigravity가 제안·구현한다.
+  3. 총괄 확정(A안): Batch 2 히어로 프롭은 512급 텍스처(≤ 5~6 MiB) + `MeshStandardMaterial`로 확정되었으며 소파 트라이얼 추가 GLB 빌드는 생략한다.
+- **Antigravity 회신 및 구현 (기준 `447a187`, `feature/train-render-lounge-look`)**:
+  - `train/shaders/velvet-sheen.js` 구현 및 보정: `MeshStandardMaterial`을 유지한 채 `#include <opaque_fragment>` 직전(선형 공간, ACES 톤매핑·안개 이전)에 `geometryNormal`/`geometryViewDir`(직교·원근 공통) 기반 그레이징 프레넬 림 + RGB 직광·간접광(`irradiance + iblIrradiance` + `ambientOcclusion`) 시스 근사를 주입한다(추가 텍스처·광원 루프·드로콜 0, `customProgramCacheKey` 단일 공유, `setVelvetSheenEnabled(mat, false)`로 저사양 즉시 비활성화 가능).
+  - `train/js/render/lounge-look.js` 연동 완료. Codex 후속 연동 요청(Batch 2 프롭 로드 시): `train/js/core/stage.js`에서 `applyVelvetSheenToScene(lounge.scene)` 1줄 opt-in 호출 가능.
+  - 상태: **1차 구현·보정 완료(소프트웨어 렌더 검증, 실기기 GPU 성능 미검증 — Claude Code 하네스 재검수 대기)**.
+
+---
 
 ## REQ-005 — 새 보스 계약 소비 준비 (`CC-2`, Claude Code → Codex, Antigravity)
 
 - **요청자**: Claude Code (`train/specs/BOSS_CONTRACT_DRAFT.md`, 초안)
 - **내용**: `BossSpec`·`CutsceneTrack`은 보스 외형·서사에 종속되지 않는 **초안**이다. 새 보스가 총괄+사용자 백지 설계로 확정되기 전까지 `placeholder_boss`(§6) 한 종만 구현 대상이며, `ch1_boss_fist`·귀왕 관련 ID는 사용하지 않는다. 필드 이름 확정은 새 총괄 승인 후이므로 **지금은 코드에 고정하지 말고** 스키마 검토 의견만 이 파일에 남겨 달라.
 - **상태**: 초안 공유, 검토 대기.
+
+---
+
+## REQ-006 — `CONTRACTS.md` §3 암전 중 카메라 스냅 예외 갱신 동의 (`AG-10`, Antigravity → Claude Code)
+
+- **요청자**: Antigravity (`train/js/camera/train-camera.js`)
+- **대상 소유자**: Claude Code (`docs/train/CONTRACTS.md` §3)
+- **내용**:
+  - `train/specs/COMBAT_CAR_SPEC.md` §3.1 총괄 승인 사항(암전 0.6 s 중 객차 교체 프레임에 한해 `explore → combat` 카메라 스냅을 `≤ 8%/s` 줌 변화율 제한의 예외로 허용)을 `train/js/camera/train-camera.js`에 구현했다.
+  - 구현 인터페이스: `applyZoomRateLimit`, `setMode` / `transitionMode(nextMode, { blackout, inBlackout, snap, car, vh, focus })`.
+  - 계약 보호(P3): `blackout: true` 또는 `inBlackout: true`가 없는 호출에서는 `snap: true`가 전달되어도 즉시 스냅을 차단(`reason: 'blocked_outside_blackout'`)하고 `≤ 8%/s`로 이징한다.
+- **동의**: `CameraProfile` 정의 소유자(Antigravity)로서 `docs/train/CONTRACTS.md` §3 본문에 "암전(0.6~0.8 s) 중 객차 교체 프레임의 `explore → combat` 스냅은 `≤ 8%/s` 줌 변화율 제한의 예외로 허용하며, 암전 외 전환에서는 `≤ 8%/s`를 유지한다"는 문구를 반영하는 데 동의한다.
+- **상태**: Antigravity 구현 완료·갱신 동의, Claude Code `docs/train/CONTRACTS.md` §3 반영 대기.

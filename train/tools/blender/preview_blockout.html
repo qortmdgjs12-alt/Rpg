@@ -37,11 +37,18 @@
       buildExteriorComparisonScene,
     } from '../../js/render/lounge-blockout-scene.js';
     import { CAMERA_MATRIX, createTrainCameraController, normalizedVhForPitch } from '../../js/camera/train-camera.js';
+    import { applyLoungeLook } from '../../js/render/lounge-look.js';
+    import { createCombatFxLayer } from '../../js/fx/combat-fx.js';
 
     const params = new URLSearchParams(location.search);
     const mode = params.get('mode') || 'interior'; // interior | exterior
     const frame = params.get('frame') || 'F1';     // F1 | F2 | F3 | F4 | F5 | F7
     const camId = params.get('cam') || 'C4';       // C1..C8 (기본 C4 = 43° 직교)
+    const camMode = params.get('camMode') || 'explore'; // explore | combat | boss
+    const presetQ = params.get('q') || 'mid';      // low | mid | high
+    const useLook = params.get('look') === '1';
+    const useFx = params.get('fx') === '1';
+    const useSnap = params.get('snap') === '1';
     const projOverride = params.get('proj');
     const pitchOverride = params.get('pitch');
     const fovOverride = params.get('fov');
@@ -59,33 +66,36 @@
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = !useLook || presetQ === 'high';
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     document.body.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x162b3d);
 
-    const hemi = new THREE.HemisphereLight(0x2b4a5c, 0x1a1410, 0.95);
-    scene.add(hemi);
+    let hemi = null;
+    if (!useLook) {
+      hemi = new THREE.HemisphereLight(0x2b4a5c, 0x1a1410, 0.95);
+      scene.add(hemi);
 
-    const moon = new THREE.DirectionalLight(0x7fb2c8, 1.55);
-    moon.position.set(4.5, 11.5, -14.0);
-    moon.castShadow = true;
-    moon.shadow.mapSize.set(1024, 1024);
-    moon.shadow.camera.left = -14;
-    moon.shadow.camera.right = 14;
-    moon.shadow.camera.top = 10;
-    moon.shadow.camera.bottom = -10;
-    scene.add(moon);
+      const moon = new THREE.DirectionalLight(0x7fb2c8, 1.55);
+      moon.position.set(4.5, 11.5, -14.0);
+      moon.castShadow = true;
+      moon.shadow.mapSize.set(1024, 1024);
+      moon.shadow.camera.left = -14;
+      moon.shadow.camera.right = 14;
+      moon.shadow.camera.top = 10;
+      moon.shadow.camera.bottom = -10;
+      scene.add(moon);
 
-    const amberMain = new THREE.PointLight(0xffb15e, 14.0, 12.0, 1.6);
-    amberMain.position.set(0.0, 2.65, 0.0);
-    scene.add(amberMain);
+      const amberMain = new THREE.PointLight(0xffb15e, 14.0, 12.0, 1.6);
+      amberMain.position.set(0.0, 2.65, 0.0);
+      scene.add(amberMain);
 
-    const amberBar = new THREE.PointLight(0xffbf70, 8.5, 9.0, 1.7);
-    amberBar.position.set(-6.0, 2.55, -0.6);
-    scene.add(amberBar);
+      const amberBar = new THREE.PointLight(0xffbf70, 8.5, 9.0, 1.7);
+      amberBar.position.set(-6.0, 2.55, -0.6);
+      scene.add(amberBar);
+    }
 
     const aspect = window.innerWidth / window.innerHeight;
     let camera;
@@ -93,6 +103,8 @@
     let heroScreenBox = null;
     let carNodeCount = 0;
     let source = 'fallback-spec';
+    let lookRig = null;
+    let fxLayer = null;
 
     if (mode === 'exterior') {
       let extRoot;
@@ -114,7 +126,7 @@
       const extKey = new THREE.DirectionalLight(0xdceaff, 2.2);
       extKey.position.set(16, 18, 22);
       scene.add(extKey);
-      hemi.intensity = 1.4;
+      if (hemi) hemi.intensity = 1.4;
       const extView = params.get('extView') || 'iso';
       if (extView === 'side') {
         const vh = 14.5;
@@ -136,29 +148,51 @@
       let built;
       if (!forceFallback) {
         try {
-          built = await loadLoungeBlockoutGlb(glbUrl, { heroPos, showHero, showNearwallUpper });
+          built = await loadLoungeBlockoutGlb(glbUrl, { heroPos, showHero, showNearwallUpper, includeBackdrop: !useLook });
         } catch {
-          built = buildLoungeBlockoutScene(spec, { heroPos, showHero, showNearwallUpper });
+          built = buildLoungeBlockoutScene(spec, { heroPos, showHero, showNearwallUpper, includeBackdrop: !useLook });
         }
       } else {
-        built = buildLoungeBlockoutScene(spec, { heroPos, showHero, showNearwallUpper });
+        built = buildLoungeBlockoutScene(spec, { heroPos, showHero, showNearwallUpper, includeBackdrop: !useLook });
       }
       source = built.source;
       scene.add(built.root);
-      scene.add(built.backdrop);
+      if (!useLook) scene.add(built.backdrop);
       carNodeCount = built.carNodeCount;
+
+      if (useLook) {
+        lookRig = applyLoungeLook(scene, renderer, built.root, { preset: presetQ });
+        lookRig.update(0.16);
+      }
+
+      if (useFx) {
+        fxLayer = createCombatFxLayer(scene, { reducedMotion: params.get('reduced') === '1' });
+        fxLayer.setStaticTelegraphs([
+          { id: 't_circle', x: -3.2, z: 0.0, shape: 'circle', params: { radius: 1.2 }, progress: 0.65, progressMode: 'fill' },
+          { id: 't_rect', x: 0.2, z: 0.0, shape: 'rect', params: { length: 3.4, width: 1.2 }, progress: 0.55, progressMode: 'wipe' },
+          { id: 't_cone', x: 3.4, z: 0.2, yaw: Math.PI, shape: 'cone', params: { radius: 2.1, angleDeg: 70 }, progress: 0.72, progressMode: 'fill' },
+          { id: 't_ring', x: -0.6, z: 0.3, shape: 'ring', params: { radius: 1.8, innerRadius: 0.9 }, progress: 0.48, progressMode: 'ring' },
+        ]);
+        fxLayer.consume([
+          { type: 'parry', x: -1.0, z: 0.1, unit: 'm' },
+          { type: 'hit', x: 1.4, z: 0.0, unit: 'm', crit: true },
+        ], 0.08);
+      }
 
       const preset = CAMERA_MATRIX[camId] || CAMERA_MATRIX.C4;
       const pitchDeg = pitchOverride ? Number(pitchOverride) : preset.pitchDeg;
       const projection = projOverride || preset.projection;
       const fov = fovOverride ? Number(fovOverride) : (preset.fov || 24);
-      const vh = vhOverride ? Number(vhOverride) : normalizedVhForPitch(pitchDeg, projection, fov);
+      const vh = vhOverride ? Number(vhOverride) : undefined;
 
       const carDescriptor = { interior: { size: { l: spec.interior.length, w: spec.interior.width } } };
       const shot = { z: frameCfg.cameraTargetZ };
-      const camCtrl = createTrainCameraController({ projection, pitch: pitchDeg, fov, vh }, carDescriptor, shot);
+      const camCtrl = createTrainCameraController({ mode: 'explore', projection, pitch: pitchDeg, fov, vh }, carDescriptor, shot);
       camCtrl.resize(window.innerWidth, window.innerHeight);
-      poseInfo = camCtrl.frame({ x: frameCfg.cameraTargetX, z: frameCfg.cameraTargetZ }, 0);
+      if (camMode !== 'explore') {
+        camCtrl.setMode(camMode, { blackout: useSnap, snap: useSnap, vh });
+      }
+      poseInfo = camCtrl.frame({ x: frameCfg.cameraTargetX, z: frameCfg.cameraTargetZ }, useSnap ? 0 : 0.25);
       camera = camCtrl.camera;
 
       if (built.nearUpper && params.get('cutaway') === null) {
@@ -194,24 +228,34 @@
       }
 
       document.getElementById('hud').innerHTML =
-        `<strong>WI-P1-05 라운지 블록아웃 (${source}, final:false)</strong> — ${frame} (${frameCfg.label}, hero=${heroPos[0]}, ${heroPos[2]})<br>` +
-        `카메라: ${camId} (${projection} ${pitchDeg}°${projection === 'persp' ? ` FOV ${fov}°` : ''}, vh=${vh}m) | ` +
+        `<strong>WI-P1-05 라운지 (${source}${useLook ? ' · Look+PMREM+Sheen' : ''}${useFx ? ' · FX' : ''}, final:false)</strong> — ${frame} (${frameCfg.label})<br>` +
+        `카메라: ${camId}/${poseInfo.mode} (${projection} ${pitchDeg}°, vh=${poseInfo.currentVh.toFixed(2)}m) | ` +
         `주인공 1.7m: <strong>${heroScreenBox ? heroScreenBox.heightPct + '%' : 'N/A'}</strong> | ` +
-        `노드: ${carNodeCount} | void: ${poseInfo.voidExposed ? '있음' : '0'}`;
+        `라이트: ${lookRig ? lookRig.lighting.realtimeLightCount : 3} | 벨벳패치: ${lookRig ? lookRig.velvetPatchedCount : 0} | void: ${poseInfo.voidExposed ? '있음' : '0'}`;
     }
 
     renderer.render(scene, camera);
 
     window.__trainCapture = {
-      build: 'wi-p1-05-blockout-v1.1',
+      build: 'wi-p1-05-blockout-v1.2',
       source,
       mode,
+      camMode,
+      useLook,
+      useFx,
+      presetQ,
       frame,
       final: false,
       carNodeCount,
+      realtimeLights: lookRig ? lookRig.lighting.realtimeLightCount : 3,
+      velvetPatchedCount: lookRig ? lookRig.velvetPatchedCount : 0,
+      fxStats: fxLayer ? fxLayer.stats() : null,
       camera: {
         id: camId,
+        mode: poseInfo ? poseInfo.mode : camMode,
         proj: camera.isOrthographicCamera ? 'ortho' : 'persp',
+        vh: poseInfo ? poseInfo.currentVh : null,
+        snapped: poseInfo ? poseInfo.snapped : false,
         pos: camera.position.toArray().map(v => Number(v.toFixed(3))),
       },
       viewport: { w: window.innerWidth, h: window.innerHeight, dpr: renderer.getPixelRatio() },
