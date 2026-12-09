@@ -1,0 +1,1837 @@
+{
+ "options": {
+  "gpuMb": 6,
+  "tris": 1400,
+  "draws": 3
+ },
+ "results": [
+  {
+   "file": "V0_baseline.glb",
+   "fileBytes": 1145540,
+   "tris": 1344,
+   "drawCallsPerInstance": 3,
+   "nodes": 1,
+   "meshNodeName": "prop_sofa_1",
+   "extras": {
+    "final": false,
+    "status": "art-trial candidate (not approved)"
+   },
+   "attributes": [
+    "NORMAL",
+    "POSITION",
+    "TANGENT",
+    "TEXCOORD_0",
+    "TEXCOORD_1"
+   ],
+   "uvSets": [
+    "TEXCOORD_0",
+    "TEXCOORD_1"
+   ],
+   "extensionsUsed": [
+    "KHR_materials_specular",
+    "KHR_materials_sheen"
+   ],
+   "extensionsRequired": [],
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "three": "MeshPhysicalMaterial",
+     "physicalExt": [
+      "KHR_materials_specular",
+      "KHR_materials_sheen"
+     ],
+     "extensions": [
+      "KHR_materials_specular",
+      "KHR_materials_sheen"
+     ],
+     "doubleSided": false,
+     "alphaMode": "OPAQUE",
+     "slots": {
+      "baseColorTexture": {
+       "image": "sofa_velvet_basecolor",
+       "size": "1024×1024",
+       "texCoord": 0
+      },
+      "metallicRoughnessTexture": {
+       "image": "sofa_velvet_orm",
+       "size": "1024×1024",
+       "texCoord": 0
+      },
+      "normalTexture": {
+       "image": "sofa_velvet_normal",
+       "size": "1024×1024",
+       "texCoord": 0
+      },
+      "occlusionTexture": {
+       "image": "sofa_ao_uv1",
+       "size": "512×512",
+       "texCoord": 1
+      }
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "three": "MeshStandardMaterial",
+     "physicalExt": [],
+     "extensions": [],
+     "doubleSided": false,
+     "alphaMode": "OPAQUE",
+     "slots": {
+      "baseColorTexture": {
+       "image": "sofa_mahogany_basecolor",
+       "size": "1024×128",
+       "texCoord": 0
+      },
+      "metallicRoughnessTexture": {
+       "image": "sofa_mahogany_orm",
+       "size": "1024×128",
+       "texCoord": 0
+      },
+      "normalTexture": {
+       "image": "sofa_mahogany_normal",
+       "size": "1024×128",
+       "texCoord": 0
+      },
+      "occlusionTexture": {
+       "image": "sofa_ao_uv1",
+       "size": "512×512",
+       "texCoord": 1
+      }
+     }
+    },
+    {
+     "name": "mat_brass",
+     "three": "MeshStandardMaterial",
+     "physicalExt": [],
+     "extensions": [],
+     "doubleSided": false,
+     "alphaMode": "OPAQUE",
+     "slots": {
+      "baseColorTexture": {
+       "image": "sofa_brass_basecolor",
+       "size": "1024×64",
+       "texCoord": 0
+      },
+      "metallicRoughnessTexture": {
+       "image": "sofa_brass_orm",
+       "size": "1024×64",
+       "texCoord": 0
+      },
+      "normalTexture": {
+       "image": "sofa_brass_normal",
+       "size": "1024×64",
+       "texCoord": 0
+      },
+      "occlusionTexture": {
+       "image": "sofa_ao_uv1",
+       "size": "512×512",
+       "texCoord": 1
+      }
+     }
+    }
+   ],
+   "images": [
+    {
+     "index": 0,
+     "name": "sofa_velvet_normal",
+     "fmt": "png",
+     "w": 1024,
+     "h": 1024,
+     "encodedBytes": 355111,
+     "gpuBytes": 5592404,
+     "ktx2": false,
+     "usedBy": [
+      "mat_velvet.normalTexture"
+     ]
+    },
+    {
+     "index": 1,
+     "name": "sofa_ao_uv1",
+     "fmt": "png",
+     "w": 512,
+     "h": 512,
+     "encodedBytes": 69601,
+     "gpuBytes": 1398100,
+     "ktx2": false,
+     "usedBy": [
+      "mat_velvet.occlusionTexture",
+      "mat_mahogany.occlusionTexture",
+      "mat_brass.occlusionTexture"
+     ]
+    },
+    {
+     "index": 2,
+     "name": "sofa_velvet_basecolor",
+     "fmt": "png",
+     "w": 1024,
+     "h": 1024,
+     "encodedBytes": 109361,
+     "gpuBytes": 5592404,
+     "ktx2": false,
+     "usedBy": [
+      "mat_velvet.baseColorTexture"
+     ]
+    },
+    {
+     "index": 3,
+     "name": "sofa_velvet_orm",
+     "fmt": "png",
+     "w": 1024,
+     "h": 1024,
+     "encodedBytes": 183800,
+     "gpuBytes": 5592404,
+     "ktx2": false,
+     "usedBy": [
+      "mat_velvet.metallicRoughnessTexture"
+     ]
+    },
+    {
+     "index": 4,
+     "name": "sofa_mahogany_normal",
+     "fmt": "png",
+     "w": 1024,
+     "h": 128,
+     "encodedBytes": 178014,
+     "gpuBytes": 699068,
+     "ktx2": false,
+     "usedBy": [
+      "mat_mahogany.normalTexture"
+     ]
+    },
+    {
+     "index": 5,
+     "name": "sofa_mahogany_basecolor",
+     "fmt": "png",
+     "w": 1024,
+     "h": 128,
+     "encodedBytes": 82773,
+     "gpuBytes": 699068,
+     "ktx2": false,
+     "usedBy": [
+      "mat_mahogany.baseColorTexture"
+     ]
+    },
+    {
+     "index": 6,
+     "name": "sofa_mahogany_orm",
+     "fmt": "png",
+     "w": 1024,
+     "h": 128,
+     "encodedBytes": 57093,
+     "gpuBytes": 699068,
+     "ktx2": false,
+     "usedBy": [
+      "mat_mahogany.metallicRoughnessTexture"
+     ]
+    },
+    {
+     "index": 7,
+     "name": "sofa_brass_normal",
+     "fmt": "png",
+     "w": 1024,
+     "h": 64,
+     "encodedBytes": 8153,
+     "gpuBytes": 349564,
+     "ktx2": false,
+     "usedBy": [
+      "mat_brass.normalTexture"
+     ]
+    },
+    {
+     "index": 8,
+     "name": "sofa_brass_basecolor",
+     "fmt": "png",
+     "w": 1024,
+     "h": 64,
+     "encodedBytes": 16834,
+     "gpuBytes": 349564,
+     "ktx2": false,
+     "usedBy": [
+      "mat_brass.baseColorTexture"
+     ]
+    },
+    {
+     "index": 9,
+     "name": "sofa_brass_orm",
+     "fmt": "png",
+     "w": 1024,
+     "h": 64,
+     "encodedBytes": 8447,
+     "gpuBytes": 349564,
+     "ktx2": false,
+     "usedBy": [
+      "mat_brass.metallicRoughnessTexture"
+     ]
+    }
+   ],
+   "textureCount": 10,
+   "gpuBytes": 21321208,
+   "gpuMiB": 20.33348846435547,
+   "compressedTextures": false,
+   "requiresPhysical": true,
+   "verdicts": [
+    {
+     "id": "tris",
+     "status": "pass",
+     "msg": "1344 / ≤1400 tris"
+    },
+    {
+     "id": "draws",
+     "status": "pass",
+     "msg": "3 / ≤3 프리미티브(드로콜/개체)"
+    },
+    {
+     "id": "gpu",
+     "status": "fail",
+     "msg": "20.33 MiB / ≤6 MiB (비압축 RGBA8+밉)"
+    },
+    {
+     "id": "standard",
+     "status": "fail",
+     "msg": "MeshPhysicalMaterial 필요: KHR_materials_specular, KHR_materials_sheen"
+    },
+    {
+     "id": "uv1",
+     "status": "pass",
+     "msg": "UV1(라이트맵) 있음"
+    }
+   ]
+  },
+  {
+   "file": "V1_standard.glb",
+   "fileBytes": 1145264,
+   "tris": 1344,
+   "drawCallsPerInstance": 3,
+   "nodes": 1,
+   "meshNodeName": "prop_sofa_1",
+   "extras": {
+    "final": false,
+    "status": "art-trial candidate (not approved)"
+   },
+   "attributes": [
+    "NORMAL",
+    "POSITION",
+    "TANGENT",
+    "TEXCOORD_0",
+    "TEXCOORD_1"
+   ],
+   "uvSets": [
+    "TEXCOORD_0",
+    "TEXCOORD_1"
+   ],
+   "extensionsUsed": [],
+   "extensionsRequired": [],
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "three": "MeshStandardMaterial",
+     "physicalExt": [],
+     "extensions": [],
+     "doubleSided": false,
+     "alphaMode": "OPAQUE",
+     "slots": {
+      "baseColorTexture": {
+       "image": "sofa_velvet_basecolor",
+       "size": "1024×1024",
+       "texCoord": 0
+      },
+      "metallicRoughnessTexture": {
+       "image": "sofa_velvet_orm",
+       "size": "1024×1024",
+       "texCoord": 0
+      },
+      "normalTexture": {
+       "image": "sofa_velvet_normal",
+       "size": "1024×1024",
+       "texCoord": 0
+      },
+      "occlusionTexture": {
+       "image": "sofa_ao_uv1",
+       "size": "512×512",
+       "texCoord": 1
+      }
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "three": "MeshStandardMaterial",
+     "physicalExt": [],
+     "extensions": [],
+     "doubleSided": false,
+     "alphaMode": "OPAQUE",
+     "slots": {
+      "baseColorTexture": {
+       "image": "sofa_mahogany_basecolor",
+       "size": "1024×128",
+       "texCoord": 0
+      },
+      "metallicRoughnessTexture": {
+       "image": "sofa_mahogany_orm",
+       "size": "1024×128",
+       "texCoord": 0
+      },
+      "normalTexture": {
+       "image": "sofa_mahogany_normal",
+       "size": "1024×128",
+       "texCoord": 0
+      },
+      "occlusionTexture": {
+       "image": "sofa_ao_uv1",
+       "size": "512×512",
+       "texCoord": 1
+      }
+     }
+    },
+    {
+     "name": "mat_brass",
+     "three": "MeshStandardMaterial",
+     "physicalExt": [],
+     "extensions": [],
+     "doubleSided": false,
+     "alphaMode": "OPAQUE",
+     "slots": {
+      "baseColorTexture": {
+       "image": "sofa_brass_basecolor",
+       "size": "1024×64",
+       "texCoord": 0
+      },
+      "metallicRoughnessTexture": {
+       "image": "sofa_brass_orm",
+       "size": "1024×64",
+       "texCoord": 0
+      },
+      "normalTexture": {
+       "image": "sofa_brass_normal",
+       "size": "1024×64",
+       "texCoord": 0
+      },
+      "occlusionTexture": {
+       "image": "sofa_ao_uv1",
+       "size": "512×512",
+       "texCoord": 1
+      }
+     }
+    }
+   ],
+   "images": [
+    {
+     "index": 0,
+     "name": "sofa_velvet_normal",
+     "fmt": "png",
+     "w": 1024,
+     "h": 1024,
+     "encodedBytes": 355111,
+     "gpuBytes": 5592404,
+     "ktx2": false,
+     "usedBy": [
+      "mat_velvet.normalTexture"
+     ]
+    },
+    {
+     "index": 1,
+     "name": "sofa_ao_uv1",
+     "fmt": "png",
+     "w": 512,
+     "h": 512,
+     "encodedBytes": 69601,
+     "gpuBytes": 1398100,
+     "ktx2": false,
+     "usedBy": [
+      "mat_velvet.occlusionTexture",
+      "mat_mahogany.occlusionTexture",
+      "mat_brass.occlusionTexture"
+     ]
+    },
+    {
+     "index": 2,
+     "name": "sofa_velvet_basecolor",
+     "fmt": "png",
+     "w": 1024,
+     "h": 1024,
+     "encodedBytes": 109361,
+     "gpuBytes": 5592404,
+     "ktx2": false,
+     "usedBy": [
+      "mat_velvet.baseColorTexture"
+     ]
+    },
+    {
+     "index": 3,
+     "name": "sofa_velvet_orm",
+     "fmt": "png",
+     "w": 1024,
+     "h": 1024,
+     "encodedBytes": 183800,
+     "gpuBytes": 5592404,
+     "ktx2": false,
+     "usedBy": [
+      "mat_velvet.metallicRoughnessTexture"
+     ]
+    },
+    {
+     "index": 4,
+     "name": "sofa_mahogany_normal",
+     "fmt": "png",
+     "w": 1024,
+     "h": 128,
+     "encodedBytes": 178014,
+     "gpuBytes": 699068,
+     "ktx2": false,
+     "usedBy": [
+      "mat_mahogany.normalTexture"
+     ]
+    },
+    {
+     "index": 5,
+     "name": "sofa_mahogany_basecolor",
+     "fmt": "png",
+     "w": 1024,
+     "h": 128,
+     "encodedBytes": 82773,
+     "gpuBytes": 699068,
+     "ktx2": false,
+     "usedBy": [
+      "mat_mahogany.baseColorTexture"
+     ]
+    },
+    {
+     "index": 6,
+     "name": "sofa_mahogany_orm",
+     "fmt": "png",
+     "w": 1024,
+     "h": 128,
+     "encodedBytes": 57093,
+     "gpuBytes": 699068,
+     "ktx2": false,
+     "usedBy": [
+      "mat_mahogany.metallicRoughnessTexture"
+     ]
+    },
+    {
+     "index": 7,
+     "name": "sofa_brass_normal",
+     "fmt": "png",
+     "w": 1024,
+     "h": 64,
+     "encodedBytes": 8153,
+     "gpuBytes": 349564,
+     "ktx2": false,
+     "usedBy": [
+      "mat_brass.normalTexture"
+     ]
+    },
+    {
+     "index": 8,
+     "name": "sofa_brass_basecolor",
+     "fmt": "png",
+     "w": 1024,
+     "h": 64,
+     "encodedBytes": 16834,
+     "gpuBytes": 349564,
+     "ktx2": false,
+     "usedBy": [
+      "mat_brass.baseColorTexture"
+     ]
+    },
+    {
+     "index": 9,
+     "name": "sofa_brass_orm",
+     "fmt": "png",
+     "w": 1024,
+     "h": 64,
+     "encodedBytes": 8447,
+     "gpuBytes": 349564,
+     "ktx2": false,
+     "usedBy": [
+      "mat_brass.metallicRoughnessTexture"
+     ]
+    }
+   ],
+   "textureCount": 10,
+   "gpuBytes": 21321208,
+   "gpuMiB": 20.33348846435547,
+   "compressedTextures": false,
+   "requiresPhysical": false,
+   "verdicts": [
+    {
+     "id": "tris",
+     "status": "pass",
+     "msg": "1344 / ≤1400 tris"
+    },
+    {
+     "id": "draws",
+     "status": "pass",
+     "msg": "3 / ≤3 프리미티브(드로콜/개체)"
+    },
+    {
+     "id": "gpu",
+     "status": "fail",
+     "msg": "20.33 MiB / ≤6 MiB (비압축 RGBA8+밉)"
+    },
+    {
+     "id": "standard",
+     "status": "pass",
+     "msg": "전 재질 MeshStandardMaterial"
+    },
+    {
+     "id": "uv1",
+     "status": "pass",
+     "msg": "UV1(라이트맵) 있음"
+    }
+   ]
+  },
+  {
+   "file": "V2_512full.glb",
+   "fileBytes": 476360,
+   "tris": 1344,
+   "drawCallsPerInstance": 3,
+   "nodes": 1,
+   "meshNodeName": "prop_sofa_1",
+   "extras": {
+    "final": false,
+    "status": "art-trial candidate (not approved)"
+   },
+   "attributes": [
+    "NORMAL",
+    "POSITION",
+    "TANGENT",
+    "TEXCOORD_0",
+    "TEXCOORD_1"
+   ],
+   "uvSets": [
+    "TEXCOORD_0",
+    "TEXCOORD_1"
+   ],
+   "extensionsUsed": [],
+   "extensionsRequired": [],
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "three": "MeshStandardMaterial",
+     "physicalExt": [],
+     "extensions": [],
+     "doubleSided": false,
+     "alphaMode": "OPAQUE",
+     "slots": {
+      "baseColorTexture": {
+       "image": "sofa_velvet_basecolor",
+       "size": "512×512",
+       "texCoord": 0
+      },
+      "metallicRoughnessTexture": {
+       "image": "sofa_velvet_orm",
+       "size": "512×512",
+       "texCoord": 0
+      },
+      "normalTexture": {
+       "image": "sofa_velvet_normal",
+       "size": "512×512",
+       "texCoord": 0
+      }
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "three": "MeshStandardMaterial",
+     "physicalExt": [],
+     "extensions": [],
+     "doubleSided": false,
+     "alphaMode": "OPAQUE",
+     "slots": {
+      "baseColorTexture": {
+       "image": "sofa_mahogany_basecolor",
+       "size": "512×64",
+       "texCoord": 0
+      },
+      "metallicRoughnessTexture": {
+       "image": "sofa_mahogany_orm",
+       "size": "512×64",
+       "texCoord": 0
+      },
+      "normalTexture": {
+       "image": "sofa_mahogany_normal",
+       "size": "512×64",
+       "texCoord": 0
+      }
+     }
+    },
+    {
+     "name": "mat_brass",
+     "three": "MeshStandardMaterial",
+     "physicalExt": [],
+     "extensions": [],
+     "doubleSided": false,
+     "alphaMode": "OPAQUE",
+     "slots": {
+      "baseColorTexture": {
+       "image": "sofa_brass_basecolor",
+       "size": "512×32",
+       "texCoord": 0
+      },
+      "metallicRoughnessTexture": {
+       "image": "sofa_brass_orm",
+       "size": "512×32",
+       "texCoord": 0
+      },
+      "normalTexture": {
+       "image": "sofa_brass_normal",
+       "size": "512×32",
+       "texCoord": 0
+      }
+     }
+    }
+   ],
+   "images": [
+    {
+     "index": 0,
+     "name": "sofa_velvet_normal",
+     "fmt": "png",
+     "w": 512,
+     "h": 512,
+     "encodedBytes": 146847,
+     "gpuBytes": 1398100,
+     "ktx2": false,
+     "usedBy": [
+      "mat_velvet.normalTexture"
+     ]
+    },
+    {
+     "index": 1,
+     "name": "sofa_velvet_basecolor",
+     "fmt": "png",
+     "w": 512,
+     "h": 512,
+     "encodedBytes": 54838,
+     "gpuBytes": 1398100,
+     "ktx2": false,
+     "usedBy": [
+      "mat_velvet.baseColorTexture"
+     ]
+    },
+    {
+     "index": 2,
+     "name": "sofa_velvet_orm",
+     "fmt": "png",
+     "w": 512,
+     "h": 512,
+     "encodedBytes": 83420,
+     "gpuBytes": 1398100,
+     "ktx2": false,
+     "usedBy": [
+      "mat_velvet.metallicRoughnessTexture"
+     ]
+    },
+    {
+     "index": 3,
+     "name": "sofa_mahogany_normal",
+     "fmt": "png",
+     "w": 512,
+     "h": 64,
+     "encodedBytes": 50069,
+     "gpuBytes": 174780,
+     "ktx2": false,
+     "usedBy": [
+      "mat_mahogany.normalTexture"
+     ]
+    },
+    {
+     "index": 4,
+     "name": "sofa_mahogany_basecolor",
+     "fmt": "png",
+     "w": 512,
+     "h": 64,
+     "encodedBytes": 30652,
+     "gpuBytes": 174780,
+     "ktx2": false,
+     "usedBy": [
+      "mat_mahogany.baseColorTexture"
+     ]
+    },
+    {
+     "index": 5,
+     "name": "sofa_mahogany_orm",
+     "fmt": "png",
+     "w": 512,
+     "h": 64,
+     "encodedBytes": 19451,
+     "gpuBytes": 174780,
+     "ktx2": false,
+     "usedBy": [
+      "mat_mahogany.metallicRoughnessTexture"
+     ]
+    },
+    {
+     "index": 6,
+     "name": "sofa_brass_normal",
+     "fmt": "png",
+     "w": 512,
+     "h": 32,
+     "encodedBytes": 3993,
+     "gpuBytes": 87420,
+     "ktx2": false,
+     "usedBy": [
+      "mat_brass.normalTexture"
+     ]
+    },
+    {
+     "index": 7,
+     "name": "sofa_brass_basecolor",
+     "fmt": "png",
+     "w": 512,
+     "h": 32,
+     "encodedBytes": 7664,
+     "gpuBytes": 87420,
+     "ktx2": false,
+     "usedBy": [
+      "mat_brass.baseColorTexture"
+     ]
+    },
+    {
+     "index": 8,
+     "name": "sofa_brass_orm",
+     "fmt": "png",
+     "w": 512,
+     "h": 32,
+     "encodedBytes": 3690,
+     "gpuBytes": 87420,
+     "ktx2": false,
+     "usedBy": [
+      "mat_brass.metallicRoughnessTexture"
+     ]
+    }
+   ],
+   "textureCount": 9,
+   "gpuBytes": 4980900,
+   "gpuMiB": 4.750156402587891,
+   "compressedTextures": false,
+   "requiresPhysical": false,
+   "verdicts": [
+    {
+     "id": "tris",
+     "status": "pass",
+     "msg": "1344 / ≤1400 tris"
+    },
+    {
+     "id": "draws",
+     "status": "pass",
+     "msg": "3 / ≤3 프리미티브(드로콜/개체)"
+    },
+    {
+     "id": "gpu",
+     "status": "pass",
+     "msg": "4.75 MiB / ≤6 MiB (비압축 RGBA8+밉)"
+    },
+    {
+     "id": "standard",
+     "status": "pass",
+     "msg": "전 재질 MeshStandardMaterial"
+    },
+    {
+     "id": "uv1",
+     "status": "pass",
+     "msg": "UV1(라이트맵) 있음"
+    }
+   ]
+  },
+  {
+   "file": "V3_512_noORM_ao.glb",
+   "fileBytes": 462728,
+   "tris": 1344,
+   "drawCallsPerInstance": 3,
+   "nodes": 1,
+   "meshNodeName": "prop_sofa_1",
+   "extras": {
+    "final": false,
+    "status": "art-trial candidate (not approved)"
+   },
+   "attributes": [
+    "NORMAL",
+    "POSITION",
+    "TANGENT",
+    "TEXCOORD_0",
+    "TEXCOORD_1"
+   ],
+   "uvSets": [
+    "TEXCOORD_0",
+    "TEXCOORD_1"
+   ],
+   "extensionsUsed": [],
+   "extensionsRequired": [],
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "three": "MeshStandardMaterial",
+     "physicalExt": [],
+     "extensions": [],
+     "doubleSided": false,
+     "alphaMode": "OPAQUE",
+     "slots": {
+      "baseColorTexture": {
+       "image": "sofa_velvet_basecolor",
+       "size": "512×512",
+       "texCoord": 0
+      },
+      "normalTexture": {
+       "image": "sofa_velvet_normal",
+       "size": "512×512",
+       "texCoord": 0
+      },
+      "occlusionTexture": {
+       "image": "sofa_ao_uv1",
+       "size": "512×512",
+       "texCoord": 1
+      }
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "three": "MeshStandardMaterial",
+     "physicalExt": [],
+     "extensions": [],
+     "doubleSided": false,
+     "alphaMode": "OPAQUE",
+     "slots": {
+      "baseColorTexture": {
+       "image": "sofa_mahogany_basecolor",
+       "size": "512×64",
+       "texCoord": 0
+      },
+      "metallicRoughnessTexture": {
+       "image": "sofa_mahogany_orm",
+       "size": "512×64",
+       "texCoord": 0
+      },
+      "normalTexture": {
+       "image": "sofa_mahogany_normal",
+       "size": "512×64",
+       "texCoord": 0
+      },
+      "occlusionTexture": {
+       "image": "sofa_ao_uv1",
+       "size": "512×512",
+       "texCoord": 1
+      }
+     }
+    },
+    {
+     "name": "mat_brass",
+     "three": "MeshStandardMaterial",
+     "physicalExt": [],
+     "extensions": [],
+     "doubleSided": false,
+     "alphaMode": "OPAQUE",
+     "slots": {
+      "baseColorTexture": {
+       "image": "sofa_brass_basecolor",
+       "size": "512×32",
+       "texCoord": 0
+      },
+      "metallicRoughnessTexture": {
+       "image": "sofa_brass_orm",
+       "size": "512×32",
+       "texCoord": 0
+      },
+      "normalTexture": {
+       "image": "sofa_brass_normal",
+       "size": "512×32",
+       "texCoord": 0
+      },
+      "occlusionTexture": {
+       "image": "sofa_ao_uv1",
+       "size": "512×512",
+       "texCoord": 1
+      }
+     }
+    }
+   ],
+   "images": [
+    {
+     "index": 0,
+     "name": "sofa_velvet_normal",
+     "fmt": "png",
+     "w": 512,
+     "h": 512,
+     "encodedBytes": 146847,
+     "gpuBytes": 1398100,
+     "ktx2": false,
+     "usedBy": [
+      "mat_velvet.normalTexture"
+     ]
+    },
+    {
+     "index": 1,
+     "name": "sofa_ao_uv1",
+     "fmt": "png",
+     "w": 512,
+     "h": 512,
+     "encodedBytes": 69601,
+     "gpuBytes": 1398100,
+     "ktx2": false,
+     "usedBy": [
+      "mat_velvet.occlusionTexture",
+      "mat_mahogany.occlusionTexture",
+      "mat_brass.occlusionTexture"
+     ]
+    },
+    {
+     "index": 2,
+     "name": "sofa_velvet_basecolor",
+     "fmt": "png",
+     "w": 512,
+     "h": 512,
+     "encodedBytes": 54838,
+     "gpuBytes": 1398100,
+     "ktx2": false,
+     "usedBy": [
+      "mat_velvet.baseColorTexture"
+     ]
+    },
+    {
+     "index": 3,
+     "name": "sofa_mahogany_normal",
+     "fmt": "png",
+     "w": 512,
+     "h": 64,
+     "encodedBytes": 50069,
+     "gpuBytes": 174780,
+     "ktx2": false,
+     "usedBy": [
+      "mat_mahogany.normalTexture"
+     ]
+    },
+    {
+     "index": 4,
+     "name": "sofa_mahogany_basecolor",
+     "fmt": "png",
+     "w": 512,
+     "h": 64,
+     "encodedBytes": 30652,
+     "gpuBytes": 174780,
+     "ktx2": false,
+     "usedBy": [
+      "mat_mahogany.baseColorTexture"
+     ]
+    },
+    {
+     "index": 5,
+     "name": "sofa_mahogany_orm",
+     "fmt": "png",
+     "w": 512,
+     "h": 64,
+     "encodedBytes": 19451,
+     "gpuBytes": 174780,
+     "ktx2": false,
+     "usedBy": [
+      "mat_mahogany.metallicRoughnessTexture"
+     ]
+    },
+    {
+     "index": 6,
+     "name": "sofa_brass_normal",
+     "fmt": "png",
+     "w": 512,
+     "h": 32,
+     "encodedBytes": 3993,
+     "gpuBytes": 87420,
+     "ktx2": false,
+     "usedBy": [
+      "mat_brass.normalTexture"
+     ]
+    },
+    {
+     "index": 7,
+     "name": "sofa_brass_basecolor",
+     "fmt": "png",
+     "w": 512,
+     "h": 32,
+     "encodedBytes": 7664,
+     "gpuBytes": 87420,
+     "ktx2": false,
+     "usedBy": [
+      "mat_brass.baseColorTexture"
+     ]
+    },
+    {
+     "index": 8,
+     "name": "sofa_brass_orm",
+     "fmt": "png",
+     "w": 512,
+     "h": 32,
+     "encodedBytes": 3690,
+     "gpuBytes": 87420,
+     "ktx2": false,
+     "usedBy": [
+      "mat_brass.metallicRoughnessTexture"
+     ]
+    }
+   ],
+   "textureCount": 9,
+   "gpuBytes": 4980900,
+   "gpuMiB": 4.750156402587891,
+   "compressedTextures": false,
+   "requiresPhysical": false,
+   "verdicts": [
+    {
+     "id": "tris",
+     "status": "pass",
+     "msg": "1344 / ≤1400 tris"
+    },
+    {
+     "id": "draws",
+     "status": "pass",
+     "msg": "3 / ≤3 프리미티브(드로콜/개체)"
+    },
+    {
+     "id": "gpu",
+     "status": "pass",
+     "msg": "4.75 MiB / ≤6 MiB (비압축 RGBA8+밉)"
+    },
+    {
+     "id": "standard",
+     "status": "pass",
+     "msg": "전 재질 MeshStandardMaterial"
+    },
+    {
+     "id": "uv1",
+     "status": "pass",
+     "msg": "UV1(라이트맵) 있음"
+    }
+   ]
+  },
+  {
+   "file": "V4_vel1024bc.glb",
+   "fileBytes": 447324,
+   "tris": 1344,
+   "drawCallsPerInstance": 3,
+   "nodes": 1,
+   "meshNodeName": "prop_sofa_1",
+   "extras": {
+    "final": false,
+    "status": "art-trial candidate (not approved)"
+   },
+   "attributes": [
+    "NORMAL",
+    "POSITION",
+    "TANGENT",
+    "TEXCOORD_0",
+    "TEXCOORD_1"
+   ],
+   "uvSets": [
+    "TEXCOORD_0",
+    "TEXCOORD_1"
+   ],
+   "extensionsUsed": [],
+   "extensionsRequired": [],
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "three": "MeshStandardMaterial",
+     "physicalExt": [],
+     "extensions": [],
+     "doubleSided": false,
+     "alphaMode": "OPAQUE",
+     "slots": {
+      "baseColorTexture": {
+       "image": "sofa_velvet_basecolor",
+       "size": "1024×1024",
+       "texCoord": 0
+      },
+      "normalTexture": {
+       "image": "sofa_velvet_normal",
+       "size": "512×512",
+       "texCoord": 0
+      }
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "three": "MeshStandardMaterial",
+     "physicalExt": [],
+     "extensions": [],
+     "doubleSided": false,
+     "alphaMode": "OPAQUE",
+     "slots": {
+      "baseColorTexture": {
+       "image": "sofa_mahogany_basecolor",
+       "size": "512×64",
+       "texCoord": 0
+      },
+      "metallicRoughnessTexture": {
+       "image": "sofa_mahogany_orm",
+       "size": "512×64",
+       "texCoord": 0
+      },
+      "normalTexture": {
+       "image": "sofa_mahogany_normal",
+       "size": "512×64",
+       "texCoord": 0
+      }
+     }
+    },
+    {
+     "name": "mat_brass",
+     "three": "MeshStandardMaterial",
+     "physicalExt": [],
+     "extensions": [],
+     "doubleSided": false,
+     "alphaMode": "OPAQUE",
+     "slots": {
+      "baseColorTexture": {
+       "image": "sofa_brass_basecolor",
+       "size": "512×32",
+       "texCoord": 0
+      },
+      "metallicRoughnessTexture": {
+       "image": "sofa_brass_orm",
+       "size": "512×32",
+       "texCoord": 0
+      },
+      "normalTexture": {
+       "image": "sofa_brass_normal",
+       "size": "512×32",
+       "texCoord": 0
+      }
+     }
+    }
+   ],
+   "images": [
+    {
+     "index": 0,
+     "name": "sofa_velvet_normal",
+     "fmt": "png",
+     "w": 512,
+     "h": 512,
+     "encodedBytes": 146847,
+     "gpuBytes": 1398100,
+     "ktx2": false,
+     "usedBy": [
+      "mat_velvet.normalTexture"
+     ]
+    },
+    {
+     "index": 1,
+     "name": "sofa_velvet_basecolor",
+     "fmt": "png",
+     "w": 1024,
+     "h": 1024,
+     "encodedBytes": 109361,
+     "gpuBytes": 5592404,
+     "ktx2": false,
+     "usedBy": [
+      "mat_velvet.baseColorTexture"
+     ]
+    },
+    {
+     "index": 2,
+     "name": "sofa_mahogany_normal",
+     "fmt": "png",
+     "w": 512,
+     "h": 64,
+     "encodedBytes": 50069,
+     "gpuBytes": 174780,
+     "ktx2": false,
+     "usedBy": [
+      "mat_mahogany.normalTexture"
+     ]
+    },
+    {
+     "index": 3,
+     "name": "sofa_mahogany_basecolor",
+     "fmt": "png",
+     "w": 512,
+     "h": 64,
+     "encodedBytes": 30652,
+     "gpuBytes": 174780,
+     "ktx2": false,
+     "usedBy": [
+      "mat_mahogany.baseColorTexture"
+     ]
+    },
+    {
+     "index": 4,
+     "name": "sofa_mahogany_orm",
+     "fmt": "png",
+     "w": 512,
+     "h": 64,
+     "encodedBytes": 19451,
+     "gpuBytes": 174780,
+     "ktx2": false,
+     "usedBy": [
+      "mat_mahogany.metallicRoughnessTexture"
+     ]
+    },
+    {
+     "index": 5,
+     "name": "sofa_brass_normal",
+     "fmt": "png",
+     "w": 512,
+     "h": 32,
+     "encodedBytes": 3993,
+     "gpuBytes": 87420,
+     "ktx2": false,
+     "usedBy": [
+      "mat_brass.normalTexture"
+     ]
+    },
+    {
+     "index": 6,
+     "name": "sofa_brass_basecolor",
+     "fmt": "png",
+     "w": 512,
+     "h": 32,
+     "encodedBytes": 7664,
+     "gpuBytes": 87420,
+     "ktx2": false,
+     "usedBy": [
+      "mat_brass.baseColorTexture"
+     ]
+    },
+    {
+     "index": 7,
+     "name": "sofa_brass_orm",
+     "fmt": "png",
+     "w": 512,
+     "h": 32,
+     "encodedBytes": 3690,
+     "gpuBytes": 87420,
+     "ktx2": false,
+     "usedBy": [
+      "mat_brass.metallicRoughnessTexture"
+     ]
+    }
+   ],
+   "textureCount": 8,
+   "gpuBytes": 7777104,
+   "gpuMiB": 7.4168243408203125,
+   "compressedTextures": false,
+   "requiresPhysical": false,
+   "verdicts": [
+    {
+     "id": "tris",
+     "status": "pass",
+     "msg": "1344 / ≤1400 tris"
+    },
+    {
+     "id": "draws",
+     "status": "pass",
+     "msg": "3 / ≤3 프리미티브(드로콜/개체)"
+    },
+    {
+     "id": "gpu",
+     "status": "fail",
+     "msg": "7.42 MiB / ≤6 MiB (비압축 RGBA8+밉)"
+    },
+    {
+     "id": "standard",
+     "status": "pass",
+     "msg": "전 재질 MeshStandardMaterial"
+    },
+    {
+     "id": "uv1",
+     "status": "pass",
+     "msg": "UV1(라이트맵) 있음"
+    }
+   ]
+  },
+  {
+   "file": "V5_512_rough65.glb",
+   "fileBytes": 462728,
+   "tris": 1344,
+   "drawCallsPerInstance": 3,
+   "nodes": 1,
+   "meshNodeName": "prop_sofa_1",
+   "extras": {
+    "final": false,
+    "status": "art-trial candidate (not approved)"
+   },
+   "attributes": [
+    "NORMAL",
+    "POSITION",
+    "TANGENT",
+    "TEXCOORD_0",
+    "TEXCOORD_1"
+   ],
+   "uvSets": [
+    "TEXCOORD_0",
+    "TEXCOORD_1"
+   ],
+   "extensionsUsed": [],
+   "extensionsRequired": [],
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "three": "MeshStandardMaterial",
+     "physicalExt": [],
+     "extensions": [],
+     "doubleSided": false,
+     "alphaMode": "OPAQUE",
+     "slots": {
+      "baseColorTexture": {
+       "image": "sofa_velvet_basecolor",
+       "size": "512×512",
+       "texCoord": 0
+      },
+      "normalTexture": {
+       "image": "sofa_velvet_normal",
+       "size": "512×512",
+       "texCoord": 0
+      },
+      "occlusionTexture": {
+       "image": "sofa_ao_uv1",
+       "size": "512×512",
+       "texCoord": 1
+      }
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "three": "MeshStandardMaterial",
+     "physicalExt": [],
+     "extensions": [],
+     "doubleSided": false,
+     "alphaMode": "OPAQUE",
+     "slots": {
+      "baseColorTexture": {
+       "image": "sofa_mahogany_basecolor",
+       "size": "512×64",
+       "texCoord": 0
+      },
+      "metallicRoughnessTexture": {
+       "image": "sofa_mahogany_orm",
+       "size": "512×64",
+       "texCoord": 0
+      },
+      "normalTexture": {
+       "image": "sofa_mahogany_normal",
+       "size": "512×64",
+       "texCoord": 0
+      },
+      "occlusionTexture": {
+       "image": "sofa_ao_uv1",
+       "size": "512×512",
+       "texCoord": 1
+      }
+     }
+    },
+    {
+     "name": "mat_brass",
+     "three": "MeshStandardMaterial",
+     "physicalExt": [],
+     "extensions": [],
+     "doubleSided": false,
+     "alphaMode": "OPAQUE",
+     "slots": {
+      "baseColorTexture": {
+       "image": "sofa_brass_basecolor",
+       "size": "512×32",
+       "texCoord": 0
+      },
+      "metallicRoughnessTexture": {
+       "image": "sofa_brass_orm",
+       "size": "512×32",
+       "texCoord": 0
+      },
+      "normalTexture": {
+       "image": "sofa_brass_normal",
+       "size": "512×32",
+       "texCoord": 0
+      },
+      "occlusionTexture": {
+       "image": "sofa_ao_uv1",
+       "size": "512×512",
+       "texCoord": 1
+      }
+     }
+    }
+   ],
+   "images": [
+    {
+     "index": 0,
+     "name": "sofa_velvet_normal",
+     "fmt": "png",
+     "w": 512,
+     "h": 512,
+     "encodedBytes": 146847,
+     "gpuBytes": 1398100,
+     "ktx2": false,
+     "usedBy": [
+      "mat_velvet.normalTexture"
+     ]
+    },
+    {
+     "index": 1,
+     "name": "sofa_ao_uv1",
+     "fmt": "png",
+     "w": 512,
+     "h": 512,
+     "encodedBytes": 69601,
+     "gpuBytes": 1398100,
+     "ktx2": false,
+     "usedBy": [
+      "mat_velvet.occlusionTexture",
+      "mat_mahogany.occlusionTexture",
+      "mat_brass.occlusionTexture"
+     ]
+    },
+    {
+     "index": 2,
+     "name": "sofa_velvet_basecolor",
+     "fmt": "png",
+     "w": 512,
+     "h": 512,
+     "encodedBytes": 54838,
+     "gpuBytes": 1398100,
+     "ktx2": false,
+     "usedBy": [
+      "mat_velvet.baseColorTexture"
+     ]
+    },
+    {
+     "index": 3,
+     "name": "sofa_mahogany_normal",
+     "fmt": "png",
+     "w": 512,
+     "h": 64,
+     "encodedBytes": 50069,
+     "gpuBytes": 174780,
+     "ktx2": false,
+     "usedBy": [
+      "mat_mahogany.normalTexture"
+     ]
+    },
+    {
+     "index": 4,
+     "name": "sofa_mahogany_basecolor",
+     "fmt": "png",
+     "w": 512,
+     "h": 64,
+     "encodedBytes": 30652,
+     "gpuBytes": 174780,
+     "ktx2": false,
+     "usedBy": [
+      "mat_mahogany.baseColorTexture"
+     ]
+    },
+    {
+     "index": 5,
+     "name": "sofa_mahogany_orm",
+     "fmt": "png",
+     "w": 512,
+     "h": 64,
+     "encodedBytes": 19451,
+     "gpuBytes": 174780,
+     "ktx2": false,
+     "usedBy": [
+      "mat_mahogany.metallicRoughnessTexture"
+     ]
+    },
+    {
+     "index": 6,
+     "name": "sofa_brass_normal",
+     "fmt": "png",
+     "w": 512,
+     "h": 32,
+     "encodedBytes": 3993,
+     "gpuBytes": 87420,
+     "ktx2": false,
+     "usedBy": [
+      "mat_brass.normalTexture"
+     ]
+    },
+    {
+     "index": 7,
+     "name": "sofa_brass_basecolor",
+     "fmt": "png",
+     "w": 512,
+     "h": 32,
+     "encodedBytes": 7664,
+     "gpuBytes": 87420,
+     "ktx2": false,
+     "usedBy": [
+      "mat_brass.baseColorTexture"
+     ]
+    },
+    {
+     "index": 8,
+     "name": "sofa_brass_orm",
+     "fmt": "png",
+     "w": 512,
+     "h": 32,
+     "encodedBytes": 3690,
+     "gpuBytes": 87420,
+     "ktx2": false,
+     "usedBy": [
+      "mat_brass.metallicRoughnessTexture"
+     ]
+    }
+   ],
+   "textureCount": 9,
+   "gpuBytes": 4980900,
+   "gpuMiB": 4.750156402587891,
+   "compressedTextures": false,
+   "requiresPhysical": false,
+   "verdicts": [
+    {
+     "id": "tris",
+     "status": "pass",
+     "msg": "1344 / ≤1400 tris"
+    },
+    {
+     "id": "draws",
+     "status": "pass",
+     "msg": "3 / ≤3 프리미티브(드로콜/개체)"
+    },
+    {
+     "id": "gpu",
+     "status": "pass",
+     "msg": "4.75 MiB / ≤6 MiB (비압축 RGBA8+밉)"
+    },
+    {
+     "id": "standard",
+     "status": "pass",
+     "msg": "전 재질 MeshStandardMaterial"
+    },
+    {
+     "id": "uv1",
+     "status": "pass",
+     "msg": "UV1(라이트맵) 있음"
+    }
+   ]
+  },
+  {
+   "file": "V6_512_min.glb",
+   "fileBytes": 392800,
+   "tris": 1344,
+   "drawCallsPerInstance": 3,
+   "nodes": 1,
+   "meshNodeName": "prop_sofa_1",
+   "extras": {
+    "final": false,
+    "status": "art-trial candidate (not approved)"
+   },
+   "attributes": [
+    "NORMAL",
+    "POSITION",
+    "TANGENT",
+    "TEXCOORD_0",
+    "TEXCOORD_1"
+   ],
+   "uvSets": [
+    "TEXCOORD_0",
+    "TEXCOORD_1"
+   ],
+   "extensionsUsed": [],
+   "extensionsRequired": [],
+   "materials": [
+    {
+     "name": "mat_velvet",
+     "three": "MeshStandardMaterial",
+     "physicalExt": [],
+     "extensions": [],
+     "doubleSided": false,
+     "alphaMode": "OPAQUE",
+     "slots": {
+      "baseColorTexture": {
+       "image": "sofa_velvet_basecolor",
+       "size": "512×512",
+       "texCoord": 0
+      },
+      "normalTexture": {
+       "image": "sofa_velvet_normal",
+       "size": "512×512",
+       "texCoord": 0
+      }
+     }
+    },
+    {
+     "name": "mat_mahogany",
+     "three": "MeshStandardMaterial",
+     "physicalExt": [],
+     "extensions": [],
+     "doubleSided": false,
+     "alphaMode": "OPAQUE",
+     "slots": {
+      "baseColorTexture": {
+       "image": "sofa_mahogany_basecolor",
+       "size": "512×64",
+       "texCoord": 0
+      },
+      "metallicRoughnessTexture": {
+       "image": "sofa_mahogany_orm",
+       "size": "512×64",
+       "texCoord": 0
+      },
+      "normalTexture": {
+       "image": "sofa_mahogany_normal",
+       "size": "512×64",
+       "texCoord": 0
+      }
+     }
+    },
+    {
+     "name": "mat_brass",
+     "three": "MeshStandardMaterial",
+     "physicalExt": [],
+     "extensions": [],
+     "doubleSided": false,
+     "alphaMode": "OPAQUE",
+     "slots": {
+      "baseColorTexture": {
+       "image": "sofa_brass_basecolor",
+       "size": "512×32",
+       "texCoord": 0
+      },
+      "metallicRoughnessTexture": {
+       "image": "sofa_brass_orm",
+       "size": "512×32",
+       "texCoord": 0
+      },
+      "normalTexture": {
+       "image": "sofa_brass_normal",
+       "size": "512×32",
+       "texCoord": 0
+      }
+     }
+    }
+   ],
+   "images": [
+    {
+     "index": 0,
+     "name": "sofa_velvet_normal",
+     "fmt": "png",
+     "w": 512,
+     "h": 512,
+     "encodedBytes": 146847,
+     "gpuBytes": 1398100,
+     "ktx2": false,
+     "usedBy": [
+      "mat_velvet.normalTexture"
+     ]
+    },
+    {
+     "index": 1,
+     "name": "sofa_velvet_basecolor",
+     "fmt": "png",
+     "w": 512,
+     "h": 512,
+     "encodedBytes": 54838,
+     "gpuBytes": 1398100,
+     "ktx2": false,
+     "usedBy": [
+      "mat_velvet.baseColorTexture"
+     ]
+    },
+    {
+     "index": 2,
+     "name": "sofa_mahogany_normal",
+     "fmt": "png",
+     "w": 512,
+     "h": 64,
+     "encodedBytes": 50069,
+     "gpuBytes": 174780,
+     "ktx2": false,
+     "usedBy": [
+      "mat_mahogany.normalTexture"
+     ]
+    },
+    {
+     "index": 3,
+     "name": "sofa_mahogany_basecolor",
+     "fmt": "png",
+     "w": 512,
+     "h": 64,
+     "encodedBytes": 30652,
+     "gpuBytes": 174780,
+     "ktx2": false,
+     "usedBy": [
+      "mat_mahogany.baseColorTexture"
+     ]
+    },
+    {
+     "index": 4,
+     "name": "sofa_mahogany_orm",
+     "fmt": "png",
+     "w": 512,
+     "h": 64,
+     "encodedBytes": 19451,
+     "gpuBytes": 174780,
+     "ktx2": false,
+     "usedBy": [
+      "mat_mahogany.metallicRoughnessTexture"
+     ]
+    },
+    {
+     "index": 5,
+     "name": "sofa_brass_normal",
+     "fmt": "png",
+     "w": 512,
+     "h": 32,
+     "encodedBytes": 3993,
+     "gpuBytes": 87420,
+     "ktx2": false,
+     "usedBy": [
+      "mat_brass.normalTexture"
+     ]
+    },
+    {
+     "index": 6,
+     "name": "sofa_brass_basecolor",
+     "fmt": "png",
+     "w": 512,
+     "h": 32,
+     "encodedBytes": 7664,
+     "gpuBytes": 87420,
+     "ktx2": false,
+     "usedBy": [
+      "mat_brass.baseColorTexture"
+     ]
+    },
+    {
+     "index": 7,
+     "name": "sofa_brass_orm",
+     "fmt": "png",
+     "w": 512,
+     "h": 32,
+     "encodedBytes": 3690,
+     "gpuBytes": 87420,
+     "ktx2": false,
+     "usedBy": [
+      "mat_brass.metallicRoughnessTexture"
+     ]
+    }
+   ],
+   "textureCount": 8,
+   "gpuBytes": 3582800,
+   "gpuMiB": 3.4168243408203125,
+   "compressedTextures": false,
+   "requiresPhysical": false,
+   "verdicts": [
+    {
+     "id": "tris",
+     "status": "pass",
+     "msg": "1344 / ≤1400 tris"
+    },
+    {
+     "id": "draws",
+     "status": "pass",
+     "msg": "3 / ≤3 프리미티브(드로콜/개체)"
+    },
+    {
+     "id": "gpu",
+     "status": "pass",
+     "msg": "3.42 MiB / ≤6 MiB (비압축 RGBA8+밉)"
+    },
+    {
+     "id": "standard",
+     "status": "pass",
+     "msg": "전 재질 MeshStandardMaterial"
+    },
+    {
+     "id": "uv1",
+     "status": "pass",
+     "msg": "UV1(라이트맵) 있음"
+    }
+   ]
+  }
+ ]
+}
