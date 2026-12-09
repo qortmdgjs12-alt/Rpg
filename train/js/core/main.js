@@ -1,0 +1,155 @@
+import * as THREE from 'three';
+import { WORLD_BUDGETS, WorldCache } from '../../../hd2d/js/world-cache.js';
+import { bindIntent, EMPTY_INTENT } from '../input/intent.js';
+import { loadStandIn } from '../loader/ironblood.js';
+import { loadLounge } from '../loader/lounge.js';
+import { createClock, DT } from '../sim/clock.js';
+import { createLoungeSim, TARGET } from '../sim/lounge.js';
+import { captureFrame, carCoverage, screenBox } from './capture.js';
+import { createMetrics, measureIntervals } from './metrics.js';
+import { fixtureFor, parseOptions, QUALITY } from './options.js';
+import { createTrainCameraController } from '../camera/train-camera.js';
+import { createLounge } from './stage.js';
+
+const status = document.querySelector('#status');
+
+async function start() {
+  const options = parseOptions(location.search);
+  const versionUrl = new URL('../../version.json', import.meta.url);
+  const versionResponse = await fetch(versionUrl);
+  if (!versionResponse.ok) throw new Error('Missing train version');
+  const { version: build } = await versionResponse.json();
+  const car = fixtureFor(options.mode);
+  const cache = new WorldCache();
+  const [lounge, standIn] = await Promise.all([loadLounge(), loadStandIn()]);
+  const sim = createLoungeSim(car, options.seed, lounge.footprints);
+  const world = cache.get(car.id, () => createLounge(lounge, TARGET));
+  const { scene, marker } = world;
+  standIn.root.visible = options.hero;
+  scene.add(standIn.root);
+  const input = bindIntent(document.querySelector('#touch-stick'), document.querySelector('#actions'));
+  const shot = captureFrame(options.capture, options.time);
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const view = createTrainCameraController({ ...options, shake: { reduced: reducedMotion.matches } }, car, shot);
+  reducedMotion.addEventListener('change', event => { view.profile.shake.reduced = event.matches; });
+  const viewport = document.querySelector('#viewport');
+  const quality = document.querySelector('#quality');
+  const overlay = document.querySelector('#metrics');
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  viewport.append(renderer.domElement);
+  const metrics = createMetrics(renderer, scene);
+  const clock = createClock(dt => sim.step(dt, options.fixedTime ? EMPTY_INTENT : input.consume()));
+  const events = [];
+  let hitFlashUntil = 0;
+  let preset = options.preset;
+  let previous;
+  let lastOverlay = -Infinity;
+
+  function render(dt = 0) {
+    for (const event of sim.S.ev.splice(0)) {
+      events.push(event.type);
+      if (events.length > 32) events.shift();
+      if (event.type === 'hit') hitFlashUntil = clock.tick + 9;
+    }
+    standIn.draw(sim.S, clock.tick * DT);
+    const { hideNearwallUpper } = view.frame(sim.S.player, dt);
+    for (const node of lounge.upperWall) node.visible = !hideNearwallUpper;
+    marker.material.color.setHex(hitFlashUntil > clock.tick ? 0xffd491 : 0xb3a278);
+    marker.scale.setScalar(0.96 + 0.08 * Math.sin(clock.tick * DT * 2));
+    renderer.render(scene, view.camera);
+  }
+
+  function resize() {
+    const w = Math.max(1, viewport.clientWidth);
+    const h = Math.max(1, viewport.clientHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2) * QUALITY[preset].resScale);
+    renderer.setSize(w, h, false);
+    view.resize(w, h);
+    render();
+  }
+
+  function setQuality(name) {
+    if (!Object.hasOwn(QUALITY, name)) return;
+    preset = quality.value = name;
+    cache.prune(world, WORLD_BUDGETS[name]);
+    metrics.clear();
+    resize();
+    showMetrics();
+  }
+
+  function showMetrics() {
+    if (!options.metrics) return;
+    const m = metrics.report(preset);
+    const fps = m.fpsP50 === null ? '— FPS' : m.fpsP50.toFixed(1) + ' FPS';
+    overlay.textContent = preset.toUpperCase() + ' · ' + m.env.renderer + '\n' +
+      (options.fixedTime ? '고정 캡처' : fps) + ' · ' + m.drawCalls + ' draws\n' + m.env.res.join(' × ');
+  }
+
+  function frame(now) {
+    const dt = previous === undefined ? 0 : Math.min((now - previous) / 1000, 0.25);
+    if (previous !== undefined) {
+      clock.advance((now - previous) / 1000);
+      metrics.add(now - previous);
+    }
+    previous = now;
+    render(dt);
+    if (now - lastOverlay >= 250) {
+      showMetrics();
+      lastOverlay = now;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  for (let i = 0; i < Math.round(options.time / DT); i++) clock.advance(DT);
+  if (shot) {
+    const { x, z, dir = 'r', moving = false } = shot;
+    Object.assign(sim.S.player, { x, z, dir, moving });
+  }
+  overlay.hidden = !options.metrics;
+  quality.addEventListener('change', () => setQuality(quality.value));
+  new ResizeObserver(resize).observe(viewport);
+  setQuality(preset);
+  status.hidden = true;
+  Object.defineProperty(window, '__trainCapture', {
+    get() {
+      const w = viewport.clientWidth;
+      const h = viewport.clientHeight;
+      return {
+        build,
+        camera: { mode: options.mode, pitchDeg: options.pitch, proj: options.projection,
+          fov: view.camera.isPerspectiveCamera ? view.camera.fov : null, vh: view.vh,
+          pos: view.camera.position.toArray(), target: view.target.toArray() },
+        viewport: { w, h, dpr: devicePixelRatio },
+        heroScreenBox: screenBox(standIn.corners(), view.camera, w, h),
+        ...carCoverage(car, view.camera, w, h),
+        time: clock.tick * DT, seed: options.seed,
+      };
+    },
+  });
+  window.NightExpress = Object.freeze({
+    revision: THREE.REVISION,
+    metrics: () => metrics.report(preset),
+    async measure() {
+      if (options.fixedTime) throw new Error('Measure the live scene without capture or t');
+      const startPreset = preset;
+      const startSize = metrics.report(preset).env.res.join('x');
+      const samples = await measureIntervals(3000, 10000);
+      const report = metrics.report(preset, samples);
+      if (startPreset !== preset || startSize !== report.env.res.join('x')) {
+        throw new Error('The viewport or preset changed during measurement');
+      }
+      return { ...report, warmupMs: 3000, sampleMs: 10000 };
+    },
+    snapshot: () => ({
+      ...options, preset, tick: clock.tick, tier: car.tier,
+      simulation: { ...sim.S.player, targetHp: sim.S.targetHp, action: sim.S.action, ticks: sim.ticks },
+      cacheWorlds: cache.stats().worlds, events: [...events],
+    }),
+  });
+  if (!options.fixedTime) requestAnimationFrame(frame);
+}
+
+start().catch(error => {
+  status.textContent = '라운지를 시작할 수 없습니다. 객차 파일과 WebGL 2 환경을 확인하세요.';
+  console.error(error);
+});

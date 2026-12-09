@@ -32,6 +32,11 @@ jobs:
           node hd2d/tests/dynamic-camera.mjs
           node hd2d/tests/village-slice-guard.mjs
 
+      - name: Run Night Express engine and GLB review self-tests
+        run: |
+          node train/tests/sim.mjs
+          node train/tools/review/selftest.mjs
+
   browser:
     name: Browser functional regression (SwiftShader)
     needs: regression
